@@ -89,9 +89,30 @@ local function roleOf(member)
     )
 end
 
+local function isPlayerFaction(faction)
+    if type(faction) ~= "table" then return false end
+    if faction.ownerPlayerKey ~= nil and tostring(faction.ownerPlayerKey) ~= "" then
+        return true
+    end
+    if type(faction.tags) == "table" and faction.tags.playerFaction == true then
+        return true
+    end
+    if type(faction.playerMemberKeys) == "table" then
+        for _, present in pairs(faction.playerMemberKeys) do
+            if present == true then return true end
+        end
+    end
+    local verifier = PNC and PNC.Identity and PNC.Identity.Verifier or nil
+    if verifier and type(verifier.IsPlayerFaction) == "function" then
+        if verifier.IsPlayerFaction(faction) == true then return true end
+    end
+    return false
+end
+
 local function isEligible(faction)
     if type(faction) ~= "table" then return false, "faction_missing" end
     if faction.status ~= "active" then return false, "faction_not_active" end
+    if isPlayerFaction(faction) then return false, "player_faction" end
     if not ELIGIBLE_ARCHETYPES[faction.archetypeID] then
         return false, "archetype_not_eligible"
     end
@@ -243,6 +264,7 @@ function Staffing.Reconcile(at)
                 summary.tooSmall = summary.tooSmall + 1
             elseif reason == "no_candidate"
                 or reason == "mobile_group"
+                or reason == "player_faction"
                 or reason == "archetype_not_eligible"
                 or reason == "faction_not_active"
             then

@@ -91,8 +91,18 @@ local identityResult = service:Submit(
 )
 T.truthy(identityResult and identityResult.accepted,
     "knowledge identity question was rejected by the semantic trader")
-T.equal(identityResult.responses[1].text, "I'm Semantic Mara.",
-    "knowledge identity question did not use the canonical actor name")
+T.equal(identityResult.responses[1].text, "Who's asking? Tell me your name first.",
+    "unknown trader prompts mutual introduction before disclosing name")
+
+spec.context.knowledge.nameKnown = true
+spec.context.knowledge.knownName = "Semantic Mara"
+local knownIdentityResult = service:Submit(
+    "what is your name",
+    spec.context,
+    {}
+)
+T.equal(knownIdentityResult.responses[1].text, "I'm Semantic Mara.",
+    "known trader answers with their learned name")
 
 local tradeResult = service:Submit("trade", spec.context, {})
 T.truthy(tradeResult and tradeResult.accepted,

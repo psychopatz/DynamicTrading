@@ -1,4 +1,4 @@
--- Generated; do not edit by hand.
+-- Hand-maintained Dynamic Trading NLU recognition pack (concepts, speech acts, patterns, actionProviders).
 return {
     {
         ["actionProviders"] = {

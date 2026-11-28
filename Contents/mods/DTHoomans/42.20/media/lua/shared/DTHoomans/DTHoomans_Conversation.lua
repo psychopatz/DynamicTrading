@@ -78,7 +78,26 @@ local function roleFromAffiliation(npcID)
     return nil
 end
 
+local function isColonistNPC(npcID)
+    npcID = tostring(npcID or "")
+    if npcID == "" then return false end
+    local registry = PNC and PNC.Registry or nil
+    local rec = registry and type(registry.Get) == "function"
+        and registry.Get(npcID) or nil
+    if type(rec) == "table" then
+        if rec.recruited == true or rec.colonyOwned == true then return true end
+        local verifier = PNC and PNC.Identity and PNC.Identity.Verifier or nil
+        if verifier and type(verifier.IsColonyOwnedNPC) == "function"
+            and verifier.IsColonyOwnedNPC(rec) == true
+        then
+            return true
+        end
+    end
+    return false
+end
+
 function Integration.RoleForNPC(npcID)
+    if isColonistNPC(npcID) then return nil end
     local role = roleFromAffiliation(npcID)
     if role then return role end
 

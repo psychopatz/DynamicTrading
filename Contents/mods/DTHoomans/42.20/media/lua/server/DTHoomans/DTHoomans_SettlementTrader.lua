@@ -80,6 +80,63 @@ local function traderMember(factionID)
     return nil
 end
 
+local function isPlayerFaction(faction)
+    if type(faction) ~= "table" then return false end
+    if faction.ownerPlayerKey ~= nil and tostring(faction.ownerPlayerKey) ~= "" then
+        return true
+    end
+    if type(faction.tags) == "table" and faction.tags.playerFaction == true then
+        return true
+    end
+    if type(faction.playerMemberKeys) == "table" then
+        for _, present in pairs(faction.playerMemberKeys) do
+            if present == true then return true end
+        end
+    end
+    local verifier = PNC and PNC.Identity and PNC.Identity.Verifier or nil
+    if verifier and type(verifier.IsPlayerFaction) == "function" then
+        if verifier.IsPlayerFaction(faction) == true then return true end
+    end
+    return false
+end
+
+local function isColonistNPC(npcID)
+    local registry = PNC and PNC.Registry or nil
+    local rec = registry and type(registry.Get) == "function"
+        and registry.Get(npcID) or nil
+    if type(rec) ~= "table" then return false end
+    if rec.recruited == true or rec.colonyOwned == true then return true end
+    local verifier = PNC and PNC.Identity and PNC.Identity.Verifier or nil
+    if verifier and type(verifier.IsColonyOwnedNPC) == "function" then
+        return verifier.IsColonyOwnedNPC(rec) == true
+    end
+    return false
+end
+
+local function cleanupPlayerFactionBinding(factionID)
+    local traderID = Settlement.TraderIDFor(factionID)
+    local existing = traderID and Service and Service.GetRecord
+        and Service.GetRecord(traderID) or nil
+    if existing and type(Service.Remove) == "function" then
+        Service.Remove(traderID)
+        log("INFO", "settlement_trader_unbound_player_faction faction="
+            .. tostring(factionID) .. " trader=" .. tostring(traderID))
+    end
+    local factions = PNC and PNC.Factions or nil
+    if factions and type(factions.GetMembers) == "function"
+        and type(factions.SetNPCRole) == "function"
+    then
+        local members = factions.GetMembers(factionID)
+        for index = 1, #(type(members) == "table" and members or {}) do
+            local member = members[index]
+            local affiliation = member and member.affiliation or nil
+            if affiliation and tostring(affiliation.role or "") == TRADER_ROLE then
+                factions.SetNPCRole(tostring(member.npcID), "civilian")
+            end
+        end
+    end
+end
+
 local function boundMemberIDs(factionID)
     local factions = PNC and PNC.Factions or nil
     local members
@@ -91,7 +148,10 @@ local function boundMemberIDs(factionID)
     members = factions.GetMembers(factionID)
     for index = 1, #(type(members) == "table" and members or {}) do
         if #output >= MAX_BOUND_MEMBERS then break end
-        output[#output + 1] = tostring(members[index].npcID)
+        local id = tostring(members[index].npcID)
+        if not isColonistNPC(id) then
+            output[#output + 1] = id
+        end
     end
     return output
 end
@@ -231,6 +291,10 @@ function Settlement.EnsureTraderForFaction(factionID)
     faction = factions.Get(factionID)
     if type(faction) ~= "table" then return false, "faction_not_found" end
     if faction.status ~= "active" then return false, "faction_not_active" end
+    if isPlayerFaction(faction) then
+        cleanupPlayerFactionBinding(factionID)
+        return false, "player_faction"
+    end
     if isMobileGroup(faction) then return false, "mobile_group" end
     npcID = traderMember(factionID)
     if not npcID then return false, "settlement_has_no_trader" end
@@ -321,6 +385,7 @@ function Settlement.EnsureBindings()
             elseif reason == "settlement_has_no_trader" then
                 summary.withoutTrader = summary.withoutTrader + 1
             elseif reason == "mobile_group"
+                or reason == "player_faction"
                 or reason == "faction_not_active"
                 or reason == "faction_not_found"
             then

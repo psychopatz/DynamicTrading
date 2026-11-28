@@ -1,4 +1,4 @@
--- Generated; do not edit by hand.
+-- Hand-maintained Dynamic Trading UI suggestion metadata.
 return {
     {
         ["domain"] = "identity",

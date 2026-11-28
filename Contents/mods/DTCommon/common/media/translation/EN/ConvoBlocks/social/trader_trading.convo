@@ -1,0 +1,14 @@
+# Dynamic Trading trader opening & guard referral dialogue pools.
+# Loaded by PsychopatzCore's shared runtime ConvoDSL engine (DTCommon mod source).
+language EN
+namespace dtcommon
+
+dialogue dt.trader.opening
+  say [default] as opening:
+    "What do you need?"
+
+dialogue dt.trader.referral
+  say [topic=opening] as opening:
+    "I am only here to keep watch. What do you need?"
+  say [default] as referral:
+    "I am just a mercenary. Our trader handles the deals."

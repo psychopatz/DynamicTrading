@@ -87,11 +87,40 @@ end
 
 local Provider = { id = "dynamic_trading" }
 
+local function isColonistEntry(entry)
+    if type(entry) ~= "table" then return false end
+    if entry.recruited == true or entry.colonyOwned == true then return true end
+    local rec = type(entry.record) == "table" and entry.record or nil
+    if rec and (rec.recruited == true or rec.colonyOwned == true) then
+        return true
+    end
+    local snap = type(entry.snapshot) == "table" and entry.snapshot or nil
+    if snap and (snap.recruited == true or snap.colonyOwned == true) then
+        return true
+    end
+    local verifier = PNC and PNC.Identity and PNC.Identity.Verifier or nil
+    if verifier and type(verifier.IsColonyOwnedNPC) == "function" then
+        if verifier.IsColonyOwnedNPC(entry) == true then return true end
+    end
+    local id = normalizedID(entry.id)
+    if id and PNC and PNC.Registry and type(PNC.Registry.Get) == "function" then
+        local liveRec = PNC.Registry.Get(id)
+        if type(liveRec) == "table"
+            and (liveRec.recruited == true or liveRec.colonyOwned == true)
+        then
+            return true
+        end
+    end
+    return false
+end
+
 function Provider.isEnabled(entry)
+    if isColonistEntry(entry) then return false end
     return Client.GetTraderID(entry and entry.id) ~= nil
 end
 
 function Provider.addOptions(menu, entry)
+    if isColonistEntry(entry) then return end
     local traderID = Client.GetTraderID(entry and entry.id)
     if not traderID then return end
     menu:addOption(DTCommon.T("DTHoomans_Trade", "Trade"), nil, function()

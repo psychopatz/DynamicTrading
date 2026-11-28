@@ -1,0 +1,34 @@
+# Dynamic Trading trader small-talk: weather & road-news responses.
+# Loaded by PsychopatzCore's shared runtime ConvoDSL engine (DTCommon mod source).
+language EN
+namespace dtcommon
+
+dialogue dt.trader.weather
+  say [topic=rain] as rain:
+    "At least the rain covers our footsteps."
+  say [topic=snow] as snow:
+    "Snow makes every track easy to follow out there."
+  say [topic=fog] as fog:
+    "Hard to see far in this fog. Keep your eyes open."
+  say [topic=wind] as wind:
+    "Wind's howling today. Makes it harder to hear them coming."
+  say [topic=cold] as cold:
+    "Bitter cold out here. Hard on a long haul."
+  say [topic=hot] as hot:
+    "Heat like this wears you down fast on the road."
+  say [default] as clear:
+    "Clear skies for once. Makes the road a bit easier to read."
+
+dialogue dt.trader.road_news
+  say [topic=threat_pattern_7d] as threat_pattern:
+    "We've been hearing about raids non-stop this past week—stay sharp on the road."
+  say [topic=broadcast_channel_headline] as broadcast_headline:
+    "Caught {slot.broadcast.channel} on the air {slot.gossip_time} — {slot.gossip_summary}."
+  say [topic=broadcast_channel_only] as broadcast_channel:
+    "Caught {slot.broadcast.channel} on the air {slot.gossip_time}, though the signal was rough."
+  say [topic=broadcast_generic] as broadcast_generic:
+    "Heard {slot.gossip_summary} {slot.gossip_time}."
+  say [topic=road_location] as road_location:
+    "Word on the road {slot.gossip_time} is there was {slot.gossip_summary} over near {slot.gossip_location}."
+  say [default] as road_nearby:
+    "Word on the road {slot.gossip_time} is there was {slot.gossip_summary} nearby."

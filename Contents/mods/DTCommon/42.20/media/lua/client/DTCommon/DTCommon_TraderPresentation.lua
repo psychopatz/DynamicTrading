@@ -343,17 +343,20 @@ local function decorateTrader(entry, style)
     Presentation.ListTraderViews(false)
     local view = Presentation.ViewCache.byActor[actorID]
     if not view then return style end
-    style.label = view.label
-    style.color = TRADER_COLOR
-    style.size = math.max(10, tonumber(style.size) or 10)
-    style.icon = {
-        id = DTCommon.TRADER_NAMESPACE or "DT.trader",
-        glyph = "T",
-        r = 1,
-        g = 0.85,
-        b = 0.2,
-        a = 1,
-    }
+    local isMerchant = view.isLeader == true or view.tradeAvailable == true
+    if isMerchant then
+        style.label = view.label
+        style.color = TRADER_COLOR
+        style.size = math.max(10, tonumber(style.size) or 10)
+        style.icon = {
+            id = DTCommon.TRADER_NAMESPACE or "DT.trader",
+            glyph = "T",
+            r = 1,
+            g = 0.85,
+            b = 0.2,
+            a = 1,
+        }
+    end
     local faction = view.factionPresentation
     if type(faction) == "table" then
         local badge = faction.badge or faction
@@ -366,9 +369,13 @@ local function decorateTrader(entry, style)
             a = badge.color and badge.color.a or 1,
         }
     end
-    style.subtitle = tostring(view.provider or "DynamicTrading")
+    if isMerchant then
+        style.subtitle = tostring(view.provider or "DynamicTrading")
+    end
     style.hoverMetadata = {
         traderID = view.traderID,
+        tradeAvailable = view.tradeAvailable == true,
+        isLeader = view.isLeader == true,
         name = view.name,
         displayName = view.name,
         factionID = view.factionID,

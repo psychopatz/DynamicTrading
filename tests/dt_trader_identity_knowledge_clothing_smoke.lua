@@ -200,16 +200,16 @@ T.truthy(spec2.nodes.about_you and type(spec2.nodes.about_you.npc) == "string",
 
 local askFaction = findChoice(spec2.nodes.about_you.choices, "core.question.identity_faction")
 T.truthy(askFaction, "ask-faction is inside about_you submenu")
--- Low familiarity (0) triggers relationship gate refusal
-local gatedReply = askFaction.response()
-T.contains(gatedReply, "known each other", "low familiarity gates faction disclosure")
-T.equal(spec2.context.factionName, nil, "gated faction stays nil")
-
--- Once familiarity >= 10, faction discloses cleanly
-spec2.context.relationship = { familiarity = 25 }
+-- Faction is exposed from the start (familiarity 0), while surname stays relationship-gated (fam>=20)
 local factionReply = askFaction.response()
-T.contains(factionReply, "Maple Enclave", "asking faction discloses canonical faction at fam>=10")
+T.contains(factionReply, "Maple Enclave", "asking faction discloses canonical faction from start")
 T.equal(spec2.context.factionName, "Maple Enclave", "context factionName updates after disclosure")
+
+local askSurname = findChoice(spec2.nodes.about_you.choices, "core.question.identity_surname")
+if askSurname then
+    local gatedSurname = askSurname.response()
+    T.contains(gatedSurname, "first names", "low familiarity gates surname disclosure")
+end
 
 -- Authoritative provider bridge: when CoreClient exposes SubmitActorIdentityClaim
 -- and RequestActorKnowledgeTopic, both identity claims and facet disclosures delegate

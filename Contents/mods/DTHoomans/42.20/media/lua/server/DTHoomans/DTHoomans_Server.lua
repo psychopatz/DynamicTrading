@@ -21,6 +21,20 @@ function DTHoomans.ValidateTraderAccess(player, record, mode, requestedNPCID)
     then
         return false, "merchant_not_present"
     end
+    if type(registry.Get) == "function" then
+        local npcRecord = registry.Get(npcID)
+        if type(npcRecord) == "table" then
+            if npcRecord.recruited == true or npcRecord.colonyOwned == true then
+                return false, "merchant_is_colonist"
+            end
+            local verifier = PNC and PNC.Identity and PNC.Identity.Verifier or nil
+            if verifier and type(verifier.IsColonyOwnedNPC) == "function"
+                and verifier.IsColonyOwnedNPC(npcRecord) == true
+            then
+                return false, "merchant_is_colonist"
+            end
+        end
+    end
     ok, body = pcall(registry.GetLiveZombie, npcID)
     if not ok then body = nil end
     if not body then return false, "merchant_not_present" end

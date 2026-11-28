@@ -33,11 +33,6 @@ local REFERRAL_TEXT_SOURCE = TextCatalog.Source({
     target = "dynamic_trading/caravan/referral/guard",
     domain = "dthoomans.conversation.dynamic_trading.caravan.referral.guard",
 })
-local SMALL_TALK_TEXT_SOURCE = TextCatalog.Source({
-    modID = "PsychopatzCore",
-    target = "social/small_talk/neutral",
-    domain = "pnc.social.small_talk.neutral",
-})
 local GOODBYE_TEXT_SOURCE = TextCatalog.Source({
     modID = "PsychopatzCore",
     target = "social/goodbye/closing",
@@ -377,6 +372,182 @@ local function originResponse(record)
     return "I can't confirm where I came from."
 end
 
+local function isBroadcastTopic(top)
+    if type(top) ~= "table" then return false end
+    local meta = type(top.meta) == "table" and top.meta or nil
+    if meta and (
+        (type(meta.channelName) == "string" and meta.channelName ~= "")
+        or (type(meta.showName) == "string" and meta.showName ~= "")
+    ) then
+        return true
+    end
+    local topic = tostring(top.topic or "")
+    return string.sub(topic, 1, 5) == "news_"
+        or string.sub(topic, 1, 6) == "radio_"
+        or string.sub(topic, 1, 5) == "aebs_"
+        or string.sub(topic, 1, 10) == "open_band_"
+        or topic == "survivor_radio"
+        or topic == "military_comms"
+        or topic == "numbers_station"
+        or topic == "cannibal_radio"
+        or topic == "pastor_radio"
+end
+
+local function resolveConvoDSLText(poolID, ctx, tokens, fallback)
+    local dsl = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.ConvoDSL or nil
+    if dsl and type(dsl.EnsurePoolLoaded) == "function" then
+        pcall(dsl.EnsurePoolLoaded, poolID)
+    end
+    local catalog = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.ResponseCatalog or nil
+    if catalog and type(catalog.Select) == "function" then
+        local ok, variant = pcall(catalog.Select, poolID, ctx or {})
+        if ok and type(variant) == "table" and type(variant.fallback) == "string"
+            and variant.fallback ~= ""
+        then
+            local text = variant.fallback
+            if type(tokens) == "table" then
+                text = string.gsub(text, "{([%w_%.]+)}", function(key)
+                    local val = tokens[key]
+                    return val ~= nil and tostring(val) or ""
+                end)
+            end
+            return text
+        end
+    end
+    return fallback
+end
+
+local function formatRoadNewsTopic(top)
+    if top.topic == "threat_pattern_7d" then
+        return resolveConvoDSLText(
+            "dt.trader.road_news",
+            { topic = "threat_pattern_7d" },
+            nil,
+            "We've been hearing about raids non-stop this past week—stay sharp on the road."
+        )
+    end
+    local timeLabel = tostring(top.timeLabel or "earlier")
+    local locLabel = tostring(top.locationLabel or "")
+    local headline = type(top.headline) == "string"
+        and (top.headline:gsub("^%s+", ""):gsub("%s+$", "")) or ""
+    local subjectLabel = type(top.subjectLabel) == "string"
+        and (top.subjectLabel:gsub("^%s+", ""):gsub("%s+$", "")) or ""
+    local summary = headline ~= "" and headline or subjectLabel
+    if string.find(summary, "^[%w_]+%.[%w_.]+$") or string.find(summary, "^[%l%d]+_[%l%d_]+$") then
+        summary = string.gsub(summary, "[%._]+", " ")
+    end
+    summary = string.gsub(summary, "%.+$", "")
+
+    if isBroadcastTopic(top) then
+        local meta = type(top.meta) == "table" and top.meta or {}
+        local channel = tostring(meta.channelName or meta.showName or "")
+        if channel == "" and (
+            string.find(summary, "News", 1, true)
+            or string.find(summary, "Radio", 1, true)
+            or string.find(summary, "TV", 1, true)
+            or string.find(summary, "Channel", 1, true)
+        ) then
+            channel = summary
+        end
+        local tokens = {
+            ["slot.broadcast.channel"] = channel,
+            ["slot.gossip_time"] = timeLabel,
+            ["slot.gossip_summary"] = summary,
+        }
+        if channel ~= "" and summary ~= "" and string.lower(summary) ~= string.lower(channel) then
+            return resolveConvoDSLText(
+                "dt.trader.road_news",
+                { topic = "broadcast_channel_headline" },
+                tokens,
+                "Caught " .. channel .. " on the air " .. timeLabel .. " — " .. summary .. "."
+            )
+        end
+        if channel ~= "" then
+            return resolveConvoDSLText(
+                "dt.trader.road_news",
+                { topic = "broadcast_channel_only" },
+                tokens,
+                "Caught " .. channel .. " on the air " .. timeLabel .. ", though the signal was rough."
+            )
+        end
+        if summary ~= "" then
+            return resolveConvoDSLText(
+                "dt.trader.road_news",
+                { topic = "broadcast_generic" },
+                tokens,
+                "Heard " .. summary .. " " .. timeLabel .. "."
+            )
+        end
+        return "Caught some static on the airwaves " .. timeLabel .. ", nothing clear."
+    end
+
+    local tokens = {
+        ["slot.gossip_time"] = timeLabel,
+        ["slot.gossip_summary"] = summary,
+        ["slot.gossip_location"] = locLabel,
+    }
+    if locLabel ~= "" and locLabel ~= "nearby" and locLabel ~= "around here" then
+        return resolveConvoDSLText(
+            "dt.trader.road_news",
+            { topic = "road_location" },
+            tokens,
+            "Word on the road " .. timeLabel .. " is there was "
+                .. summary .. " over near " .. locLabel .. "."
+        )
+    end
+    return resolveConvoDSLText(
+        "dt.trader.road_news",
+        { topic = "road_nearby" },
+        tokens,
+        "Word on the road " .. timeLabel .. " is there was "
+            .. summary .. " nearby."
+    )
+end
+
+local function detectWeatherTag()
+    local cm = getClimateManager and getClimateManager() or nil
+    if not cm then return "clear" end
+    local raining = (type(cm.isRaining) == "function" and cm:isRaining() == true)
+        or (type(cm.getRainIntensity) == "function" and (tonumber(cm:getRainIntensity()) or 0) > 0.05)
+    if raining then return "rain" end
+    local snowing = (type(cm.isSnowing) == "function" and cm:isSnowing() == true)
+        or (type(cm.getSnowIntensity) == "function" and (tonumber(cm:getSnowIntensity()) or 0) > 0.05)
+    if snowing then return "snow" end
+    local fog = type(cm.getFogIntensity) == "function"
+        and (tonumber(cm:getFogIntensity()) or 0) or 0
+    if fog > 0.25 then return "fog" end
+    local wind = type(cm.getWindIntensity) == "function"
+        and (tonumber(cm:getWindIntensity()) or 0) or 0
+    if wind > 0.6 then return "wind" end
+    local temp = type(cm.getTemperature) == "function"
+        and tonumber(cm:getTemperature()) or nil
+    if temp and temp <= 4 then return "cold" end
+    if temp and temp >= 28 then return "hot" end
+    return "clear"
+end
+
+local WEATHER_FALLBACKS = {
+    rain = "At least the rain covers our footsteps.",
+    snow = "Snow makes every track easy to follow out there.",
+    fog = "Hard to see far in this fog. Keep your eyes open.",
+    wind = "Wind's howling today. Makes it harder to hear them coming.",
+    cold = "Bitter cold out here. Hard on a long haul.",
+    hot = "Heat like this wears you down fast on the road.",
+    clear = "Clear skies for once. Makes the road a bit easier to read.",
+}
+
+local function weatherResponse()
+    local tag = detectWeatherTag()
+    return resolveConvoDSLText(
+        "dt.trader.weather",
+        { topic = tag },
+        nil,
+        WEATHER_FALLBACKS[tag] or WEATHER_FALLBACKS.clear
+    )
+end
+
 local function newsResponse(traderID)
     local knowledge = DTCommon and DTCommon.WorldKnowledge or nil
     if knowledge and type(knowledge.BuildConversationContext) == "function" then
@@ -403,17 +574,7 @@ local function newsResponse(traderID)
         }, { limit = 1, includeBanter = false })
         local top = type(topics) == "table" and topics[1] or nil
         if top and type(top.subjectLabel) == "string" and top.subjectLabel ~= "" then
-            if top.topic == "threat_pattern_7d" then
-                return "We've been hearing about raids non-stop this past week—stay sharp on the road."
-            end
-            local headline = type(top.headline) == "string" and top.headline or ""
-            local summary = headline ~= "" and headline or tostring(top.subjectLabel or "")
-            if string.find(summary, "^[%w_]+%.[%w_.]+$") or string.find(summary, "^[%l%d]+_[%l%d_]+$") then
-                summary = string.gsub(summary, "[%._]+", " ")
-            end
-            return "Word on the road from " .. tostring(top.timeLabel or "earlier")
-                .. " (" .. tostring(top.locationLabel or "nearby") .. "): "
-                .. summary .. "."
+            return formatRoadNewsTopic(top)
         end
     end
     return foundationPhrase(
@@ -1126,13 +1287,51 @@ local function responseFor(traderID, ir, context)
                 branch = "WHEREABOUTS_RECEIVED",
             }
         end
-        if hasPattern(ir, "who")
+        local subject = tostring(ir and ir.subject or "")
+        if subject == "" and type(ir and ir.rawText) == "string" then
+            local lowerRaw = string.lower(ir.rawText)
+            if string.find(lowerRaw, "faction", 1, true) then
+                subject = "IDENTITY_FACTION"
+            end
+        end
+        if subject == "IDENTITY_FACTION"
+            or subject == "IDENTITY_NICKNAME"
+            or subject == "IDENTITY_SURNAME"
+        then
+            local actorID = tostring(context and context.actorID or traderID or "")
+            local projection = CoreClient and type(CoreClient.GetActor) == "function"
+                and actorID ~= "" and CoreClient.GetActor(actorID) or nil
+            local canonicalName = displayName(projection, record, context and context.npcName)
+            local canonicalParts = identityParts(projection, record, canonicalName)
+            local canonicalFaction = factionContext(projection, record)
+            local reply = discloseIdentityFacet(
+                context,
+                context and context.knowledge,
+                subject,
+                canonicalName,
+                canonicalParts,
+                canonicalFaction
+            )
+            return {
+                text = reply,
+                branch = "IDENTITY_FACET_RECEIVED",
+            }
+        end
+        if subject == "IDENTITY"
+            or hasPattern(ir, "who")
             or hasPattern(ir, "trader_location")
             or tostring(ir and ir.topic or "") == "identity"
         then
+            local knowledge = context and context.knowledge or nil
+            if type(knowledge) == "table" and knowledge.nameKnown == false then
+                return {
+                    text = identityExchangePrompt(context),
+                    branch = "IDENTITY_EXCHANGE_PROMPTED",
+                }
+            end
             return {
                 text = identityResponse(
-                    context and context.knowledge,
+                    knowledge,
                     context and context.npcName
                 ),
                 branch = "IDENTITY_RECEIVED",
@@ -1700,16 +1899,10 @@ function Conversation.BuildSpec(traderID, actorID, options)
             )
             choices[#choices + 1] = {
                 id = "core.small_talk.weather",
-                text = localizedText(
-                    SMALL_TALK_TEXT_SOURCE,
-                    "choice.weather",
-                    "Some weather we're having."
-                ),
-                response = localizedText(
-                    SMALL_TALK_TEXT_SOURCE,
-                    "response.weather",
-                    "At least rain covers our footsteps."
-                ),
+                text = "Some weather we're having.",
+                response = function()
+                    return weatherResponse()
+                end,
                 order = 60,
             }
             choices[#choices + 1] = {
