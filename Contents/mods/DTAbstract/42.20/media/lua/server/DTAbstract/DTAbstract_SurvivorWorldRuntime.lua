@@ -258,6 +258,18 @@ function Runtime.FindGroupForActor(actorID)
     return nil, "actor_group_not_found"
 end
 
+function Runtime.ProcessCaravanArrival(group, community, nowHours)
+    local ops = SurvivorWorld and SurvivorWorld.SettlementOps or nil
+    if not ops or type(ops.ResolveTraderBarter) ~= "function" then
+        return nil, "settlement_ops_unavailable"
+    end
+    local report, reason = ops.ResolveTraderBarter(group, community, nowHours)
+    if report and report.traded == true then
+        Runtime.MarkDirty("dtabstract_caravan_settlement_barter")
+    end
+    return report, reason
+end
+
 function Runtime.MarkDirty(reason)
     return SurvivorWorld.RuntimeStore.MarkDirty(
         reason or "dtabstract_survivor_world_mutation"

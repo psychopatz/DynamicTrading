@@ -120,6 +120,11 @@ end
 
 function Debug.AddContextMenu(context, playerNum, worldObjects)
     if not canUseDebug() or not context then return nil end
+    -- When ProjectHoomans is active, Trader Caravan spawning is unified inside
+    -- [Debug] Spawn Hoomans -> Group so there is no duplicate top-level entry.
+    if PNC and PNC.DebugSpawnMenu and type(PNC.DebugSpawnMenu.Add) == "function" then
+        return nil
+    end
     local square = squareFor(playerNum, worldObjects)
     if not square then return nil end
     return context:addOption(

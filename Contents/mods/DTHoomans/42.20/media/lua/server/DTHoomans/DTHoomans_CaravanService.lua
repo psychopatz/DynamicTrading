@@ -884,6 +884,18 @@ processState = function(state)
     return true, finalizeReason or "processed"
 end
 
+-- Queries PsychopatzCore's Tier-1 settlement hubs for the highest-priority
+-- food/water shortage settlement so DynamicTrading caravans can route to rescue them.
+function Caravan.FindPriorityShortageSettlement(x, y, maxRadius)
+    local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+    local cg = sw and sw.CorridorGraph or nil
+    if not cg or type(cg.FindSettlementsByDemand) ~= "function" then
+        return nil
+    end
+    local hits = cg.FindSettlementsByDemand(x or 0, y or 0, maxRadius or 2400, true)
+    return type(hits) == "table" and hits[1] or nil
+end
+
 function Caravan.GetPendingDebug()
     local output = {}
     local requestID

@@ -378,15 +378,29 @@ end
 
 function Adapter.Save(options)
     local world = core()
-    local data
     if not world then return nil, "core_world_knowledge_unavailable" end
     if Storage and type(Storage.IsAuthority) == "function"
         and Storage.IsAuthority() ~= true
     then return nil, "server_authority_required" end
+    -- Prefer single-owner persistence in PsychopatzCore ModData to avoid
+    -- duplicating the WorldKnowledge payload inside DynamicTrading ModData.
+    if type(world.Save) == "function"
+        and ModData and type(ModData.getOrCreate) == "function"
+        and type(ModData.get) == "function"
+    then
+        local saved, reason = world.Save(options)
+        if saved and Storage and type(Storage.GetData) == "function" then
+            local data = Storage.GetData()
+            if type(data) == "table" and data[Adapter.MODDATA_FIELD] ~= nil then
+                data[Adapter.MODDATA_FIELD] = nil
+            end
+        end
+        return saved, reason
+    end
     if not Storage or type(Storage.GetData) ~= "function" then
         return nil, "storage_unavailable"
     end
-    data = Storage.GetData()
+    local data = Storage.GetData()
     data[Adapter.MODDATA_FIELD] = world.ToPayload(options)
     if type(Storage.Touch) == "function" then Storage.Touch() end
     if type(Storage.Transmit) == "function" then Storage.Transmit() end
@@ -395,23 +409,20 @@ end
 
 function Adapter.Load(options)
     local world = core()
-    local data
-    local payload
     if not world then return nil, "core_world_knowledge_unavailable" end
+    if type(world.Load) == "function"
+        and ModData and type(ModData.get) == "function"
+    then
+        local loaded = world.Load(options)
+        if loaded == true then return true end
+    end
     if not Storage or type(Storage.GetData) ~= "function" then
         return nil, "storage_unavailable"
     end
-    data = Storage.GetData()
-    payload = data[Adapter.MODDATA_FIELD]
+    local data = Storage.GetData()
+    local payload = data[Adapter.MODDATA_FIELD]
     if type(payload) ~= "table" then return false, "world_knowledge_empty" end
     return world.FromPayload(payload, options)
-end
-
-if Events and Events.OnSave and type(Events.OnSave.Add) == "function"
-    and not Adapter._saveHooked
-then
-    Adapter._saveHooked = true
-    Events.OnSave.Add(function() Adapter.Save() end)
 end
 
 return Adapter

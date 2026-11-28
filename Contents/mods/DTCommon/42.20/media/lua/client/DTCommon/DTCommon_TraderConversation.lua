@@ -536,7 +536,7 @@ local function submitIdentityExchange(
     if CoreClient and type(CoreClient.SubmitActorIdentityClaim) == "function"
         and actorID ~= ""
     then
-        local accepted = CoreClient.SubmitActorIdentityClaim(actorID, {
+        local accepted, res = CoreClient.SubmitActorIdentityClaim(actorID, {
             provider = context and context.provider,
             sourceActorID = context and context.sourceActorID,
             kind = options.kind,
@@ -545,7 +545,7 @@ local function submitIdentityExchange(
             responseStyle = options.responseStyle,
             origin = options.origin or "trader_conversation",
         })
-        if accepted == true then
+        if accepted == true or type(res) == "table" then
             return nil, true
         end
     end
@@ -603,7 +603,7 @@ local function discloseIdentityFacet(
     then
         local actorID = tostring(context and context.actorID or "")
         if actorID ~= "" then
-            local accepted = CoreClient.RequestActorKnowledgeTopic(
+            local accepted, res = CoreClient.RequestActorKnowledgeTopic(
                 actorID,
                 topicID,
                 {
@@ -612,7 +612,7 @@ local function discloseIdentityFacet(
                     origin = "trader_conversation",
                 }
             )
-            if accepted == true then
+            if accepted == true or type(res) == "table" then
                 return nil
             end
         end
@@ -679,7 +679,12 @@ local function discloseIdentityFacet(
         if knowledge.factionKnown == true and knowledge.factionName then
             return repeatAskReply(context, "faction", knowledge.factionName)
         end
-        if familiarity < 10 then
+        local minFactionFam = PsychopatzCore
+            and PsychopatzCore.ActorIdentityExchange
+            and PsychopatzCore.ActorIdentityExchange.FAMILIARITY_THRESHOLDS
+            and tonumber(PsychopatzCore.ActorIdentityExchange.FAMILIARITY_THRESHOLDS.faction)
+            or 0
+        if familiarity < minFactionFam then
             return "We haven't known each other long enough for me to get into who I'm with."
         end
         local fname = knowledge.factionName or canonicalFaction.factionName
@@ -1592,7 +1597,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
         knownSurname = knowledge.knownSurname,
         nicknameKnown = knowledge.nicknameKnown == true,
         surnameKnown = knowledge.surnameKnown == true,
-        factionKnown = knowledge.factionKnown ~= false,
+        factionKnown = knowledge.factionKnown == true,
         knowledgeRevision = knowledge.revision,
         knowledge = knowledge,
     }
