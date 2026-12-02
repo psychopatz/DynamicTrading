@@ -2,7 +2,7 @@ local T = require "tests/support/test"
 T.addPackagePaths()
 
 local coreRepo = os.getenv("PZ_TEST_CORE_REPOSITORY") or "../psychopatzCore"
-package.path = coreRepo .. "/Contents/mods/PsychopatzCore/42.20/media/lua/shared/?.lua;"
+package.path = coreRepo .. "/Contents/mods/PsychopatzCore/42.23/media/lua/shared/?.lua;"
     .. coreRepo .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
     .. package.path
 

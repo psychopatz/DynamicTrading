@@ -137,7 +137,7 @@ T.equal(arrivedWorld.location.position.x, 11900, "stored location agrees with pr
 -- ---------------------------------------------------------------------------
 DTAbstract = DTAbstract or {}
 local coreProvider = dofile(T.repository
-    .. "/Contents/mods/DTAbstract/42.20/media/lua/shared/DTAbstract/"
+    .. "/Contents/mods/DTAbstract/42.23/media/lua/shared/DTAbstract/"
     .. "DTAbstract_CoreProvider.lua")
 
 local acquiredActor, acqReason = coreProvider.Acquire(actor, { Actors = Actors }, {
@@ -153,7 +153,7 @@ T.truthy(committedActor, comReason)
 
 -- Bind with DT trader record
 local Policy = dofile(T.repository
-    .. "/Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/"
+    .. "/Contents/mods/DTCommon/42.23/media/lua/shared/DTCommon/"
     .. "DTCommon_CoreActorPolicy.lua")
 local traderRecord = {
     n = "Trader Test1",

@@ -241,6 +241,11 @@ local function onClientCommand(module, command, player, args)
             .. " accepted=" .. tostring(result and result.accepted)
             .. " reason=" .. tostring(result and result.reason))
         send(player, "TradeResult", result)
+    elseif command == "RequestStorageProjection" then
+        local Sync = DTCommon and DTCommon.StorageSync
+        if Sync and type(Sync.SendAllToPlayer) == "function" then
+            Sync.SendAllToPlayer(player)
+        end
     elseif command == "TradeBasketRequest" then
         log("INFO", "trade_basket_request trader=" .. tostring(args.traderID)
             .. " request=" .. tostring(args.requestID))

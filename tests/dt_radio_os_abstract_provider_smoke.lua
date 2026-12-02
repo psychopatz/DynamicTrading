@@ -44,7 +44,7 @@ DTAbstract = {
 }
 
 local provider = dofile(T.repository
-    .. "/Contents/mods/DTAbstract/42.20/media/lua/client/DTAbstract/"
+    .. "/Contents/mods/DTAbstract/42.23/media/lua/client/DTAbstract/"
     .. "DTAbstract_RadioOS.lua")
 T.truthy(provider, "abstract provider registers")
 local page = provider.list(provider, { offset = 0, limit = 12 })

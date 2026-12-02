@@ -125,6 +125,21 @@ function Registry.GetOrCreate(settlementID, definition)
     else
         marketDefinition = definition
     end
+    local count = 0
+    for _ in pairs(data.markets) do count = count + 1 end
+    if count >= MAX_SETTLEMENTS then
+        local directory = DTCommon and DTCommon.SettlementDirectory or nil
+        if directory and type(directory.Get) == "function" then
+            for sid, _ in pairs(data.markets) do
+                local s = directory.Get(sid)
+                if not s or s.enabled == false then
+                    data.markets[sid] = nil
+                    count = count - 1
+                end
+            end
+        end
+        if count >= MAX_SETTLEMENTS then return nil, "market_limit" end
+    end
     market, reason = Schema.NewSettlementMarket(id, marketDefinition)
     if not market then return nil, reason end
     oldRevision = data.revision
@@ -346,6 +361,43 @@ function Registry.List(limit)
         if market then output[#output + 1] = market end
     end
     return output
+end
+
+function Registry.Remove(settlementID)
+    if not authority() then return false, "server_authority_required" end
+    local id = boundedID(settlementID)
+    if id == "" then return false, "settlement_id_required" end
+    local data, reason = marketData()
+    if not data then return false, reason end
+    if not data.markets[id] then return false, "market_not_found" end
+    data.markets[id] = nil
+    Storage.SaveMarketData()
+    return true
+end
+
+function Registry.PruneDestroyed(validSettlementSet)
+    if not authority() then return 0, "server_authority_required" end
+    local data, reason = marketData()
+    if not data then return 0, reason end
+    local removed = 0
+    local directory = DTCommon and DTCommon.SettlementDirectory or nil
+    for sid, _ in pairs(data.markets) do
+        local alive = false
+        if type(validSettlementSet) == "table" then
+            alive = validSettlementSet[sid] == true
+        elseif directory and type(directory.Get) == "function" then
+            local s = directory.Get(sid)
+            alive = s ~= nil and s.enabled ~= false
+        else
+            alive = true
+        end
+        if not alive then
+            data.markets[sid] = nil
+            removed = removed + 1
+        end
+    end
+    if removed > 0 then Storage.SaveMarketData() end
+    return removed
 end
 
 function Registry.Diagnostics()

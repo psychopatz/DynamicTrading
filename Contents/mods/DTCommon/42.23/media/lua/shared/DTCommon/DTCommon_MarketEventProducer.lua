@@ -162,9 +162,20 @@ local function clearEvent(id, previous, now)
     local endedAt = math.max(startsAt, now)
     local definition, reason = instantiate(
         previous and previous.type, id, startsAt, endedAt)
-    local registered
     if not definition then return nil, reason end
-    registered, reason = Events.Register(eventID(id), definition)
+    local eid = eventID(id)
+    if type(Events.RecordCooldown) == "function" and type(Events.Remove) == "function" then
+        local okCd, cdErr = Events.RecordCooldown(eid, {
+            type = definition.type,
+            startsAt = startsAt,
+            endsAt = endedAt,
+        })
+        if not okCd then return nil, cdErr end
+        Events.Remove(eid)
+        return definition
+    end
+    local registered
+    registered, reason = Events.Register(eid, definition)
     if not registered then return nil, reason end
     return registered
 end
@@ -231,10 +242,13 @@ function Producer.Evaluate(settlementID, options)
             "condition_cleared")
     end
     if currentType then
-        cooldownUntil = previous and number(previous.endsAt, nil) or nil
+        local cd = type(Events.GetCooldown) == "function" and Events.GetCooldown(eventID(id)) or nil
+        local prevEnds = previous and number(previous.endsAt, nil) or nil
+        local cdEnds = cd and number(cd.endsAt, nil) or nil
+        cooldownUntil = (prevEnds and cdEnds) and math.max(prevEnds, cdEnds) or (cdEnds or prevEnds)
         if cooldownUntil and now < cooldownUntil + Producer.COOLDOWN_HOURS
         then
-            return result(id, now, "cooldown", previous, false,
+            return result(id, now, "cooldown", previous or cd, false,
                 "producer_cooldown")
         end
         started, reason = startEvent(id, currentType, now)

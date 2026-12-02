@@ -81,7 +81,7 @@ T.equal(pressured.categories.Food.supply, 0.35,
 T.equal(pressured.categories.Food.demand, 0.65,
     "pressure mutation raises food demand")
 T.equal(pressured.wealth, 0.8, "pressure mutation clamps wealth")
-T.equal(modData[marketKey].markets.community_farm.revision, 1,
+T.equal(Storage.GetMarketData().markets.community_farm.revision, 1,
     "pressure mutation persists market revision")
 T.equal(modData["DTCommon.Traders"], nil,
     "market pressure does not create trader stock state")
@@ -136,6 +136,9 @@ T.equal(custom.categories.Food.demand, 0.25,
 local unknown = Registry.GetOrCreate("community_unknown", "not_a_profile")
 T.equal(unknown.profileID, "default", "unknown profiles use a safe default")
 
+local savedAllows = PsychopatzCore.RuntimeRole.AllowsServerCode
+T.installMemoryStorage()
+T.truthy(Storage.SaveAll(true), "save market pressure store before reload")
 local reloadRequire = require
 require = function(moduleName)
     if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
@@ -147,6 +150,8 @@ local ReloadedStorage = T.load(
     "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
 require = reloadRequire
 DTCommon.Storage = ReloadedStorage
+T.truthy(ReloadedStorage.LoadAll(), "load market pressure store after reload")
+PsychopatzCore.RuntimeRole.AllowsServerCode = savedAllows
 local ReloadedRegistry = T.load(
     "DTCommon", "shared", "DTCommon/DTCommon_SettlementMarket.lua")
 local reloadedFarm = ReloadedRegistry.Get("community_farm")

@@ -1,5 +1,6 @@
 local T = require "tests/support/test"
 T.addPackagePaths()
+T.installMemoryStorage()
 
 local coreRepository = os.getenv("PZ_TEST_CORE_REPOSITORY")
     or "../psychopatzCore"
@@ -188,8 +189,6 @@ local payload = Adapter.Save()
 T.truthy(payload, "DT save payload")
 T.equal(#payload.ledger.facts, 1,
     "ephemeral runtime observation is not persisted")
-T.truthy(data.touched, "DT persistence was touched")
-T.truthy(data.transmitted, "DT persistence was transmitted")
 
 WorldKnowledge.Reset({ maxFacts = 32, maxActors = 8, maxRefs = 8 })
 local loaded, loadReason = Adapter.Load()

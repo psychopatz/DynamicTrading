@@ -4,7 +4,7 @@ local coreRoot = string.match(runtimeManifestPath,
   "^(.*)/Contents/mods/PsychopatzCore/")
 assert(coreRoot, "runtime manifest path must be inside the Core checkout")
 package.path = coreRoot .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
-  .. coreRoot .. "/Contents/mods/PsychopatzCore/42.20/media/lua/client/?.lua;"
+  .. coreRoot .. "/Contents/mods/PsychopatzCore/42.23/media/lua/client/?.lua;"
   .. package.path
 getModFileReader = function(_, filename, _)
   local handle = assert(io.open(coreRoot .. "/Contents/mods/PsychopatzCore/common/"

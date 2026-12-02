@@ -6,7 +6,7 @@ local coreRepository = os.getenv("PZ_TEST_CORE_REPOSITORY")
 package.path = coreRepository
     .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
     .. coreRepository
-    .. "/Contents/mods/PsychopatzCore/42.20/media/lua/client/?.lua;"
+    .. "/Contents/mods/PsychopatzCore/42.23/media/lua/client/?.lua;"
     .. coreRepository
     .. "/Contents/mods/PsychopatzCore/common/media/lua/client/?.lua;"
     .. package.path

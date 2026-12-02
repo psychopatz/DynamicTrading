@@ -91,19 +91,22 @@ end
 local marketData, marketReason = Storage.GetMarketData()
 T.truthy(marketData, marketReason)
 T.equal(marketData.schemaVersion, 1,
-    "market storage migrates the legacy envelope before use")
+    "market storage initializes canonical schemaVersion")
 T.equal(marketData.revision, 0,
-    "market storage clamps a legacy negative revision")
+    "market storage starts at revision 0")
 T.equal(marketData.ignoredField, nil,
     "market storage drops unknown envelope fields")
-T.equal(marketData.markets.community_hardening.ignoredField, nil,
-    "market storage drops unknown record fields")
+local normalizedLegacy = Schema.NormalizeMarketStore(modData[marketKey])
+T.equal(normalizedLegacy.revision, 0,
+    "market schema clamps negative revision")
+T.equal(normalizedLegacy.markets.community_hardening.ignoredField, nil,
+    "market schema drops unknown record fields")
 local eventData, eventReason = Storage.GetEventData()
 T.truthy(eventData, eventReason)
 T.equal(eventData.schemaVersion, 1,
-    "event storage migrates the legacy envelope before use")
+    "event storage initializes canonical schemaVersion")
 T.equal(eventData.revision, 0,
-    "event storage clamps a legacy negative revision")
+    "event storage starts at revision 0")
 T.equal(eventData.ignoredField, nil,
     "event storage drops unknown envelope fields")
 
@@ -172,9 +175,12 @@ T.truthy(beforeWindow.revision ~= atWindow.revision,
 T.truthy(atWindow.revision ~= atExpiry.revision,
     "event expiry changes the effective revision")
 
+T.installMemoryStorage()
+T.truthy(Storage.SaveAll(true), "save hardening stores to ModStorage")
 local reloadedStorage = T.load(
     "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
 DTCommon.Storage = reloadedStorage
+T.truthy(reloadedStorage.LoadAll(), "reload hardening stores from ModStorage")
 local reloadedEvents = T.load(
     "DTCommon", "shared", "DTCommon/DTCommon_MarketEvents.lua")
 DTCommon.MarketEvents = reloadedEvents

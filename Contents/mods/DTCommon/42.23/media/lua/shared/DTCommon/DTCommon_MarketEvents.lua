@@ -268,9 +268,20 @@ function Registry.Register(eventID, definition)
     if not data then return nil, reason end
     previous = data.events[id]
     if not previous then
+        local now = gameTime()
         local count = 0
-        for _ in pairs(data.events) do count = count + 1 end
-        if count >= MAX_EVENTS then return nil, "event_limit" end
+        local expired = {}
+        for eid, ev in pairs(data.events) do
+            if type(ev) == "table" and ev.endsAt ~= nil and now >= number(ev.endsAt, now + 1) then
+                expired[#expired + 1] = eid
+            else
+                count = count + 1
+            end
+        end
+        if count >= MAX_EVENTS then
+            for i = 1, #expired do data.events[expired[i]] = nil end
+            if count >= MAX_EVENTS then return nil, "event_limit" end
+        end
     end
     oldRevision = data.revision
     data.events[id] = normalized
@@ -305,6 +316,34 @@ function Registry.Remove(eventID)
         return false, reason or "event_save_failed"
     end
     return true
+end
+
+function Registry.RecordCooldown(eventID, info)
+    if not authority() then return false, "server_authority_required" end
+    local id = boundedID(eventID)
+    if id == "" or type(info) ~= "table" then return false, "cooldown_invalid" end
+    local data, reason = eventData()
+    if not data then return false, reason end
+    data.conditionCooldowns = type(data.conditionCooldowns) == "table" and data.conditionCooldowns or {}
+    data.conditionCooldowns[id] = {
+        type = tostring(info.type or "generic"),
+        startsAt = clamp(info.startsAt, 0, MAX_TIMESTAMP, 0),
+        endsAt = clamp(info.endsAt, 0, MAX_TIMESTAMP, 0),
+    }
+    local Codec = DTCommon and DTCommon.MarketCodec
+    if Codec and type(Codec.pruneCooldowns) == "function" then
+        Codec.pruneCooldowns(data.conditionCooldowns)
+    end
+    Storage.SaveEventData()
+    return true
+end
+
+function Registry.GetCooldown(eventID)
+    local id = boundedID(eventID)
+    if id == "" then return nil end
+    local data = eventData()
+    if not data or type(data.conditionCooldowns) ~= "table" then return nil end
+    return data.conditionCooldowns[id]
 end
 
 function Registry.ResolveContext(settlementID, record, options)

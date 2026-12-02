@@ -83,13 +83,15 @@ local Registry = T.load(
 
 local data, dataReason = Storage.GetMarketData()
 T.truthy(data, dataReason)
-T.equal(data.schemaVersion, 1, "storage migrates the market envelope")
-T.equal(data.revision, 0, "storage clamps the market envelope revision")
+T.equal(data.schemaVersion, 1, "storage initializes canonical market envelope")
+T.equal(data.revision, 0, "storage starts at market revision 0")
 T.equal(data.ignoredField, nil, "storage drops unknown envelope fields")
-T.equal(data.markets.community_seed.profileID, "farm",
-    "storage keeps partial market defaults")
-T.equal(data.markets.community_seed.ignoredField, nil,
-    "storage drops unknown market fields")
+local normalizedSeed = DTCommon.MarketSchema.NormalizeMarketStore(modData[marketKey])
+T.equal(normalizedSeed.markets.community_seed.profileID, "farm",
+    "schema keeps partial market defaults")
+T.equal(normalizedSeed.markets.community_seed.ignoredField, nil,
+    "schema drops unknown market fields")
+data.markets.community_seed = normalizedSeed.markets.community_seed
 
 local alpha, created = Registry.GetOrCreate("community_alpha", {
     profileID = "farm",
@@ -100,17 +102,17 @@ T.equal(created, true, "new market reports creation")
 T.equal(alpha.settlementID, "community_alpha",
     "market stores the canonical settlement ID")
 T.equal(alpha.profileID, "farm", "market stores its profile")
-T.equal(modData[marketKey].revision, 1,
+T.equal(Storage.GetMarketData().revision, 1,
     "market creation advances the persistent envelope revision")
-T.equal(transmissions[#transmissions], marketKey,
-    "market creation transmits the market envelope")
+T.equal(DTCommon.StorageSync._pending.markets, true,
+    "market creation schedules coalesced market projection sync")
 
 local sameAlpha, createdAgain = Registry.GetOrCreate("community_alpha", {
     profileID = "military",
 })
 T.equal(createdAgain, false, "existing market is not recreated")
 T.equal(sameAlpha.profileID, "farm", "existing profile is preserved")
-T.equal(modData[marketKey].revision, 1,
+T.equal(Storage.GetMarketData().revision, 1,
     "reading an existing market does not write")
 
 sameAlpha.categories.food = { supply = 0, demand = 1 }

@@ -154,7 +154,7 @@ local function onServerCommand(module, command, args)
         -- request ID and position. DTCommon_TraderDebug owns that surface;
         -- do not misclassify its provider-neutral response as a trader
         -- snapshot/trade response or emit a false warning.
-        if command == "TraderDebugSpawnResult" then return end
+        if command == "TraderDebugSpawnResult" or command == "StorageProjection" then return end
         log("WARN", "server_command_missing_trader command=" .. tostring(command))
         return
     end

@@ -265,6 +265,8 @@ near(militaryAfter.categories.Food.supply, 0.4,
 near(militaryAfter.categories.Food.demand, 0.73,
     "military visit lowers local food demand")
 
+T.installMemoryStorage()
+T.truthy(Storage.SaveAll(true), "save two-settlement stores before reload")
 local savedReloadRequire = require
 require = function(moduleName)
     if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
@@ -278,6 +280,7 @@ DTCommon.Storage = reloadedStorage
 local reloadedRegistry = loadSource(
     "DTCommon", "shared", "DTCommon/DTCommon_SettlementMarket.lua")
 require = savedReloadRequire
+T.truthy(reloadedStorage.LoadAll(), "load two-settlement stores after reload")
 DTCommon.SettlementMarket = reloadedRegistry
 local reloadedFarm = reloadedRegistry.Get("settlement_a")
 local reloadedMilitary = reloadedRegistry.Get("settlement_b")
@@ -293,6 +296,7 @@ T.equal(reloadedStock:count("Base.CannedBeans"), 0,
     "reloaded trader stock keeps the exchanged result")
 T.equal(reloadedStock:count("Base.Unrelated"), 3,
     "reloaded trader stock keeps unrelated goods")
-T.truthy(#transmissions > 0, "market persistence transmitted both profiles")
+T.equal(DTCommon.StorageSync._pending.markets, true,
+    "market persistence scheduled coalesced sync")
 
 T.finish("dt_two_settlement_exchange")

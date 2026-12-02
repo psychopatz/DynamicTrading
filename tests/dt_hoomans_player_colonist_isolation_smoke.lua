@@ -1,6 +1,6 @@
 local T = require "tests/support/test"
 
-local DTHOOMANS_ROOT = "Contents/mods/DTHoomans/42.20/media/lua/"
+local DTHOOMANS_ROOT = "Contents/mods/DTHoomans/42.23/media/lua/"
 local removedTraders = {}
 local roleChanges = {}
 local existingTraders = {

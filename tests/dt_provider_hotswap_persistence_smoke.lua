@@ -58,7 +58,7 @@ T.load("DTCommon", "shared", "DTCommon/DTCommon_TraderRegistry.lua")
 local TraderService = T.load(
     "DTCommon", "shared", "DTCommon/DTCommon_TraderService.lua")
 local abstract = dofile(T.repository
-    .. "/Contents/mods/DTAbstract/42.20/media/lua/shared/DTAbstract/"
+    .. "/Contents/mods/DTAbstract/42.23/media/lua/shared/DTAbstract/"
     .. "DTAbstract_CoreProvider.lua")
 local hoomans = T.load(
     "DTHoomans", "shared", "DTHoomans/DTHoomans_CoreProvider.lua")

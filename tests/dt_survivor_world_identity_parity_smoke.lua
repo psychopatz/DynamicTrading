@@ -1,5 +1,6 @@
 local T = require "tests/support/test"
 T.addPackagePaths()
+local mem = T.installMemoryStorage()
 
 isClient = function() return false end
 isServer = function() return true end
@@ -135,9 +136,15 @@ for actorID in pairs(expectedActorIDs) do
     )
 end
 
-local persisted = roots["PsychopatzCore.SurvivorWorld"]
+local persistedWorld = false
+for path in pairs(mem.files) do
+    if string.find(path, "/core/survivor_world_static", 1, true) then
+        persistedWorld = true
+        break
+    end
+end
 T.truthy(
-    persisted and type(persisted.registry) == "string",
+    persistedWorld,
     "standalone DTAbstract did not persist canonical Core world"
 )
 T.equal(

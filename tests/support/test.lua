@@ -135,6 +135,20 @@ function Test.contains(value, fragment, label)
     end
 end
 
+function Test.installMemoryStorage()
+    Test.addPackagePaths()
+    local Backend = require "PsychopatzCore/Storage/PsychopatzStorageBackend"
+    local MemoryBackend = require "PsychopatzCore/Storage/PsychopatzStorageMemoryBackend"
+    local StoreManager = require "PsychopatzCore/Storage/PsychopatzStoreManager"
+    local WorldAnchor = require "PsychopatzCore/Storage/PsychopatzWorldAnchor"
+    local mem = MemoryBackend.new()
+    StoreManager.reset()
+    WorldAnchor._activeUuid = nil
+    WorldAnchor._clientUuid = nil
+    Backend.setOverride(mem)
+    return mem
+end
+
 function Test.finish(name)
     if os.getenv("PZ_TEST_VERBOSE") == "1" then
         print(tostring(name or "test") .. ": ok")

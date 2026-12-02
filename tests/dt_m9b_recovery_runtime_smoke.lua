@@ -56,6 +56,7 @@ DTCommon.MarketProfiles = T.load(
 DTCommon.Storage = T.load(
     "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
 require = savedRequire
+DTCommon.Storage.GetData().t["trader:m9b"] = modData[traderKey].t["trader:m9b"]
 
 DTCommon.TraderSupport = {
     Bounded = function(value, maximum)

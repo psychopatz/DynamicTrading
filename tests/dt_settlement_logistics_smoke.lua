@@ -209,6 +209,7 @@ local Storage = loadSource(
     "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
 require = savedRequire
 DTCommon.Storage = Storage
+Storage.GetData().t[traderID] = record
 
 DTCommon.TraderSupport = {}
 local Support = loadSource(
@@ -388,6 +389,8 @@ T.truthy(farmAfterQuote.unitPrice > farmBeforeQuote.unitPrice,
 
 local activeStorage = DTCommon.Storage
 local activeMarket = DTCommon.SettlementMarket
+T.installMemoryStorage()
+T.truthy(activeStorage.SaveAll(true), "save logistics stores before reload")
 savedRequire = require
 require = function(moduleName)
     if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
@@ -399,6 +402,7 @@ local reloadedStorage = loadSource(
     "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
 require = savedRequire
 DTCommon.Storage = reloadedStorage
+T.truthy(reloadedStorage.LoadAll(), "load logistics stores after reload")
 DTCommon.SettlementMarket = nil
 local reloadedMarket = loadSource(
     "DTCommon", "shared", "DTCommon/DTCommon_SettlementMarket.lua")
@@ -494,6 +498,7 @@ T.equal(finalStock:count("Base.CannedBeans"), 0,
     "duplicate arrival does not recreate disposed food")
 T.equal(finalStock:count("Base.Unrelated"), 3,
     "duplicate arrival keeps exact persistent stock")
-T.truthy(#transmissions > 0, "logistics persistence transmitted ModData")
+T.equal(DTCommon.StorageSync._pending.markets, true,
+    "logistics persistence scheduled coalesced sync")
 
 T.finish("dt_settlement_logistics")

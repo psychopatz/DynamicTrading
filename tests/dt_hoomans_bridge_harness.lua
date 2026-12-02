@@ -6,8 +6,8 @@ local ROOT = os.getenv("DT_MODS_ROOT") or "."
 local CORE_REPOSITORY = os.getenv("PZ_TEST_CORE_REPOSITORY")
     or "../psychopatzCore"
 package.path = table.concat({
-    ROOT .. "/DTCommon/42.20/media/lua/shared/?.lua",
-    ROOT .. "/DTCommon/42.20/media/lua/shared/?/init.lua",
+    ROOT .. "/DTCommon/42.23/media/lua/shared/?.lua",
+    ROOT .. "/DTCommon/42.23/media/lua/shared/?/init.lua",
     CORE_REPOSITORY
         .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua",
     CORE_REPOSITORY
@@ -198,8 +198,8 @@ function getPlayer() return harnessPlayer end
 
 -- ------------------------------------------------- bridge under test
 
-local Conversation = dofile(ROOT .. "/DTHoomans/42.20/media/lua/shared/DTHoomans/DTHoomans_Conversation.lua")
-local Caravan = dofile(ROOT .. "/DTHoomans/42.20/media/lua/server/DTHoomans/DTHoomans_CaravanService.lua")
+local Conversation = dofile(ROOT .. "/DTHoomans/42.23/media/lua/shared/DTHoomans/DTHoomans_Conversation.lua")
+local Caravan = dofile(ROOT .. "/DTHoomans/42.23/media/lua/server/DTHoomans/DTHoomans_CaravanService.lua")
 
 -- DTCommon.TraderService stub is needed by CaravanService, but the real shared
 -- service is loaded afterwards to test the snapshot naming seam.
@@ -233,7 +233,7 @@ DTCommon.TraderService = {
 
 -- reload CaravanService now that the DTCommon stub exists (load order parity)
 package.loaded = package.loaded
-Caravan = dofile(ROOT .. "/DTHoomans/42.20/media/lua/server/DTHoomans/DTHoomans_CaravanService.lua")
+Caravan = dofile(ROOT .. "/DTHoomans/42.23/media/lua/server/DTHoomans/DTHoomans_CaravanService.lua")
 
 print("== 1. faction creation uses Project Hoomans naming and tags ==")
 local request = Caravan.Spawn(100, 200, 0)
@@ -316,11 +316,11 @@ print("== 6. shared snapshot applies the canonical name ==")
 -- Production composition registers Hoomans naming through DTCommon's
 -- optional-adopter integration seam before TraderService snapshots are built.
 DTCommon.Integrations = dofile(
-    ROOT .. "/DTCommon/42.20/media/lua/shared/DTCommon/"
+    ROOT .. "/DTCommon/42.23/media/lua/shared/DTCommon/"
         .. "DTCommon_IntegrationRegistry.lua"
 )
 dofile(
-    ROOT .. "/DTHoomans/42.20/media/lua/server/DTHoomans/"
+    ROOT .. "/DTHoomans/42.23/media/lua/server/DTHoomans/"
         .. "DTHoomans_CommonIntegration.lua"
 )
 local requireStub = function(moduleName)
@@ -330,7 +330,7 @@ local requireStub = function(moduleName)
     return { getWeight = function() return 0 end }
 end
 _G.require = requireStub
-local Service = dofile(ROOT .. "/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_TraderService.lua")
+local Service = dofile(ROOT .. "/DTCommon/42.23/media/lua/shared/DTCommon/DTCommon_TraderService.lua")
 local savedGetRecord = Service.GetRecord
 local savedGet = Service.Get
 Service.GetRecord = function()
@@ -451,7 +451,7 @@ PNC.SettlementTraderStaffing = {
 }
 
 local Settlement = dofile(
-    ROOT .. "/DTHoomans/42.20/media/lua/server/DTHoomans/DTHoomans_SettlementTrader.lua")
+    ROOT .. "/DTHoomans/42.23/media/lua/server/DTHoomans/DTHoomans_SettlementTrader.lua")
 
 local bound, bindReason = Settlement.EnsureTraderForFaction("faction_settle_1")
 check(bound == true, "settlement trader bound", bindReason)
@@ -535,14 +535,14 @@ check(fallbackSpec.groupSize == 3,
 
 print("== 12. one common trader-world lifecycle ==")
 local oldLifecyclePath = ROOT
-    .. "/DTHoomans/42.20/media/lua/server/DTHoomans/"
+    .. "/DTHoomans/42.23/media/lua/server/DTHoomans/"
     .. "DTHoomans_CaravanLifecycle.lua"
 local oldLifecycle = io.open(oldLifecyclePath, "r")
 check(oldLifecycle == nil,
     "parallel DTHoomans caravan lifecycle has been removed")
 if oldLifecycle then oldLifecycle:close() end
 local commonWorldSource = assert(io.open(
-    ROOT .. "/DTCommon/42.20/media/lua/shared/DTCommon/"
+    ROOT .. "/DTCommon/42.23/media/lua/shared/DTCommon/"
         .. "DTCommon_TraderWorld.lua", "r")):read("*a")
 check(string.find(commonWorldSource, "MAX_ROAMING_TRADERS = 2", 1, true)
         ~= nil,
@@ -551,7 +551,7 @@ check(string.find(commonWorldSource, "function World.EnsurePopulation", 1, true)
         ~= nil,
     "common trader-world owns roaming population fill")
 local commonRuntimeSource = assert(io.open(
-    ROOT .. "/DTCommon/42.20/media/lua/server/DTCommon/"
+    ROOT .. "/DTCommon/42.23/media/lua/server/DTCommon/"
         .. "DTCommon_TraderWorldRuntime.lua", "r")):read("*a")
 check(string.find(commonRuntimeSource, "Events.OnTick.Add(onTick)", 1, true)
         ~= nil,

@@ -24,6 +24,10 @@ then
     )
 end
 require "DTCommon/DTCommon_MarketSchema"
+require "DTCommon/DTCommon_TraderCodec"
+require "DTCommon/DTCommon_MarketCodec"
+require "DTCommon/DTCommon_StorageIO"
+require "DTCommon/DTCommon_StorageSync"
 require "DTCommon/DTCommon_Storage"
 require "DTCommon/DTCommon_TraderSupport"
 require "DTCommon/DTCommon_MarketSenseGateway"
@@ -42,7 +46,6 @@ require "DTCommon/DTCommon_MarketEventPresentation"
 require "DTCommon/DTCommon_CoreWorldEventProjection"
 require "DTCommon/DTCommon_MarketPricing"
 require "DTCommon/DTCommon_TraderStock"
-require "DTCommon/DTCommon_CaravanStorage"
 require "DTCommon/DTCommon_TraderRegistry"
 require "DTCommon/DTCommon_TraderService"
 require "DTCommon/DTCommon_TraderWorld"

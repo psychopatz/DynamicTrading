@@ -28,7 +28,7 @@ T.truthy(actor, actorReason)
 
 DTAbstract = {}
 local abstract = dofile(T.repository
-    .. "/Contents/mods/DTAbstract/42.20/media/lua/shared/DTAbstract/"
+    .. "/Contents/mods/DTAbstract/42.23/media/lua/shared/DTAbstract/"
     .. "DTAbstract_CoreProvider.lua")
 local acquired, acquireReason = abstract.Acquire(actor, core, {
     owner = "radio:provider",

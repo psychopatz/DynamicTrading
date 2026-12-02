@@ -138,6 +138,7 @@ function Policy.New(spec)
         journeyID = text(spec.journeyID, nil),
         journeyState = text(spec.journeyState, nil),
         cooldownUntil = math.max(0, number(spec.cooldownUntil, 0)),
+        retiredAt = spec.retiredAt ~= nil and math.max(0, number(spec.retiredAt, 0)) or nil,
         worldRevision = math.max(0, math.floor(number(spec.worldRevision, 0))),
     }
 end

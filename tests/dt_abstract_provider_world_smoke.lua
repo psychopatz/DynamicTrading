@@ -1,5 +1,6 @@
 local T = require "tests/support/test"
 T.addPackagePaths()
+local mem = T.installMemoryStorage()
 
 local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
 local Travel = require "PsychopatzCore/Travel/PsychopatzTravel"
@@ -400,14 +401,18 @@ T.truthy(
     SurvivorRuntime.GetRegistry():GetGroup(generated.groupID),
     "generated debug trader group is missing from Core"
 )
-local persistedWorld = roots["PsychopatzCore.SurvivorWorld"]
+local persistedFound = false
+for path, raw in pairs(mem.files) do
+    if string.find(path, "/core/survivor_world_dynamic", 1, true)
+        and string.find(raw, generated.groupID, 1, true)
+    then
+        persistedFound = true
+        break
+    end
+end
 T.truthy(
-    persistedWorld and type(persistedWorld.registry) == "string",
-    "generated debug trader did not leave a persisted Core world registry"
-)
-T.truthy(
-    string.find(persistedWorld.registry, generated.groupID, 1, true),
-    "generated debug trader group was not written to Core world persistence"
+    persistedFound,
+    "generated debug trader group was not written to Core ModStorage world persistence"
 )
 
 -- Select any other canonical community as the commercial destination.

@@ -58,6 +58,7 @@ DTCommon.MarketProfiles = T.load(
 DTCommon.Storage = T.load(
     "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
 require = savedRequire
+DTCommon.Storage.GetData().t["trader:m9c"] = modData[traderKey].t["trader:m9c"]
 
 DTCommon.MarketEvents = T.load(
     "DTCommon", "shared", "DTCommon/DTCommon_MarketEvents.lua")
@@ -207,9 +208,12 @@ local cleared, clearedReason = service.MarkSettlementVisit(traderID, {
     now = 12,
 })
 T.truthy(cleared, clearedReason)
-local expired, expiredReason = events.Get(eventID)
-T.truthy(expired, expiredReason)
-T.equal(expired.endsAt, 12,
+local activeCleared = events.Get(eventID)
+T.equal(activeCleared, nil,
+    "cleared condition event is removed from active events to prevent 128-cap saturation")
+local cooldownRec = events.GetCooldown(eventID)
+T.truthy(cooldownRec, "cleared condition records cooldown entry")
+T.equal(cooldownRec.endsAt, 12,
     "producer clears the active event through the normal visit runtime")
 T.equal(#events.List({ activeOnly = true, now = 12 }), 0,
     "cleared event is absent from active presentation")

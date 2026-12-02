@@ -4,7 +4,7 @@ local caravanSource = T.read(
     "DTHoomans", "server",
     "DTHoomans/DTHoomans_CaravanService.lua")
 local lifecyclePath = T.repository
-    .. "/Contents/mods/DTHoomans/42.20/media/lua/server/DTHoomans/"
+    .. "/Contents/mods/DTHoomans/42.23/media/lua/server/DTHoomans/"
     .. "DTHoomans_CaravanLifecycle.lua"
 local lifecycleFile = io.open(lifecyclePath, "r")
 T.falsy(lifecycleFile,

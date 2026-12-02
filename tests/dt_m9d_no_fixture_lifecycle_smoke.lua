@@ -638,8 +638,10 @@ T.equal(radioRows.contacts[1].marketEvents[1].eventType,
     "food_shortage",
     "physical radio presents the active production event")
 
--- Reload the authoritative DT persistence readers over the same ModData
--- envelope and prove that market, event, and exact stock state survive.
+-- Reload the authoritative DT persistence readers over ModStorage binary shards
+-- and prove that market, event, and exact stock state survive.
+T.installMemoryStorage()
+T.truthy(DTCommon.Storage.SaveAll(true), "save DT binary shards before reload")
 local savedRequireForReload = require
 require = function(moduleName)
     if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
@@ -651,6 +653,7 @@ local reloadedStorage = loadSource(
     "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
 require = savedRequireForReload
 DTCommon.Storage = reloadedStorage
+T.truthy(reloadedStorage.LoadAll(), "load DT binary shards after reload")
 DTCommon.MarketEvents = loadSource(
     "DTCommon", "shared", "DTCommon/DTCommon_MarketEvents.lua")
 DTCommon.SettlementMarket = loadSource(

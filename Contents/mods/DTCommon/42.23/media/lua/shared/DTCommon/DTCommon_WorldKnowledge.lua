@@ -382,47 +382,19 @@ function Adapter.Save(options)
     if Storage and type(Storage.IsAuthority) == "function"
         and Storage.IsAuthority() ~= true
     then return nil, "server_authority_required" end
-    -- Prefer single-owner persistence in PsychopatzCore ModData to avoid
-    -- duplicating the WorldKnowledge payload inside DynamicTrading ModData.
-    if type(world.Save) == "function"
-        and ModData and type(ModData.getOrCreate) == "function"
-        and type(ModData.get) == "function"
-    then
-        local saved, reason = world.Save(options)
-        if saved and Storage and type(Storage.GetData) == "function" then
-            local data = Storage.GetData()
-            if type(data) == "table" and data[Adapter.MODDATA_FIELD] ~= nil then
-                data[Adapter.MODDATA_FIELD] = nil
-            end
-        end
-        return saved, reason
+    if type(world.Save) ~= "function" then
+        return nil, "core_world_knowledge_save_unavailable"
     end
-    if not Storage or type(Storage.GetData) ~= "function" then
-        return nil, "storage_unavailable"
-    end
-    local data = Storage.GetData()
-    data[Adapter.MODDATA_FIELD] = world.ToPayload(options)
-    if type(Storage.Touch) == "function" then Storage.Touch() end
-    if type(Storage.Transmit) == "function" then Storage.Transmit() end
-    return data[Adapter.MODDATA_FIELD]
+    return world.Save(options)
 end
 
 function Adapter.Load(options)
     local world = core()
     if not world then return nil, "core_world_knowledge_unavailable" end
-    if type(world.Load) == "function"
-        and ModData and type(ModData.get) == "function"
-    then
-        local loaded = world.Load(options)
-        if loaded == true then return true end
+    if type(world.Load) ~= "function" then
+        return false, "core_world_knowledge_load_unavailable"
     end
-    if not Storage or type(Storage.GetData) ~= "function" then
-        return nil, "storage_unavailable"
-    end
-    local data = Storage.GetData()
-    local payload = data[Adapter.MODDATA_FIELD]
-    if type(payload) ~= "table" then return false, "world_knowledge_empty" end
-    return world.FromPayload(payload, options)
+    return world.Load(options)
 end
 
 return Adapter
