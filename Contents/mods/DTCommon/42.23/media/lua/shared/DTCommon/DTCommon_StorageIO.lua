@@ -53,6 +53,12 @@ function StorageIO.ensureRegistered()
     end
 end
 
+function StorageIO.registerSaveCallback(fn)
+    if type(StoreManager.registerSaveCallback) == "function" then
+        StoreManager.registerSaveCallback("trading.all", fn)
+    end
+end
+
 function StorageIO.isAvailable()
     return Backend.isAvailable()
 end
@@ -141,7 +147,7 @@ function StorageIO.saveMarkets(data)
     if not uuid then return false, mErr end
     return StoreManager.commitShard(StorageIO.STORE_MARKETS, nil, nil, function(w)
         MarketCodec.writeMarkets(w, data)
-    end)
+    end, { skipIfUnchanged = true })
 end
 
 function StorageIO.loadMarkets()
@@ -159,7 +165,7 @@ function StorageIO.saveEvents(data)
     if not uuid then return false, mErr end
     return StoreManager.commitShard(StorageIO.STORE_EVENTS, nil, nil, function(w)
         MarketCodec.writeEvents(w, data)
-    end)
+    end, { skipIfUnchanged = true })
 end
 
 function StorageIO.loadEvents()

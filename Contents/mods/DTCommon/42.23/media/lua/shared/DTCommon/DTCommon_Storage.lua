@@ -89,30 +89,24 @@ function Storage.LoadTraders()
 end
 function Storage.SaveMarketStore()
     if not authority() then return false, "server_authority_required" end
-    local d, err = Storage.GetMarketData()
-    if not d then return false, err end
-    local ok, sErr = ioModule().saveMarkets(d)
-    if ok then dirty.markets = false end; return ok, sErr
+    local d, e = Storage.GetMarketData(); if not d then return false, e end
+    local ok, se = ioModule().saveMarkets(d); if ok then dirty.markets = false end; return ok, se
 end
 function Storage.LoadMarketStore()
     if not authority() then return false, "server_authority_required" end
-    local d, st = ioModule().loadMarkets()
-    if not d then return st == "missing", st end
-    local n, err = normMarkets(d); if not n then return false, err end
+    local d, st = ioModule().loadMarkets(); if not d then return st == "missing", st end
+    local n, e = normMarkets(d); if not n then return false, e end
     marketData = n; dirty.markets = false; return true
 end
 function Storage.SaveEventStore()
     if not authority() then return false, "server_authority_required" end
-    local d, err = Storage.GetEventData()
-    if not d then return false, err end
-    local ok, sErr = ioModule().saveEvents(d)
-    if ok then dirty.events = false end; return ok, sErr
+    local d, e = Storage.GetEventData(); if not d then return false, e end
+    local ok, se = ioModule().saveEvents(d); if ok then dirty.events = false end; return ok, se
 end
 function Storage.LoadEventStore()
     if not authority() then return false, "server_authority_required" end
-    local d, st = ioModule().loadEvents()
-    if not d then return st == "missing", st end
-    local n, err = normEvents(d); if not n then return false, err end
+    local d, st = ioModule().loadEvents(); if not d then return st == "missing", st end
+    local n, e = normEvents(d); if not n then return false, e end
     eventData = n; dirty.events = false; return true
 end
 
@@ -133,8 +127,10 @@ function Storage._applyProjection(args)
     elseif args.channel == "events" then local n = normEvents(args); if n then eventData = n end
     end
 end
+local function hookSaveCallback() ioModule().registerSaveCallback(function() Storage.SaveAll(false) end) end
 function Storage.Initialize()
     if authority() then
+        hookSaveCallback()
         if ioModule().isAvailable() then Storage.LoadAll() end
         Storage.GetData(); Storage.GetMarketData(); Storage.GetEventData()
         local s = syncModule(); s.MarkDirty("traders"); s.MarkDirty("markets"); s.MarkDirty("events")
@@ -154,6 +150,6 @@ if Events and not Storage._hooksInstalled then
     Storage._hooksInstalled = true
     if Events.OnInitGlobalModData and Events.OnInitGlobalModData.Add then Events.OnInitGlobalModData.Add(Storage.Initialize) end
     if Events.OnSave and Events.OnSave.Add then Events.OnSave.Add(function() Storage.SaveAll(false) end) end
-    if Events.OnServerStartSaving and Events.OnServerStartSaving.Add then Events.OnServerStartSaving.Add(function() Storage.SaveAll(false) end) end
+    hookSaveCallback()
 end
 return Storage

@@ -115,6 +115,17 @@ T.equal(commitsAfter - commitsBefore, 1, "only 1 hot trader bucket committed; 0 
 reloadedTrader.b = 405
 T.truthy(Storage.SaveTraders(), "restore trader budget")
 
+-- 2c. Dedicated Server checkpoint persists dirty traders via StoreManager.checkpoint without OnSave
+reloadedTrader.b = 777
+Storage.Touch()
+local dsCommits = StoreManager.checkpoint("server_every_ten_minutes")
+T.truthy(dsCommits >= 1, "Dedicated Server checkpoint persisted dirty trader without OnSave")
+Storage.ResetForTests()
+T.truthy(Storage.LoadTraders(), "LoadTraders after dedicated server checkpoint")
+T.equal(TraderService.GetRecord("trader:bin:5").b, 777, "dedicated server checkpointed trader budget survived reload")
+TraderService.GetRecord("trader:bin:5").b = 405
+T.truthy(Storage.SaveTraders(), "restore trader budget after checkpoint test")
+
 -- 3. Settlement markets binary persistence & PruneDestroyed
 DTCommon.SettlementDirectory = {
     Get = function(id)
