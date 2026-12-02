@@ -85,15 +85,17 @@ function TraderCodec.splitTrader(id, rec)
     end
     local coldCA, hotCA = {}, {}
     copyKeys(ca, coldCA, COLD_CA)
-    coldCA.restockIntervalHours = restock.intervalHours
-    coldCA.restockEarnedOnly = restock.earnedOnly
+    coldCA.schemaVersion = coldCA.schemaVersion or 1
+    coldCA.restockIntervalHours = restock.intervalHours or 24
+    coldCA.restockEarnedOnly = restock.earnedOnly ~= false
     if #restockItems > 0 then coldCA.restockItems = restockItems end
     copyKeys(ca, hotCA, HOT_CA)
-    hotCA.restockNextAt, hotCA.restockLastAt, hotCA.restockCount =
-        restock.nextAt, restock.lastAt, restock.count
-    local cold = { id = id, n = rec.n, r = rec.r, c = rec.c, g = rec.g, l = rec.l, m = rec.m, a = rec.a, ca = coldCA }
+    hotCA.restockNextAt = restock.nextAt or 0
+    hotCA.restockLastAt = restock.lastAt or 0
+    hotCA.restockCount = restock.count or 0
+    local cold = { id = id, n = rec.n, r = rec.r, c = rec.c, g = rec.g, l = rec.l, m = rec.m or {}, a = rec.a, ca = coldCA }
     local hot = {
-        id = id, b = rec.b, s = rec.s, v = rec.v, p = rec.p, i = rec.i,
+        id = id, b = rec.b or 0, s = rec.s or "READY", v = rec.v or 1, p = rec.p, i = rec.i,
         obligations = rec.obligations, contracts = rec.contracts, debts = rec.debts, ca = hotCA,
     }
     return cold, hot

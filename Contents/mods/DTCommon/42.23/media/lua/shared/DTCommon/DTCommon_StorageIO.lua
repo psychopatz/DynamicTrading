@@ -77,16 +77,20 @@ function StorageIO.saveTraders(data)
             hotB[b][#hotB[b] + 1] = hot
         end
     end
+    local skipOpts = { skipIfUnchanged = true }
+    local function sortById(a, b) return tostring(a.id) < tostring(b.id) end
     for b = 0, TraderCodec.TRADER_BUCKETS - 1 do
         if coldB[b] then
             local cList, hList = coldB[b], hotB[b]
+            table.sort(cList, sortById)
+            table.sort(hList, sortById)
             local okC, errC = StoreManager.commitShard(StorageIO.STORE_TRADERS, "cold", b, function(w)
                 TraderCodec.writeColdBucket(w, cList)
-            end)
+            end, skipOpts)
             if not okC then return false, errC end
             local okH, errH = StoreManager.commitShard(StorageIO.STORE_TRADERS, "hot", b, function(w)
                 TraderCodec.writeHotBucket(w, hList)
-            end)
+            end, skipOpts)
             if not okH then return false, errH end
         end
     end
@@ -94,7 +98,7 @@ function StorageIO.saveTraders(data)
         local sec = w:beginSection(1, 0)
         sec:writeU16(data.v); sec:writeU32(data.r); sec:writeU16(activeMask)
         sec:writeValue(data.obligations); sec:writeValue(data.contracts); sec:writeValue(data.debts)
-    end)
+    end, skipOpts)
 end
 
 function StorageIO.loadTraders()

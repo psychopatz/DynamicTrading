@@ -26,12 +26,12 @@ jobs:
       - name: Build validated transparent UI atlas
         run: |
           python tools/build_dtabstract_walkie_ui_core.py \
-            --output Contents/mods/DTAbstract/42.20/media/ui/dtabstract/radio/ui/DTA_Walkie_UI_Core.png
+            --output Contents/mods/DTAbstract/42.23/media/ui/dtabstract/radio/ui/DTA_Walkie_UI_Core.png
       - name: Commit generated texture if changed
         shell: bash
         run: |
           set -eu
-          git add -- Contents/mods/DTAbstract/42.20/media/ui/dtabstract/radio/ui/DTA_Walkie_UI_Core.png
+          git add -- Contents/mods/DTAbstract/42.23/media/ui/dtabstract/radio/ui/DTA_Walkie_UI_Core.png
           if git diff --cached --quiet; then
             echo "Generated UI Core texture is up to date"
             exit 0

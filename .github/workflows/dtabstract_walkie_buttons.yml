@@ -30,12 +30,12 @@ jobs:
       - name: Build and validate modular buttons atlas
         run: |
           python tools/build_dtabstract_walkie_buttons.py \
-            --output Contents/mods/DTAbstract/42.20/media/ui/dtabstract/radio/ui/DTA_Walkie_Buttons.png
+            --output Contents/mods/DTAbstract/42.23/media/ui/dtabstract/radio/ui/DTA_Walkie_Buttons.png
       - name: Commit generated PNG if changed
         shell: bash
         run: |
           set -eu
-          git add -- Contents/mods/DTAbstract/42.20/media/ui/dtabstract/radio/ui/DTA_Walkie_Buttons.png
+          git add -- Contents/mods/DTAbstract/42.23/media/ui/dtabstract/radio/ui/DTA_Walkie_Buttons.png
           if git diff --cached --quiet; then
             echo "Walkie Buttons PNG already matches generator"
             exit 0

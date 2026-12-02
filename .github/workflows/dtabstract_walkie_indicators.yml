@@ -31,12 +31,12 @@ jobs:
       - name: Build and validate Indicator atlas
         run: |
           python tools/build_dtabstract_walkie_indicators.py \
-            --output Contents/mods/DTAbstract/42.20/media/ui/dtabstract/radio/ui/DTA_Walkie_Indicators.png
+            --output Contents/mods/DTAbstract/42.23/media/ui/dtabstract/radio/ui/DTA_Walkie_Indicators.png
       - name: Commit produced PNG only if changed
         shell: bash
         run: |
           set -eu
-          git add -- Contents/mods/DTAbstract/42.20/media/ui/dtabstract/radio/ui/DTA_Walkie_Indicators.png
+          git add -- Contents/mods/DTAbstract/42.23/media/ui/dtabstract/radio/ui/DTA_Walkie_Indicators.png
           if git diff --cached --quiet; then
             echo "Walkie Indicators PNG unchanged"
             exit 0

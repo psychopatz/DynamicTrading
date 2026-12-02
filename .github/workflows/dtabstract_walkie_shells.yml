@@ -6,7 +6,7 @@ on:
     paths:
       - 'tools/build_dtabstract_walkie_shells_compact.py'
       - '.github/workflows/dtabstract_walkie_shells.yml'
-      - 'Contents/mods/DTAbstract/42.20/media/ui/dtabstract/radio/shells/DTA_Walkie_Shells_CompactSource.png'
+      - 'Contents/mods/DTAbstract/42.23/media/ui/dtabstract/radio/shells/DTA_Walkie_Shells_CompactSource.png'
   workflow_dispatch:
 
 permissions:
@@ -32,12 +32,12 @@ jobs:
       - name: Build and validate all six walkie shells
         run: |
           python tools/build_dtabstract_walkie_shells_compact.py \
-            --output Contents/mods/DTAbstract/42.20/media/ui/dtabstract/radio/shells/DTA_Walkie_Shells.png
+            --output Contents/mods/DTAbstract/42.23/media/ui/dtabstract/radio/shells/DTA_Walkie_Shells.png
       - name: Commit generated PNG if changed
         shell: bash
         run: |
           set -eu
-          git add -- Contents/mods/DTAbstract/42.20/media/ui/dtabstract/radio/shells/DTA_Walkie_Shells.png
+          git add -- Contents/mods/DTAbstract/42.23/media/ui/dtabstract/radio/shells/DTA_Walkie_Shells.png
           if git diff --cached --quiet; then
             echo "Walkie Shells PNG is already current"
             exit 0

@@ -105,6 +105,16 @@ T.truthy(TraderService.GetRecord("trader:retired:001") ~= nil, "retired trader w
 T.equal(TraderService.GetRecord("trader:retired:002"), nil, "oldest unpinned retired trader pruned to cap 64")
 T.truthy(TraderService.GetRecord("trader:retired:070") ~= nil, "newest retired trader kept within cap 64")
 
+-- 2b. Bug 3c regression: mutating 1 trader's hot budget rewrites 0 cold buckets and only 1 hot bucket
+local StoreManager = require "PsychopatzCore/Storage/PsychopatzStoreManager"
+local commitsBefore = StoreManager.getDiagnostics().perStore[DTCommon.StorageIO.STORE_TRADERS].commits
+reloadedTrader.b = 999
+T.truthy(Storage.SaveTraders(), "SaveTraders after 1 hot mutation succeeds")
+local commitsAfter = StoreManager.getDiagnostics().perStore[DTCommon.StorageIO.STORE_TRADERS].commits
+T.equal(commitsAfter - commitsBefore, 1, "only 1 hot trader bucket committed; 0 cold buckets rewritten")
+reloadedTrader.b = 405
+T.truthy(Storage.SaveTraders(), "restore trader budget")
+
 -- 3. Settlement markets binary persistence & PruneDestroyed
 DTCommon.SettlementDirectory = {
     Get = function(id)
