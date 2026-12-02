@@ -1,6 +1,6 @@
 return {
     dynamicTradingRuntime = "42.23",
-    projectHoomansRuntime = "42.20",
+    projectHoomansRuntime = "42.23",
     psychopatzCoreRuntime = "42.23",
     projectHoomansRepository = os.getenv("PZ_TEST_HOOMANS_REPOSITORY")
         or "../ProjectHoomans",
