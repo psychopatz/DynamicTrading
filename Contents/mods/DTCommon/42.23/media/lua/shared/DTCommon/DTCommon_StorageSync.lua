@@ -22,21 +22,43 @@ local function nowMs()
     return 0
 end
 
-local function hasRemoteClients()
-    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
-    if role and type(role.HasRemoteClients) == "function" then
-        return role.HasRemoteClients() == true
+local function resolveRuntimeRole()
+    if PsychopatzCore and PsychopatzCore.RuntimeRole then
+        return PsychopatzCore.RuntimeRole
     end
-    return type(isServer) == "function" and isServer() == true
+    local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_RuntimeRole")
+    if ok and type(mod) == "table" then return mod end
+    return nil
+end
+
+local function resolveTransport()
+    if PsychopatzCore and PsychopatzCore.Transport then
+        return PsychopatzCore.Transport
+    end
+    local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+    if ok and type(mod) == "table" then return mod end
+    return nil
+end
+
+local function resolvePlayers()
+    if PsychopatzCore and PsychopatzCore.Players then
+        return PsychopatzCore.Players
+    end
+    local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Players")
+    if ok and type(mod) == "table" then return mod end
+    return nil
+end
+
+local function hasRemoteClients()
+    local role = resolveRuntimeRole()
+    return role and type(role.HasRemoteClients) == "function"
+        and role.HasRemoteClients() == true or false
 end
 
 local function isPureClient()
-    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
-    if role and type(role.IsPureClient) == "function" then
-        return role.IsPureClient() == true
-    end
-    return type(isClient) == "function" and isClient() == true
-        and not hasRemoteClients()
+    local role = resolveRuntimeRole()
+    return role and type(role.IsPureClient) == "function"
+        and role.IsPureClient() == true or false
 end
 
 local function projectTrader(rec)
@@ -111,32 +133,18 @@ end
 
 local function emitCommand(player, payload)
     local modId = DTCommon.MOD_ID or "DTCommon"
-    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
-    if transport and type(transport.SendToClient) == "function" then
-        local ok = false
-        if player ~= nil then
-            ok = transport.SendToClient(player, modId, Sync.COMMAND_PROJECTION, payload, {
-                immediate = not transport.HasTickLoop(),
-            }) == true
-        else
-            ok = transport.SendToClient(nil, modId, Sync.COMMAND_PROJECTION, payload, {
-                immediate = not transport.HasTickLoop(),
-            }) == true
-        end
-        if ok then
-            Sync._stats.sends = Sync._stats.sends + 1
-            return true
-        end
+    local transport = resolveTransport()
+    if not transport or type(transport.SendToClient) ~= "function" then
         return false
     end
-    if type(sendServerCommand) ~= "function" then return false end
-    if player ~= nil then
-        sendServerCommand(player, modId, Sync.COMMAND_PROJECTION, payload)
-    else
-        sendServerCommand(modId, Sync.COMMAND_PROJECTION, payload)
+    local ok = transport.SendToClient(player, modId, Sync.COMMAND_PROJECTION, payload, {
+        immediate = not transport.HasTickLoop(),
+    }) == true
+    if ok then
+        Sync._stats.sends = Sync._stats.sends + 1
+        return true
     end
-    Sync._stats.sends = Sync._stats.sends + 1
-    return true
+    return false
 end
 
 function Sync.SendAllToPlayer(player)
@@ -178,20 +186,17 @@ end
 
 function Sync.RequestFromServer(player)
     if not isPureClient() then return false end
-    local corePlayers = PsychopatzCore and PsychopatzCore.Players or nil
+    local corePlayers = resolvePlayers()
     player = player
         or (corePlayers and type(corePlayers.GetLocalClientPlayer) == "function" and corePlayers.GetLocalClientPlayer(0))
-        or (type(getSpecificPlayer) == "function" and getSpecificPlayer(0))
         or nil
     if not player then return false end
     local modId = DTCommon.MOD_ID or "DTCommon"
-    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
-    if transport and type(transport.SendToAuthority) == "function" then
-        return transport.SendToAuthority(modId, Sync.COMMAND_REQUEST, {}, player) == true
+    local transport = resolveTransport()
+    if not transport or type(transport.SendToAuthority) ~= "function" then
+        return false
     end
-    if type(sendClientCommand) ~= "function" then return false end
-    sendClientCommand(player, modId, Sync.COMMAND_REQUEST, {})
-    return true
+    return transport.SendToAuthority(modId, Sync.COMMAND_REQUEST, {}, player) == true
 end
 
 function Sync.OnServerCommand(module, command, args)

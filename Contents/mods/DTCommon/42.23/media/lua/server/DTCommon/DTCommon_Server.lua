@@ -1,4 +1,8 @@
 DTCommon = DTCommon or {}
+local RuntimeRole = (PsychopatzCore and PsychopatzCore.RuntimeRole)
+    or require "PsychopatzCore/Runtime/PC_RuntimeRole"
+local Transport = (PsychopatzCore and PsychopatzCore.Transport)
+    or require "PsychopatzCore/Runtime/PC_Transport"
 local Service = DTCommon.TraderService
 local TraderWorld = DTCommon.TraderWorld
     or require "DTCommon/DTCommon_TraderWorld"
@@ -16,9 +20,9 @@ local function canUseDebug(player)
     then
         return PsychopatzCore.Debug.CanUse(player) == true
     end
-    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    local role = (PsychopatzCore and PsychopatzCore.RuntimeRole) or RuntimeRole
     local hasRemote = role and type(role.HasRemoteClients) == "function"
-        and role.HasRemoteClients() or (isServer and isServer() == true)
+        and role.HasRemoteClients() == true or false
     if hasRemote and type(player.getAccessLevel) == "function" then
         local access = player:getAccessLevel()
         return access ~= nil and access ~= "" and access ~= "None"
@@ -28,31 +32,14 @@ end
 
 local function send(player, command, payload)
     payload = payload or {}
-    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
-    if transport and type(transport.SendToClient) == "function" then
-        local ok = transport.SendToClient(player, DTCommon.MOD_ID, command, payload, {
-            immediate = not transport.HasTickLoop(),
-        })
-        return ok == true
+    local transport = (PsychopatzCore and PsychopatzCore.Transport) or Transport
+    if not transport or type(transport.SendToClient) ~= "function" then
+        return false
     end
-    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
-    if role and type(role.IsLocalPlayer) == "function" and role.IsLocalPlayer(player)
-        and type(triggerEvent) == "function"
-    then
-        triggerEvent("OnServerCommand", DTCommon.MOD_ID, command, payload)
-        return true
-    end
-    if player and type(sendServerCommand) == "function" then
-        sendServerCommand(player, DTCommon.MOD_ID, command, payload)
-        return true
-    end
-    if type(triggerEvent) == "function"
-        and not (role and role.HasRemoteClients and role.HasRemoteClients())
-    then
-        triggerEvent("OnServerCommand", DTCommon.MOD_ID, command, payload)
-        return true
-    end
-    return false
+    local ok = transport.SendToClient(player, DTCommon.MOD_ID, command, payload, {
+        immediate = not transport.HasTickLoop(),
+    })
+    return ok == true
 end
 
 DTCommon.TraderDebugServer = DTCommon.TraderDebugServer or {}

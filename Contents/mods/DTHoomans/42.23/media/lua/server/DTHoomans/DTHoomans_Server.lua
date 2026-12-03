@@ -99,33 +99,19 @@ local function log(level, message)
     print("[DT][" .. tostring(level) .. "] " .. tostring(message))
 end
 
+local Transport = (PsychopatzCore and PsychopatzCore.Transport)
+    or require "PsychopatzCore/Runtime/PC_Transport"
+
 local function send(player, command, payload)
     payload = payload or {}
-    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
-    if transport and type(transport.SendToClient) == "function" then
-        local ok = transport.SendToClient(player, DTHoomans.MOD_ID, command, payload, {
-            immediate = not transport.HasTickLoop(),
-        })
-        return ok == true
+    local transport = (PsychopatzCore and PsychopatzCore.Transport) or Transport
+    if not transport or type(transport.SendToClient) ~= "function" then
+        return false
     end
-    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
-    if role and type(role.IsLocalPlayer) == "function" and role.IsLocalPlayer(player)
-        and type(triggerEvent) == "function"
-    then
-        triggerEvent("OnServerCommand", DTHoomans.MOD_ID, command, payload)
-        return true
-    end
-    if player and type(sendServerCommand) == "function" then
-        sendServerCommand(player, DTHoomans.MOD_ID, command, payload)
-        return true
-    end
-    if type(triggerEvent) == "function"
-        and not (role and role.HasRemoteClients and role.HasRemoteClients())
-    then
-        triggerEvent("OnServerCommand", DTHoomans.MOD_ID, command, payload)
-        return true
-    end
-    return false
+    local ok = transport.SendToClient(player, DTHoomans.MOD_ID, command, payload, {
+        immediate = not transport.HasTickLoop(),
+    })
+    return ok == true
 end
 
 local function compareDebugTraderRow(left, right)

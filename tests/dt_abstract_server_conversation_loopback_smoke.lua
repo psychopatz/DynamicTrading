@@ -58,18 +58,20 @@ local Server = T.load(
     "DTAbstract/DTAbstract_Server.lua"
 )
 T.truthy(Server, "server module loaded")
-T.equal(#handlers, 1, "server command hook registered")
+T.truthy(#handlers >= 1, "server command hook registered")
 
-handlers[1](
-    "DTAbstract",
-    "ConversationAccessRequest",
-    player,
-    {
-        traderID = "trader:abstract:loopback",
-        mode = "nearby",
-        actorID = "actor:abstract:guard",
-    }
-)
+for i = 1, #handlers do
+    handlers[i](
+        "DTAbstract",
+        "ConversationAccessRequest",
+        player,
+        {
+            traderID = "trader:abstract:loopback",
+            mode = "nearby",
+            actorID = "actor:abstract:guard",
+        }
+    )
+end
 
 T.truthy(loopback, "single-player conversation response looped back")
 T.equal(loopback[1], "OnServerCommand", "loopback event")

@@ -79,8 +79,9 @@ end
 
 local function onTick()
     local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
-    if readiness and type(readiness.GetStage) == "function"
-        and readiness.GetStage() == "PERSISTENCE_LOADED"
+    if readiness and readiness._hooksInstalled == true
+        and type(readiness.IsSimulationActive) == "function"
+        and not readiness.IsSimulationActive()
     then
         return
     end

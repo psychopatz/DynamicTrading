@@ -7,6 +7,10 @@ then return end
 DTAbstract = DTAbstract or {}
 DTAbstract.Server = DTAbstract.Server or {}
 
+local RuntimeRole = (PsychopatzCore and PsychopatzCore.RuntimeRole)
+    or require "PsychopatzCore/Runtime/PC_RuntimeRole"
+local Transport = (PsychopatzCore and PsychopatzCore.Transport)
+    or require "PsychopatzCore/Runtime/PC_Transport"
 local Server = DTAbstract.Server
 local TraderWorld = DTCommon and DTCommon.TraderWorld
     or require "DTCommon/DTCommon_TraderWorld"
@@ -27,9 +31,9 @@ local function canUseDebug(player)
     then
         return PsychopatzCore.Debug.CanUse(player) == true
     end
-    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    local role = (PsychopatzCore and PsychopatzCore.RuntimeRole) or RuntimeRole
     local hasRemote = role and type(role.HasRemoteClients) == "function"
-        and role.HasRemoteClients() or (isServer and isServer() == true)
+        and role.HasRemoteClients() == true or false
     if hasRemote and type(player.getAccessLevel) == "function" then
         local access = player:getAccessLevel()
         return access ~= nil and access ~= "" and access ~= "None"
@@ -39,28 +43,14 @@ end
 
 local function sendModule(player, module, command, payload)
     payload = payload or {}
-    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
-    if transport and type(transport.SendToClient) == "function" then
-        local ok = transport.SendToClient(player, module, command, payload, {
-            immediate = not transport.HasTickLoop(),
-        })
-        return ok == true
+    local transport = (PsychopatzCore and PsychopatzCore.Transport) or Transport
+    if not transport or type(transport.SendToClient) ~= "function" then
+        return false
     end
-    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
-    if role and type(role.IsLocalPlayer) == "function" and role.IsLocalPlayer(player)
-        and type(triggerEvent) == "function"
-    then
-        triggerEvent("OnServerCommand", module, command, payload)
-        return true
-    end
-    if type(sendServerCommand) == "function" then
-        sendServerCommand(player, module, command, payload)
-        return true
-    elseif type(triggerEvent) == "function" then
-        triggerEvent("OnServerCommand", module, command, payload)
-        return true
-    end
-    return false
+    local ok = transport.SendToClient(player, module, command, payload, {
+        immediate = not transport.HasTickLoop(),
+    })
+    return ok == true
 end
 
 local function send(player, command, payload)
