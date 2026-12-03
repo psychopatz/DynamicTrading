@@ -1,0 +1,123 @@
+{
+  "scaling": [],
+  "scenarios": [
+    {
+      "clients": 8,
+      "cpu": {
+        "maxMs": 21.538,
+        "meanMs": 1.8778,
+        "p50Ms": 0.283,
+        "p95Ms": 20.168,
+        "p99Ms": 21.538,
+        "totalMs": 112.67
+      },
+      "custom": {
+        "traderStoreBytes": 49321
+      },
+      "estimatedB42TickMs": 17.9516,
+      "javaCalls": {
+        "breakdown": {
+          "getCell": 0,
+          "getGameTime": 61,
+          "getOnlinePlayers": 3,
+          "getPlayer": 0,
+          "getSpecificPlayer": 20,
+          "getSquare": 0,
+          "instanceof": 0,
+          "modDataTransmit": 0,
+          "sendClientCommand": 20,
+          "sendServerCommand": 13,
+          "total": 117
+        },
+        "perTick": 1.95,
+        "total": 117
+      },
+      "memory": {
+        "allocKbPerTick": 359.768,
+        "endKb": 6449.42,
+        "leakKb": 0,
+        "peakKb": 61456.74,
+        "startKb": 39869.62
+      },
+      "name": "dt_standalone_mp8_lategame",
+      "profile": "DT_STANDALONE_MP",
+      "ticks": 60,
+      "wire": {
+        "byDirection": {
+          "c2s": 20,
+          "moddata_c2s": 0,
+          "moddata_req": 0,
+          "moddata_s2c": 0,
+          "s2c": 13,
+          "sp_c2s": 0
+        },
+        "bytes": 26528,
+        "bytesPerTick": 442.13,
+        "maxModDataBytes": 0,
+        "maxModDataPctOfBlock": 0,
+        "maxPacketBytes": 23538,
+        "modDataBytes": 0,
+        "packets": 33,
+        "packetsPerTick": 0.55
+      }
+    },
+    {
+      "clients": 4,
+      "cpu": {
+        "maxMs": 4.336,
+        "meanMs": 0.3768,
+        "p50Ms": 0.125,
+        "p95Ms": 2.473,
+        "p99Ms": 4.336,
+        "totalMs": 22.609
+      },
+      "estimatedB42TickMs": 3.5352,
+      "javaCalls": {
+        "breakdown": {
+          "getCell": 0,
+          "getGameTime": 61,
+          "getOnlinePlayers": 0,
+          "getPlayer": 0,
+          "getSpecificPlayer": 10,
+          "getSquare": 0,
+          "instanceof": 0,
+          "modDataTransmit": 0,
+          "sendClientCommand": 10,
+          "sendServerCommand": 10,
+          "total": 91
+        },
+        "perTick": 1.517,
+        "total": 91
+      },
+      "memory": {
+        "allocKbPerTick": 62.032,
+        "endKb": 6165.87,
+        "leakKb": 0,
+        "peakKb": 26349.72,
+        "startKb": 22626.72
+      },
+      "name": "dt_expanded_mp4_lategame",
+      "profile": "DT_EXPANDED_MP",
+      "ticks": 60,
+      "wire": {
+        "byDirection": {
+          "c2s": 10,
+          "moddata_c2s": 0,
+          "moddata_req": 0,
+          "moddata_s2c": 0,
+          "s2c": 10,
+          "sp_c2s": 0
+        },
+        "bytes": 2058,
+        "bytesPerTick": 34.3,
+        "maxModDataBytes": 0,
+        "maxModDataPctOfBlock": 0,
+        "maxPacketBytes": 109,
+        "modDataBytes": 0,
+        "packets": 20,
+        "packetsPerTick": 0.333
+      }
+    }
+  ],
+  "suite": "mp_cluster_dt_lategame"
+}
