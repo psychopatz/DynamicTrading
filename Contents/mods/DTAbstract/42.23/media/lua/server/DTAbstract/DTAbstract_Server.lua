@@ -191,12 +191,30 @@ local function authorizeConversation(player, args)
     return accepted == true, reason
 end
 
+local DEBUG_COMMANDS = {
+    ForceTick = true,
+    ForceArrival = true,
+    TeleportToTrader = true,
+    MaterializeTrader = true,
+    DematerializeTrader = true,
+    RemoveTrader = true,
+}
+
 local function onClientCommand(module, command, player, args)
     if module ~= "DTAbstract" then return end
     args = type(args) == "table" and args or {}
 
     if command == "ConversationAccessRequest" then
         authorizeConversation(player, args)
+        return
+    end
+
+    if DEBUG_COMMANDS[command] and not canUseDebug(player) then
+        send(player, "TraderDebugActionResult", {
+            accepted = false,
+            action = command,
+            reason = "not_authorized",
+        })
         return
     end
     -- Debug and RadioOS use the same server-authorized Core conversation

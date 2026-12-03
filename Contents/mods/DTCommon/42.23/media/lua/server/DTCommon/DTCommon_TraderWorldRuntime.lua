@@ -65,6 +65,17 @@ function Runtime.PublishProjectionIfDirty(force)
     return true
 end
 
+local function allowsServerCode()
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if role and type(role.AllowsServerCode) == "function" then
+        return role.AllowsServerCode() == true
+    end
+    if type(isClient) == "function" and type(isServer) == "function" then
+        return not (isClient() == true and isServer() ~= true)
+    end
+    return true
+end
+
 local function onSimulationReady()
     local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
     if role and type(role.HasServerAuthority) == "function"
@@ -78,6 +89,12 @@ local function onSimulationReady()
 end
 
 local function onTick()
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if role and type(role.HasServerAuthority) == "function"
+        and not role.HasServerAuthority()
+    then
+        return
+    end
     local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
     if readiness and readiness._hooksInstalled == true
         and type(readiness.IsSimulationActive) == "function"
@@ -89,32 +106,34 @@ local function onTick()
     Runtime.PublishProjectionIfDirty(false)
 end
 
-local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
-if readiness and type(readiness.OnSimulationReady) == "function"
-    and not Runtime.StartHookRegistered
-then
-    Runtime.StartHookRegistered = true
-    readiness.OnSimulationReady("dtcommon.trader_world_runtime", onSimulationReady, 70)
-elseif Events and Events.OnGameStart
-    and type(Events.OnGameStart.Add) == "function"
-    and not Runtime.StartHookRegistered
-then
-    Runtime.StartHookRegistered = true
-    Events.OnGameStart.Add(onSimulationReady)
-end
+if allowsServerCode() then
+    local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
+    if readiness and type(readiness.OnSimulationReady) == "function"
+        and not Runtime.StartHookRegistered
+    then
+        Runtime.StartHookRegistered = true
+        readiness.OnSimulationReady("dtcommon.trader_world_runtime", onSimulationReady, 70)
+    elseif Events and Events.OnGameStart
+        and type(Events.OnGameStart.Add) == "function"
+        and not Runtime.StartHookRegistered
+    then
+        Runtime.StartHookRegistered = true
+        Events.OnGameStart.Add(onSimulationReady)
+    end
 
-local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
-if tickBus and type(tickBus.Subscribe) == "function"
-    and not Runtime.TickHookRegistered
-then
-    Runtime.TickHookRegistered = true
-    tickBus.Subscribe("dtcommon.trader_world_runtime", onTick, { priority = 150 })
-elseif Events and Events.OnTick
-    and type(Events.OnTick.Add) == "function"
-    and not Runtime.TickHookRegistered
-then
-    Runtime.TickHookRegistered = true
-    Events.OnTick.Add(onTick)
+    local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if tickBus and type(tickBus.Subscribe) == "function"
+        and not Runtime.TickHookRegistered
+    then
+        Runtime.TickHookRegistered = true
+        tickBus.Subscribe("dtcommon.trader_world_runtime", onTick, { priority = 150 })
+    elseif Events and Events.OnTick
+        and type(Events.OnTick.Add) == "function"
+        and not Runtime.TickHookRegistered
+    then
+        Runtime.TickHookRegistered = true
+        Events.OnTick.Add(onTick)
+    end
 end
 
 return Runtime

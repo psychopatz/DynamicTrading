@@ -108,15 +108,15 @@ T.suite("mp_cluster.mp_cluster_dual_mode", function()
                 "PsychopatzCore/Runtime/PC_Players",
                 "PsychopatzCore/Runtime/PC_WorldReadiness",
                 "PsychopatzCore/Runtime/PC_Transport",
+                "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld",
                 "DTCommon/00_DTCommon_Init",
-                "DTCommon/DTCommon_Constants",
-                "DTCommon/DTCommon_ModActivationPolicy",
-                "DTCommon/DTCommon_TradePresentationRegistry",
-                "DTCommon/DTCommon_TraderProviderRegistry",
-                "DTCommon/DTCommon_TraderWorld",
-                "DTCommon/DTCommon_TraderService",
             },
-            serverFiles = { "DTCommon/DTCommon_Server" },
+            serverFiles = {
+                "DTCommon/DTCommon_Server",
+                "DTCommon/DTCommon_TraderWorldRuntime",
+                "DTCommon/DTCommon_TraderRepresentationRuntime",
+                "DTCommon/00_DTCommon_Server_Init",
+            },
             clientFiles = { "DTCommon/DTCommon_Client" },
         }))
 
@@ -138,6 +138,75 @@ T.suite("mp_cluster.mp_cluster_dual_mode", function()
         T.equal(#reloaded, 1)
         T.equal(cluster.server:exec(function() return ModData.get("DT_SaveCheck").epoch end), 4)
         T.equal(reloaded[1]:exec(function() return PNC end), nil)
+        cluster:teardown()
+    end)
+
+    T.test("dtabstract_debug_commands_require_admin_in_mp", function()
+        local cluster = MPCluster.New({ profile = "DT_STANDALONE_MP", defaultMod = "DTCommon" })
+        loadCoreAndDT(cluster.server, "server")
+        cluster.server:require("PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld")
+        cluster.server:require("DTCommon/00_DTCommon_Server_Init")
+        cluster.server:require("DTAbstract/00_DTAbstract_Init")
+        cluster.server:require("DTAbstract/00_DTAbstract_Server_Init")
+        cluster:boot({ idleTicks = 1 })
+
+        cluster.server:exec(function()
+            DTCommon.TraderService.Create({
+                traderID = "trader_auth_1",
+                displayName = "Auth Trader",
+                provider = "DTAbstract",
+                actorID = "actor_auth_1",
+            })
+        end)
+        T.truthy(cluster.server:exec(function()
+            return DTCommon.TraderService.GetRecord("trader_auth_1") ~= nil
+        end), "seeded trader record exists")
+
+        local alice = cluster:connectClient({ username = "NormalPlayer", x = 1000, y = 1000 })
+        local admin = cluster:connectClient({ username = "AdminPlayer", x = 1010, y = 1010 })
+        cluster.serverPlayersByID[admin.onlineID].getAccessLevel = function()
+            return "Admin"
+        end
+        loadCoreAndDT(alice, "client")
+        loadCoreAndDT(admin, "client")
+
+        local function attachReplyCollector(peer)
+            peer:exec(function()
+                _G.DTDebugReplies = {}
+                Events.OnServerCommand.Add(function(modId, cmd, args)
+                    if modId == "DTAbstract" and cmd == "TraderDebugActionResult" then
+                        _G.DTDebugReplies[#_G.DTDebugReplies + 1] = args
+                    end
+                end)
+            end)
+        end
+        attachReplyCollector(alice)
+        attachReplyCollector(admin)
+
+        alice:exec(function()
+            sendClientCommand(getPlayer(), "DTAbstract", "ForceTick", { now = 9999 })
+            sendClientCommand(getPlayer(), "DTAbstract", "ForceArrival", { traderID = "trader_auth_1" })
+            sendClientCommand(getPlayer(), "DTAbstract", "RemoveTrader", { traderID = "trader_auth_1" })
+        end)
+        cluster:flush()
+
+        local aliceReplies = alice:exec(function() return _G.DTDebugReplies end)
+        T.equal(#aliceReplies, 3, "non-admin receives 3 rejection replies")
+        for i = 1, 3 do
+            T.equal(aliceReplies[i].accepted, false, "non-admin debug command must be rejected")
+            T.equal(aliceReplies[i].reason, "not_authorized")
+        end
+        T.truthy(cluster.server:exec(function()
+            return DTCommon.TraderService.GetRecord("trader_auth_1") ~= nil
+        end), "non-admin RemoveTrader must not delete trader record")
+
+        admin:exec(function()
+            sendClientCommand(getPlayer(), "DTAbstract", "ForceTick", { now = 100 })
+        end)
+        cluster:flush()
+        local adminReplies = admin:exec(function() return _G.DTDebugReplies end)
+        T.equal(#adminReplies, 1)
+        T.equal(adminReplies[1].accepted, true, "admin ForceTick succeeds")
         cluster:teardown()
     end)
 end)

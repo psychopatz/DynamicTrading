@@ -266,14 +266,32 @@ function Runtime.Tick(now)
     return summary
 end
 
+local function allowsServerCode()
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if role and type(role.AllowsServerCode) == "function" then
+        return role.AllowsServerCode() == true
+    end
+    if type(isClient) == "function" and type(isServer) == "function" then
+        return not (isClient() == true and isServer() ~= true)
+    end
+    return true
+end
+
 local function onTick()
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if role and type(role.HasServerAuthority) == "function"
+        and not role.HasServerAuthority()
+    then
+        return
+    end
     local at = nowMs()
     if at > 0 and at - lastCheckAt < Runtime.CHECK_INTERVAL_MS then return end
     lastCheckAt = at
     Runtime.Tick(worldAge())
 end
 
-if Events and Events.OnTick and type(Events.OnTick.Add) == "function"
+if allowsServerCode() and Events and Events.OnTick
+    and type(Events.OnTick.Add) == "function"
     and not Runtime.TickHookRegistered
 then
     Runtime.TickHookRegistered = true
