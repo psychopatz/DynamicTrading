@@ -17,6 +17,34 @@ local SurvivorWorld = require
     "PsychopatzCore/SurvivorWorld/PsychopatzSurvivorWorld"
 local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
 
+local function compareTraderCandidate(left, right)
+    if left.distanceSquared ~= nil
+        and right.distanceSquared ~= nil
+        and left.distanceSquared ~= right.distanceSquared
+    then
+        return left.distanceSquared < right.distanceSquared
+    end
+    return tostring(left.groupID) < tostring(right.groupID)
+end
+
+local function sortList(list, cmp)
+    if type(list) ~= "table" or #list < 2 then return list end
+    local util = PsychopatzCore and PsychopatzCore.Util or nil
+    if util and type(util.sort) == "function" then
+        return util.sort(list, cmp)
+    end
+    for i = 2, #list do
+        local item = list[i]
+        local j = i - 1
+        while j >= 1 and cmp(item, list[j]) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = item
+    end
+    return list
+end
+
 local customActorRegistry
 
 function Runtime.SetActorRegistry(value)
@@ -186,15 +214,7 @@ function Runtime.ListTraderCandidates(spec)
             end
         end
     end
-    table.sort(output, function(left, right)
-        if left.distanceSquared ~= nil
-            and right.distanceSquared ~= nil
-            and left.distanceSquared ~= right.distanceSquared
-        then
-            return left.distanceSquared < right.distanceSquared
-        end
-        return tostring(left.groupID) < tostring(right.groupID)
-    end)
+    sortList(output, compareTraderCandidate)
     return output
 end
 

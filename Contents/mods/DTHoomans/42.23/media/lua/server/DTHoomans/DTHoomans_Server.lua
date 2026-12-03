@@ -128,6 +128,28 @@ local function send(player, command, payload)
     return false
 end
 
+local function compareDebugTraderRow(left, right)
+    return tostring(left.traderID) < tostring(right.traderID)
+end
+
+local function sortList(list, cmp)
+    if type(list) ~= "table" or #list < 2 then return list end
+    local util = PsychopatzCore and PsychopatzCore.Util or nil
+    if util and type(util.sort) == "function" then
+        return util.sort(list, cmp)
+    end
+    for i = 2, #list do
+        local item = list[i]
+        local j = i - 1
+        while j >= 1 and cmp(item, list[j]) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = item
+    end
+    return list
+end
+
 local function number(value, fallback)
     value = tonumber(value)
     return value or fallback or 0
@@ -382,9 +404,7 @@ local function traderDebugRows()
             .. tostring(diagnosticCount)
             .. " limit=" .. tostring(MAX_DEBUG_ROW_DIAGNOSTICS))
     end
-    table.sort(output, function(left, right)
-        return tostring(left.traderID) < tostring(right.traderID)
-    end)
+    sortList(output, compareDebugTraderRow)
     return output
 end
 
