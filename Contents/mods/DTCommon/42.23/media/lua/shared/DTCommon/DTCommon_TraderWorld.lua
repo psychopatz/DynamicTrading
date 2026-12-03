@@ -73,9 +73,14 @@ local function activeProvider(record)
     return id and Providers and Providers.Get(id) or nil, id, policy
 end
 
-local function providerOwnsRecord(traderID, record)
-    if not Providers then return false end
-    for _, provider in ipairs(Providers.List()) do
+local function providerOwnsRecord(traderID, record, providersList)
+    local list = providersList
+    if not list and Providers then
+        list = type(Providers.ListReadOnly) == "function"
+            and Providers.ListReadOnly() or Providers.List()
+    end
+    if not list then return false end
+    for _, provider in ipairs(list) do
         if type(provider.ownsRecord) == "function" then
             local ok, owned = pcall(provider.ownsRecord, traderID, record)
             if ok and owned == true then return true, provider.id end
@@ -84,12 +89,12 @@ local function providerOwnsRecord(traderID, record)
     return false
 end
 
-local function inferManaged(traderID, record)
+local function inferManaged(traderID, record, providersList)
     local policy = policyFor(record)
     if not policy then return false end
     if policy.worldManaged == true then return true end
 
-    local owned, providerID = providerOwnsRecord(traderID, record)
+    local owned, providerID = providerOwnsRecord(traderID, record, providersList)
     if owned then
         policy.worldManaged = true
         policy.worldRole = policy.worldRole or World.DEFAULT_ROLE
@@ -138,8 +143,12 @@ function World.ListManaged(role)
     local output = {}
     if not Service or type(Service.ForEach) ~= "function" then return output end
     role = role and tostring(role) or nil
+    local providersList = Providers and (
+        type(Providers.ListReadOnly) == "function"
+            and Providers.ListReadOnly() or Providers.List()
+    ) or nil
     Service.ForEach(function(traderID, record)
-        if inferManaged(traderID, record) then
+        if inferManaged(traderID, record, providersList) then
             local policy = policyFor(record)
             if policy and (not role or policy.worldRole == role) then
                 output[#output + 1] = {
@@ -674,12 +683,13 @@ function World.ReconcileProviders()
     return summary
 end
 
-function World.EnsurePopulation(now, spawnBudget)
+function World.EnsurePopulation(now, spawnBudget, precomputedManaged)
     if not authority() then
         return { managed = 0, spawned = 0, skipped = "not_authority" }
     end
     now = worldAge(now)
-    local managed = World.ListManaged(World.DEFAULT_ROLE)
+    local managed = type(precomputedManaged) == "table"
+        and precomputedManaged or World.ListManaged(World.DEFAULT_ROLE)
     local summary = {
         managed = #managed,
         spawned = 0,
@@ -732,13 +742,16 @@ function World.Tick(force, now)
     now = worldAge(now)
 
     summary.reconciliation = World.ReconcileProviders()
+    local managed = World.ListManaged(World.DEFAULT_ROLE)
     local population = World.EnsurePopulation(
         now,
-        force == true and World.MAX_ROAMING_TRADERS or 1
+        force == true and World.MAX_ROAMING_TRADERS or 1,
+        managed
     )
     summary.spawned = population.spawned or 0
 
-    local traders = World.ListManaged(World.DEFAULT_ROLE)
+    local traders = summary.spawned > 0
+        and World.ListManaged(World.DEFAULT_ROLE) or managed
     summary.managed = #traders
     summary.activeCount = #traders
     for _, entry in ipairs(traders) do

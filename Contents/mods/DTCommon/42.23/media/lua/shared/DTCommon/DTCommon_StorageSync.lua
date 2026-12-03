@@ -95,11 +95,22 @@ function Sync.BuildProjection(channel)
     if not Storage then return nil end
     if channel == "traders" then
         local data = Storage.GetData()
+        local key = tostring(data.v or 1) .. ":" .. tostring(data.r or 0)
+        if Sync._cachedTradersKey == key
+            and Sync._cachedTradersDataRef == data
+            and type(Sync._cachedTradersPayload) == "table"
+        then
+            return Sync._cachedTradersPayload
+        end
         local entries = {}
         for id, rec in pairs(data.t or {}) do
             entries[id] = projectTrader(rec)
         end
-        return { channel = "traders", v = data.v, r = data.r, t = entries }
+        local payload = { channel = "traders", v = data.v, r = data.r, t = entries }
+        Sync._cachedTradersKey = key
+        Sync._cachedTradersDataRef = data
+        Sync._cachedTradersPayload = payload
+        return payload
     elseif channel == "markets" then
         local data = Storage.GetMarketData()
         if not data then return nil end

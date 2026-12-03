@@ -69,7 +69,12 @@ function Registry.IsKnown(id)
     return id ~= nil and Registry.ByID[id] ~= nil
 end
 
-function Registry.List()
+local function sortedProviders()
+    if Registry._cachedListRevision == Registry.Revision
+        and type(Registry._cachedList) == "table"
+    then
+        return Registry._cachedList
+    end
     local output = {}
     for _, definition in pairs(Registry.ByID) do
         output[#output + 1] = definition
@@ -80,7 +85,22 @@ function Registry.List()
         end
         return tostring(left.id) < tostring(right.id)
     end)
+    Registry._cachedList = output
+    Registry._cachedListRevision = Registry.Revision
     return output
+end
+
+function Registry.ListReadOnly()
+    return sortedProviders()
+end
+
+function Registry.List()
+    local cached = sortedProviders()
+    local copy = {}
+    for index = 1, #cached do
+        copy[index] = cached[index]
+    end
+    return copy
 end
 
 local function available(definition, context)
