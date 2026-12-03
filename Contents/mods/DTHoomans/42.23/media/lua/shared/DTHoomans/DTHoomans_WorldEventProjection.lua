@@ -59,6 +59,9 @@ end
 
 local function allowsServerCode()
     local runtime = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if runtime and type(runtime.HasServerAuthority) == "function" then
+        return runtime.HasServerAuthority() == true
+    end
     if runtime and type(runtime.AllowsServerCode) == "function" then
         return runtime.AllowsServerCode() == true
     end

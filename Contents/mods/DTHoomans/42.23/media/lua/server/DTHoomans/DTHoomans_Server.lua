@@ -99,23 +99,19 @@ local function log(level, message)
     print("[DT][" .. tostring(level) .. "] " .. tostring(message))
 end
 
-local function isLocalPlayer(player)
-    local localPlayer = getSpecificPlayer and getSpecificPlayer(0) or nil
-    if localPlayer ~= nil and player == localPlayer then return true end
-    if player and type(player.isLocalPlayer) == "function" then
-        local ok, value = pcall(player.isLocalPlayer, player)
-        return ok and value == true
-    end
-    return false
-end
-
 local function send(player, command, payload)
     payload = payload or {}
-    -- In singleplayer the server-side command path does not reliably loop
-    -- sendServerCommand back through OnServerCommand. Mirror the same local
-    -- delivery contract used by Project Hoomans before falling back to the
-    -- normal multiplayer transport.
-    if isLocalPlayer(player) and type(triggerEvent) == "function" then
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if transport and type(transport.SendToClient) == "function" then
+        local ok = transport.SendToClient(player, DTHoomans.MOD_ID, command, payload, {
+            immediate = not transport.HasTickLoop(),
+        })
+        return ok == true
+    end
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if role and type(role.IsLocalPlayer) == "function" and role.IsLocalPlayer(player)
+        and type(triggerEvent) == "function"
+    then
         triggerEvent("OnServerCommand", DTHoomans.MOD_ID, command, payload)
         return true
     end
@@ -124,7 +120,7 @@ local function send(player, command, payload)
         return true
     end
     if type(triggerEvent) == "function"
-        and (not isServer or not isServer())
+        and not (role and role.HasRemoteClients and role.HasRemoteClients())
     then
         triggerEvent("OnServerCommand", DTHoomans.MOD_ID, command, payload)
         return true

@@ -24,6 +24,10 @@ end
 local function worldAge(value)
     value = tonumber(value)
     if value ~= nil then return math.max(0, value) end
+    local sig = PsychopatzCore and PsychopatzCore.EngineSignals or nil
+    if sig and type(sig.GetWorldAgeHours) == "function" then
+        return sig.GetWorldAgeHours()
+    end
     local time = getGameTime and getGameTime() or nil
     if time and type(time.getWorldAgeHours) == "function" then
         return math.max(0, tonumber(time:getWorldAgeHours()) or 0)
@@ -32,6 +36,11 @@ local function worldAge(value)
 end
 
 local function firstPlayer()
+    local corePlayers = PsychopatzCore and PsychopatzCore.Players or nil
+    if corePlayers and type(corePlayers.GetFirstAuthorityPlayer) == "function" then
+        local player = corePlayers.GetFirstAuthorityPlayer()
+        if player then return player end
+    end
     local players = getOnlinePlayers and getOnlinePlayers() or nil
     if players and type(players.size) == "function"
         and type(players.get) == "function"
@@ -55,9 +64,23 @@ local function placementFor(player, sequence)
         + (tonumber(sequence) or 0) % span
     local angle = ((tonumber(sequence) or 0) * 2.399963)
         % (math.pi * 2)
-    return math.floor(player:getX() + math.cos(angle) * offset),
-        math.floor(player:getY() + math.sin(angle) * offset),
-        math.floor(player:getZ() or 0)
+    local bx, by, bz
+    if player and type(player.getX) == "function" and type(player.getY) == "function" then
+        bx = tonumber(player:getX()) or 0
+        by = tonumber(player:getY()) or 0
+        bz = type(player.getZ) == "function" and tonumber(player:getZ()) or 0
+    else
+        local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
+        local anchor = readiness and type(readiness.GetAnchor) == "function" and readiness.GetAnchor() or nil
+        if anchor then
+            bx, by, bz = tonumber(anchor.x) or 0, tonumber(anchor.y) or 0, tonumber(anchor.z) or 0
+        else
+            return nil, nil, nil
+        end
+    end
+    return math.floor(bx + math.cos(angle) * offset),
+        math.floor(by + math.sin(angle) * offset),
+        math.floor(bz or 0)
 end
 
 local function factionFor(record)
@@ -91,7 +114,12 @@ function Provider.spawnTrader(spec)
     if not authority() then return nil, "server_authority_required" end
     spec = type(spec) == "table" and spec or {}
     local player = firstPlayer()
-    if not player then return nil, "no_player" end
+    local position = type(spec.position) == "table" and spec.position or nil
+    local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
+    local worldAnchor = readiness and type(readiness.GetAnchor) == "function" and readiness.GetAnchor() or nil
+    if not player and not position and not worldAnchor then
+        return nil, "no_player"
+    end
     local caravan = DTHoomans.Caravan
     if not caravan or type(caravan.Spawn) ~= "function" then
         return nil, "caravan_service_unavailable"
@@ -100,8 +128,6 @@ function Provider.spawnTrader(spec)
     local sequence = tonumber(spec.sequence) or 1
     local traderID = spec.traderID
         or ("trader:world:" .. tostring(sequence))
-    local position = type(spec.position) == "table"
-        and spec.position or nil
     local x, y, z = placementFor(player, sequence)
     if position
         and tonumber(position.x) ~= nil
@@ -111,6 +137,7 @@ function Provider.spawnTrader(spec)
         y = tonumber(position.y)
         z = tonumber(position.z) or 0
     end
+    if x == nil or y == nil then return nil, "no_player" end
     local debugSpawn = spec.debug == true
     local request, reason = caravan.Spawn(
         x, y, z, nil, nil, {

@@ -65,24 +65,50 @@ function Runtime.PublishProjectionIfDirty(force)
     return true
 end
 
+local function onSimulationReady()
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if role and type(role.HasServerAuthority) == "function"
+        and not role.HasServerAuthority()
+    then
+        return
+    end
+    local now = worldAge()
+    Runtime.Tick(true, now)
+    Runtime.PublishProjectionIfDirty(true)
+end
+
 local function onTick()
+    local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
+    if readiness and type(readiness.GetStage) == "function"
+        and readiness.GetStage() == "PERSISTENCE_LOADED"
+    then
+        return
+    end
     Runtime.Tick(false, worldAge())
     Runtime.PublishProjectionIfDirty(false)
 end
 
-if Events and Events.OnGameStart
+local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
+if readiness and type(readiness.OnSimulationReady) == "function"
+    and not Runtime.StartHookRegistered
+then
+    Runtime.StartHookRegistered = true
+    readiness.OnSimulationReady("dtcommon.trader_world_runtime", onSimulationReady, 70)
+elseif Events and Events.OnGameStart
     and type(Events.OnGameStart.Add) == "function"
     and not Runtime.StartHookRegistered
 then
     Runtime.StartHookRegistered = true
-    Events.OnGameStart.Add(function()
-        local now = worldAge()
-        Runtime.Tick(true, now)
-        Runtime.PublishProjectionIfDirty(true)
-    end)
+    Events.OnGameStart.Add(onSimulationReady)
 end
 
-if Events and Events.OnTick
+local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+if tickBus and type(tickBus.Subscribe) == "function"
+    and not Runtime.TickHookRegistered
+then
+    Runtime.TickHookRegistered = true
+    tickBus.Subscribe("dtcommon.trader_world_runtime", onTick, { priority = 150 })
+elseif Events and Events.OnTick
     and type(Events.OnTick.Add) == "function"
     and not Runtime.TickHookRegistered
 then

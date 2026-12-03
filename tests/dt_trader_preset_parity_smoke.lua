@@ -66,9 +66,11 @@ local abstractSource = T.read(
 T.falsy(string.find(abstractSource, "PNC", 1, true),
     "DTAbstract remains independent of Project Hoomans")
 
-local physicalSource = T.read(
-    "DTHoomans", "server",
-    "DTHoomans/DTHoomans_CaravanService.lua")
+local physicalSource = table.concat({
+    T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService.lua"),
+    T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Spec.lua"),
+    T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Finalize.lua"),
+}, "\n")
 T.contains(physicalSource, "GenerateCanonicalGroup",
     "DTHoomans requests the shared Core group transaction")
 T.contains(physicalSource, "MaterializeCoreGroup",

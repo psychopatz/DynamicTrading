@@ -83,9 +83,11 @@ T.falsy(missing, "unregistered live provider is rejected")
 T.equal(missingReason, "provider_generation_unavailable",
     "missing live provider has a stable reason")
 
-local caravanSource = T.read(
-    "DTHoomans", "server",
-    "DTHoomans/DTHoomans_CaravanService.lua")
+local caravanSource = table.concat({
+    T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService.lua"),
+    T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Spec.lua"),
+    T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Finalize.lua"),
+}, "\n")
 T.contains(caravanSource, "TraderGeneration.GenerateForFaction",
     "DTHoomans routes faction generation through the shared facade")
 

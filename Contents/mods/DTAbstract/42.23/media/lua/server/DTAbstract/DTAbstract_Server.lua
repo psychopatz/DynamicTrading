@@ -27,31 +27,29 @@ local function canUseDebug(player)
     then
         return PsychopatzCore.Debug.CanUse(player) == true
     end
-    if isServer and isServer() then
-        if type(player.getAccessLevel) == "function" then
-            local access = player:getAccessLevel()
-            return access ~= nil and access ~= "" and access ~= "None"
-        end
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    local hasRemote = role and type(role.HasRemoteClients) == "function"
+        and role.HasRemoteClients() or (isServer and isServer() == true)
+    if hasRemote and type(player.getAccessLevel) == "function" then
+        local access = player:getAccessLevel()
+        return access ~= nil and access ~= "" and access ~= "None"
     end
     return true
 end
 
-local function isLocalPlayer(player)
-    local localPlayer = getSpecificPlayer and getSpecificPlayer(0) or nil
-    if localPlayer ~= nil and player == localPlayer then return true end
-    if player and type(player.isLocalPlayer) == "function" then
-        local ok, value = pcall(player.isLocalPlayer, player)
-        return ok and value == true
-    end
-    return false
-end
-
 local function sendModule(player, module, command, payload)
     payload = payload or {}
-    -- Singleplayer does not reliably loop a server command through
-    -- OnServerCommand. Mirror the provider bridges so an authorized Talk
-    -- request reaches the same shared Core conversation path immediately.
-    if isLocalPlayer(player) and type(triggerEvent) == "function" then
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if transport and type(transport.SendToClient) == "function" then
+        local ok = transport.SendToClient(player, module, command, payload, {
+            immediate = not transport.HasTickLoop(),
+        })
+        return ok == true
+    end
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if role and type(role.IsLocalPlayer) == "function" and role.IsLocalPlayer(player)
+        and type(triggerEvent) == "function"
+    then
         triggerEvent("OnServerCommand", module, command, payload)
         return true
     end

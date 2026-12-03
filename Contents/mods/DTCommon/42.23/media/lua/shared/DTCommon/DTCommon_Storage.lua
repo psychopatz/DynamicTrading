@@ -10,8 +10,9 @@ local traderData, marketData, eventData
 local dirty = { traders = false, markets = false, events = false }
 local function authority()
     local rt = PsychopatzCore and PsychopatzCore.RuntimeRole
+    if rt and type(rt.HasServerAuthority) == "function" then return rt.HasServerAuthority() == true end
     if rt and type(rt.AllowsServerCode) == "function" then return rt.AllowsServerCode() == true end
-    return not (isClient and isClient() == true)
+    return not (isClient and isClient() == true and not (isServer and isServer() == true))
 end
 local function normTraders(d)
     if type(d) ~= "table" then d = {} end

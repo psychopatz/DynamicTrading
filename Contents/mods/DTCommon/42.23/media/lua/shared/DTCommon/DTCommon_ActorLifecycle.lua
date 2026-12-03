@@ -39,6 +39,9 @@ local function isAuthority()
         return DTCommon.Storage.IsAuthority() == true
     end
     local runtime = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if runtime and type(runtime.HasServerAuthority) == "function" then
+        return runtime.HasServerAuthority() == true
+    end
     if runtime and type(runtime.AllowsServerCode) == "function" then
         return runtime.AllowsServerCode() == true
     end
@@ -56,6 +59,10 @@ local function worldAgeHours(options)
             return math.max(0, tonumber(options.now))
         end
     end
+    local sig = PsychopatzCore and PsychopatzCore.EngineSignals or nil
+    if sig and type(sig.GetWorldAgeHours) == "function" then
+        return sig.GetWorldAgeHours()
+    end
     if type(getGameTime) == "function" then
         local gt = getGameTime()
         if gt and type(gt.getWorldAgeHours) == "function" then
@@ -66,12 +73,28 @@ local function worldAgeHours(options)
     return 0
 end
 
+local function compareStringKey(a, b)
+    return tostring(a) < tostring(b)
+end
+
 local function sortedKeys(tbl)
+    local util = PsychopatzCore and PsychopatzCore.Util or nil
+    if util and type(util.sortedKeys) == "function" then
+        return util.sortedKeys(tbl, {}, compareStringKey)
+    end
     local keys = {}
     for key in pairs(type(tbl) == "table" and tbl or {}) do
         keys[#keys + 1] = key
     end
-    table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+    for i = 2, #keys do
+        local item = keys[i]
+        local j = i - 1
+        while j >= 1 and compareStringKey(item, keys[j]) do
+            keys[j + 1] = keys[j]
+            j = j - 1
+        end
+        keys[j + 1] = item
+    end
     return keys
 end
 

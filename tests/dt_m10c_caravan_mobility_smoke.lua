@@ -1,8 +1,10 @@
 local T = require "tests/support/test"
 
-local caravanSource = T.read(
-    "DTHoomans", "server",
-    "DTHoomans/DTHoomans_CaravanService.lua")
+local caravanSource = table.concat({
+    T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService.lua"),
+    T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Spec.lua"),
+    T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Finalize.lua"),
+}, "\n")
 local lifecyclePath = T.repository
     .. "/Contents/mods/DTHoomans/42.23/media/lua/server/DTHoomans/"
     .. "DTHoomans_CaravanLifecycle.lua"

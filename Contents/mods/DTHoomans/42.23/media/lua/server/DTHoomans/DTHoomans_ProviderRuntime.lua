@@ -9,6 +9,10 @@ local OWNER = "dthoomans:runtime"
 local RETURN_OWNER = "dtcommon:trader_world"
 
 local function worldAge()
+    local sig = PsychopatzCore and PsychopatzCore.EngineSignals or nil
+    if sig and type(sig.GetWorldAgeHours) == "function" then
+        return sig.GetWorldAgeHours()
+    end
     local time = getGameTime and getGameTime() or nil
     if time and type(time.getWorldAgeHours) == "function" then
         return math.max(0, tonumber(time:getWorldAgeHours()) or 0)

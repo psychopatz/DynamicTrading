@@ -22,13 +22,21 @@ local function nowMs()
     return 0
 end
 
-local function isDedicatedOrListenServer()
+local function hasRemoteClients()
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if role and type(role.HasRemoteClients) == "function" then
+        return role.HasRemoteClients() == true
+    end
     return type(isServer) == "function" and isServer() == true
 end
 
 local function isPureClient()
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if role and type(role.IsPureClient) == "function" then
+        return role.IsPureClient() == true
+    end
     return type(isClient) == "function" and isClient() == true
-        and not isDedicatedOrListenServer()
+        and not hasRemoteClients()
 end
 
 local function projectTrader(rec)
@@ -102,8 +110,26 @@ function Sync.MarkDirty(channel)
 end
 
 local function emitCommand(player, payload)
-    if type(sendServerCommand) ~= "function" then return false end
     local modId = DTCommon.MOD_ID or "DTCommon"
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if transport and type(transport.SendToClient) == "function" then
+        local ok = false
+        if player ~= nil then
+            ok = transport.SendToClient(player, modId, Sync.COMMAND_PROJECTION, payload, {
+                immediate = not transport.HasTickLoop(),
+            }) == true
+        else
+            ok = transport.SendToClient(nil, modId, Sync.COMMAND_PROJECTION, payload, {
+                immediate = not transport.HasTickLoop(),
+            }) == true
+        end
+        if ok then
+            Sync._stats.sends = Sync._stats.sends + 1
+            return true
+        end
+        return false
+    end
+    if type(sendServerCommand) ~= "function" then return false end
     if player ~= nil then
         sendServerCommand(player, modId, Sync.COMMAND_PROJECTION, payload)
     else
@@ -114,7 +140,7 @@ local function emitCommand(player, payload)
 end
 
 function Sync.SendAllToPlayer(player)
-    if not isDedicatedOrListenServer() or not player then return 0 end
+    if not hasRemoteClients() or not player then return 0 end
     local sent = 0
     for _, ch in ipairs({ "traders", "markets", "events" }) do
         local payload = Sync.BuildProjection(ch)
@@ -126,7 +152,7 @@ function Sync.SendAllToPlayer(player)
 end
 
 function Sync.Flush(force)
-    if not isDedicatedOrListenServer() then
+    if not hasRemoteClients() then
         Sync._pending.traders = false
         Sync._pending.markets = false
         Sync._pending.events = false
@@ -152,9 +178,19 @@ end
 
 function Sync.RequestFromServer(player)
     if not isPureClient() then return false end
-    player = player or (type(getSpecificPlayer) == "function" and getSpecificPlayer(0)) or nil
-    if not player or type(sendClientCommand) ~= "function" then return false end
-    sendClientCommand(player, DTCommon.MOD_ID or "DTCommon", Sync.COMMAND_REQUEST, {})
+    local corePlayers = PsychopatzCore and PsychopatzCore.Players or nil
+    player = player
+        or (corePlayers and type(corePlayers.GetLocalClientPlayer) == "function" and corePlayers.GetLocalClientPlayer(0))
+        or (type(getSpecificPlayer) == "function" and getSpecificPlayer(0))
+        or nil
+    if not player then return false end
+    local modId = DTCommon.MOD_ID or "DTCommon"
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if transport and type(transport.SendToAuthority) == "function" then
+        return transport.SendToAuthority(modId, Sync.COMMAND_REQUEST, {}, player) == true
+    end
+    if type(sendClientCommand) ~= "function" then return false end
+    sendClientCommand(player, modId, Sync.COMMAND_REQUEST, {})
     return true
 end
 
@@ -182,14 +218,28 @@ function Sync.ResetForTests()
     Sync._stats = { sends = 0, coalesced = 0, received = 0 }
 end
 
+local function hasPendingSync()
+    return Sync._pending.traders == true
+        or Sync._pending.markets == true
+        or Sync._pending.events == true
+end
+
+local function onSyncTick()
+    if hasPendingSync() then
+        Sync.Flush(false)
+    end
+end
+
 if Events and not Sync._hooksInstalled then
     Sync._hooksInstalled = true
-    if Events.OnTick and type(Events.OnTick.Add) == "function" then
-        Events.OnTick.Add(function()
-            if Sync._pending.traders or Sync._pending.markets or Sync._pending.events then
-                Sync.Flush(false)
-            end
-        end)
+    local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if tickBus and type(tickBus.Subscribe) == "function" then
+        tickBus.Subscribe("dtcommon.storage_sync", onSyncTick, {
+            priority = 200,
+            isActive = hasPendingSync,
+        })
+    elseif Events.OnTick and type(Events.OnTick.Add) == "function" then
+        Events.OnTick.Add(onSyncTick)
     end
     if Events.OnServerCommand and type(Events.OnServerCommand.Add) == "function" then
         Events.OnServerCommand.Add(Sync.OnServerCommand)

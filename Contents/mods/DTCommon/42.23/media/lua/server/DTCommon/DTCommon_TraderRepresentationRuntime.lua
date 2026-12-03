@@ -34,6 +34,10 @@ end
 local function worldAge(value)
     value = tonumber(value)
     if value ~= nil then return math.max(0, value) end
+    local sig = PsychopatzCore and PsychopatzCore.EngineSignals or nil
+    if sig and type(sig.GetWorldAgeHours) == "function" then
+        return sig.GetWorldAgeHours()
+    end
     local time = getGameTime and getGameTime() or nil
     if time and type(time.getWorldAgeHours) == "function" then
         return math.max(0, tonumber(time:getWorldAgeHours()) or 0)
@@ -42,7 +46,15 @@ local function worldAge(value)
 end
 
 local function eachPlayer(callback)
-    if isServer and isServer() and getOnlinePlayers then
+    local corePlayers = PsychopatzCore and PsychopatzCore.Players or nil
+    if corePlayers and type(corePlayers.ForEachAuthorityPlayer) == "function" then
+        corePlayers.ForEachAuthorityPlayer(callback)
+        return
+    end
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    local hasRemote = role and type(role.HasRemoteClients) == "function"
+        and role.HasRemoteClients() or (isServer and isServer() == true)
+    if hasRemote and getOnlinePlayers then
         local players = getOnlinePlayers()
         if players and type(players.size) == "function"
             and type(players.get) == "function"

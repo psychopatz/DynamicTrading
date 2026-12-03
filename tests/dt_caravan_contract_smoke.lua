@@ -1,8 +1,10 @@
 local T = require "tests/support/test"
 
-local source = T.read(
-    "DTHoomans", "server",
-    "DTHoomans/DTHoomans_CaravanService.lua")
+local source = table.concat({
+    T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService.lua"),
+    T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Spec.lua"),
+    T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Finalize.lua"),
+}, "\n")
 T.contains(source, "MaterializeCoreGroup",
     "caravan delegates physical representation to Hoomans")
 T.contains(source, "TraderGeneration.GenerateForFaction",

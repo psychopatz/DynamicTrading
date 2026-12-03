@@ -35,54 +35,6 @@ local function engineSeedString()
     return value ~= "" and value or nil
 end
 
-local function playerPosition(player)
-    if not player then return nil end
-    local getX = player.getX
-    local getY = player.getY
-    if type(getX) ~= "function" or type(getY) ~= "function" then
-        return nil
-    end
-    local okX, x = pcall(getX, player)
-    local okY, y = pcall(getY, player)
-    if not okX or not okY or tonumber(x) == nil or tonumber(y) == nil then
-        return nil
-    end
-    local z = 0
-    if type(player.getZ) == "function" then
-        local okZ, value = pcall(player.getZ, player)
-        if okZ then z = tonumber(value) or 0 end
-    end
-    return { x = tonumber(x), y = tonumber(y), z = z }
-end
-
-local function firstOnlinePlayer()
-    if type(getOnlinePlayers) == "function" then
-        local ok, players = pcall(getOnlinePlayers)
-        if ok and players then
-            if type(players.size) == "function"
-                and type(players.get) == "function"
-            then
-                local sizeOK, size = pcall(players.size, players)
-                if sizeOK and tonumber(size) and size > 0 then
-                    local getOK, player = pcall(players.get, players, 0)
-                    if getOK and player then return player end
-                end
-            elseif type(players) == "table" and players[1] then
-                return players[1]
-            end
-        end
-    end
-    if type(getSpecificPlayer) == "function" then
-        local ok, player = pcall(getSpecificPlayer, 0)
-        if ok and player then return player end
-    end
-    if type(getPlayer) == "function" then
-        local ok, player = pcall(getPlayer)
-        if ok and player then return player end
-    end
-    return nil
-end
-
 function Runtime.ResolveAnchor(spec)
     spec = type(spec) == "table" and spec or {}
     local source = spec.anchor or spec.position
@@ -96,7 +48,22 @@ function Runtime.ResolveAnchor(spec)
             z = tonumber(source.z) or 0,
         }
     end
-    return playerPosition(firstOnlinePlayer())
+    local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
+    if readiness and type(readiness.GetAnchor) == "function" then
+        local anchored = readiness.GetAnchor()
+        if type(anchored) == "table"
+            and tonumber(anchored.x) ~= nil
+            and tonumber(anchored.y) ~= nil
+        then
+            return { x = anchored.x, y = anchored.y, z = anchored.z or 0 }
+        end
+    end
+    local corePlayers = PsychopatzCore and PsychopatzCore.Players or nil
+    if corePlayers and type(corePlayers.GetFirstAuthorityPlayer) == "function" then
+        local _, point = corePlayers.GetFirstAuthorityPlayer()
+        if point then return point end
+    end
+    return nil
 end
 
 function Runtime.Ensure(spec)
@@ -283,5 +250,23 @@ end
 
 Runtime.SurvivorWorld = SurvivorWorld
 Runtime.Actors = Actors
+
+local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
+if readiness and type(readiness.OnWorldAnchored) == "function"
+    and not Runtime._readinessBound
+then
+    Runtime._readinessBound = true
+    readiness.OnWorldAnchored("dtabstract.survivor_world_runtime", function(ctx)
+        local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+        if role and type(role.HasServerAuthority) == "function"
+            and not role.HasServerAuthority()
+        then
+            return
+        end
+        Runtime.Ensure({
+            anchor = type(ctx) == "table" and ctx.anchor or nil,
+        })
+    end, 45)
+end
 
 return Runtime
