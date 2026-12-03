@@ -30,6 +30,11 @@
 - **Kahlua2-native modularity:** Use `PsychopatzCore.Util.sort` with static comparators (zero bare `table.sort`), zero hot-path allocations/closures, flat payloads, `safeBoundary` on cross-mod boundaries, and compact single-responsibility slices (`<= 350 LOC` target for refactored domains).
 - **Execution hygiene:** Work sequentially as a single agent (no swarms); use `codebase-memory-mcp` for structural discovery before broad reads.
 
+## Canonical test suite
+
+- Run `python3 tests/run_tests.py --suite all` (Lua 5.1.5 + Tier 0 static/B42 signature gates across `DT_STANDALONE` and `DT_EXPANDED`). Use `--domain <name>` or `--affected` for targeted runs and `--tier 0` for static gates only.
+- Author new Lua tests under `tests/domains/<domain>/*_test.lua` using `require("tools.test_kernel.lua.kernel").forMod("DTCommon")` (no flat root `*_smoke.lua`, no bare `table.sort`, no hardcoded `42.xx` paths, no phase-named filenames). Run `python3 tests/run_tests.py --rebuild-manifest` after adding or removing test files.
+
 ## Native runtime and publication authority
 
 - A Git commit or push is not Steam Workshop publication.
