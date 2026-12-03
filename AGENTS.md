@@ -32,7 +32,7 @@
 
 ## Canonical test suite
 
-- Run `python3 tests/run_tests.py --suite all` (Lua 5.1.5 + Tier 0 static/B42 signature gates across `DT_STANDALONE` and `DT_EXPANDED`). Use `--domain <name>` or `--affected` for targeted runs and `--tier 0` for static gates only.
+- Run `python3 tests/run_tests.py --suite all` (Lua 5.1.5 + Tier 0 static/B42 signature gates across `DT_STANDALONE` and `DT_EXPANDED`). Use `--domain <name>`, `--case <name>`, `--locate <name>`, or `--affected` for targeted runs and `--tier 0` for static gates only.
 - Author new Lua tests under `tests/domains/<domain>/*_test.lua` using `require("tools.test_kernel.lua.kernel").forMod("DTCommon")` (no flat root `*_smoke.lua`, no bare `table.sort`, no hardcoded `42.xx` paths, no phase-named filenames). Run `python3 tests/run_tests.py --rebuild-manifest` after adding or removing test files.
 
 ## Native runtime and publication authority
