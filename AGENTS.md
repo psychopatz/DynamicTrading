@@ -23,6 +23,13 @@
 - PsychopatzCore actor personal inventory is a separate ownership boundary. Do not merge merchant stock/budget state into actor personal inventory merely because both concern items.
 - Reuse public Core/Hoomans contracts where they exist rather than duplicating their state or gameplay authority.
 
+## Unified SP/MP & Kahlua2 structural creed
+
+- **Dual-mode isolation:** `DTCommon` + `DTAbstract` must run cleanly standalone (`PNC == nil`) in SP and Dedicated MP; `DTHoomans` attaches as a bounded optional expansion listening to `PNC.WorldPopulation.Events.WorldSeedCommitted` and Core readiness.
+- **Core runtime primitives only:** Use `PsychopatzCore.RuntimeRole`, `WorldReadiness` (gate ticks on `IsSimulationActive()`), `Transport` (`SendToClient`/`SendToAuthority`), `TickBus`, `Players`, and `EngineSignals` (`GetWorldAgeHours`). Zero raw `isServer()`/`isClient()`/`triggerEvent("OnServerCommand")` copies or legacy shims.
+- **Kahlua2-native modularity:** Use `PsychopatzCore.Util.sort` with static comparators (zero bare `table.sort`), zero hot-path allocations/closures, flat payloads, `safeBoundary` on cross-mod boundaries, and compact single-responsibility slices (`<= 350 LOC` target for refactored domains).
+- **Execution hygiene:** Work sequentially as a single agent (no swarms); use `codebase-memory-mcp` for structural discovery before broad reads.
+
 ## Native runtime and publication authority
 
 - A Git commit or push is not Steam Workshop publication.
