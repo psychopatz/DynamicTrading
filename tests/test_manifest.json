@@ -64,6 +64,9 @@
     ")\n        savedRequire = require\n        require = function(moduleName)\n            if moduleName == ": [
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
     ],
+    ", x = 1000, y = 1000 })\n        loadCoreAndDT(c1, ": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
     "001, ": [
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
@@ -298,6 +301,9 @@
     "b, 777, ": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
+    "boot_matrix": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
     "endsAt, 12,\n            ": [
       "tests/domains/market_economy/market_pricing_stock_test.lua"
     ],
@@ -460,6 +466,13 @@
         "end": 995
       }
     ],
+    "boot_matrix_and_cold_save_reload_dt_standalone": [
+      {
+        "file": "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
+        "start": 100,
+        "end": 142
+      }
+    ],
     "caravan_contract": [
       {
         "file": "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
@@ -554,8 +567,8 @@
     "dt_standalone_and_expanded_mp_cluster_isolation": [
       {
         "file": "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
-        "start": 29,
-        "end": 97
+        "start": 30,
+        "end": 98
       }
     ],
     "group_journey_representation_handoff": [

@@ -2,6 +2,7 @@
 -- and DT_EXPANDED_MP dual-mode isolation, transport routing, and client isolation.
 local T = require("tools.test_kernel.lua.kernel").forMod("DTCommon")
 local MPCluster = require("tools.test_kernel.lua.mp_cluster")
+local BootMatrix = require("tools.test_kernel.lua.boot_matrix")
 
 local function loadCoreAndDT(peer, mode)
     peer:require("PsychopatzCore/Collections/PC_Util")
@@ -94,6 +95,50 @@ T.suite("mp_cluster.mp_cluster_dual_mode", function()
             T.equal(c1Re.events.OnClientCommand.Count(), beforeCmd, profileName .. ": pure MP client must not hook DTCommon_Server OnClientCommand")
             cluster:teardown()
         end
+    end)
+
+    T.test("boot_matrix_and_cold_save_reload_dt_standalone", function()
+        T.truthy(BootMatrix.VerifyServerClientIsolation({
+            profile = "DT_STANDALONE_MP",
+            modName = "DTCommon",
+            forbidPNC = true,
+            preludeModules = {
+                "PsychopatzCore/00_PsychopatzCore_Init",
+                "PsychopatzCore/Runtime/PC_RuntimeRole",
+                "PsychopatzCore/Runtime/PC_Players",
+                "PsychopatzCore/Runtime/PC_WorldReadiness",
+                "PsychopatzCore/Runtime/PC_Transport",
+                "DTCommon/00_DTCommon_Init",
+                "DTCommon/DTCommon_Constants",
+                "DTCommon/DTCommon_ModActivationPolicy",
+                "DTCommon/DTCommon_TradePresentationRegistry",
+                "DTCommon/DTCommon_TraderProviderRegistry",
+                "DTCommon/DTCommon_TraderWorld",
+                "DTCommon/DTCommon_TraderService",
+            },
+            serverFiles = { "DTCommon/DTCommon_Server" },
+            clientFiles = { "DTCommon/DTCommon_Client" },
+        }))
+
+        local cluster = MPCluster.New({ profile = "DT_STANDALONE_MP", defaultMod = "DTCommon" })
+        loadCoreAndDT(cluster.server, "server")
+        cluster:boot({ idleTicks = 1 })
+        local c1 = cluster:connectClient({ username = "TraderReload", x = 1000, y = 1000 })
+        loadCoreAndDT(c1, "client")
+
+        cluster.server:exec(function()
+            local md = ModData.getOrCreate("DT_SaveCheck")
+            md.epoch = 4
+        end)
+        local reloaded = cluster:saveAndReload(function(srv)
+            loadCoreAndDT(srv, "server")
+        end, function(cli)
+            loadCoreAndDT(cli, "client")
+        end)
+        T.equal(#reloaded, 1)
+        T.equal(cluster.server:exec(function() return ModData.get("DT_SaveCheck").epoch end), 4)
+        T.equal(reloaded[1]:exec(function() return PNC end), nil)
+        cluster:teardown()
     end)
 end)
 
