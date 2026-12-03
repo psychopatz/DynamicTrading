@@ -80,7 +80,7 @@ function Stub.New(rows, options)
                 keys[#keys + 1] = fullType
             end
         end
-        table.sort(keys)
+        table.sort(keys, function(a, b) return a < b end)
         local output = {}
         local offset = math.max(0, math.floor(
             tonumber(query.offset) or 0

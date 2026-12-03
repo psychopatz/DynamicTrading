@@ -1,6 +1,7 @@
 -- Binary shard codec for DynamicTrading settlement markets and market events
 -- (with separate bounded LRU conditionCooldowns to prevent 128-event saturation).
 
+local function _sortAsc(a, b) return a < b end
 DTCommon = DTCommon or {}
 local MarketCodec = DTCommon.MarketCodec or {}
 DTCommon.MarketCodec = MarketCodec
@@ -31,7 +32,7 @@ function MarketCodec.writeMarkets(w, data)
     sec:writeU32(tonumber(data.revision) or 0)
     local keys = {}
     for k in pairs(data.markets or {}) do keys[#keys + 1] = tostring(k) end
-    table.sort(keys)
+    table.sort(keys, _sortAsc)
     sec:writeU16(#keys)
     for i = 1, #keys do
         local m = data.markets[keys[i]]
@@ -42,7 +43,7 @@ function MarketCodec.writeMarkets(w, data)
         sec:writeScaledU16(tonumber(m.wealth) or 0.5, MarketCodec.SCALE_UNIT)
         local cKeys = {}
         for ck in pairs(m.categories or {}) do cKeys[#cKeys + 1] = tostring(ck) end
-        table.sort(cKeys)
+        table.sort(cKeys, _sortAsc)
         sec:writeU8(#cKeys)
         for j = 1, #cKeys do
             local cat = m.categories[cKeys[j]]

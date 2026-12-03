@@ -1,3 +1,4 @@
+local function _sortAsc(a, b) return a < b end
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
@@ -243,7 +244,7 @@ local function arrivalMemberIDs(details)
             end
         end
     end
-    table.sort(output)
+    table.sort(output, _sortAsc)
     while #output > 24 do table.remove(output) end
     return output
 end

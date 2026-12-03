@@ -1,0 +1,335 @@
+{
+  "schema": "psychopatz.test-manifest.v1",
+  "repo": "DynamicTrading",
+  "active_runtime": "42.23",
+  "contracts": [],
+  "domains": {
+    "caravans_excursions": [
+      "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua"
+    ],
+    "conversation_radio_ui": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+    ],
+    "debug_config": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua"
+    ],
+    "dt_abstract_standalone": [
+      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua"
+    ],
+    "dt_hoomans_bridge": [
+      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua"
+    ],
+    "market_economy": [
+      "tests/domains/market_economy/market_pricing_stock_test.lua"
+    ],
+    "security_sp_mp_authority": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "settlement_logistics": [
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "traders_roster": [
+      "tests/domains/traders_roster/trader_roster_service_core_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ]
+  },
+  "legacy_smokes": [],
+  "benchmarks": [
+    "tests/benchmarks/dt_lategame_mp_bench.lua"
+  ],
+  "python_fast": [],
+  "python_heavy": [],
+  "module_index": {
+    ")\n\n        for _, callback in ipairs(handlers) do\n            callback(": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    ")\n\n        local Host = require ": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+    ],
+    ")\n\n        print(": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    ")\n        local reloadRequire = require\n        require = function(moduleName)\n            if moduleName == ": [
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    ")\n        local savedReloadRequire = require\n        require = function(moduleName)\n            if moduleName == ": [
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    ")\n        local savedRequireForReload = require\n        require = function(moduleName)\n            if moduleName == ": [
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    ")\n        savedRequire = require\n        require = function(moduleName)\n            if moduleName == ": [
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "001, ": [
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "00_DTCommon_Init": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua"
+    ],
+    "00_PsychopatzCore_Init": [
+      "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "85,\n            ": [
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "DTAbstract": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
+      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "DTAbstract_SurvivorWorldRuntime": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "DTAbstract_WorldMap": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+    ],
+    "DTCommon": [
+      "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
+      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_core_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "DTCommon_SemanticPack": [
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "DTCommon_StorageSync": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "DTCommon_TraderFactionProfile": [
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "DTCommon_TraderGeneration": [
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "DTCommon_TraderPresets": [
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "DTCommon_TraderWorldRuntime": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "DTHoomans": [
+      "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
+      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_core_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "DTHoomans_CaravanService": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "DTHoomans_CommercialMobility": [
+      "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua"
+    ],
+    "DialogueRouter": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "DialogueState": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "Get(": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "GetRecord(": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua"
+    ],
+    "MarketEvents = loadSource(\n            ": [
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "PNC_MapLayerRegistry": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+    ],
+    "PNC_WorldPopulationEvents": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "ProjectHoomans": [
+      "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
+      "tests/domains/debug_config/common_debug_runtime_test.lua"
+    ],
+    "PsychopatzActorConversationService": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "PsychopatzActorJourney": [
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "PsychopatzActorKnowledge": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "PsychopatzActorProjection": [
+      "tests/domains/traders_roster/trader_roster_service_core_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "PsychopatzActors": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
+      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_core_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "PsychopatzItemRecord": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua"
+    ],
+    "PsychopatzItemTypeRegistry": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua"
+    ],
+    "PsychopatzJson": [
+      "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "PsychopatzMapHost": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+    ],
+    "PsychopatzScopedWorldEvents": [
+      "tests/domains/market_economy/market_pricing_stock_test.lua"
+    ],
+    "PsychopatzSemantic": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "PsychopatzStoreManager": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua"
+    ],
+    "PsychopatzSurvivorWorld": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "PsychopatzSurvivorWorldActorMap": [
+      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua"
+    ],
+    "PsychopatzSurvivorWorldBootstrapServer": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "PsychopatzSurvivorWorldFactionProfiles": [
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "PsychopatzTravel": [
+      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua"
+    ],
+    "PsychopatzWorldKnowledge": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/market_economy/market_pricing_stock_test.lua"
+    ],
+    "Registry": [
+      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "SemanticExecution": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+    ],
+    "SettlementMarket = nil\n        local reloadedMarket = loadSource(\n            ": [
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "actorID, actorID,\n            ": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "actorId, actorID, ": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "b, 777, ": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "endsAt, 12,\n            ": [
+      "tests/domains/market_economy/market_pricing_stock_test.lua"
+    ],
+    "equal(#sentCommands, 0, ": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua"
+    ],
+    "events[": [
+      "tests/domains/market_economy/market_pricing_stock_test.lua"
+    ],
+    "facts, 1,\n            ": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua"
+    ],
+    "identitySeed, ": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "kernel": [
+      "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
+      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_core_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "knowledge, ": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "load(\n            ": [
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "lua": [
+      "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
+      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_core_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "market_sense_stub": [
+      "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "personalInventory),\n            ": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "provider, ": [
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "providerLeaseID,\n            ": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "relationships[": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "state, ": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "supply,\n            ": [
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "truthy(reloadedActor, ": [
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "truthy(reloadedMilitary, ": [
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "truthy(tools[": [
+      "tests/domains/traders_roster/trader_roster_service_core_test.lua"
+    ],
+    "v, 9, ": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ]
+  }
+}

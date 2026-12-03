@@ -2,6 +2,7 @@
 -- MarketSense remains the intrinsic valuation and taxonomy authority; this
 -- module only supplies DynamicTrading-owned pressure and event factors.
 
+local function _sortAsc(a, b) return a < b end
 DTCommon = DTCommon or {}
 
 local Pricing = DTCommon.MarketPricing or {}
@@ -51,7 +52,7 @@ local function sortedKeys(value)
             keys[#keys + 1] = key
         end
     end
-    table.sort(keys)
+    table.sort(keys, _sortAsc)
     return keys
 end
 

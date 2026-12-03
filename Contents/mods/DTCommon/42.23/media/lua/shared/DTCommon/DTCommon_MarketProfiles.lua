@@ -1,6 +1,7 @@
 -- Data-driven settlement baselines. Keys are MarketSense category values, not
 -- a DynamicTrading item taxonomy; profiles contain no item definitions.
 
+local function _sortAsc(a, b) return a < b end
 DTCommon = DTCommon or {}
 
 local Profiles = DTCommon.MarketProfiles or {}
@@ -67,7 +68,7 @@ local function sortedKeys(value)
             keys[#keys + 1] = key
         end
     end
-    table.sort(keys)
+    table.sort(keys, _sortAsc)
     return keys
 end
 
@@ -157,7 +158,7 @@ end
 function Profiles.List()
     local output = {}
     for key, _ in pairs(DEFINITIONS) do output[#output + 1] = key end
-    table.sort(output)
+    table.sort(output, _sortAsc)
     return output
 end
 

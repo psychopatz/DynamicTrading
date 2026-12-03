@@ -2,6 +2,7 @@
 -- category pressure and profile identity; exact item inventory remains owned by
 -- DTCommon.TraderService and MarketSense remains the catalog authority.
 
+local function _sortAsc(a, b) return a < b end
 DTCommon = DTCommon or {}
 
 local Registry = DTCommon.SettlementMarket or {}
@@ -75,7 +76,7 @@ local function sortedKeys(value)
             keys[#keys + 1] = key
         end
     end
-    table.sort(keys)
+    table.sort(keys, _sortAsc)
     return keys
 end
 
@@ -355,7 +356,7 @@ function Registry.List(limit)
     for key, _ in pairs(data.markets or {}) do
         if type(key) == "string" then keys[#keys + 1] = key end
     end
-    table.sort(keys)
+    table.sort(keys, _sortAsc)
     for index = 1, math.min(#keys, limit) do
         local market = copyMarket(data.markets[keys[index]], keys[index])
         if market then output[#output + 1] = market end

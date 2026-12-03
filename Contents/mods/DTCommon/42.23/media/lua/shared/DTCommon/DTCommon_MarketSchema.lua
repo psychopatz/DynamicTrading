@@ -2,6 +2,7 @@
 -- registries. This module deliberately does not resolve MarketSense tags,
 -- apply prices, recover pressure, or mutate trader stock.
 
+local function _sortAsc(a, b) return a < b end
 DTCommon = DTCommon or {}
 
 local Schema = DTCommon.MarketSchema or {}
@@ -82,7 +83,7 @@ local function sortedStringKeys(value)
             keys[#keys + 1] = key
         end
     end
-    table.sort(keys)
+    table.sort(keys, _sortAsc)
     return keys
 end
 

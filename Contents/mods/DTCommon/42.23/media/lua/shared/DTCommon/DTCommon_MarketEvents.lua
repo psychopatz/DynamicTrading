@@ -2,6 +2,7 @@
 -- typed data; this module resolves active scope and time, but never rewrites
 -- trader stock or contains event-ID-specific economic branches.
 
+local function _sortAsc(a, b) return a < b end
 DTCommon = DTCommon or {}
 
 local Registry = DTCommon.MarketEvents or {}
@@ -63,7 +64,7 @@ local function sortedKeys(value)
             keys[#keys + 1] = key
         end
     end
-    table.sort(keys)
+    table.sort(keys, _sortAsc)
     return keys
 end
 

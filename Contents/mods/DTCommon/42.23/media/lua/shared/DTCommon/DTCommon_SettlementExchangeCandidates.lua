@@ -1,5 +1,6 @@
 -- Bounded MarketSense-backed candidate selection for settlement exchange.
 
+local function _sortAsc(a, b) return a < b end
 DTCommon = DTCommon or {}
 
 local Candidates = DTCommon.SettlementExchangeCandidates or {}
@@ -24,7 +25,7 @@ local function sortedKeys(value)
             keys[#keys + 1] = key
         end
     end
-    table.sort(keys)
+    table.sort(keys, _sortAsc)
     return keys
 end
 
