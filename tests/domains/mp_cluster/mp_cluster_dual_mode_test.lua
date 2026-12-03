@@ -82,6 +82,16 @@ T.suite("mp_cluster.mp_cluster_dual_mode", function()
             cluster:flush()
             T.equal(c1Re:exec(function() return #_G.DTSnapshots end), 1)
             T.equal(c1Re:exec(function() return _G.DTSnapshots[1].traderID end), "trader:missing_2")
+
+            -- Pure MP client loading DTCommon_Server must attach 0 OnTick / OnClientCommand server hooks
+            local beforeTick = c1Re.events.OnTick.Count()
+            local beforeCmd = c1Re.events.OnClientCommand.Count()
+            c1Re:require("DTCommon/DTCommon_TraderProviderRegistry")
+            c1Re:require("DTCommon/DTCommon_TraderWorld")
+            c1Re:require("DTCommon/DTCommon_TraderService")
+            c1Re:require("DTCommon/DTCommon_Server")
+            T.equal(c1Re.events.OnTick.Count(), beforeTick, profileName .. ": pure MP client must not hook DTCommon_Server OnTick")
+            T.equal(c1Re.events.OnClientCommand.Count(), beforeCmd, profileName .. ": pure MP client must not hook DTCommon_Server OnClientCommand")
             cluster:teardown()
         end
     end)

@@ -245,13 +245,24 @@ local function onClientCommand(module, command, player, args)
     end
 end
 
-if Events and Events.OnClientCommand
+local function allowsServerCode()
+    local role = (PsychopatzCore and PsychopatzCore.RuntimeRole) or RuntimeRole
+    if role and type(role.AllowsServerCode) == "function" then
+        return role.AllowsServerCode() == true
+    end
+    if type(isClient) == "function" and type(isServer) == "function" then
+        return not (isClient() == true and isServer() ~= true)
+    end
+    return true
+end
+
+if allowsServerCode() and Events and Events.OnClientCommand
     and type(Events.OnClientCommand.Add) == "function"
 then
     Events.OnClientCommand.Add(onClientCommand)
 end
 
-if Events and Events.OnTick
+if allowsServerCode() and Events and Events.OnTick
     and type(Events.OnTick.Add) == "function"
     and not DebugServer.TickHookRegistered
 then

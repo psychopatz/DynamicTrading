@@ -555,7 +555,7 @@
       {
         "file": "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
         "start": 29,
-        "end": 87
+        "end": 97
       }
     ],
     "group_journey_representation_handoff": [
