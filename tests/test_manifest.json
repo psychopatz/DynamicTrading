@@ -22,6 +22,9 @@
     "market_economy": [
       "tests/domains/market_economy/market_pricing_stock_test.lua"
     ],
+    "mp_cluster": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
     "security_sp_mp_authority": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
@@ -65,7 +68,8 @@
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
     "00_DTCommon_Init": [
-      "tests/domains/debug_config/common_debug_runtime_test.lua"
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
     "00_PsychopatzCore_Init": [
       "tests/domains/market_economy/market_pricing_stock_test.lua",
@@ -99,11 +103,26 @@
       "tests/domains/traders_roster/trader_roster_service_core_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
+    "DTCommon_Client": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
+    "DTCommon_Constants": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
+    "DTCommon_ModActivationPolicy": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
     "DTCommon_SemanticPack": [
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
+    "DTCommon_Server": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
     "DTCommon_StorageSync": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "DTCommon_TradePresentationRegistry": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
     "DTCommon_TraderFactionProfile": [
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
@@ -113,6 +132,15 @@
     ],
     "DTCommon_TraderPresets": [
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "DTCommon_TraderProviderRegistry": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
+    "DTCommon_TraderService": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
+    "DTCommon_TraderWorld": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
     "DTCommon_TraderWorldRuntime": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
@@ -150,6 +178,24 @@
     ],
     "MarketEvents = loadSource(\n            ": [
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "PC_Players": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
+    "PC_RuntimeRole": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
+    "PC_TickBus": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
+    "PC_Transport": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
+    "PC_Util": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
+    "PC_WorldReadiness": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
     "PNC_MapLayerRegistry": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
@@ -274,6 +320,7 @@
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
       "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
       "tests/domains/traders_roster/trader_roster_service_core_test.lua",
@@ -300,6 +347,9 @@
     "market_sense_stub": [
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "mp_cluster": [
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
     "personalInventory),\n            ": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
@@ -499,6 +549,13 @@
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
         "start": 842,
         "end": 1043
+      }
+    ],
+    "dt_standalone_and_expanded_mp_cluster_isolation": [
+      {
+        "file": "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
+        "start": 29,
+        "end": 87
       }
     ],
     "group_journey_representation_handoff": [

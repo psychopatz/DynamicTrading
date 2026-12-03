@@ -1,0 +1,90 @@
+-- Multi-peer MP Cluster integration suite verifying DT_STANDALONE_MP (PNC == nil)
+-- and DT_EXPANDED_MP dual-mode isolation, transport routing, and client isolation.
+local T = require("tools.test_kernel.lua.kernel").forMod("DTCommon")
+local MPCluster = require("tools.test_kernel.lua.mp_cluster")
+
+local function loadCoreAndDT(peer, mode)
+    peer:require("PsychopatzCore/Collections/PC_Util")
+    peer:require("PsychopatzCore/Events/PC_TickBus")
+    peer:require("PsychopatzCore/Runtime/PC_RuntimeRole")
+    peer:require("PsychopatzCore/Runtime/PC_Players")
+    peer:require("PsychopatzCore/Runtime/PC_WorldReadiness")
+    peer:require("PsychopatzCore/Runtime/PC_Transport")
+    peer:require("DTCommon/00_DTCommon_Init")
+    peer:require("DTCommon/DTCommon_Constants")
+    peer:require("DTCommon/DTCommon_ModActivationPolicy")
+    if mode == "server" then
+        peer:require("DTCommon/DTCommon_TradePresentationRegistry")
+        peer:require("DTCommon/DTCommon_TraderProviderRegistry")
+        peer:require("DTCommon/DTCommon_TraderWorld")
+        peer:require("DTCommon/DTCommon_TraderService")
+        peer:require("DTCommon/DTCommon_Server")
+    else
+        peer:require("DTCommon/DTCommon_TradePresentationRegistry")
+        peer:require("DTCommon/DTCommon_Client")
+    end
+end
+
+T.suite("mp_cluster.mp_cluster_dual_mode", function()
+    T.test("dt_standalone_and_expanded_mp_cluster_isolation", function()
+        for _, profileName in ipairs({ "DT_STANDALONE_MP", "DT_EXPANDED_MP" }) do
+            local cluster = MPCluster.New({ profile = profileName, defaultMod = "DTCommon" })
+            loadCoreAndDT(cluster.server, "server")
+            cluster:boot({ idleTicks = 2 })
+
+            local c1 = cluster:connectClient({ username = "TraderClient1", x = 1000, y = 1000 })
+            local c2 = cluster:connectClient({ username = "TraderClient2", x = 2000, y = 2000 })
+            loadCoreAndDT(c1, "client")
+            loadCoreAndDT(c2, "client")
+
+            if profileName == "DT_STANDALONE_MP" then
+                T.equal(cluster.server:exec(function() return PNC end), nil, "DT_STANDALONE_MP server has PNC == nil")
+                T.equal(c1:exec(function() return PNC end), nil, "DT_STANDALONE_MP client has PNC == nil")
+            end
+
+            -- DTCommon_Client requests missing trader snapshot -> DTCommon_Server responds ONLY to requesting client
+            c1:exec(function()
+                _G.DTSnapshots = {}
+                Events.OnServerCommand.Add(function(modId, cmd, args)
+                    if modId == DTCommon.MOD_ID and cmd == "TraderSnapshot" then
+                        _G.DTSnapshots[#_G.DTSnapshots + 1] = args
+                    end
+                end)
+                DTCommon.Client.RequestSnapshot("trader:missing_1", { mode = "trade" })
+            end)
+            c2:exec(function()
+                _G.DTSnapshots = {}
+                Events.OnServerCommand.Add(function(modId, cmd, args)
+                    if modId == DTCommon.MOD_ID and cmd == "TraderSnapshot" then
+                        _G.DTSnapshots[#_G.DTSnapshots + 1] = args
+                    end
+                end)
+            end)
+
+            cluster:flush()
+            T.equal(c1:exec(function() return #_G.DTSnapshots end), 1, profileName .. ": requesting client got TraderSnapshot")
+            T.equal(c1:exec(function() return _G.DTSnapshots[1].traderID end), "trader:missing_1")
+            T.equal(c2:exec(function() return #_G.DTSnapshots end), 0, profileName .. ": non-requesting client did not get snapshot")
+
+            -- Client disconnect & reconnect stays residue-free
+            cluster:disconnectClient(c1.onlineID)
+            local c1Re = cluster:reconnectClient(c1.onlineID, { x = 1000, y = 1000 })
+            loadCoreAndDT(c1Re, "client")
+            c1Re:exec(function()
+                _G.DTSnapshots = {}
+                Events.OnServerCommand.Add(function(modId, cmd, args)
+                    if modId == DTCommon.MOD_ID and cmd == "TraderSnapshot" then
+                        _G.DTSnapshots[#_G.DTSnapshots + 1] = args
+                    end
+                end)
+                DTCommon.Client.RequestSnapshot("trader:missing_2", { mode = "trade" })
+            end)
+            cluster:flush()
+            T.equal(c1Re:exec(function() return #_G.DTSnapshots end), 1)
+            T.equal(c1Re:exec(function() return _G.DTSnapshots[1].traderID end), "trader:missing_2")
+            cluster:teardown()
+        end
+    end)
+end)
+
+T.finish("mp_cluster.mp_cluster_dual_mode")
