@@ -1121,7 +1121,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         T.addPackagePaths()
 
         PsychopatzCore = {}
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         local generatedRegistry = require
             "DTCommon/ConvoEngine/Registry"
         DTCommon = { GeneratedSemanticRegistry = generatedRegistry }

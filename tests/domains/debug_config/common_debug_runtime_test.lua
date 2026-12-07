@@ -1213,7 +1213,7 @@ T.suite("debug_config.common_debug_runtime", function()
         -- Exercise the existing Core actor conversation service through DTCommon Talk:
         -- the adapter supplies context, while the shared semantic router still owns
         -- parsing and response selection.
-        local Semantics = require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        local Semantics = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         local Knowledge = require "PsychopatzCore/Actors/PsychopatzActorKnowledge"
         local actorObjects = {
             [actorA] = {

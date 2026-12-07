@@ -20,7 +20,7 @@ local RUMORS_ACTION = DTCommon.RUMORS_ACTION_ID or "DT.rumors"
 local TRADER_NAMESPACE = DTCommon.TRADER_NAMESPACE or "DT.trader"
 
 local function registerPack()
-    local Semantics = PsychopatzCore and PsychopatzCore.Semantics or nil
+    local Semantics = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU or nil
     if not Semantics or type(Semantics.RegisterPack) ~= "function" then
         return false, "core_semantics_unavailable"
     end
@@ -606,7 +606,7 @@ function Pack.Register()
 end
 
 function Pack.Unregister()
-    local Semantics = PsychopatzCore and PsychopatzCore.Semantics or nil
+    local Semantics = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU or nil
     if not Semantics or not Semantics.PackRegistry then
         return false, "core_semantics_unavailable"
     end
@@ -618,7 +618,7 @@ function Pack.Unregister()
 end
 
 function Pack.Init()
-    local Semantics = PsychopatzCore and PsychopatzCore.Semantics or nil
+    local Semantics = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU or nil
     local isRegistered = Semantics and Semantics.PackRegistry and Semantics.PackRegistry.GetPack(Pack.PACK_ID) ~= nil
     if not Pack._registered or not isRegistered then
         return registerPack()
