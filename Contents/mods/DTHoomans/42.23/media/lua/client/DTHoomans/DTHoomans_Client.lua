@@ -174,8 +174,8 @@ local function mapDebugRows(rows)
 end
 
 local function activeConversationView(npcID)
-    local semantic = PNC and PNC.Semantics
-        and PNC.Semantics.DialogueInput or nil
+    local semantic = PNC and PNC.ConvoEngine
+        and PNC.ConvoEngine.DialogueInput or nil
     local view = semantic and semantic.ActiveView or nil
     if view and tostring(view.spec and view.spec.npcID or "")
         == tostring(npcID or "")
