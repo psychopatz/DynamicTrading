@@ -11,9 +11,13 @@ local Adapter = DTCommon.ConvoDSL
 local CoreDSL = require "PsychopatzCore/ConvoEngine/ConvoDSL/ConvoDSL"
 local OfferRealizer = CoreDSL.OfferRealizer
 
-Adapter.VERSION = 1
+Adapter.VERSION = 2
 Adapter.MOD_ID = "DTCommon"
 Adapter.CoreDSL = CoreDSL
+Adapter.SpeechTransport = CoreDSL.SpeechTransport
+Adapter.EpistemicReference = CoreDSL.EpistemicReference
+Adapter.ConversationDirector = CoreDSL.ConversationDirector
+Adapter.PacingQueue = CoreDSL.PacingQueue
 
 CoreDSL.RegisterModSource(Adapter.MOD_ID)
 
