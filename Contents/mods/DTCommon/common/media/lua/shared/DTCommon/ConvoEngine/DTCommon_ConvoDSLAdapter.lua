@@ -82,4 +82,52 @@ function Adapter.ResolveAndApplyReaction(storyID, nodeID, traderRecord, targetKe
     return reaction, appliedOk, appliedInfo
 end
 
+function Adapter.StartSession(storyID, traderRecord, targetActor, context, hooks)
+    local ConvoSession = CoreDSL.Session
+        or (PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.ConvoSession)
+        or require "PsychopatzCore/ConvoEngine/ConvoSession"
+    if type(ConvoSession) ~= "table" or type(ConvoSession.Open) ~= "function" then
+        return nil, "convo_session_unavailable"
+    end
+    local traderID = extractActorID(traderRecord) or "dt_trader"
+    local traderName = type(traderRecord) == "table"
+        and tostring(traderRecord.name or traderRecord.displayName or traderID)
+        or traderID
+    local traderFirst = string.match(traderName, "^(%S+)") or traderName
+    local participants = {
+        {
+            id = traderID,
+            name = traderFirst,
+            actor = traderRecord,
+            disposition = extractPersonality(traderRecord),
+            context = Adapter.ProjectTraderContext(traderRecord, context),
+        },
+    }
+    local targetID = nil
+    if type(targetActor) == "table" then
+        targetID = tostring(targetActor.id or targetActor.key or "player")
+        local tName = tostring(targetActor.name or targetActor.displayName or targetID)
+        participants[#participants + 1] = {
+            id = targetID,
+            name = string.match(tName, "^(%S+)") or tName,
+            isPlayer = targetActor.isPlayer == true,
+            actor = targetActor,
+            disposition = type(targetActor.personality) == "table" and targetActor.personality or {},
+            context = type(targetActor.context) == "table" and targetActor.context or {},
+        }
+    end
+    return ConvoSession.Open({
+        storyID = storyID,
+        mode = (type(context) == "table" and context.mode) or "encounter",
+        initiatorID = traderID,
+        waitForActorID = (type(targetActor) == "table" and targetActor.isPlayer == true) and targetID or nil,
+        topic = type(context) == "table" and context.topic or storyID,
+        location = type(context) == "table" and context.location or nil,
+        context = Adapter.ProjectTraderContext(traderRecord, context),
+        tokens = type(context) == "table" and context.tokens or nil,
+        participants = participants,
+        hooks = hooks,
+    })
+end
+
 return Adapter
