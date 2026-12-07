@@ -29,6 +29,6 @@ dialogue dt.trader.road_news
   say [topic=broadcast_generic] as broadcast_generic:
     "Heard {slot.gossip_summary} {slot.gossip_time}."
   say [topic=road_location] as road_location:
-    "Word on the road {slot.gossip_time} is there was {slot.gossip_summary} over near {slot.gossip_location}."
+    "Word on the road {slot.gossip_time} is there was {slot.gossip_summary} over near {scene.location}."
   say [default] as road_nearby:
     "Word on the road {slot.gossip_time} is there was {slot.gossip_summary} nearby."

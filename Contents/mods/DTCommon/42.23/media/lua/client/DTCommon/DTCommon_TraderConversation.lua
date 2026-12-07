@@ -486,7 +486,7 @@ local function formatRoadNewsTopic(top)
     local tokens = {
         ["slot.gossip_time"] = timeLabel,
         ["slot.gossip_summary"] = summary,
-        ["slot.gossip_location"] = locLabel,
+        ["scene.location"] = locLabel,
     }
     if locLabel ~= "" and locLabel ~= "nearby" and locLabel ~= "around here" then
         return resolveConvoDSLText(
