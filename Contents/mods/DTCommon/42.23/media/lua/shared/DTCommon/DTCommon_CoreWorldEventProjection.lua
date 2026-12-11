@@ -583,15 +583,22 @@ end
 
 Projection.EnsureSubscribed()
 
-if Events and Events.OnGameStart
-    and type(Events.OnGameStart.Add) == "function"
-    and not Projection.StartHookRegistered
-then
-    Projection.StartHookRegistered = true
-    Events.OnGameStart.Add(function()
-        Projection.EnsureSubscribed()
-        Projection.SyncActive()
-    end)
+local function onProjectionReady()
+    Projection.EnsureSubscribed()
+    Projection.SyncActive()
+end
+
+if not Projection.StartHookRegistered then
+    local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
+    if readiness and type(readiness.OnSimulationReady) == "function" then
+        Projection.StartHookRegistered = true
+        readiness.OnSimulationReady("dtcommon.core_world_event_projection", onProjectionReady, 74)
+    elseif Events and Events.OnGameStart
+        and type(Events.OnGameStart.Add) == "function"
+    then
+        Projection.StartHookRegistered = true
+        Events.OnGameStart.Add(onProjectionReady)
+    end
 end
 
 return Projection

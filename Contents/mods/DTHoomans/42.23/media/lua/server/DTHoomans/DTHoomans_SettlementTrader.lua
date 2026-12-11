@@ -421,23 +421,35 @@ local function onTick()
     Settlement.EnsureBindings()
 end
 
-if Events and Events.OnGameStart
-    and type(Events.OnGameStart.Add) == "function"
-    and not Settlement.StartHookRegistered
-then
-    Settlement.StartHookRegistered = true
-    Events.OnGameStart.Add(function()
-        nextSweepAt = worldAge() + SWEEP_INTERVAL_HOURS
-        Settlement.EnsureBindings()
-    end)
+local function onSettlementTraderReady()
+    nextSweepAt = worldAge() + SWEEP_INTERVAL_HOURS
+    Settlement.EnsureBindings()
 end
 
-if Events and Events.OnTick
-    and type(Events.OnTick.Add) == "function"
-    and not Settlement.TickHookRegistered
-then
-    Settlement.TickHookRegistered = true
-    Events.OnTick.Add(onTick)
+if not Settlement.StartHookRegistered then
+    local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
+    if readiness and type(readiness.OnSimulationReady) == "function" then
+        Settlement.StartHookRegistered = true
+        readiness.OnSimulationReady("dthoomans.settlement_trader", onSettlementTraderReady, 77)
+    elseif Events and Events.OnGameStart
+        and type(Events.OnGameStart.Add) == "function"
+    then
+        Settlement.StartHookRegistered = true
+        Events.OnGameStart.Add(onSettlementTraderReady)
+    end
+end
+
+if not Settlement.TickHookRegistered then
+    local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if tickBus and type(tickBus.Subscribe) == "function" then
+        Settlement.TickHookRegistered = true
+        tickBus.Subscribe("dthoomans.settlement_trader", onTick, { priority = 160 })
+    elseif Events and Events.OnTick
+        and type(Events.OnTick.Add) == "function"
+    then
+        Settlement.TickHookRegistered = true
+        Events.OnTick.Add(onTick)
+    end
 end
 
 return Settlement

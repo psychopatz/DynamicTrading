@@ -262,12 +262,17 @@ then
     Events.OnClientCommand.Add(onClientCommand)
 end
 
-if allowsServerCode() and Events and Events.OnTick
-    and type(Events.OnTick.Add) == "function"
-    and not DebugServer.TickHookRegistered
-then
-    DebugServer.TickHookRegistered = true
-    Events.OnTick.Add(processDebugSpawnQueue)
+if allowsServerCode() and not DebugServer.TickHookRegistered then
+    local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if tickBus and type(tickBus.Subscribe) == "function" then
+        DebugServer.TickHookRegistered = true
+        tickBus.Subscribe("dtcommon.debug_spawn_queue", processDebugSpawnQueue, { priority = 155 })
+    elseif Events and Events.OnTick
+        and type(Events.OnTick.Add) == "function"
+    then
+        DebugServer.TickHookRegistered = true
+        Events.OnTick.Add(processDebugSpawnQueue)
+    end
 end
 
 return DTCommon

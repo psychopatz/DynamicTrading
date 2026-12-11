@@ -1,3 +1,7 @@
+if PsychopatzCore and PsychopatzCore.RuntimeRole
+    and not PsychopatzCore.RuntimeRole.AllowsServerCode()
+then return end
+
 -- Dynamic Trading settlement trader staffing.
 --
 -- New settlements are staffed by this Dynamic Trading provider: the positional role
@@ -294,16 +298,23 @@ Staffing.MINIMUM_MEMBERS = MINIMUM_MEMBERS
 Staffing.MAX_PROMOTIONS_PER_PASS = MAX_PROMOTIONS_PER_PASS
 Staffing.ELIGIBLE_ARCHETYPES = ELIGIBLE_ARCHETYPES
 
+local function onStaffingReady()
+    Staffing.Reconcile()
+end
+
 -- Legacy settlements only need this once per world start. The pass is cheap
 -- when every settlement is already staffed (one role scan per faction).
-if Events and Events.OnGameStart
-    and type(Events.OnGameStart.Add) == "function"
-    and not Staffing.StartHookRegistered
-then
-    Staffing.StartHookRegistered = true
-    Events.OnGameStart.Add(function()
-        Staffing.Reconcile()
-    end)
+if not Staffing.StartHookRegistered then
+    local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
+    if readiness and type(readiness.OnSimulationReady) == "function" then
+        Staffing.StartHookRegistered = true
+        readiness.OnSimulationReady("dthoomans.settlement_trader_staffing", onStaffingReady, 76)
+    elseif Events and Events.OnGameStart
+        and type(Events.OnGameStart.Add) == "function"
+    then
+        Staffing.StartHookRegistered = true
+        Events.OnGameStart.Add(onStaffingReady)
+    end
 end
 
 return Staffing

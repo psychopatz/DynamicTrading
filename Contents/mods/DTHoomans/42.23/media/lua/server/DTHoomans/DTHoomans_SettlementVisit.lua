@@ -515,17 +515,23 @@ end
 Settlement.RegisterArrivalHandler()
 Settlement.RegisterHoomansArrivalListener()
 
-if Events and Events.OnGameStart
-    and type(Events.OnGameStart.Add) == "function"
-    and not Settlement.ArrivalStartHookRegistered
-then
-    Settlement.ArrivalStartHookRegistered = true
-    Events.OnGameStart.Add(function() Settlement.RegisterArrivalHandler() end)
-    if not Settlement.HoomansArrivalStartHookRegistered then
+local function onSettlementVisitReady()
+    Settlement.RegisterArrivalHandler()
+    Settlement.RegisterHoomansArrivalListener()
+end
+
+if not Settlement.ArrivalStartHookRegistered then
+    local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
+    if readiness and type(readiness.OnSimulationReady) == "function" then
+        Settlement.ArrivalStartHookRegistered = true
         Settlement.HoomansArrivalStartHookRegistered = true
-        Events.OnGameStart.Add(function()
-            Settlement.RegisterHoomansArrivalListener()
-        end)
+        readiness.OnSimulationReady("dthoomans.settlement_visit", onSettlementVisitReady, 78)
+    elseif Events and Events.OnGameStart
+        and type(Events.OnGameStart.Add) == "function"
+    then
+        Settlement.ArrivalStartHookRegistered = true
+        Settlement.HoomansArrivalStartHookRegistered = true
+        Events.OnGameStart.Add(onSettlementVisitReady)
     end
 end
 

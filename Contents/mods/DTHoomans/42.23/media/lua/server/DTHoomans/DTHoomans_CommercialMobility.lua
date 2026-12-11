@@ -270,15 +270,22 @@ end
 
 Mobility.Register()
 
-if Events and Events.OnGameStart
-    and type(Events.OnGameStart.Add) == "function"
-    and not Mobility.StartHookRegistered
-then
-    Mobility.StartHookRegistered = true
-    Events.OnGameStart.Add(function()
-        Mobility.Register()
-        Mobility.MigrateExistingCaravans()
-    end)
+local function onCommercialMobilityReady()
+    Mobility.Register()
+    Mobility.MigrateExistingCaravans()
+end
+
+if not Mobility.StartHookRegistered then
+    local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
+    if readiness and type(readiness.OnSimulationReady) == "function" then
+        Mobility.StartHookRegistered = true
+        readiness.OnSimulationReady("dthoomans.commercial_mobility", onCommercialMobilityReady, 75)
+    elseif Events and Events.OnGameStart
+        and type(Events.OnGameStart.Add) == "function"
+    then
+        Mobility.StartHookRegistered = true
+        Events.OnGameStart.Add(onCommercialMobilityReady)
+    end
 end
 
 return Mobility

@@ -52,6 +52,11 @@ local function eachPlayer(callback)
         return
     end
     local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    local corePlayers = PsychopatzCore and PsychopatzCore.Players or nil
+    if corePlayers and type(corePlayers.ForEachAuthorityPlayer) == "function" then
+        corePlayers.ForEachAuthorityPlayer(callback)
+        return
+    end
     local hasRemote = role and type(role.HasRemoteClients) == "function"
         and role.HasRemoteClients() or (isServer and isServer() == true)
     if hasRemote and getOnlinePlayers then
@@ -290,12 +295,17 @@ local function onTick()
     Runtime.Tick(worldAge())
 end
 
-if allowsServerCode() and Events and Events.OnTick
-    and type(Events.OnTick.Add) == "function"
-    and not Runtime.TickHookRegistered
-then
-    Runtime.TickHookRegistered = true
-    Events.OnTick.Add(onTick)
+if allowsServerCode() and not Runtime.TickHookRegistered then
+    local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if tickBus and type(tickBus.Subscribe) == "function" then
+        Runtime.TickHookRegistered = true
+        tickBus.Subscribe("dtcommon.trader_representation", onTick, { priority = 152 })
+    elseif Events and Events.OnTick
+        and type(Events.OnTick.Add) == "function"
+    then
+        Runtime.TickHookRegistered = true
+        Events.OnTick.Add(onTick)
+    end
 end
 
 return Runtime
