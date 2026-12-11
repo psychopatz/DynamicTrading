@@ -133,7 +133,6 @@ end
 if Events and not Storage._hooksInstalled then
     Storage._hooksInstalled = true
     if Events.OnInitGlobalModData and Events.OnInitGlobalModData.Add then Events.OnInitGlobalModData.Add(Storage.Initialize) end
-    if Events.OnSave and Events.OnSave.Add then Events.OnSave.Add(function() Storage.SaveAll(false) end) end
     hookSaveCallback()
 end
 return Storage
