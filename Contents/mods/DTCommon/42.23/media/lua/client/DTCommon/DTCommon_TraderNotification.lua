@@ -261,7 +261,45 @@ function Notification.Build(traderID, message, options)
     }
 end
 
+local function ensureKnowledgeSync()
+    if Notification._knowledgeSubscribed then return end
+    local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
+    if not akClient or type(akClient.Subscribe) ~= "function" then return end
+    Notification._knowledgeSubscribed = true
+    akClient.Subscribe(function(actorID)
+        local key = tostring(actorID or "")
+        if key == "" then return end
+        local view = Presentation and type(Presentation.GetTraderViewForActor) == "function"
+            and Presentation.GetTraderViewForActor(key, false) or nil
+        if not view or not view.traderID then return end
+        local toastID = "dt_nearby:" .. tostring(view.traderID)
+        local toast = toastSurface()
+        if not toast or type(toast.Update) ~= "function" then return end
+        local tracked = (type(toast.IsShown) == "function" and toast.IsShown(toastID))
+            or (type(toast.IsStored) == "function" and toast.IsStored(toastID))
+            or (toast.instance and toast.instance.notification
+                and tostring(toast.instance.notification.id or "") == toastID)
+        if not tracked then return end
+        local selectedActorID = Notification.SelectionByID[toastID] or view.actorID or key
+        local selectedView = viewFor(view.traderID, selectedActorID) or view
+        local fallback = (selectedView and selectedView.isLeader == false) and "Guard" or "Unknown Trader"
+        local displayName = publicNameFor(view.traderID, selectedActorID, selectedView, fallback)
+        toast.Update(toastID, Notification.Build(view.traderID, tostring(displayName) .. " is operating nearby.", {
+            id = toastID,
+            actorID = selectedActorID,
+            includeNext = false,
+            mode = "nearby",
+            talkLabel = "Meet",
+            sceneMode = "squad",
+            fullView = true,
+            persistent = true,
+            preserveSelection = true,
+        }))
+    end)
+end
+
 function Notification.Show(traderID, message, options)
+    ensureKnowledgeSync()
     local definition = Notification.Build(traderID, message, options)
     local toast = toastSurface()
     if not toast then return false, "actor_notification_unavailable" end
@@ -275,6 +313,8 @@ function Notification.Show(traderID, message, options)
     local shown, reason = toast.Show(definition)
     return shown, reason or definition
 end
+
+ensureKnowledgeSync()
 
 function Notification.Dismiss(notificationID, options)
     local permanent = type(options) == "table" and options.permanent == true

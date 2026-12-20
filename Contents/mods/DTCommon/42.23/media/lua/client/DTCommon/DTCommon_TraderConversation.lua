@@ -930,6 +930,7 @@ local function discloseIdentityFacet(
             return DialogueLines.OccupationReply(roleID, context and context.relationship, context and context.actorID)
         end
         TraderReferral.DiscloseOwnRole(context, knowledge, roleID)
+        publishKnowledgeSnapshot(context, knowledge)
         return DialogueLines.OccupationReply(roleID, context and context.relationship, context and context.actorID)
     end
     return identityResponse(knowledge, canonicalName)

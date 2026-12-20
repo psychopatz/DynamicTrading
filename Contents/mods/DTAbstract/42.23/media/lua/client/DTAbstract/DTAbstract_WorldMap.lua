@@ -66,17 +66,19 @@ local function refresh()
 end
 
 local function discoveryLabel(entity)
-    if entity.name and entity.name ~= "" then
+    if entity.factionKnown == true and entity.factionName and tostring(entity.factionName) ~= "" then
+        return tostring(entity.factionName)
+    end
+    if entity.name and tostring(entity.name) ~= "" then
         return tostring(entity.name)
     end
-    local phase = tostring(entity.phaseName or "DISCOVERED")
     if entity.kind == "community" then
-        return phase .. " settlement"
+        return "Unknown settlement"
     end
     if entity.kind == "group" then
-        return phase .. " survivor group"
+        return "Unknown group"
     end
-    return phase .. " signal"
+    return "Unknown signal"
 end
 
 function WorldMap.GetDiscoveryMarkers(showAll)

@@ -25,14 +25,14 @@ Discovery.CONTACT_PHASE = 3
 local traderStates = {}
 local lastCheckTime = 0
 
-local function nearbyNotification(traderID, record, actorID)
+local function notifyTraderNearby(traderID, record, actorID)
     local name = (Presentation and type(Presentation.ResolvePublicName) == "function")
         and Presentation.ResolvePublicName(traderID, actorID, record, {
             fallback = "Unknown Trader",
         })
         or "Unknown Trader"
     local message = tostring(name) .. " is operating nearby."
-    return Notification.Build(traderID, message, {
+    local options = {
         id = "dt_nearby:" .. tostring(traderID),
         actorID = actorID,
         includeNext = false,
@@ -42,14 +42,9 @@ local function nearbyNotification(traderID, record, actorID)
         fullView = true,
         persistent = true,
         preserveSelection = true,
-    })
-end
-
-local function notifyTraderNearby(traderID, record, actorID)
-    local definition = nearbyNotification(traderID, record, actorID)
-    local shown = Notification.Show(traderID, definition)
+    }
+    local shown = Notification.Show(traderID, message, options)
     if not shown then
-        local message = definition.message
         print("[DT][NEARBY] " .. tostring(message))
     end
 end

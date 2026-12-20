@@ -125,21 +125,22 @@ function Referral.DiscloseOwnRole(context, knowledge, roleID)
         })
         if ok and accepted == true then dispatched = true end
     end
-    -- Always update local cache in standalone fallback when server actor record
-    -- didn't already confirm the role.
-    local current = actorID ~= "" and Referral.GetKnowledge(actorID) or nil
-    if not dispatched or not (current and current.roleKnown == true) then
-        if type(knowledge) == "table" then
-            knowledge.roleKnown = true
-            knowledge.knownRoleID = rID
-            knowledge.knownRoleLabel = rLabel
-        end
-        if type(context) == "table" then
-            context.roleKnown = true
-            context.knownRoleID = rID
-            context.knownRoleLabel = rLabel
-        end
-        if actorID ~= "" then
+    -- Mirror role immediately onto local knowledge & ActorKnowledgeClient so
+    -- direct occupation disclosure updates UI/SquadStage/toasts right away,
+    -- while the authoritative RequestDisclosure persists server-side.
+    if type(knowledge) == "table" then
+        knowledge.roleKnown = true
+        knowledge.knownRoleID = rID
+        knowledge.knownRoleLabel = rLabel
+    end
+    if type(context) == "table" then
+        context.roleKnown = true
+        context.knownRoleID = rID
+        context.knownRoleLabel = rLabel
+    end
+    if actorID ~= "" then
+        local current = Referral.GetKnowledge(actorID)
+        if not dispatched or not (current and current.roleKnown == true) then
             applyLocalFacts(actorID, context and context.sourceActorID, {
                 ["role.identity"] = { roleID = rID, roleLabel = rLabel },
             }, provider)
