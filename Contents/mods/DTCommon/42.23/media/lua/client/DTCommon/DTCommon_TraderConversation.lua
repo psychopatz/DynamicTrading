@@ -903,6 +903,8 @@ local function buildAboutYouSubmenuChoices(
             choices[#choices + 1] = {
                 id = "core." .. tostring(definition.id),
                 text = definition.labelFallback or definition.id,
+                next = "about_you",
+                suppressNextPrompt = true,
                 response = function()
                     return discloseIdentityFacet(
                         context,
@@ -1818,6 +1820,67 @@ local function summarizeTraderStock(traderID, queryText)
     return "Right now I'm carrying " .. table.concat(shown, ", ") .. suffix
 end
 
+local MAX_SQUAD_STAGE_MEMBERS = 4
+
+local function presentationModule()
+    local pres = DTCommon and DTCommon.TraderPresentation or nil
+    if pres then return pres end
+    local ok, loaded = pcall(require, "DTCommon/DTCommon_TraderPresentation")
+    if ok and type(loaded) == "table" then return loaded end
+    return nil
+end
+
+local function resolveSquadMemberName(traderID, memberID, record, isLeader, provider)
+    local fallback = isLeader and "Stranger" or "Guard"
+    local pres = presentationModule()
+    if pres and type(pres.ResolvePublicName) == "function" then
+        return pres.ResolvePublicName(traderID, memberID, record, {
+            fallback = fallback,
+            provider = provider,
+        })
+    end
+    return fallback, false
+end
+
+local function buildSquadMembers(traderID, record, roster, activeActorID, options)
+    local ca = record and record.ca or {}
+    local leaderID = tostring(ca.actorID or record and record.l or activeActorID or "")
+    local provider = options and options.provider or ca.provider or "Core"
+    local ordered = {}
+    local seen = {}
+    local function push(id)
+        local key = tostring(id or "")
+        if key == "" or seen[key] or #ordered >= MAX_SQUAD_STAGE_MEMBERS then
+            return
+        end
+        local proj = resolveActorReference(key)
+        local portraitSpec = proj and CoreClient and CoreClient.GetPortraitSpec
+            and CoreClient.GetPortraitSpec(proj) or nil
+        if not portraitSpec then return end
+        seen[key] = true
+        local isLeader = (leaderID ~= "" and key == leaderID)
+        local role = isLeader and "merchant"
+            or tostring(proj and proj.role or "guard")
+        local name = resolveSquadMemberName(traderID, key, record, isLeader, provider)
+        ordered[#ordered + 1] = {
+            actorID = key,
+            role = role,
+            isLeader = isLeader,
+            displayName = name,
+            portraitSpec = portraitSpec,
+        }
+    end
+    -- Keep leader/merchant first, active speaker guaranteed inside the 4-slot cap.
+    if leaderID ~= "" then push(leaderID) end
+    if activeActorID and tostring(activeActorID) ~= leaderID then
+        push(activeActorID)
+    end
+    for i = 1, #(roster or {}) do
+        push(roster[i])
+    end
+    return ordered
+end
+
 local function requestRouteToPlayer(traderID)
     local player = getSpecificPlayer and getSpecificPlayer(0)
         or (getPlayer and getPlayer() or nil)
@@ -2211,6 +2274,41 @@ function Conversation.BuildSpec(traderID, actorID, options)
         semanticActions = landing.actions,
         greetingBlock = landing.greetingBlock,
     }
+    local wantsSquad = options.sceneMode == "squad"
+        or (semanticOptions.mode == "nearby" and options.fullView == true)
+    if wantsSquad then
+        local squadMembers = buildSquadMembers(traderID, record, roster, actorID, semanticOptions)
+        if #squadMembers > 0 then
+            local leaderID = tostring(ca.actorID or record and record.l or actorID or "")
+            local leaderName, leaderKnown = resolveSquadMemberName(
+                traderID, leaderID, record, true, semanticOptions.provider
+            )
+            local sceneTitle = "ENCOUNTER"
+            if type(faction.factionName) == "string" and faction.factionName ~= "" then
+                sceneTitle = string.upper(faction.factionName)
+            elseif leaderKnown and leaderName and leaderName ~= "" then
+                sceneTitle = string.upper(leaderName) .. " — CARAVAN"
+            end
+            spec.sceneMode = "squad"
+            spec.squadMembers = squadMembers
+            spec.backgroundID = options.backgroundID or "auto"
+            spec.sceneTitle = sceneTitle
+            spec.onSelectSquadMember = function(member)
+                local targetID = type(member) == "table" and tostring(member.actorID or "") or ""
+                if targetID == "" or targetID == tostring(actorID) then
+                    return false
+                end
+                local switchOpts = copyOptions(options)
+                switchOpts.sceneMode = "squad"
+                switchOpts.fullView = true
+                switchOpts.backgroundID = spec.backgroundID
+                switchOpts.roster = roster
+                switchOpts.displayName = nil
+                switchOpts.mode = semanticOptions.mode
+                return Conversation.Open(traderID, targetID, switchOpts)
+            end
+        end
+    end
     spec.refreshPresentation = function()
         local refreshOptions = {}
         for key, value in pairs(options) do refreshOptions[key] = value end

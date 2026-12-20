@@ -98,6 +98,17 @@ local function badgeFor(view)
     return faction.badge or faction
 end
 
+local function publicNameFor(traderID, actorID, view, fallback)
+    if Presentation and type(Presentation.ResolvePublicName) == "function" then
+        local record = view and view.record or nil
+        return Presentation.ResolvePublicName(traderID, actorID, record, {
+            fallback = fallback,
+            provider = view and view.provider or nil,
+        })
+    end
+    return tostring(view and view.name or fallback or traderID or "Dynamic Trading")
+end
+
 local function actionFor(actionID, label, traderID, actorID, options)
     return {
         id = actionID,
@@ -115,6 +126,9 @@ local function actionFor(actionID, label, traderID, actorID, options)
                     actorID = actorID,
                     npcID = actorID,
                     provider = options.provider,
+                    sceneMode = options.sceneMode,
+                    fullView = options.fullView,
+                    backgroundID = options.backgroundID,
                 }
             )
             if not ok and type(manager.SetNotice) == "function" then
@@ -172,7 +186,7 @@ function Notification.Build(traderID, message, options)
     else
         if options.includeTalk ~= false then
             actions[#actions + 1] = actionFor(
-                "talk", "Talk", traderID, actorID, options)
+                "talk", tostring(options.talkLabel or "Talk"), traderID, actorID, options)
         end
         if options.includeTrade == true
             and view and view.tradeAvailable ~= false
@@ -191,8 +205,10 @@ function Notification.Build(traderID, message, options)
                         if nextActorID == "" then
                             return false, "trader_roster_actor_missing"
                         end
-                        local nextName = tostring(
-                            nextView.name or nextActorID
+                        local nextFallback = (nextView.isLeader == false)
+                            and "Guard" or "Unknown Trader"
+                        local nextName = publicNameFor(
+                            traderID, nextActorID, nextView, nextFallback
                         )
                         local nextMessage = options.nextMessage
                         if type(nextMessage) ~= "string"
@@ -212,6 +228,7 @@ function Notification.Build(traderID, message, options)
                         end
                         nextOptions.id = id
                         nextOptions.actorID = nextActorID
+                        nextOptions.name = nil
                         nextOptions.message = nextMessage
                         nextOptions.includeNext = true
                         nextOptions.preserveSelection = true
@@ -228,11 +245,12 @@ function Notification.Build(traderID, message, options)
         end
     end
 
+    local nameFallback = options.name
+        or ((view and view.isLeader == false) and "Guard" or "Unknown Trader")
     return {
         id = id,
         actorID = actorID,
-        name = tostring(view and view.name or options.name
-            or traderID or "Dynamic Trading"),
+        name = publicNameFor(traderID, actorID, view, nameFallback),
         message = tostring(message or options.message or ""),
         secondary = options.secondary,
         portraitSpec = portraitSpec,

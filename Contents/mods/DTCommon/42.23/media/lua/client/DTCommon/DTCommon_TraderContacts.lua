@@ -65,9 +65,22 @@ local function project(spec, traderID, record, context)
         capabilities[key] = value
     end
 
+    local pres = DTCommon and DTCommon.TraderPresentation or nil
+    local ca = type(record) == "table" and record.ca or nil
+    local publicName = extra.title
+    if not publicName or publicName == record.n then
+        if pres and type(pres.ResolvePublicName) == "function" then
+            publicName = pres.ResolvePublicName(traderID, ca and ca.actorID, record, {
+                fallback = "Unknown Trader",
+            })
+        else
+            publicName = "Unknown Trader"
+        end
+    end
+
     return {
         id = tostring(traderID),
-        title = tostring(extra.title or record.n or traderID),
+        title = tostring(publicName or "Unknown Trader"),
         status = tostring(record.s or DTCommon.STATUS_READY or "READY"),
         marketEvents = marketEvents(record, spec),
         portraitDescriptor = extra.portraitDescriptor,

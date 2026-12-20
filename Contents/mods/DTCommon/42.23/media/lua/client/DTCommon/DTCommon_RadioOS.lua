@@ -441,7 +441,16 @@ local function listUnifiedTraderSignals()
             local record = byID[key]
             local x, y = resolveUnifiedTraderCoords(record)
             local freqKhz = math.floor(mhz * 1000 + 0.5)
-            local title = tostring((record and record.n) or key)
+            local ca = record and record.ca or nil
+            local actorID = ca and ca.actorID or nil
+            local pres = DTCommon and DTCommon.TraderPresentation or nil
+            local fallbackLabel = string.format("TRADER %.1f", mhz)
+            local title = fallbackLabel
+            if pres and type(pres.ResolvePublicName) == "function" then
+                title = pres.ResolvePublicName(key, actorID, record, {
+                    fallback = fallbackLabel,
+                })
+            end
             signals[#signals + 1] = {
                 id = "dt:trader:" .. key,
                 freqKhz = freqKhz,

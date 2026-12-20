@@ -128,6 +128,54 @@ local TRADER_COLOR = {
     r = 0.95, g = 0.75, b = 0.15, a = 1,
 }
 
+-- Single knowledge-gated public name resolver shared by Radio OS, Contacts,
+-- Nearby Discovery notifications, Squad Stage nameplates, and Conversations.
+-- Never returns raw record.n unless PsychopatzCore ActorKnowledge confirms the
+-- player actually knows the actor's name or nickname.
+function Presentation.ResolvePublicName(traderID, actorID, record, options)
+    options = type(options) == "table" and options or {}
+    local fallback = tostring(options.fallback or "Unknown Trader")
+    local ca = type(record) == "table" and record.ca or nil
+    actorID = actorID or (ca and ca.actorID) or nil
+    if actorID ~= nil then actorID = tostring(actorID) end
+    if not actorID or actorID == "" then
+        return fallback, false
+    end
+
+    local provider = options.provider or (ca and ca.provider) or "Core"
+    local knowledge = nil
+
+    -- 1. Check live client ActorKnowledge store first (updated mid-call).
+    local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
+    if akClient and type(akClient.Get) == "function" then
+        local ok, snap = pcall(akClient.Get, actorID)
+        if ok and type(snap) == "table" then knowledge = snap end
+    end
+
+    -- 2. Fall back to SurvivorWorldClient knowledge accessor.
+    if not knowledge then
+        local client = coreClient()
+        if client and type(client.GetActorKnowledge) == "function" then
+            local ok, snap = pcall(client.GetActorKnowledge, actorID, { provider = provider })
+            if ok and type(snap) == "table" then knowledge = snap end
+        end
+    end
+
+    if type(knowledge) == "table" then
+        if knowledge.nameKnown == true and type(knowledge.knownName) == "string"
+            and knowledge.knownName ~= ""
+        then
+            return knowledge.knownName, true
+        end
+        if knowledge.nicknameKnown == true and type(knowledge.knownNickname) == "string"
+            and knowledge.knownNickname ~= ""
+        then
+            return knowledge.knownNickname, true
+        end
+    end
+    return fallback, false
+end
+
 local function actorIndex()
     local output = {}
     local client = coreClient()

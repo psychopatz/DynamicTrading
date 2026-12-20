@@ -26,13 +26,20 @@ local traderStates = {}
 local lastCheckTime = 0
 
 local function nearbyNotification(traderID, record, actorID)
-    local name = record and record.n or traderID
+    local name = (Presentation and type(Presentation.ResolvePublicName) == "function")
+        and Presentation.ResolvePublicName(traderID, actorID, record, {
+            fallback = "Unknown Trader",
+        })
+        or "Unknown Trader"
     local message = tostring(name) .. " is operating nearby."
     return Notification.Build(traderID, message, {
         id = "dt_nearby:" .. tostring(traderID),
         actorID = actorID,
         includeNext = true,
         mode = "nearby",
+        talkLabel = "Meet",
+        sceneMode = "squad",
+        fullView = true,
         persistent = true,
         preserveSelection = true,
     })

@@ -98,6 +98,9 @@ local function providerAction(action, row, args)
             {
                 actorID = row.actorID,
                 displayName = row.name or row.displayName,
+                sceneMode = args.sceneMode,
+                fullView = args.fullView,
+                backgroundID = args.backgroundID,
             }
         )
     elseif action == "trade" then
