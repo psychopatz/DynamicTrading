@@ -632,9 +632,15 @@ function World.RouteToPosition(traderID, position, spec)
         and provider.getPosition(traderID, record, now) or nil
     local dist = 0
     if type(curPos) == "table" and tonumber(curPos.x) and tonumber(curPos.y) then
-        local dx = destPos.x - tonumber(curPos.x)
-        local dy = destPos.y - tonumber(curPos.y)
-        dist = math.sqrt(dx * dx + dy * dy)
+        local spatial = PsychopatzCore and PsychopatzCore.SpatialRelation or nil
+        if spatial and type(spatial.Between) == "function" then
+            local rel = spatial.Between({ x = tonumber(curPos.x), y = tonumber(curPos.y) }, destPos)
+            dist = (rel and tonumber(rel.horizontalDistance)) or 0
+        else
+            local dx = destPos.x - tonumber(curPos.x)
+            local dy = destPos.y - tonumber(curPos.y)
+            dist = math.sqrt(dx * dx + dy * dy)
+        end
     end
     local journeyID = spec.journeyID
         or ("rendezvous:" .. tostring(traderID) .. ":" .. tostring(math.floor(now * 100)))

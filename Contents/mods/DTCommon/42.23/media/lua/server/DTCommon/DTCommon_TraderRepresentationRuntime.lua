@@ -85,9 +85,17 @@ local function nearestDistance(position)
         local px = player and player.getX and tonumber(player:getX()) or nil
         local py = player and player.getY and tonumber(player:getY()) or nil
         if px and py and tonumber(position.x) and tonumber(position.y) then
-            local dx = px - tonumber(position.x)
-            local dy = py - tonumber(position.y)
-            local distance = math.sqrt(dx * dx + dy * dy)
+            local spatial = PsychopatzCore and PsychopatzCore.SpatialRelation or nil
+            local distance
+            if spatial and type(spatial.Between) == "function" then
+                local rel = spatial.Between({ x = px, y = py }, { x = tonumber(position.x), y = tonumber(position.y) })
+                distance = rel and tonumber(rel.horizontalDistance)
+            end
+            if distance == nil then
+                local dx = px - tonumber(position.x)
+                local dy = py - tonumber(position.y)
+                distance = math.sqrt(dx * dx + dy * dy)
+            end
             if distance < nearest then nearest = distance end
         end
     end)

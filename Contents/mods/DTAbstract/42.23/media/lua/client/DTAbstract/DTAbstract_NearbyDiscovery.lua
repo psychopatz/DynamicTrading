@@ -170,9 +170,17 @@ function Discovery.CheckNearbyTraders(player, now)
             local actor, actorID = actorForRecord(record)
             local pos = actor and actor.position or nil
             if pos and tonumber(pos.x) and tonumber(pos.y) then
-                local dx = px - tonumber(pos.x)
-                local dy = py - tonumber(pos.y)
-                local dist = math.sqrt(dx * dx + dy * dy)
+                local spatial = PsychopatzCore and PsychopatzCore.SpatialRelation or nil
+                local dist
+                if spatial and type(spatial.Between) == "function" then
+                    local rel = spatial.Between({ x = px, y = py }, { x = tonumber(pos.x), y = tonumber(pos.y) })
+                    dist = rel and tonumber(rel.horizontalDistance)
+                end
+                if dist == nil then
+                    local dx = px - tonumber(pos.x)
+                    local dy = py - tonumber(pos.y)
+                    dist = math.sqrt(dx * dx + dy * dy)
+                end
                 local state = Discovery.GetTraderState(traderID)
 
                 if dist <= Discovery.DETECTION_RADIUS then

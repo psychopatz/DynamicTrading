@@ -172,8 +172,16 @@ function Mobility.OpportunityScore(faction, target, context)
     local tx = target and tonumber(target.x or (target.home and target.home.x)) or nil
     local ty = target and tonumber(target.y or (target.home and target.home.y)) or nil
     if fx and fy and tx and ty then
-        local dx, dy = tx - fx, ty - fy
-        local dist = math.sqrt(dx * dx + dy * dy)
+        local spatial = PsychopatzCore and PsychopatzCore.SpatialRelation or nil
+        local dist
+        if spatial and type(spatial.Between) == "function" then
+            local rel = spatial.Between({ x = fx, y = fy }, { x = tx, y = ty })
+            dist = rel and tonumber(rel.horizontalDistance)
+        end
+        if dist == nil then
+            local dx, dy = tx - fx, ty - fy
+            dist = math.sqrt(dx * dx + dy * dy)
+        end
         score = score - clamp(dist / DISTANCE_PENALTY_DIVISOR, 0, MAX_DISTANCE_PENALTY)
     end
     -- Revisit cooldown penalty prevents A<->B settlement ping-ponging.
