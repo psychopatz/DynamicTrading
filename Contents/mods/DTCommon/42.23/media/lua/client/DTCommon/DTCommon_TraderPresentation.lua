@@ -182,7 +182,7 @@ function Presentation.ResolvePublicName(traderID, actorID, record, options)
             and type(knowledge.knownRoleLabel) == "string"
             and knowledge.knownRoleLabel ~= ""
         then
-            return baseName .. " · " .. knowledge.knownRoleLabel, nameKnown
+            return baseName .. " | " .. knowledge.knownRoleLabel, nameKnown
         end
     end
     return baseName, nameKnown

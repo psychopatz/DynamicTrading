@@ -70,7 +70,7 @@ function Referral.FormatPublicLabel(baseName, nameKnown, knowledge, options)
         local roleLabel = knowledge.knownRoleLabel
             or formatRoleLabel(knowledge.knownRoleID)
         if type(roleLabel) == "string" and roleLabel ~= "" then
-            return display .. " · " .. roleLabel
+            return display .. " | " .. roleLabel
         end
     end
     return display

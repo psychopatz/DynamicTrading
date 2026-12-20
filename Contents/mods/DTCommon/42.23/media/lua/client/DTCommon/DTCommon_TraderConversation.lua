@@ -2714,14 +2714,22 @@ function Conversation.BuildSpec(traderID, actorID, options)
         local squadMembers = buildSquadMembers(traderID, record, roster, actorID, semanticOptions)
         if #squadMembers > 0 then
             local leaderID = tostring(ca.actorID or record and record.l or actorID or "")
-            local leaderName, leaderKnown = resolveSquadMemberName(
-                traderID, leaderID, record, true, semanticOptions.provider
-            )
+            local leaderName, leaderKnown = nil, false
+            local pres = presentationModule()
+            if pres and type(pres.ResolvePublicName) == "function" then
+                leaderName, leaderKnown = pres.ResolvePublicName(
+                    traderID, leaderID, record, {
+                        fallback = "Stranger",
+                        includeRole = false,
+                        provider = semanticOptions.provider,
+                    }
+                )
+            end
             local sceneTitle = "ENCOUNTER"
             if type(faction.factionName) == "string" and faction.factionName ~= "" then
                 sceneTitle = string.upper(faction.factionName)
             elseif leaderKnown and leaderName and leaderName ~= "" then
-                sceneTitle = string.upper(leaderName) .. " — CARAVAN"
+                sceneTitle = string.upper(leaderName) .. " - CARAVAN"
             end
             spec.sceneMode = "squad"
             spec.squadMembers = squadMembers
