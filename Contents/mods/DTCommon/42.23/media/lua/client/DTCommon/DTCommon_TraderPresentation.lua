@@ -130,8 +130,9 @@ local TRADER_COLOR = {
 
 -- Single knowledge-gated public name resolver shared by Radio OS, Contacts,
 -- Nearby Discovery notifications, Squad Stage nameplates, and Conversations.
--- Never returns raw record.n unless PsychopatzCore ActorKnowledge confirms the
--- player actually knows the actor's name or nickname.
+-- Strictly uses PsychopatzCore.ActorKnowledgeClient (actual introductions /
+-- disclosures) — never trusts raw record.n OR SurvivorWorldClient's legacy
+-- discovery.phase >= 3 shortcut (which leaks names just for spotting a group).
 function Presentation.ResolvePublicName(traderID, actorID, record, options)
     options = type(options) == "table" and options or {}
     local fallback = tostring(options.fallback or "Unknown Trader")
@@ -142,22 +143,24 @@ function Presentation.ResolvePublicName(traderID, actorID, record, options)
         return fallback, false
     end
 
-    local provider = options.provider or (ca and ca.provider) or "Core"
+    local provider = tostring(options.provider or (ca and ca.provider) or "Core")
     local knowledge = nil
 
-    -- 1. Check live client ActorKnowledge store first (updated mid-call).
+    -- 1. Check live client ActorKnowledge store (actual introductions/disclosures).
     local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
     if akClient and type(akClient.Get) == "function" then
         local ok, snap = pcall(akClient.Get, actorID)
         if ok and type(snap) == "table" then knowledge = snap end
     end
 
-    -- 2. Fall back to SurvivorWorldClient knowledge accessor.
-    if not knowledge then
+    -- 2. For non-DTAbstract providers, fall back to SurvivorWorldClient provider adapter.
+    if not knowledge and provider ~= "DTAbstract" then
         local client = coreClient()
         if client and type(client.GetActorKnowledge) == "function" then
             local ok, snap = pcall(client.GetActorKnowledge, actorID, { provider = provider })
-            if ok and type(snap) == "table" then knowledge = snap end
+            if ok and type(snap) == "table" and snap.discoveryPhase == nil then
+                knowledge = snap
+            end
         end
     end
 

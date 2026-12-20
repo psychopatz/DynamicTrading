@@ -310,13 +310,25 @@ local function actorKnowledge(actorID, projection, options, record)
         })
     end
     local knowledge
-    if CoreClient.GetActorKnowledge then
+    local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
+    if akClient and type(akClient.Get) == "function" then
+        local ok, value = pcall(akClient.Get, actorID)
+        if ok and type(value) == "table" then knowledge = value end
+    end
+    if not knowledge and CoreClient.GetActorKnowledge then
         local ok, value = pcall(
             CoreClient.GetActorKnowledge,
             actorID,
             { provider = provider }
         )
-        if ok and type(value) == "table" then knowledge = value end
+        -- Never treat SurvivorWorldClient's legacy discoveryPhase >= 3 shortcut
+        -- as identity/faction knowledge on DTAbstract; only actual introductions
+        -- (ActorKnowledgeClient) reveal names, nicknames, surnames, or factions.
+        if ok and type(value) == "table"
+            and not (provider == "DTAbstract" and value.discoveryPhase ~= nil)
+        then
+            knowledge = value
+        end
     end
     if knowledge then
         local parts = knowledge.identity
