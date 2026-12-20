@@ -186,8 +186,9 @@ function Discovery.CheckNearbyTraders(player, now)
                 if dist <= Discovery.DETECTION_RADIUS then
                     local toast = PsychopatzCore and PsychopatzCore.ActorNotifications or nil
                     local expectedID = "dt_nearby:" .. tostring(traderID)
-                    local alreadyShowing = toast and (
+                    local alreadyTracked = toast and (
                         (type(toast.IsShown) == "function" and toast.IsShown(expectedID))
+                        or (type(toast.IsStored) == "function" and toast.IsStored(expectedID))
                         or (toast.instance and toast.instance.notification
                             and tostring(toast.instance.notification.id or "") == expectedID)
                     )
@@ -204,7 +205,7 @@ function Discovery.CheckNearbyTraders(player, now)
                             actorID
                         )
                         detectedCount = detectedCount + 1
-                    elseif not alreadyShowing then
+                    elseif not alreadyTracked then
                         notifyTraderNearby(
                             traderID,
                             record,
@@ -217,7 +218,8 @@ function Discovery.CheckNearbyTraders(player, now)
                     state.inside = false
                     state.lastExitedAt = now
                     Notification.Dismiss(
-                        "dt_nearby:" .. tostring(traderID)
+                        "dt_nearby:" .. tostring(traderID),
+                        { permanent = true }
                     )
                 end
             end

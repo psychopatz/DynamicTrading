@@ -276,13 +276,22 @@ function Notification.Show(traderID, message, options)
     return shown, reason or definition
 end
 
-function Notification.Dismiss(notificationID)
-    Notification.SelectionByID[tostring(notificationID or "")] = nil
+function Notification.Dismiss(notificationID, options)
+    local permanent = type(options) == "table" and options.permanent == true
+    if permanent then
+        Notification.SelectionByID[tostring(notificationID or "")] = nil
+    end
     local toast = toastSurface()
-    if not toast or type(toast.Dismiss) ~= "function" then
+    if not toast then
         return false, "actor_notification_unavailable"
     end
-    return toast.Dismiss(notificationID)
+    if permanent and type(toast.Remove) == "function" then
+        return toast.Remove(notificationID)
+    end
+    if type(toast.Dismiss) ~= "function" then
+        return false, "actor_notification_unavailable"
+    end
+    return toast.Dismiss(notificationID, nil, permanent)
 end
 
 return Notification
