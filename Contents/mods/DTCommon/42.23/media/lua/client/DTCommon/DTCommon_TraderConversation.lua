@@ -1876,6 +1876,28 @@ local GUARD_WEAPON_POOL = {
     { fullType = "Base.BaseballBat", pose = "2handed" },
 }
 local GUARD_WEAPON_CACHE = {}
+local GUARD_WEAPON_WARNED = {}
+local DescriptorSupport
+
+local function createItemViaCore(fullType)
+    if DescriptorSupport == nil then
+        local ok, mod = pcall(require, "PsychopatzCore/UI/Components/PsychopatzPortraitPanel_DescriptorSupport")
+        DescriptorSupport = (ok and type(mod) == "table") and mod or false
+    end
+    if DescriptorSupport and type(DescriptorSupport.CreateItem) == "function" then
+        local ok, item = pcall(DescriptorSupport.CreateItem, fullType)
+        if ok and item then return item end
+    end
+    if type(instanceItem) == "function" then
+        local ok, item = pcall(instanceItem, fullType)
+        if ok and item then return item end
+    end
+    if InventoryItemFactory and type(InventoryItemFactory.CreateItem) == "function" then
+        local ok, item = pcall(InventoryItemFactory.CreateItem, fullType)
+        if ok and item then return item end
+    end
+    return nil
+end
 
 local function deterministicHash(value)
     local text = tostring(value or "")
@@ -1891,14 +1913,13 @@ local function createGuardPreviewWeapon(actorKey)
     local entry = GUARD_WEAPON_POOL[idx]
     local item = GUARD_WEAPON_CACHE[entry.fullType]
     if item == nil then
-        item = false
-        if InventoryItemFactory and type(InventoryItemFactory.CreateItem) == "function" then
-            local ok, created = pcall(InventoryItemFactory.CreateItem, entry.fullType)
-            if ok and created then
-                item = created
-            end
-        end
+        local created = createItemViaCore(entry.fullType)
+        item = created or false
         GUARD_WEAPON_CACHE[entry.fullType] = item
+        if item == false and not GUARD_WEAPON_WARNED[entry.fullType] then
+            GUARD_WEAPON_WARNED[entry.fullType] = true
+            print("[DT][WARN] guard_preview_weapon_unavailable type=" .. tostring(entry.fullType))
+        end
     end
     if item == false then return nil, nil end
     return item, entry.pose
@@ -2013,15 +2034,18 @@ function Conversation.BuildSpec(traderID, actorID, options)
     if not identity and knowledge.nameKnown ~= false then
         identity = identityParts(projection, record, canonicalName)
     end
+    local leaderIDForLabel = tostring(ca.actorID or record and record.l or "")
+    local role = roleFor(projection, options)
+    local isLeaderActor = (leaderIDForLabel ~= "" and actorID == leaderIDForLabel)
+    local unknownLabel = (isLeaderActor or role == "merchant") and "Stranger" or "Guard"
     local name = knowledge.nameKnown == false
-        and "Stranger"
+        and unknownLabel
         or knowledge.knownName or canonicalName
     local canonicalParts = identityParts(projection, record, canonicalName)
     local canonicalFaction = factionContext(projection, record)
     local faction = visibleFaction(projection, record, knowledge)
     local roster, rosterIndex = rosterFor(
         record, actorID, options.roster)
-    local role = roleFor(projection, options)
     local effectiveMode = tostring(options.mode or "radio")
     -- Grounded parity: trading requires being nearby/face-to-face (SquadStage
     -- or physical NPC). Remote radio calls can scout stock and summon instead.
@@ -2047,6 +2071,15 @@ function Conversation.BuildSpec(traderID, actorID, options)
         sourceActorID = sourceActorID,
         traderID = traderID,
         npcID = actorID,
+        resolveSpeakerName = function(speakerID)
+            local key = tostring(speakerID or "")
+            local leaderKey = tostring(ca.actorID or record and record.l or "")
+            local isLead = (leaderKey ~= "" and key == leaderKey)
+            local resolved = resolveSquadMemberName(
+                traderID, key, record, isLead, semanticOptions.provider
+            )
+            return resolved
+        end,
         npcName = name,
         provider = semanticOptions.provider,
         providerState = semanticOptions.providerState,
@@ -2383,7 +2416,11 @@ function Conversation.BuildSpec(traderID, actorID, options)
             spec.sceneTitle = sceneTitle
             spec.onSelectSquadMember = function(member)
                 local targetID = type(member) == "table" and tostring(member.actorID or "") or ""
-                if targetID == "" or targetID == tostring(actorID) then
+                local core = PsychopatzCore and PsychopatzCore.Conversation or nil
+                local activeView = core and core.instance or nil
+                local currentID = (activeView and activeView.session and tostring(activeView.session.npcID or ""))
+                    or tostring(actorID)
+                if targetID == "" or targetID == currentID then
                     return false
                 end
                 local switchOpts = copyOptions(options)
@@ -2393,10 +2430,6 @@ function Conversation.BuildSpec(traderID, actorID, options)
                 switchOpts.roster = roster
                 switchOpts.displayName = nil
                 switchOpts.mode = semanticOptions.mode
-                -- Prefer zero-rebuild in-place switch on the existing SquadStage
-                -- view so UI3DModel instances are never torn down and recreated.
-                local core = PsychopatzCore and PsychopatzCore.Conversation or nil
-                local activeView = core and core.instance or nil
                 if activeView and activeView.squadStage
                     and type(activeView.refreshConversationSpec) == "function"
                 then
@@ -2409,17 +2442,21 @@ function Conversation.BuildSpec(traderID, actorID, options)
             end
         end
     end
-    spec.refreshPresentation = function()
+    spec.refreshPresentation = function(view)
+        local currentID = (view and view.session and tostring(view.session.npcID or ""))
+            or actorID
+        if currentID == "" then currentID = actorID end
         local refreshOptions = {}
         for key, value in pairs(options) do refreshOptions[key] = value end
         refreshOptions.roster = roster
         refreshOptions.rosterIndex = rosterIndex
         local refreshed = Conversation.BuildSpec(
             traderID,
-            actorID,
+            currentID,
             refreshOptions
         )
-        if refreshed and refreshed.knowledgeKey ~= spec.knowledgeKey then
+        local activeKey = view and view.spec and view.spec.knowledgeKey or spec.knowledgeKey
+        if refreshed and refreshed.knowledgeKey ~= activeKey then
             return refreshed
         end
         return nil
