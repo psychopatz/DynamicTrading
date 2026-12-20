@@ -2305,6 +2305,18 @@ function Conversation.BuildSpec(traderID, actorID, options)
                 switchOpts.roster = roster
                 switchOpts.displayName = nil
                 switchOpts.mode = semanticOptions.mode
+                -- Prefer zero-rebuild in-place switch on the existing SquadStage
+                -- view so UI3DModel instances are never torn down and recreated.
+                local core = PsychopatzCore and PsychopatzCore.Conversation or nil
+                local activeView = core and core.instance or nil
+                if activeView and activeView.squadStage
+                    and type(activeView.refreshConversationSpec) == "function"
+                then
+                    local nextSpec = Conversation.BuildSpec(traderID, targetID, switchOpts)
+                    if nextSpec then
+                        return activeView:refreshConversationSpec(nextSpec)
+                    end
+                end
                 return Conversation.Open(traderID, targetID, switchOpts)
             end
         end
