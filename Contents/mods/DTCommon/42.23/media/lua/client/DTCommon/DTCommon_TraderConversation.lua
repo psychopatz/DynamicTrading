@@ -1722,6 +1722,63 @@ function Conversation.RegisterExternalOpener(openers)
     })
 end
 
+local STOCK_CATEGORY_TERMS = {
+    { query = { "food", "eat", "ration", "soup", "canned" }, match = { "tin", "can", "food", "soup", "beans", "chips", "cereal", "pasta", "rice", "stew", "beef", "fish", "berry" } },
+    { query = { "water", "drink", "bottle", "thirst" }, match = { "water", "bottle", "soda", "pop", "juice", "canteen", "flask", "tea", "coffee" } },
+    { query = { "med", "heal", "antibiotic", "pain", "bandage" }, match = { "bandag", "pill", "alcohol", "med", "suture", "splint", "disinfect", "antibiotic", "gauze", "vitamins" } },
+    { query = { "ammo", "bullet", "shell", "round", "mag" }, match = { "bullet", "shell", "box", "ammo", "clip", "magazine", "9mm", "556", "308", "shotgun" } },
+    { query = { "weapon", "gun", "blade", "axe", "bat", "knife" }, match = { "axe", "knife", "bat", "crowbar", "machete", "katana", "pistol", "rifle", "shotgun", "revolver", "hammer", "pipe", "spear" } },
+    { query = { "tool", "repair", "saw", "wrench", "screw" }, match = { "hammer", "saw", "wrench", "screwdriver", "pliers", "welding", "torch", "tape", "duct", "glue", "nail", "screw" } },
+    { query = { "bag", "backpack", "pack", "carry" }, match = { "bag", "backpack", "satchel", "duffel", "alice", "pack" } },
+    { query = { "cloth", "jacket", "coat", "boot", "helmet", "armor" }, match = { "jacket", "coat", "vest", "shirt", "pants", "jeans", "boots", "shoes", "gloves", "helmet", "hat", "scarf" } },
+    { query = { "book", "skill", "magazine", "read" }, match = { "book", "mag", "manual", "journal", "comic", "newspaper" } },
+    { query = { "seed", "farm", "crop", "plant" }, match = { "seed", "fertilizer", "trowel", "watering", "compost" } },
+    { query = { "fuel", "gas", "car", "auto", "tire", "engine" }, match = { "petrol", "gas", "fuel", "tire", "battery", "engine", "brake", "muffler", "jerry", "oil" } },
+    { query = { "radio", "battery", "elec", "wire", "walkie" }, match = { "radio", "walkie", "battery", "wire", "electronic", "scrap", "light", "flash" } },
+}
+
+local function friendlyItemName(rawType)
+    if getScriptManager then
+        local ok, mgr = pcall(getScriptManager)
+        if ok and mgr and type(mgr.FindItem) == "function" then
+            local okItem, scriptItem = pcall(mgr.FindItem, mgr, rawType)
+            if okItem and scriptItem and type(scriptItem.getDisplayName) == "function" then
+                local okName, dn = pcall(scriptItem.getDisplayName, scriptItem)
+                if okName and dn and tostring(dn) ~= "" then
+                    return tostring(dn)
+                end
+            end
+        end
+    end
+    local shortName = string.gsub(rawType, "^[^%.]+%.", "")
+    shortName = string.gsub(shortName, "_", " ")
+    shortName = string.gsub(shortName, "(%l)(%u)", "%1 %2")
+    return shortName
+end
+
+local function matchesStockCategory(lowerQuery, lowName)
+    if lowerQuery == "" then return false end
+    if string.find(lowerQuery, lowName, 1, true) then return true end
+    for i = 1, #STOCK_CATEGORY_TERMS do
+        local group = STOCK_CATEGORY_TERMS[i]
+        local queryHit = false
+        for j = 1, #group.query do
+            if string.find(lowerQuery, group.query[j], 1, true) then
+                queryHit = true
+                break
+            end
+        end
+        if queryHit then
+            for j = 1, #group.match do
+                if string.find(lowName, group.match[j], 1, true) then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
 local function summarizeTraderStock(traderID, queryText)
     local rec = recordFor(traderID)
     local storage = DTCommon and DTCommon.Storage or nil
@@ -1747,20 +1804,15 @@ local function summarizeTraderStock(traderID, queryText)
         local rawType = type(item) == "table"
             and tostring(item.fullType or item.type or item.id or "") or ""
         local shortName = string.gsub(rawType, "^[^%.]+%.", "")
+        local displayName = friendlyItemName(rawType)
         local qty = type(item) == "table" and math.max(1, math.floor(tonumber(item.qty or item.count) or 1)) or 1
         if shortName ~= "" and not seen[shortName] then
             seen[shortName] = true
-            local label = string.format("%s (x%d)", shortName, qty)
+            local label = string.format("%s (x%d)", displayName, qty)
             allNames[#allNames + 1] = label
-            if lowerQuery ~= "" then
-                local lowName = string.lower(shortName)
-                if string.find(lowerQuery, lowName, 1, true)
-                    or (string.find(lowerQuery, "food", 1, true) and (string.find(lowName, "tin", 1, true) or string.find(lowName, "can", 1, true) or string.find(lowName, "food", 1, true) or string.find(lowName, "water", 1, true)))
-                    or ((string.find(lowerQuery, "med", 1, true) or string.find(lowerQuery, "heal", 1, true)) and (string.find(lowName, "bandag", 1, true) or string.find(lowName, "pill", 1, true) or string.find(lowName, "alcohol", 1, true) or string.find(lowName, "med", 1, true)))
-                    or ((string.find(lowerQuery, "ammo", 1, true) or string.find(lowerQuery, "bullet", 1, true)) and (string.find(lowName, "bullet", 1, true) or string.find(lowName, "shell", 1, true) or string.find(lowName, "box", 1, true)))
-                then
-                    matches[#matches + 1] = label
-                end
+            local searchKey = string.lower(shortName .. " " .. displayName)
+            if matchesStockCategory(lowerQuery, searchKey) then
+                matches[#matches + 1] = label
             end
         end
     end
@@ -2069,6 +2121,14 @@ function Conversation.BuildSpec(traderID, actorID, options)
         ),
     }
 
+    local activeRadioWin = (PsychopatzCore and PsychopatzCore.RadioOS
+        and type(PsychopatzCore.RadioOS.GetOpenWindow) == "function")
+        and PsychopatzCore.RadioOS.GetOpenWindow(0) or nil
+    local activeRadioCtx = activeRadioWin and activeRadioWin.context or nil
+    local signalInfo = (semanticOptions.mode == "radio"
+        and DTCommon.RadioOS and type(DTCommon.RadioOS.GetSignalInfo) == "function")
+        and DTCommon.RadioOS.GetSignalInfo(activeRadioCtx, traderID) or nil
+
     local spec = {
         namespace = DTCommon.TRADER_NAMESPACE or "DT.trader",
         npcID = actorID,
@@ -2076,9 +2136,26 @@ function Conversation.BuildSpec(traderID, actorID, options)
         npcName = name,
         mode = semanticOptions.mode,
         channelFreqKhz = tonumber(options.channelFreqKhz)
+            or (signalInfo and signalInfo.freqKhz)
             or (DTCommon.RadioOS and type(DTCommon.RadioOS.GetFrequencyKhz) == "function"
                 and DTCommon.RadioOS.GetFrequencyKhz(traderID))
             or nil,
+        signalInfo = signalInfo,
+        onTransmit = semanticOptions.mode == "radio" and function()
+            local radioOS = PsychopatzCore and PsychopatzCore.RadioOS or nil
+            local signals = radioOS and radioOS.Signals or nil
+            local win = radioOS and type(radioOS.GetOpenWindow) == "function"
+                and radioOS.GetOpenWindow(0) or nil
+            local ctx = win and win.context or nil
+            if ctx and signals then
+                if type(signals.EmitRadioNoise) == "function" then
+                    signals.EmitRadioNoise(ctx, "transmit")
+                end
+                if type(signals.DrainBattery) == "function" then
+                    signals.DrainBattery(ctx, 0.004)
+                end
+            end
+        end or nil,
         onExpandFullView = function()
             local expandOpts = copyOptions(options)
             expandOpts.fullView = true

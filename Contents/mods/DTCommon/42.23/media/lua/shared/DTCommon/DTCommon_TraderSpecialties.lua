@@ -47,7 +47,12 @@ function Specialties.Register(definition)
     }
     if isNew then
         orderedIDs[#orderedIDs + 1] = id
-        table.sort(orderedIDs)
+        local sorter = (PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort)
+        if type(sorter) == "function" then
+            sorter(orderedIDs, function(a, b) return tostring(a) < tostring(b) end)
+        else
+            table.sort(orderedIDs, function(a, b) return tostring(a) < tostring(b) end)
+        end
     end
     return true, id
 end

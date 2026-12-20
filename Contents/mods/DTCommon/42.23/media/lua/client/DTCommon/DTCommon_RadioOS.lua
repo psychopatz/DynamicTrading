@@ -21,6 +21,54 @@ function DTCommon.RadioOS.GetFrequencyKhz(traderID)
     return math.floor(mhz * 1000 + 0.5)
 end
 
+local function traderSignalSummary(context, traderID)
+    local mhz = tonumber(traderFreqCache[tostring(traderID or "")])
+    if not mhz then return nil end
+    local freqKhz = math.floor(mhz * 1000 + 0.5)
+    local signals = OS and OS.Signals
+    if not signals or type(signals.EvaluateFrequency) ~= "function" then
+        return { freqKhz = freqKhz }
+    end
+    local ok, ev = pcall(signals.EvaluateFrequency, context, freqKhz)
+    local sig = ok and ev and ev.signal or nil
+    if not sig then return { freqKhz = freqKhz } end
+    local condRatio = context and tonumber(context.conditionRatio) or nil
+    return {
+        freqKhz = freqKhz,
+        bars = sig.bars,
+        bearing = sig.bearing,
+        distBand = sig.distBand,
+        quality = signals.QualityLabel and signals.QualityLabel(sig.bars, condRatio) or nil,
+    }
+end
+
+local function traderRouteStatus(traderID)
+    local service = DTCommon and DTCommon.TraderService or nil
+    local rec = service and type(service.GetRecord) == "function"
+        and service.GetRecord(tostring(traderID or "")) or nil
+    local route = rec and rec.ca and rec.ca.route or nil
+    if type(route) == "table" and (route.target or route.destination or route.active == true) then
+        return "EN ROUTE"
+    end
+    return nil
+end
+
+function DTCommon.RadioOS.GetSignalInfo(context, traderID)
+    return traderSignalSummary(context, traderID)
+end
+
+function DTCommon.RadioOS.TuneToTrader(window, traderID)
+    local freqKhz = DTCommon.RadioOS.GetFrequencyKhz(traderID)
+    if not window or not freqKhz or type(window.tuneToFrequency) ~= "function" then
+        return false
+    end
+    local tuned = window:tuneToFrequency(freqKhz, string.format("TUNED %.1f", freqKhz / 1000))
+    if tuned and type(window.setPage) == "function" then
+        window:setPage("home")
+    end
+    return tuned
+end
+
 local function sortList(list, cmp)
     local util = PsychopatzCore and PsychopatzCore.Util or nil
     if util and type(util.sort) == "function" then
@@ -168,7 +216,18 @@ local function render(context, window, screen)
         local isSelected = (first + offset == index)
         local title = tostring(row.title or row.id)
         local mhz = tonumber(traderFreqCache[tostring(row.id or "")])
-        local displayLabel = mhz and string.format("%s  %.1f", title, mhz) or title
+        local routeTag = traderRouteStatus(row.id)
+        local sig = traderSignalSummary(context, row.id)
+        local suffix = ""
+        if routeTag then
+            suffix = "  " .. routeTag
+        elseif mhz then
+            suffix = string.format("  %.1f", mhz)
+            if sig and sig.bearing and sig.bearing ~= "HERE" then
+                suffix = suffix .. " " .. tostring(sig.bearing)
+            end
+        end
+        local displayLabel = title .. suffix
         if type(window.drawListRow) == "function" then
             window:drawListRow(rect, displayLabel, "icon_trader", isSelected, layout.metrics)
         else
@@ -218,6 +277,13 @@ local function onSelect(context, window)
             "DTCommon_Radio_Unavailable", "TRADING UNAVAILABLE")
         return false
     end
+    local signals = OS and OS.Signals
+    if signals and type(signals.EmitRadioNoise) == "function" then
+        signals.EmitRadioNoise(context, "hail")
+    end
+    if signals and type(signals.DrainBattery) == "function" then
+        signals.DrainBattery(context, 0.008)
+    end
     local accepted, reason = OS.InvokeContact(entry.providerID, context,
         entry.id, action.id, entry)
     window.customState.statusText = accepted
@@ -239,7 +305,10 @@ local function hitTest(context, window, x, y)
     for offset = 0, layout.visible - 1 do
         local rect = window:screenRowRect(layout, offset)
         if window:isInside(rect, x, y) then
-            return { index = layout.first + offset }
+            -- Clicking the right quarter of a trader row quick-tunes the dial
+            -- straight to their frequency; clicking the rest hails them.
+            local tuneOnly = x >= (rect.x + rect.w * 0.75)
+            return { index = layout.first + offset, tuneOnly = tuneOnly }
         end
     end
     return nil
@@ -248,6 +317,13 @@ end
 local function onScreenClick(context, window, value)
     local index = type(value) == "table" and tonumber(value.index) or nil
     if index then window.customState.traderIndex = index end
+    if type(value) == "table" and value.tuneOnly == true then
+        local rows = ensureRows(context, window)
+        local entry = rows[window.customState.traderIndex]
+        if entry then
+            return DTCommon.RadioOS.TuneToTrader(window, entry.id)
+        end
+    end
     return onSelect(context, window)
 end
 
