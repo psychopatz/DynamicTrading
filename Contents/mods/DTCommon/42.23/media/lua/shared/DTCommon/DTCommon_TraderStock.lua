@@ -297,6 +297,13 @@ local function targetItemLimit(spec)
     if requested and requested >= 1 then
         return math.min(24, math.floor(requested))
     end
+    local specialty = type(spec) == "table" and spec.specialty or nil
+    if type(specialty) == "string" and DTCommon.TraderSpecialties and type(DTCommon.TraderSpecialties.Get) == "function" then
+        specialty = DTCommon.TraderSpecialties.Get(specialty)
+    end
+    if type(specialty) == "table" and tonumber(specialty.itemCount) and tonumber(specialty.itemCount) >= 1 then
+        return math.min(24, math.floor(tonumber(specialty.itemCount)))
+    end
     local cfg = DTCommon and DTCommon.Config or nil
     if cfg and type(cfg.GetStockItemsPerTrader) == "function" then
         return cfg.GetStockItemsPerTrader()
@@ -325,12 +332,17 @@ local function seedCandidates(spec)
     local candidates = {}
     local seen = {}
 
-    local function tryAdd(fullType, quantity, workshop, fixture)
+    local maxBasePrice = specialty and tonumber(specialty.maxBasePrice) or nil
+    local function tryAdd(fullType, quantity, workshop, fixture, ignoreMaxPrice)
         if #candidates >= limit then return end
         fullType = tostring(fullType or "")
         if fullType == "" or seen[fullType] or isCurrency(fullType) then return end
         local detailsQuote = Stock.Price(fullType)
         if detailsQuote.ok then
+            if maxBasePrice and not ignoreMaxPrice then
+                local bp = tonumber(detailsQuote.basePrice or detailsQuote.price)
+                if bp and bp > maxBasePrice then return end
+            end
             seen[fullType] = true
             candidates[#candidates + 1] = {
                 fullType = fullType,
@@ -376,8 +388,10 @@ local function seedCandidates(spec)
         end
     end
 
-    -- 2. General MarketSense fill (and legacy default path when no seed/specialty provided)
-    if #candidates < limit then
+    -- 2. General MarketSense fill (skip expensive fallback for scrap-tier barterers
+    --    once they have at least 2 cheap items).
+    local skipGeneralFill = specialty and specialty.tier == "scrap" and #candidates >= 2
+    if #candidates < limit and not skipGeneralFill then
         local pool = MarketGateway.GetStockSeedCandidates({
             defaults = (seedStr == "" or #candidates == 0)
                 and (DTCommon.DEFAULT_STOCK or {}) or {},

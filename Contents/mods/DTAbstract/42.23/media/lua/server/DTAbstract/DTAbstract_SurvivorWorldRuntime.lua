@@ -256,6 +256,36 @@ function Runtime.FindGroupForActor(actorID)
     return nil, "actor_group_not_found"
 end
 
+function Runtime.BuildCandidateForActor(actorID, spec)
+    actorID = tostring(actorID or "")
+    if actorID == "" then return nil, "actor_id_required" end
+    spec = type(spec) == "table" and spec or {}
+    local registry, reason = Runtime.Ensure(spec)
+    if not registry then return nil, reason end
+    local actorRegistry = spec.actorRegistry or Runtime.GetActorRegistry()
+    local group, grpReason = Runtime.FindGroupForActor(actorID)
+    if not group then return nil, grpReason end
+    local leaderID = tostring(group.leaderActorID or (group.memberActorIDs and group.memberActorIDs[1]) or actorID)
+    local actor = actorRegistry and actorRegistry:Get(leaderID) or nil
+    if not actor then return nil, "core_actor_not_found" end
+    local position = registry:ProjectGroupMemberPosition(group.id, leaderID, actor.world, spec.now)
+        or (group.location and {
+            x = group.location.x,
+            y = group.location.y,
+            z = group.location.z or 0,
+        })
+    return {
+        actorID = leaderID,
+        requestedActorID = actorID,
+        groupID = group.id,
+        factionID = group.factionID,
+        communityID = group.homeCommunityID,
+        memberActorIDs = group.memberActorIDs,
+        position = position,
+        isProperTrader = traderGroup(registry, group),
+    }
+end
+
 function Runtime.ProcessCaravanArrival(group, community, nowHours)
     local ops = SurvivorWorld and SurvivorWorld.SettlementOps or nil
     if not ops or type(ops.ResolveTraderBarter) ~= "function" then

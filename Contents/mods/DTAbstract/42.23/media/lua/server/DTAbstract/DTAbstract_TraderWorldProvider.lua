@@ -661,6 +661,87 @@ function Provider.reconcileRecord(traderID, record)
     return true, changed and "changed" or "unchanged"
 end
 
+function Provider.BindActorGroupForTalk(actorID, spec)
+    actorID = tostring(actorID or "")
+    if actorID == "" then return nil, nil, "actor_id_required" end
+    spec = type(spec) == "table" and spec or {}
+    local existingID, existingRecord = nil, nil
+    if Service and type(Service.ForEach) == "function" then
+        Service.ForEach(function(tid, rec)
+            if existingID then return end
+            local ca = rec and rec.ca or nil
+            if ca and tostring(ca.actorID or "") == actorID then
+                existingID, existingRecord = tid, rec
+                return
+            end
+            if type(rec and rec.m) == "table" then
+                for i = 1, #rec.m do
+                    if tostring(rec.m[i] or "") == actorID then
+                        existingID, existingRecord = tid, rec
+                        return
+                    end
+                end
+            end
+        end)
+    end
+    if existingID then return existingID, existingRecord end
+
+    local candidate, reason = Runtime.BuildCandidateForActor(actorID, spec)
+    if not candidate then return nil, nil, reason or "actor_group_not_found" end
+
+    local reg = registry()
+    local actor = reg and reg:Get(candidate.actorID) or nil
+    if not actor then return nil, nil, "core_actor_not_found" end
+
+    local now = worldAge(spec.now)
+    local committed
+    committed, reason = acquire(actor, now)
+    if not committed then return nil, nil, reason or "lease_acquire_failed" end
+
+    local isProper = candidate.isProperTrader == true
+    local traderID = isProper
+        and ("trader:group:" .. tostring(candidate.groupID or candidate.actorID))
+        or ("barter:group:" .. tostring(candidate.groupID or candidate.actorID))
+    local actorName = resolveActorDisplayName(actor)
+    local settlementID = candidate.communityID
+    local settlement = settlementID and Directory and Directory.Get
+        and Directory.Get(settlementID) or nil
+
+    local createdID, record = Service.Create({
+        traderID = traderID,
+        displayName = actorName or DTCommon.DEFAULT_TRADER_NAME,
+        traderRole = isProper and nil or "survivor",
+        specialty = isProper and nil or "survivor_junk",
+        stockItemCount = isProper and nil or 4,
+        settlementProfileID = settlement and settlement.profileID or nil,
+        abstractAccessEnabled = true,
+        actorID = candidate.actorID,
+        provider = Provider.ID,
+        providerState = "abstract",
+        homeSettlementID = settlementID,
+        currentSettlementID = settlementID,
+        worldManaged = true,
+        worldRole = isProper and "roaming" or "survivor_barter",
+        lifecycleState = "idle",
+    })
+    if not createdID then
+        releaseAcquired(committed, now)
+        return nil, nil, record or "trader_create_failed"
+    end
+    if type(Service.BindActorGroup) == "function" then
+        Service.BindActorGroup(
+            createdID,
+            candidate.factionID,
+            candidate.actorID,
+            candidate.memberActorIDs
+        )
+    end
+    if DTCommon and DTCommon.Storage and type(DTCommon.Storage.MarkDirty) == "function" then
+        DTCommon.Storage.MarkDirty("dtabstract_actor_group_bound")
+    end
+    return createdID, record
+end
+
 if Providers then
     Providers.Register(Provider.ID, {
         kind = "abstract",

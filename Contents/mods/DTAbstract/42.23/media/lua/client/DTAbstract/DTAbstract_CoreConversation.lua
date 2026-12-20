@@ -66,6 +66,9 @@ function Bridge.Request(
     mode = tostring(mode or "radio")
     options = type(options) == "table"
         and options or {}
+    if traderID == "" and options.actorID and tostring(options.actorID) ~= "" then
+        traderID = "actor:" .. tostring(options.actorID)
+    end
     if traderID == "" then
         return false, "trader_required"
     end
@@ -118,6 +121,11 @@ function Bridge.HandleAccessResult(args)
     end
     local pending = Bridge.Pending[traderID]
     Bridge.Pending[traderID] = nil
+    if not pending and args.actorID and tostring(args.actorID) ~= "" then
+        local actorKey = "actor:" .. tostring(args.actorID)
+        pending = Bridge.Pending[actorKey]
+        Bridge.Pending[actorKey] = nil
+    end
 
     log(
         "INFO",

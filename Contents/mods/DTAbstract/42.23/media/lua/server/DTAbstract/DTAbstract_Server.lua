@@ -145,6 +145,22 @@ local function authorizeConversation(player, args)
         and service.GetRecord(traderID) or nil
     local requestedActorID = args.actorID or args.npcID
     local actorID = conversationActorID(record, requestedActorID)
+    if (traderID == "" or not record) and requestedActorID and tostring(requestedActorID) ~= ""
+        and Provider and type(Provider.BindActorGroupForTalk) == "function"
+    then
+        local boundID, boundRec = Provider.BindActorGroupForTalk(requestedActorID, {
+            position = player and player.getX and player.getY and {
+                x = tonumber(player:getX()) or 0,
+                y = tonumber(player:getY()) or 0,
+                z = tonumber(player:getZ()) or 0,
+            } or nil,
+        })
+        if boundID and boundRec then
+            traderID = boundID
+            record = boundRec
+            actorID = conversationActorID(record, requestedActorID)
+        end
+    end
     local accepted = false
     local reason
 

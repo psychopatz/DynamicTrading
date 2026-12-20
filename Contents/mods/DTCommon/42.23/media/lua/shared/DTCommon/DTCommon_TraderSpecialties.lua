@@ -36,6 +36,10 @@ function Specialties.Register(definition)
         label = tostring(definition.label or id),
         categories = categories,
         budgetMultiplier = tonumber(definition.budgetMultiplier) or 1.0,
+        itemCount = tonumber(definition.itemCount) or nil,
+        maxBasePrice = tonumber(definition.maxBasePrice) or nil,
+        tier = definition.tier and tostring(definition.tier) or nil,
+        excludeFromMerchantPool = definition.excludeFromMerchantPool == true,
         quantityRange = type(definition.quantityRange) == "table"
             and {
                 math.max(1, math.floor(tonumber(definition.quantityRange[1]) or 1)),
@@ -77,14 +81,17 @@ function Specialties.PickForSeed(seed, settlementProfileID)
     local weighted = {}
     for i = 1, #list do
         local spec = list[i]
-        local weight = 2
-        if profile ~= "" and spec.profileBias and spec.profileBias[profile] then
-            weight = math.max(1, math.floor(tonumber(spec.profileBias[profile]) or 2))
-        end
-        for _ = 1, weight do
-            weighted[#weighted + 1] = spec
+        if spec.excludeFromMerchantPool ~= true then
+            local weight = 2
+            if profile ~= "" and spec.profileBias and spec.profileBias[profile] then
+                weight = math.max(1, math.floor(tonumber(spec.profileBias[profile]) or 2))
+            end
+            for _ = 1, weight do
+                weighted[#weighted + 1] = spec
+            end
         end
     end
+    if #weighted == 0 then return list[1] end
     local idx = (hashSeed(seed) % #weighted) + 1
     return weighted[idx]
 end
@@ -106,7 +113,8 @@ function Specialties.DeriveBudget(seed, specialty, settlementProfileID)
         and tonumber(specialty.budgetMultiplier) or 1.0
     local wealthMult = 0.75 + (wealth * 0.5)
     local scaled = math.floor((base * specMult * wealthMult) / 10 + 0.5) * 10
-    return math.max(100, scaled)
+    local floor = specMult < 0.5 and 40 or 100
+    return math.max(floor, scaled)
 end
 
 -- Default category-driven specialties (purely MarketSense category names)
@@ -162,6 +170,20 @@ Specialties.Register({
     budgetMultiplier = 1.00,
     quantityRange = { 1, 4 },
     profileBias = { default = 3 },
+})
+
+-- Low-tier barter profile for non-trader SurvivorWorld groups (junk/scrap only).
+-- Excluded from proper merchant random selection so caravans stay well-stocked.
+Specialties.Register({
+    id = "survivor_junk",
+    label = "Scavenger",
+    categories = { "Junk", "Resource", "Literature", "Clothing" },
+    budgetMultiplier = 0.25,
+    quantityRange = { 1, 2 },
+    itemCount = 4,
+    maxBasePrice = 60,
+    tier = "scrap",
+    excludeFromMerchantPool = true,
 })
 
 DTCommon.RegisterTraderSpecialty = Specialties.Register

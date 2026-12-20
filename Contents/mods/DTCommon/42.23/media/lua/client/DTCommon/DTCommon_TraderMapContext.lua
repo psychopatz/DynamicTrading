@@ -59,28 +59,65 @@ local function addOption(context, title, callback)
     return true
 end
 
+local function knowledgeLabelFor(traderID, actorID, view)
+    if Presentation and type(Presentation.ResolvePublicName) == "function" then
+        local record = view and view.record or nil
+        return Presentation.ResolvePublicName(traderID, actorID, record, {
+            fallback = "Stranger",
+            provider = view and view.provider or nil,
+        })
+    end
+    return "Stranger"
+end
+
+local function requestActorTalk(actorID)
+    local Bridge = DTAbstract and DTAbstract.CoreConversation or nil
+    if not Bridge then
+        local ok, loaded = pcall(require, "DTAbstract/DTAbstract_CoreConversation")
+        if ok and type(loaded) == "table" then Bridge = loaded end
+    end
+    if Bridge and type(Bridge.Request) == "function" then
+        return Bridge.Request("actor:" .. tostring(actorID), "map", {
+            actorID = tostring(actorID),
+            sceneMode = "squad",
+            fullView = true,
+        })
+    end
+    return false, "conversation_bridge_unavailable"
+end
+
 if Host and Host.Contexts and type(Host.Contexts.Register) == "function" then
     Host.Contexts.Register("DTCommon:TraderInteraction", {
         order = 70,
         available = function(_, x, y)
-            local view = viewAt(x, y)
-            return view ~= nil
+            local view, hit = viewAt(x, y)
+            return view ~= nil or (hit ~= nil and hit.actorID ~= nil)
         end,
         augment = function(_, context, x, y)
-            local view = viewAt(x, y)
-            if not view or not context then return false end
+            local view, hit = viewAt(x, y)
+            if not context then return false end
+            if not view then
+                if not hit or not hit.actorID then return false end
+                local label = knowledgeLabelFor(nil, hit.actorID, nil)
+                return addOption(
+                    context,
+                    "Talk to " .. tostring(label),
+                    function() requestActorTalk(hit.actorID) end
+                )
+            end
+            local label = knowledgeLabelFor(view.traderID, view.actorID, view)
             local added = false
             if view.talkAvailable ~= false then
                 added = addOption(
                     context,
-                    "Talk to " .. tostring(view.name or view.traderID),
+                    "Talk to " .. tostring(label),
                     function() request("talk", view) end
                 ) or added
             end
             if view.tradeAvailable ~= false then
                 added = addOption(
                     context,
-                    "Trade with " .. tostring(view.name or view.traderID),
+                    "Trade with " .. tostring(label),
                     function() request("trade", view) end
                 ) or added
             end

@@ -122,6 +122,12 @@ local OCCUPATION_REPLY = {
         cautious = "I run the trades here.",
         hostile = "I'm the one with the supplies. Don't push your luck.",
     },
+    survivor = {
+        friendly = "Just surviving with my crew. We've got a few spare scraps if you want to barter.",
+        neutral = "Just scraping by with the group. Not a real trader, just got a bit of junk to spare.",
+        cautious = "Trying to stay alive, same as you. We don't carry much worth selling.",
+        hostile = "Nobody's shopkeeper. Only got scraps - take it or leave.",
+    },
 }
 
 local GUARD_TO_MERCHANT_NAMED = {
@@ -208,6 +214,7 @@ function Lines.OccupationReply(role, relationship, seed)
     local r = string.lower(tostring(role or ""))
     local bucket = (r == "guard" or r == "caravan_guard") and OCCUPATION_REPLY.guard
         or (r == "merchant" or r == "trader" or r == "merchant_trader") and OCCUPATION_REPLY.merchant
+        or (r == "survivor") and OCCUPATION_REPLY.survivor
         or nil
     if bucket then
         return bucket[tone] or bucket.neutral
