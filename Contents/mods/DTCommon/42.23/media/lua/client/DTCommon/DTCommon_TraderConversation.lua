@@ -1722,6 +1722,74 @@ function Conversation.RegisterExternalOpener(openers)
     })
 end
 
+local function summarizeTraderStock(traderID, queryText)
+    local rec = recordFor(traderID)
+    local storage = DTCommon and DTCommon.Storage or nil
+    if not rec or not storage or type(storage.LoadInventory) ~= "function" then
+        return "I've got a few supplies packed, come meet me if you want to look."
+    end
+    local ok, store = pcall(storage.LoadInventory, rec)
+    if not ok or type(store) ~= "table" then
+        return "My packs are closed up right now, catch me when we meet."
+    end
+    local rows = {}
+    if type(store.getItems) == "function" then
+        local okItems, list = pcall(store.getItems, store)
+        if okItems and type(list) == "table" then rows = list end
+    elseif type(store.items) == "table" then
+        rows = store.items
+    end
+    local lowerQuery = string.lower(tostring(queryText or ""))
+    local matches = {}
+    local allNames = {}
+    local seen = {}
+    for _, item in ipairs(rows) do
+        local rawType = type(item) == "table"
+            and tostring(item.fullType or item.type or item.id or "") or ""
+        local shortName = string.gsub(rawType, "^[^%.]+%.", "")
+        local qty = type(item) == "table" and math.max(1, math.floor(tonumber(item.qty or item.count) or 1)) or 1
+        if shortName ~= "" and not seen[shortName] then
+            seen[shortName] = true
+            local label = string.format("%s (x%d)", shortName, qty)
+            allNames[#allNames + 1] = label
+            if lowerQuery ~= "" then
+                local lowName = string.lower(shortName)
+                if string.find(lowerQuery, lowName, 1, true)
+                    or (string.find(lowerQuery, "food", 1, true) and (string.find(lowName, "tin", 1, true) or string.find(lowName, "can", 1, true) or string.find(lowName, "food", 1, true) or string.find(lowName, "water", 1, true)))
+                    or ((string.find(lowerQuery, "med", 1, true) or string.find(lowerQuery, "heal", 1, true)) and (string.find(lowName, "bandag", 1, true) or string.find(lowName, "pill", 1, true) or string.find(lowName, "alcohol", 1, true) or string.find(lowName, "med", 1, true)))
+                    or ((string.find(lowerQuery, "ammo", 1, true) or string.find(lowerQuery, "bullet", 1, true)) and (string.find(lowName, "bullet", 1, true) or string.find(lowName, "shell", 1, true) or string.find(lowName, "box", 1, true)))
+                then
+                    matches[#matches + 1] = label
+                end
+            end
+        end
+    end
+    if #allNames == 0 then
+        return "I'm running light right now—mostly just looking to buy."
+    end
+    if #matches > 0 then
+        local shown = {}
+        for i = 1, math.min(4, #matches) do shown[i] = matches[i] end
+        return "Yeah, I've got " .. table.concat(shown, ", ") .. " on hand."
+    end
+    local shown = {}
+    for i = 1, math.min(4, #allNames) do shown[i] = allNames[i] end
+    local suffix = #allNames > 4 and ", plus a few more things." or "."
+    return "Right now I'm carrying " .. table.concat(shown, ", ") .. suffix
+end
+
+local function requestRouteToPlayer(traderID)
+    local player = getSpecificPlayer and getSpecificPlayer(0)
+        or (getPlayer and getPlayer() or nil)
+    if not player or type(sendClientCommand) ~= "function" then
+        return "I can't get a fix on your coordinates right now."
+    end
+    sendClientCommand(player, "DTAbstract", "RouteToPlayer", {
+        traderID = tostring(traderID or ""),
+    })
+    return "Copy that — plotting a course to your coordinates now. Keep your radio on."
+end
+
 function Conversation.BuildSpec(traderID, actorID, options)
     traderID = tostring(traderID or "")
     actorID = tostring(actorID or "")
@@ -1803,6 +1871,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
         factionPresentation = faction.factionPresentation,
         communityID = faction.communityID,
         conversationMode = semanticOptions.mode,
+        mode = semanticOptions.mode,
         traderRole = role,
         capabilities = tradeAvailable
             and { [DTCommon.TRADE_CAPABILITY or "DT.trade"] = true }
@@ -1864,6 +1933,10 @@ function Conversation.BuildSpec(traderID, actorID, options)
                         "Let's see what we can trade."
                     ),
                     action = function()
+                        local core = PsychopatzCore and PsychopatzCore.Conversation or nil
+                        if core and type(core.CloseInline) == "function" then
+                            core.CloseInline("trade_opened")
+                        end
                         local client = DTCommon and DTCommon.Client
                         if client
                             and type(client.OpenTrader) == "function"
@@ -1918,74 +1991,6 @@ function Conversation.BuildSpec(traderID, actorID, options)
                 canonicalFaction,
                 hasAboutYouFacets
             )
-local function summarizeTraderStock(traderID, queryText)
-    local rec = recordFor(traderID)
-    local storage = DTCommon and DTCommon.Storage or nil
-    if not rec or not storage or type(storage.LoadInventory) ~= "function" then
-        return "I've got a few supplies packed, come meet me if you want to look."
-    end
-    local ok, store = pcall(storage.LoadInventory, rec)
-    if not ok or type(store) ~= "table" then
-        return "My packs are closed up right now, catch me when we meet."
-    end
-    local rows = {}
-    if type(store.getItems) == "function" then
-        local okItems, list = pcall(store.getItems, store)
-        if okItems and type(list) == "table" then rows = list end
-    elseif type(store.items) == "table" then
-        rows = store.items
-    end
-    local lowerQuery = string.lower(tostring(queryText or ""))
-    local matches = {}
-    local allNames = {}
-    local seen = {}
-    for _, item in ipairs(rows) do
-        local rawType = type(item) == "table"
-            and tostring(item.fullType or item.type or item.id or "") or ""
-        local shortName = string.gsub(rawType, "^[^%.]+%.", "")
-        local qty = type(item) == "table" and math.max(1, math.floor(tonumber(item.qty or item.count) or 1)) or 1
-        if shortName ~= "" and not seen[shortName] then
-            seen[shortName] = true
-            local label = string.format("%s (x%d)", shortName, qty)
-            allNames[#allNames + 1] = label
-            if lowerQuery ~= "" then
-                local lowName = string.lower(shortName)
-                if string.find(lowerQuery, lowName, 1, true)
-                    or (string.find(lowerQuery, "food", 1, true) and (string.find(lowName, "tin", 1, true) or string.find(lowName, "can", 1, true) or string.find(lowName, "food", 1, true) or string.find(lowName, "water", 1, true)))
-                    or ((string.find(lowerQuery, "med", 1, true) or string.find(lowerQuery, "heal", 1, true)) and (string.find(lowName, "bandag", 1, true) or string.find(lowName, "pill", 1, true) or string.find(lowName, "alcohol", 1, true) or string.find(lowName, "med", 1, true)))
-                    or ((string.find(lowerQuery, "ammo", 1, true) or string.find(lowerQuery, "bullet", 1, true)) and (string.find(lowName, "bullet", 1, true) or string.find(lowName, "shell", 1, true) or string.find(lowName, "box", 1, true)))
-                then
-                    matches[#matches + 1] = label
-                end
-            end
-        end
-    end
-    if #allNames == 0 then
-        return "I'm running light right now—mostly just looking to buy."
-    end
-    if #matches > 0 then
-        local shown = {}
-        for i = 1, math.min(4, #matches) do shown[i] = matches[i] end
-        return "Yeah, I've got " .. table.concat(shown, ", ") .. " on hand."
-    end
-    local shown = {}
-    for i = 1, math.min(4, #allNames) do shown[i] = allNames[i] end
-    local suffix = #allNames > 4 and ", plus a few more things." or "."
-    return "Right now I'm carrying " .. table.concat(shown, ", ") .. suffix
-end
-
-local function requestRouteToPlayer(traderID)
-    local player = getSpecificPlayer and getSpecificPlayer(0)
-        or (getPlayer and getPlayer() or nil)
-    if not player or type(sendClientCommand) ~= "function" then
-        return "I can't get a fix on your coordinates right now."
-    end
-    sendClientCommand(player, "DTAbstract", "RouteToPlayer", {
-        traderID = tostring(traderID or ""),
-    })
-    return "Copy that — plotting a course to your coordinates now. Keep your radio on."
-end
-
             choices[#choices + 1] = {
                 id = "stock_query",
                 text = "What do you got?",
@@ -2069,6 +2074,16 @@ end
         npcID = actorID,
         sourceActorID = sourceActorID,
         npcName = name,
+        mode = semanticOptions.mode,
+        channelFreqKhz = tonumber(options.channelFreqKhz)
+            or (DTCommon.RadioOS and type(DTCommon.RadioOS.GetFrequencyKhz) == "function"
+                and DTCommon.RadioOS.GetFrequencyKhz(traderID))
+            or nil,
+        onExpandFullView = function()
+            local expandOpts = copyOptions(options)
+            expandOpts.fullView = true
+            return Conversation.Open(traderID, actorID, expandOpts)
+        end,
         persistHistory = true,
         animateOpening = true,
         portrait = portrait,
@@ -2118,9 +2133,9 @@ end
         },
         extensionParts = {
             {
-                partID = "llmInput",
+                partID = "headlessInput",
                 title = {
-                    key = "UI_PsychopatzConversation_Panel_LLMInput",
+                    key = "UI_PsychopatzConversation_Panel_HeadlessInput",
                     fallback = "TYPE TO TALK",
                 },
                 factory = semanticInputFactory,

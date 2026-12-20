@@ -747,7 +747,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "shared trader conversation does not provide a semantic result handler")
         T.truthy(type(spec.extensionParts) == "table"
             and spec.extensionParts[1]
-            and spec.extensionParts[1].partID == "llmInput",
+            and spec.extensionParts[1].partID == "headlessInput",
             "shared trader conversation does not mount the Core semantic input")
         local landing = spec.nodes.landing
         T.truthy(landing, "Core trader conversation exposes a shared landing node")

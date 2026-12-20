@@ -83,6 +83,7 @@ function Bridge.Request(
         ),
         displayName = options.displayName,
         mode = mode,
+        channelFreqKhz = options.channelFreqKhz,
     }
     local sent, reason = send(
         "ConversationAccessRequest",
@@ -146,6 +147,8 @@ function Bridge.HandleAccessResult(args)
                 and pending.displayName or nil,
             mode = args.mode
                 or pending and pending.mode,
+            channelFreqKhz = pending
+                and pending.channelFreqKhz or nil,
         }
     )
 end

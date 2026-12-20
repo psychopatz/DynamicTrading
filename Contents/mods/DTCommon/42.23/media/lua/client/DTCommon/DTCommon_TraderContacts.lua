@@ -94,7 +94,8 @@ function Contacts.List(spec, context, page)
             if row then rows[#rows + 1] = row end
         end)
     end
-    table.sort(rows, function(left, right)
+    local sorter = (PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort) or table.sort
+    sorter(rows, function(left, right)
         return tostring(left.id) < tostring(right.id)
     end)
     local contacts = {}

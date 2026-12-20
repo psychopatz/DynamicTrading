@@ -66,6 +66,7 @@ function Client.RequestTraderConversation(traderID, options)
         displayName = options.displayName,
         mode = options.mode or "physical",
         npcID = options.npcID,
+        channelFreqKhz = options.channelFreqKhz,
     }
     sendClientCommand(current, DTHoomans.MOD_ID,
         "ConversationAccessRequest", {
@@ -148,6 +149,7 @@ function Client.HandleTraderConversationResult(args)
             providerState = "materialized",
             displayName = pending and pending.displayName
                 or view and view.name,
+            channelFreqKhz = pending and pending.channelFreqKhz or nil,
         }
     )
     Client.LastConversationResult = {

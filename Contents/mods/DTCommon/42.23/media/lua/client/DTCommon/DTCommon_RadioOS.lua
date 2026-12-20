@@ -7,11 +7,28 @@ then
 end
 
 DTCommon = DTCommon or {}
+DTCommon.RadioOS = DTCommon.RadioOS or {}
 local APP_ID = "dynamictrading:traders"
 local MAX_ROWS = 64
 local VISIBLE_ROWS = 5
 local PAGE_SIZE = 12
 local MAX_PROVIDER_PAGES = math.ceil(MAX_ROWS / PAGE_SIZE) + 1
+local traderFreqCache = {}
+
+function DTCommon.RadioOS.GetFrequencyKhz(traderID)
+    local mhz = tonumber(traderFreqCache[tostring(traderID or "")])
+    if not mhz then return nil end
+    return math.floor(mhz * 1000 + 0.5)
+end
+
+local function sortList(list, cmp)
+    local util = PsychopatzCore and PsychopatzCore.Util or nil
+    if util and type(util.sort) == "function" then
+        util.sort(list, cmp)
+    else
+        table.sort(list, cmp)
+    end
+end
 
 local function T(key, fallback)
     if DTCommon.T then return DTCommon.T(key, fallback) end
@@ -64,7 +81,7 @@ local function refresh(window, context)
         end
         if #rows >= MAX_ROWS then break end
     end
-    table.sort(rows, function(left, right)
+    sortList(rows, function(left, right)
         local leftTitle = string.lower(tostring(left.title or left.id))
         local rightTitle = string.lower(tostring(right.title or right.id))
         if leftTitle == rightTitle then
@@ -122,6 +139,11 @@ local function marketStatus(row)
     return ok and value or template
 end
 
+local function headerSubtitle(state, selected)
+    return state.statusText or (selected and marketStatus(selected)
+        or T("DTCommon_Radio_Ready", "TRADER SCANNER"))
+end
+
 local function render(context, window, screen)
     local state = window.customState
     local rows = ensureRows(context, window)
@@ -129,8 +151,7 @@ local function render(context, window, screen)
     local selected = rows[state.traderIndex or 1]
     local header = window:drawScreenHeader(
         T("DTCommon_Radio_TraderScanner", "TRADERS"),
-        state.statusText or (selected and marketStatus(selected)
-            or T("DTCommon_Radio_Ready", "TRADER SCANNER")))
+        headerSubtitle(state, selected))
     if #rows == 0 then
         window:drawTextClipped(T("DTCommon_Radio_NoTraders", "NO TRADERS"),
             header.metrics.x, header.contentY, header.metrics.width, color)
@@ -144,23 +165,25 @@ local function render(context, window, screen)
         local row = rows[first + offset]
         local rect = window:screenRowRect(layout, offset)
         if not row or not rect then break end
-        local selected = first + offset == index
-        if selected then
-            window:drawSprite("listrow_green_selected", rect.x, rect.y,
-                rect.w, rect.h, 0.9)
-            window:drawRect(rect.x, rect.y, rect.w, rect.h, 0.2,
-                color.r * 0.2, color.g * 0.2, color.b * 0.2)
+        local isSelected = (first + offset == index)
+        local title = tostring(row.title or row.id)
+        local mhz = tonumber(traderFreqCache[tostring(row.id or "")])
+        local displayLabel = mhz and string.format("%s  %.1f", title, mhz) or title
+        if type(window.drawListRow) == "function" then
+            window:drawListRow(rect, displayLabel, "icon_trader", isSelected, layout.metrics)
         else
-            window:drawSprite("listrow_green_idle", rect.x, rect.y,
-                rect.w, rect.h, 0.65)
+            if isSelected then
+                window:drawRect(rect.x, rect.y, rect.w, rect.h, 0.24,
+                    color.r * 0.45, color.g * 0.55, color.b * 0.45)
+            end
+            local rowColor = isSelected and color
+                or { r = color.r * 0.68, g = color.g * 0.68,
+                    b = color.b * 0.68, a = 1 }
+            window:drawTextClipped(displayLabel,
+                rect.x + math.max(2, math.floor(layout.metrics.scale)), rect.y,
+                rect.w - math.max(2, math.floor(layout.metrics.scale)) * 2,
+                rowColor)
         end
-        local rowColor = selected and color
-            or { r = color.r * 0.62, g = color.g * 0.62,
-                b = color.b * 0.62, a = 1 }
-        window:drawTextClipped(row.title or row.id,
-            rect.x + math.max(2, math.floor(layout.metrics.scale)), rect.y,
-            rect.w - math.max(2, math.floor(layout.metrics.scale)) * 2,
-            rowColor)
     end
 end
 
@@ -175,10 +198,11 @@ end
 local function preferredRadioAction(entry)
     local actions = entry and entry.actions or nil
     if type(actions) ~= "table" or #actions == 0 then return nil end
-    -- Prefer conversational talk over radio so players converse via the
-    -- Core Conversation inputbox/landing before opening physical trading.
+    -- Prefer conversational talk (abstract or physical) over radio so players
+    -- converse via the unified Core inline comms surface before trading.
     for _, act in ipairs(actions) do
-        if act and tostring(act.id or "") == "dynamictrading:talk" then
+        local id = act and tostring(act.id or "") or ""
+        if id == "dynamictrading:talk" or id == "dynamictrading:physical_talk" then
             return act
         end
     end
@@ -208,8 +232,8 @@ local function hitTest(context, window, x, y)
         return nil
     end
     local state = window.customState
-    local header = window:headerLayout(
-        state.statusText or T("DTCommon_Radio_Ready", "TRADER SCANNER"))
+    local selected = rows[state.traderIndex or 1]
+    local header = window:headerLayout(headerSubtitle(state, selected))
     local layout = window:screenListLayout(#rows, VISIBLE_ROWS,
         state.traderIndex or 1, header)
     for offset = 0, layout.visible - 1 do
@@ -268,7 +292,6 @@ local coreLoaded, CoreClient = pcall(require,
 if not coreLoaded or type(CoreClient) ~= "table" then
     CoreClient = nil
 end
-local traderFreqCache = {}
 
 local function resolveUnifiedTraderCoords(record)
     local ca = record and record.ca or nil
@@ -364,6 +387,21 @@ local function listUnifiedTraderSignals()
                     local ca = record and record.ca or nil
                     local actorID = ca and ca.actorID or nil
                     local npcID = record and (record.p or record.l) or actorID
+                    -- Unified dispatch: route physical traders through DTHoomans
+                    -- when materialized, abstract traders through DTAbstract,
+                    -- and never bypass DTHoomans via raw OpenTrader("talk").
+                    if tonumber(record and record.a) ~= 1
+                        and DTHoomans and DTHoomans.Client
+                        and type(DTHoomans.Client.RequestTraderConversation) == "function"
+                    then
+                        return DTHoomans.Client.RequestTraderConversation(key, {
+                            mode = "radio",
+                            actorID = actorID,
+                            npcID = npcID,
+                            displayName = title,
+                            channelFreqKhz = freqKhz,
+                        })
+                    end
                     if DTAbstract and DTAbstract.Enabled ~= false then
                         local bridge = DTAbstract.CoreConversation
                             or (pcall(require, "DTAbstract/DTAbstract_CoreConversation")
@@ -373,6 +411,7 @@ local function listUnifiedTraderSignals()
                                 actorID = actorID,
                                 npcID = npcID,
                                 displayName = title,
+                                channelFreqKhz = freqKhz,
                             })
                         end
                     end
