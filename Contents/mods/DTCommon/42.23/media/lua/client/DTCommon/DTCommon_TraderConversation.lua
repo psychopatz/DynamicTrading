@@ -2133,9 +2133,9 @@ function Conversation.BuildSpec(traderID, actorID, options)
         },
         extensionParts = {
             {
-                partID = "headlessInput",
+                partID = "msgInput",
                 title = {
-                    key = "UI_PsychopatzConversation_Panel_HeadlessInput",
+                    key = "UI_PsychopatzConversation_Panel_MsgInput",
                     fallback = "TYPE TO TALK",
                 },
                 factory = semanticInputFactory,
