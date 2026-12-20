@@ -710,6 +710,23 @@ local function resolveLocalPlayerName(context)
     return tostring(fallback or "")
 end
 
+local function publishKnowledgeSnapshot(context, knowledge)
+    local actorID = tostring(context and context.actorID or "")
+    if actorID == "" or type(knowledge) ~= "table" then return end
+    knowledge.actorID = actorID
+    knowledge.revision = (tonumber(knowledge.revision) or 0) + 1
+    local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
+    if akClient and type(akClient.ApplySnapshot) == "function" then
+        local copy = {}
+        for k, v in pairs(knowledge) do copy[k] = v end
+        pcall(akClient.ApplySnapshot, {
+            actorID = actorID,
+            sourceActorID = context and context.sourceActorID,
+            knowledge = copy,
+        })
+    end
+end
+
 local function submitIdentityExchange(
     context,
     knowledge,
@@ -762,6 +779,7 @@ local function submitIdentityExchange(
             context.identityNameKnown = true
             context.identity = knowledge.identity
         end
+        publishKnowledgeSnapshot(context, knowledge)
         local claimed = tostring(options.claimedName or "")
         if claimed ~= "" then
             return "Good to meet you, " .. claimed .. ". I'm " .. disclosed .. ".", false
@@ -825,6 +843,7 @@ local function discloseIdentityFacet(
                 context.identityNameKnown = true
                 context.identity = knowledge.identity
             end
+            publishKnowledgeSnapshot(context, knowledge)
             return "I'm " .. knowledge.knownName .. "."
         end
         return "I'm the caravan trader."
@@ -840,6 +859,7 @@ local function discloseIdentityFacet(
                 context.nicknameKnown = true
                 context.knownNickname = knowledge.knownNickname
             end
+            publishKnowledgeSnapshot(context, knowledge)
             return "Most people call me " .. knowledge.knownNickname .. "."
         end
         return "I don't really use a nickname."
@@ -858,6 +878,7 @@ local function discloseIdentityFacet(
                 context.surnameKnown = true
                 context.knownSurname = knowledge.knownSurname
             end
+            publishKnowledgeSnapshot(context, knowledge)
             return "My surname is " .. knowledge.knownSurname .. "."
         end
         return identityResponse(knowledge, canonicalName)
@@ -887,6 +908,7 @@ local function discloseIdentityFacet(
                 context.factionPresentation = canonicalFaction.factionPresentation
                 context.communityID = canonicalFaction.communityID
             end
+            publishKnowledgeSnapshot(context, knowledge)
             return "I'm with " .. knowledge.factionName .. "."
         end
         return "I don't belong to any group I can name."
