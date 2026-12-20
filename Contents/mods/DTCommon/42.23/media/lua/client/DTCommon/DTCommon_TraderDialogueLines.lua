@@ -261,4 +261,119 @@ function Lines.HandoffChoiceLabel(targetName, nameKnown, roleKnown, roleID)
     return "Talk to them"
 end
 
+local POST_TRADE_DEAL = {
+    friendly = {
+        "Pleasure doing business with you. Anything else while I've got the pack open?",
+        "Fair trade, friend. Need anything else?",
+    },
+    neutral = {
+        "Good deal. Anything else while we're here?",
+        "Pleasure doing business. Need anything else?",
+    },
+    cautious = {
+        "Done. Anything else?",
+    },
+    hostile = {
+        "There. Take your stuff. We done?",
+    },
+}
+
+local POST_TRADE_NO_DEAL = {
+    friendly = {
+        "No worries — let me know if you change your mind.",
+    },
+    neutral = {
+        "Changed your mind? Just let me know if you need something.",
+    },
+    cautious = {
+        "Nothing you want? Alright.",
+    },
+    hostile = {
+        "Don't waste my time if you aren't buying.",
+    },
+}
+
+function Lines.PostTradeReaction(relationship, stats, seed)
+    local p = Lines._provider
+    if p and type(p.PostTradeReaction) == "function" then
+        local ok, text = pcall(p.PostTradeReaction, relationship, stats, seed)
+        if ok and type(text) == "string" and text ~= "" then return text end
+    end
+    local tone = Lines.ClassifyTone(relationship)
+    local trades = type(stats) == "table" and (tonumber(stats.trades) or 0) or 0
+    local buys = type(stats) == "table" and (tonumber(stats.buys) or 0) or 0
+    local sells = type(stats) == "table" and (tonumber(stats.sells) or 0) or 0
+    if trades > 0 or buys > 0 or sells > 0 then
+        return hashPick(POST_TRADE_DEAL[tone] or POST_TRADE_DEAL.neutral, tostring(seed) .. ":deal")
+            or "Pleasure doing business. Anything else?"
+    end
+    return hashPick(POST_TRADE_NO_DEAL[tone] or POST_TRADE_NO_DEAL.neutral, tostring(seed) .. ":nodeal")
+        or "Let me know if you change your mind."
+end
+
+local RADIO_PICKUP_NAMED = {
+    friendly = {
+        "Hold on, I'm on watch right now — I'll pass the radio to %s, our merchant.",
+    },
+    neutral = {
+        "This is the guard on watch. Hang on, %s is the merchant — let me pass the mic.",
+    },
+}
+
+local RADIO_PICKUP_ANON = {
+    cautious = {
+        "I'm watching the perimeter right now. Hold on, I'll get the merchant.",
+    },
+    hostile = {
+        "What do you want? I'm not the merchant — wait a second.",
+    },
+}
+
+function Lines.RadioGuardPickup(relationship, merchantName, revealName, seed)
+    local p = Lines._provider
+    if p and type(p.RadioGuardPickup) == "function" then
+        local ok, text = pcall(p.RadioGuardPickup, relationship, merchantName, revealName, seed)
+        if ok and type(text) == "string" and text ~= "" then return text end
+    end
+    local tone = Lines.ClassifyTone(relationship)
+    if revealName and type(merchantName) == "string" and merchantName ~= "" then
+        local tpl = hashPick(RADIO_PICKUP_NAMED[tone] or RADIO_PICKUP_NAMED.neutral, seed)
+        return string.format(tpl, merchantName)
+    end
+    return hashPick(RADIO_PICKUP_ANON[tone] or RADIO_PICKUP_ANON.cautious, seed)
+        or "Hold on, I'm on watch — I'll get the merchant."
+end
+
+function Lines.FormatRadioCallsign(freqKhz)
+    local khz = tonumber(freqKhz)
+    if khz and khz > 0 then
+        return string.format("%.1f MHz", khz / 1000.0)
+    end
+    return nil
+end
+
+function Lines.SignalStrength(signalInfo)
+    if type(signalInfo) ~= "table" then return 1.0 end
+    local q = tonumber(signalInfo.quality) or tonumber(signalInfo.strength)
+    if q ~= nil then
+        if q > 1 then q = q / 100.0 end
+        return math.max(0, math.min(1, q))
+    end
+    local state = string.lower(tostring(signalInfo.state or signalInfo.label or ""))
+    if state == "weak" or state == "poor" or state == "static" then return 0.25 end
+    if state == "fair" then return 0.55 end
+    return 1.0
+end
+
+function Lines.ApplySignalFlavor(text, signalInfo, seed)
+    if type(text) ~= "string" or text == "" then return text end
+    local quality = Lines.SignalStrength(signalInfo)
+    if quality >= 0.45 then return text end
+    local suffixes = {
+        " ...*kssht*... copy?",
+        " *static* ...signal's breaking up.",
+    }
+    return text .. (hashPick(suffixes, seed) or " ...*kssht*")
+end
+
 return Lines

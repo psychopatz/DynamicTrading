@@ -2519,6 +2519,67 @@ function Conversation.BuildSpec(traderID, actorID, options)
     local signalInfo = (semanticOptions.mode == "radio"
         and DTCommon.RadioOS and type(DTCommon.RadioOS.GetSignalInfo) == "function")
         and DTCommon.RadioOS.GetSignalInfo(activeRadioCtx, traderID) or nil
+    conversationContext.signalInfo = signalInfo
+
+    if semanticOptions.mode == "radio" and options.radioGuardPickup == true
+        and leaderIDForLabel ~= "" and leaderIDForLabel ~= actorID
+    then
+        local pickup = TraderReferral.PerformRadioGuardPickup(
+            conversationContext,
+            record,
+            actorID,
+            leaderIDForLabel,
+            {
+                provider = semanticOptions.provider,
+                relationship = relationship,
+                resolveActor = resolveActorReference,
+            }
+        )
+        local pickupLine = DialogueLines.ApplySignalFlavor(pickup.text, signalInfo, actorID)
+        if landing.nodes and landing.nodes.landing then
+            landing.nodes.landing.npc = pickupLine
+            local prevChoices = landing.nodes.landing.choices
+            landing.nodes.landing.choices = function()
+                local list = type(prevChoices) == "function" and prevChoices() or (prevChoices or {})
+                local out = {
+                    {
+                        id = "radio_guard_handoff",
+                        text = DialogueLines.HandoffChoiceLabel(
+                            pickup.referredName,
+                            pickup.referredNameKnown == true,
+                            true,
+                            "merchant"
+                        ),
+                        log = false,
+                        suppressNextPrompt = true,
+                        action = function()
+                            local handoffOpts = copyOptions(options)
+                            handoffOpts.radioGuardPickup = false
+                            handoffOpts.allowRadioPickup = false
+                            handoffOpts.role = "merchant"
+                            return Conversation.Open(traderID, leaderIDForLabel, handoffOpts)
+                        end,
+                        order = 5,
+                    },
+                }
+                for i = 1, #list do out[#out + 1] = list[i] end
+                return out
+            end
+        end
+    elseif semanticOptions.mode == "radio" and signalInfo
+        and landing.nodes and landing.nodes.landing
+        and type(landing.nodes.landing.npc) == "string"
+    then
+        landing.nodes.landing.npc = DialogueLines.ApplySignalFlavor(
+            landing.nodes.landing.npc, signalInfo, actorID
+        )
+    end
+
+    local resolvedFreqKhz = tonumber(options.channelFreqKhz)
+        or (signalInfo and signalInfo.freqKhz)
+        or (DTCommon.RadioOS and type(DTCommon.RadioOS.GetFrequencyKhz) == "function"
+            and DTCommon.RadioOS.GetFrequencyKhz(traderID))
+        or nil
 
     local spec = {
         namespace = DTCommon.TRADER_NAMESPACE or "DT.trader",
@@ -2526,11 +2587,8 @@ function Conversation.BuildSpec(traderID, actorID, options)
         sourceActorID = sourceActorID,
         npcName = name,
         mode = semanticOptions.mode,
-        channelFreqKhz = tonumber(options.channelFreqKhz)
-            or (signalInfo and signalInfo.freqKhz)
-            or (DTCommon.RadioOS and type(DTCommon.RadioOS.GetFrequencyKhz) == "function"
-                and DTCommon.RadioOS.GetFrequencyKhz(traderID))
-            or nil,
+        channelFreqKhz = resolvedFreqKhz,
+        radioCallsign = DialogueLines.FormatRadioCallsign(resolvedFreqKhz),
         signalInfo = signalInfo,
         onTransmit = semanticOptions.mode == "radio" and function()
             local radioOS = PsychopatzCore and PsychopatzCore.RadioOS or nil
@@ -2686,6 +2744,30 @@ end
 
 function Conversation.Open(traderID, actorID, options)
     options = type(options) == "table" and options or {}
+    if tostring(options.mode or "") == "radio"
+        and options.allowRadioPickup ~= false
+        and options.radioGuardPickup ~= true
+    then
+        local rec = recordFor(traderID)
+        local ca = rec and rec.ca or nil
+        local leaderID = tostring((ca and ca.actorID) or (rec and rec.l) or "")
+        local rosterList = type(options.roster) == "table" and options.roster
+            or (rec and rec.m) or {}
+        if leaderID ~= "" and tostring(actorID or "") == leaderID and #rosterList > 1 then
+            local guardID = TraderReferral.PickRadioGuardPickup(
+                traderID, leaderID, rosterList, options
+            )
+            if guardID and guardID ~= "" then
+                local pickupOpts = copyOptions(options)
+                pickupOpts.radioGuardPickup = true
+                pickupOpts.allowRadioPickup = false
+                pickupOpts.role = "guard"
+                pickupOpts.roster = rosterList
+                actorID = guardID
+                options = pickupOpts
+            end
+        end
+    end
     local spec, reason = Conversation.BuildSpec(
         traderID,
         actorID,

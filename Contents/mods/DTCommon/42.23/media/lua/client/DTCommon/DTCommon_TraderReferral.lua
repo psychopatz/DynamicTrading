@@ -287,4 +287,94 @@ function Referral.PerformMerchantToGuardReferral(context, record, activeActorID,
     }
 end
 
+local function deterministicHash(value)
+    local text = tostring(value or "")
+    local hash = 0
+    for i = 1, #text do
+        hash = (hash * 31 + string.byte(text, i)) % 2147483647
+    end
+    return hash
+end
+
+local function worldHourBucket()
+    if type(getGameTime) == "function" then
+        local ok, gt = pcall(getGameTime)
+        if ok and gt and type(gt.getWorldAgeHours) == "function" then
+            local okH, hours = pcall(gt.getWorldAgeHours, gt)
+            if okH and tonumber(hours) then
+                return math.floor(tonumber(hours) / 2)
+            end
+        end
+    end
+    return 0
+end
+
+function Referral.PickRadioGuardPickup(traderID, leaderID, roster, options)
+    options = type(options) == "table" and options or {}
+    if tostring(options.mode or "") ~= "radio" then return nil end
+    if options.allowRadioPickup == false then return nil end
+    local lKey = tostring(leaderID or "")
+    local guardID = nil
+    for i = 1, #(roster or {}) do
+        local key = tostring(roster[i] or "")
+        if key ~= "" and key ~= lKey then
+            guardID = key
+            break
+        end
+    end
+    if not guardID then return nil end
+    if options.forceGuardPickup == true then
+        return guardID
+    end
+    local bucket = options.timeBucket ~= nil and tostring(options.timeBucket) or tostring(worldHourBucket())
+    local roll = deterministicHash(tostring(traderID or "") .. ":radio_pickup:" .. bucket) % 100
+    if roll < 35 then
+        return guardID
+    end
+    return nil
+end
+
+function Referral.PerformRadioGuardPickup(context, record, guardID, leaderID, options)
+    options = type(options) == "table" and options or {}
+    local relationship = options.relationship or (context and context.relationship)
+    local provider = options.provider or (context and context.provider) or "DTAbstract"
+
+    Referral.DiscloseOwnRole(context, context and context.knowledge, "guard")
+
+    local merchantName = options.merchantName
+    if not merchantName or merchantName == "" then
+        merchantName = Referral.ResolveCanonicalLeaderName(record, options.resolveActor)
+    end
+    local revealName = Lines.CanRevealReferredName(relationship)
+        and type(merchantName) == "string"
+        and merchantName ~= ""
+
+    local facts = {
+        ["role.identity"] = { roleID = "merchant", roleLabel = "Merchant" },
+    }
+    if revealName then
+        facts["identity.name"] = merchantName
+    end
+    if leaderID and tostring(leaderID) ~= "" and tostring(leaderID) ~= tostring(guardID or "") then
+        Referral.SubmitThirdParty(guardID, leaderID, facts, {
+            provider = provider,
+            sourceType = "referral",
+        })
+    end
+    local text = Lines.RadioGuardPickup(
+        relationship,
+        merchantName,
+        revealName,
+        tostring(guardID or "") .. ":radio_pickup"
+    )
+    return {
+        text = text,
+        referredActorID = leaderID and tostring(leaderID) or nil,
+        referredName = revealName and merchantName or nil,
+        referredNameKnown = revealName,
+        referredRoleID = "merchant",
+        referredRoleLabel = "Merchant",
+    }
+end
+
 return Referral
