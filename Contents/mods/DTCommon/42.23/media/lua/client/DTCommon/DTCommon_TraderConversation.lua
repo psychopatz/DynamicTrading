@@ -310,12 +310,14 @@ local function actorKnowledge(actorID, projection, options, record)
         or record and record.ca and record.ca.provider
         or "Core"
     local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
-    if akClient and type(akClient.Request) == "function" then
-        pcall(akClient.Request, actorID)
-    elseif CoreClient.RequestActorKnowledge then
-        pcall(CoreClient.RequestActorKnowledge, actorID, {
-            provider = provider,
-        })
+    if options.skipKnowledgeRequest ~= true then
+        if akClient and type(akClient.Request) == "function" then
+            pcall(akClient.Request, actorID)
+        elseif CoreClient.RequestActorKnowledge then
+            pcall(CoreClient.RequestActorKnowledge, actorID, {
+                provider = provider,
+            })
+        end
     end
     local knowledge
     if akClient and type(akClient.Get) == "function" then
@@ -2072,7 +2074,9 @@ local function buildSquadMembers(traderID, record, roster, activeActorID, option
             or tostring(proj and proj.role or "guard")
         local memberKnowledge = TraderReferral.GetKnowledge(key)
         local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
-        if not memberKnowledge and akClient and type(akClient.Request) == "function" then
+        if not memberKnowledge and (not options or options.skipKnowledgeRequest ~= true)
+            and akClient and type(akClient.Request) == "function"
+        then
             pcall(akClient.Request, key)
         end
         local name = resolveSquadMemberName(traderID, key, record, isLeader, provider)
@@ -2181,6 +2185,13 @@ function Conversation.BuildSpec(traderID, actorID, options)
     end
     local leaderIDForLabel = tostring(ca.actorID or record and record.l or "")
     local role = roleFor(projection, options)
+    -- On caravan squads, any non-leader member without an explicit role
+    -- override is a guard, never a merchant/trader.
+    if leaderIDForLabel ~= "" and actorID ~= leaderIDForLabel
+        and (role == "trader" or role == "member" or role == "")
+    then
+        role = "guard"
+    end
     local name = TraderReferral.FormatPublicLabel(
         knowledge.knownName or canonicalName,
         knowledge.nameKnown == true,
@@ -2732,6 +2743,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
                 switchOpts.roster = roster
                 switchOpts.displayName = nil
                 switchOpts.mode = semanticOptions.mode
+                switchOpts.role = (leaderID ~= "" and targetID == leaderID) and "merchant" or "guard"
                 if activeView and activeView.squadStage
                     and type(activeView.refreshConversationSpec) == "function"
                 then
@@ -2746,19 +2758,29 @@ function Conversation.BuildSpec(traderID, actorID, options)
         end
     end
     spec.refreshPresentation = function(view)
+        if view and view.suspended == true then return nil end
         local currentID = (view and view.session and tostring(view.session.npcID or ""))
             or actorID
         if currentID == "" then currentID = actorID end
+        local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
+        if not (akClient and type(akClient.Get) == "function") then return nil end
+        local okK, cached = pcall(akClient.Get, currentID)
+        if not okK or type(cached) ~= "table" then return nil end
+        local cachedKey = knowledgeKey(cached)
+        local activeKey = view and view.spec and view.spec.knowledgeKey or spec.knowledgeKey
+        if cachedKey == activeKey then return nil end
         local refreshOptions = {}
         for key, value in pairs(options) do refreshOptions[key] = value end
         refreshOptions.roster = roster
         refreshOptions.rosterIndex = rosterIndex
+        refreshOptions.skipKnowledgeRequest = true
+        refreshOptions.role = (leaderIDForLabel ~= "" and currentID == leaderIDForLabel)
+            and "merchant" or "guard"
         local refreshed = Conversation.BuildSpec(
             traderID,
             currentID,
             refreshOptions
         )
-        local activeKey = view and view.spec and view.spec.knowledgeKey or spec.knowledgeKey
         if refreshed and refreshed.knowledgeKey ~= activeKey then
             return refreshed
         end
