@@ -1722,55 +1722,39 @@ function Conversation.RegisterExternalOpener(openers)
     })
 end
 
-local STOCK_CATEGORY_TERMS = {
-    { query = { "food", "eat", "ration", "soup", "canned" }, match = { "tin", "can", "food", "soup", "beans", "chips", "cereal", "pasta", "rice", "stew", "beef", "fish", "berry" } },
-    { query = { "water", "drink", "bottle", "thirst" }, match = { "water", "bottle", "soda", "pop", "juice", "canteen", "flask", "tea", "coffee" } },
-    { query = { "med", "heal", "antibiotic", "pain", "bandage" }, match = { "bandag", "pill", "alcohol", "med", "suture", "splint", "disinfect", "antibiotic", "gauze", "vitamins" } },
-    { query = { "ammo", "bullet", "shell", "round", "mag" }, match = { "bullet", "shell", "box", "ammo", "clip", "magazine", "9mm", "556", "308", "shotgun" } },
-    { query = { "weapon", "gun", "blade", "axe", "bat", "knife" }, match = { "axe", "knife", "bat", "crowbar", "machete", "katana", "pistol", "rifle", "shotgun", "revolver", "hammer", "pipe", "spear" } },
-    { query = { "tool", "repair", "saw", "wrench", "screw" }, match = { "hammer", "saw", "wrench", "screwdriver", "pliers", "welding", "torch", "tape", "duct", "glue", "nail", "screw" } },
-    { query = { "bag", "backpack", "pack", "carry" }, match = { "bag", "backpack", "satchel", "duffel", "alice", "pack" } },
-    { query = { "cloth", "jacket", "coat", "boot", "helmet", "armor" }, match = { "jacket", "coat", "vest", "shirt", "pants", "jeans", "boots", "shoes", "gloves", "helmet", "hat", "scarf" } },
-    { query = { "book", "skill", "magazine", "read" }, match = { "book", "mag", "manual", "journal", "comic", "newspaper" } },
-    { query = { "seed", "farm", "crop", "plant" }, match = { "seed", "fertilizer", "trowel", "watering", "compost" } },
-    { query = { "fuel", "gas", "car", "auto", "tire", "engine" }, match = { "petrol", "gas", "fuel", "tire", "battery", "engine", "brake", "muffler", "jerry", "oil" } },
-    { query = { "radio", "battery", "elec", "wire", "walkie" }, match = { "radio", "walkie", "battery", "wire", "electronic", "scrap", "light", "flash" } },
-}
+local function marketSenseGateway()
+    local gw = DTCommon and DTCommon.MarketSenseGateway or nil
+    if gw then return gw end
+    local ok, loaded = pcall(require, "DTCommon/DTCommon_MarketSenseGateway")
+    if ok and type(loaded) == "table" then return loaded end
+    return nil
+end
 
-local function friendlyItemName(rawType)
-    if getScriptManager then
-        local ok, mgr = pcall(getScriptManager)
-        if ok and mgr and type(mgr.FindItem) == "function" then
-            local okItem, scriptItem = pcall(mgr.FindItem, mgr, rawType)
-            if okItem and scriptItem and type(scriptItem.getDisplayName) == "function" then
-                local okName, dn = pcall(scriptItem.getDisplayName, scriptItem)
-                if okName and dn and tostring(dn) ~= "" then
-                    return tostring(dn)
-                end
+local function itemMatchesQuery(lowerQuery, rawType, displayName, fact)
+    if lowerQuery == "" then return false end
+    local shortName = string.gsub(rawType, "^[^%.]+%.", "")
+    local haystack = { shortName, displayName }
+    if type(fact) == "table" then
+        if fact.category then haystack[#haystack + 1] = fact.category end
+        if fact.primary then haystack[#haystack + 1] = fact.primary end
+        if type(fact.tags) == "table" then
+            for i = 1, #fact.tags do
+                haystack[#haystack + 1] = tostring(fact.tags[i] or "")
             end
         end
     end
-    local shortName = string.gsub(rawType, "^[^%.]+%.", "")
-    shortName = string.gsub(shortName, "_", " ")
-    shortName = string.gsub(shortName, "(%l)(%u)", "%1 %2")
-    return shortName
-end
-
-local function matchesStockCategory(lowerQuery, lowName)
-    if lowerQuery == "" then return false end
-    if string.find(lowerQuery, lowName, 1, true) then return true end
-    for i = 1, #STOCK_CATEGORY_TERMS do
-        local group = STOCK_CATEGORY_TERMS[i]
-        local queryHit = false
-        for j = 1, #group.query do
-            if string.find(lowerQuery, group.query[j], 1, true) then
-                queryHit = true
-                break
-            end
+    for i = 1, #haystack do
+        local token = string.lower(tostring(haystack[i] or ""))
+        if token ~= "" and string.find(lowerQuery, token, 1, true) then
+            return true
         end
-        if queryHit then
-            for j = 1, #group.match do
-                if string.find(lowName, group.match[j], 1, true) then
+    end
+    -- Also allow matching a single query word against MarketSense category/tags
+    for word in string.gmatch(lowerQuery, "%w+") do
+        if #word >= 3 then
+            for i = 1, #haystack do
+                local token = string.lower(tostring(haystack[i] or ""))
+                if token ~= "" and string.find(token, word, 1, true) then
                     return true
                 end
             end
@@ -1796,6 +1780,7 @@ local function summarizeTraderStock(traderID, queryText)
     elseif type(store.items) == "table" then
         rows = store.items
     end
+    local gateway = marketSenseGateway()
     local lowerQuery = string.lower(tostring(queryText or ""))
     local matches = {}
     local allNames = {}
@@ -1804,14 +1789,17 @@ local function summarizeTraderStock(traderID, queryText)
         local rawType = type(item) == "table"
             and tostring(item.fullType or item.type or item.id or "") or ""
         local shortName = string.gsub(rawType, "^[^%.]+%.", "")
-        local displayName = friendlyItemName(rawType)
-        local qty = type(item) == "table" and math.max(1, math.floor(tonumber(item.qty or item.count) or 1)) or 1
         if shortName ~= "" and not seen[shortName] then
             seen[shortName] = true
+            local fact = (gateway and type(gateway.Get) == "function")
+                and gateway.Get(rawType) or nil
+            local displayName = (gateway and type(gateway.GetDisplayName) == "function")
+                and gateway.GetDisplayName(rawType) or shortName
+            local qty = type(item) == "table"
+                and math.max(1, math.floor(tonumber(item.qty or item.count) or 1)) or 1
             local label = string.format("%s (x%d)", displayName, qty)
             allNames[#allNames + 1] = label
-            local searchKey = string.lower(shortName .. " " .. displayName)
-            if matchesStockCategory(lowerQuery, searchKey) then
+            if itemMatchesQuery(lowerQuery, rawType, displayName, fact) then
                 matches[#matches + 1] = label
             end
         end

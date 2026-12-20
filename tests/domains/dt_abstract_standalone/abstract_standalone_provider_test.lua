@@ -1502,6 +1502,11 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
         )
         SurvivorRuntime.SetActorRegistry(actorRegistry)
 
+        -- Explicitly test shared-pool binding (SeparateTraderPool = false) so
+        -- DT reuses a canonical SurvivorWorld group without allocating a new actor.
+        local previousSandboxVars = rawget(_G, "SandboxVars")
+        _G.SandboxVars = { DTCommon = { SeparateTraderPool = false } }
+
         local bootstrapAnchor = { x = 10625, y = 9950, z = 0 }
         local survivorWorld, bootstrapReason = SurvivorRuntime.Ensure({
             anchor = bootstrapAnchor,
@@ -1708,6 +1713,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
             2,
             "second canonical trader role bound"
         )
+        _G.SandboxVars = previousSandboxVars
 
         -- Once all bootstrap trader candidates are already bound, the shared debug
         -- path asks Core to generate one additional canonical group instead of

@@ -53,8 +53,10 @@ local function factFrom(row)
         and row.availability or nil
     return {
         fullType = fullType,
+        displayName = text(row.displayName or row.name, 128),
         category = category,
         primary = text(row.primary, 96),
+        tags = type(row.tags) == "table" and row.tags or nil,
         availabilityStatus = availability
             and text(availability.status, 48) or nil,
         obtainable = availability
@@ -117,6 +119,31 @@ function Gateway.Get(fullType)
     local fact = factFrom(row)
     if not fact then return nil, "market_category_unavailable" end
     return fact
+end
+
+function Gateway.GetDisplayName(fullType)
+    local key = text(fullType, 192)
+    if not key then return "" end
+    local fact = Gateway.Get(key)
+    if fact and fact.displayName and fact.displayName ~= "" then
+        return fact.displayName
+    end
+    if getScriptManager then
+        local ok, mgr = pcall(getScriptManager)
+        if ok and mgr and type(mgr.FindItem) == "function" then
+            local okItem, scriptItem = pcall(mgr.FindItem, mgr, key)
+            if okItem and scriptItem and type(scriptItem.getDisplayName) == "function" then
+                local okName, dn = pcall(scriptItem.getDisplayName, scriptItem)
+                if okName and dn and tostring(dn) ~= "" then
+                    return tostring(dn)
+                end
+            end
+        end
+    end
+    local shortName = string.gsub(key, "^[^%.]+%.", "")
+    shortName = string.gsub(shortName, "_", " ")
+    shortName = string.gsub(shortName, "(%l)(%u)", "%1 %2")
+    return shortName
 end
 
 function Gateway.GetCandidates(category, options)

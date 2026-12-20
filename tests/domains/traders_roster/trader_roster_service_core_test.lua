@@ -761,8 +761,10 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "unknown Core trader does not leak canonical displayName")
         T.equal(spec.context.factionName, nil,
             "unknown Core trader does not leak canonical factionName")
-        T.equal(#landing.choices, 7,
-            "Core trader conversation exposes clean landing choices with ask-name")
+        T.equal(#landing.choices, 8,
+            "Core trader conversation exposes clean landing choices with ask-name and stock_query")
+        T.truthy(choiceByID("stock_query"),
+            "Core trader conversation exposes stock_query choice")
         T.truthy(choiceByID("core.question.identity"),
             "unknown Core trader exposes ask-name choice")
         T.equal(choiceByID("core.small_talk.weather").text,

@@ -656,13 +656,21 @@ T.suite("debug_config.common_debug_runtime", function()
         SurvivorWorld.RuntimeStore.ResetForTests()
 
         local anchor = { x = 9000, y = 8500, z = 0 }
+        local Config = DTCommon and DTCommon.Config or nil
+        local expectedCommunities = Config and type(Config.GetInitialSettlementCount) == "function"
+            and Config.GetInitialSettlementCount() or 6
+        local separatePool = Config and type(Config.IsSeparateTraderPool) == "function"
+            and Config.IsSeparateTraderPool() == true or false
+        local maxTraders = Config and type(Config.GetMaxRoamingTraders) == "function"
+            and Config.GetMaxRoamingTraders() or 8
         local expected, expectedReason =
             SurvivorWorld.Bootstrap.BuildPlan({
                 seedString = "dt-survivor-world-parity",
                 anchor = anchor,
-                communityCount = 3,
-                groupCount = 3,
-                traderGroupCount = 2,
+                communityCount = expectedCommunities,
+                groupCount = expectedCommunities,
+                primaryArchetypeID = DTCommon and DTCommon.TRADER_PROFILE_ID or "DT.trader",
+                primaryGroupCount = separatePool and 0 or math.min(maxTraders, expectedCommunities),
                 source = "WORLD_POPULATION_BOOTSTRAP",
             })
         T.truthy(expected, expectedReason)
