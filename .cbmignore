@@ -1,3 +1,8 @@
-# Generated test inventories and runtime reports are data, not executable code definitions.
+# Generated test inventories, reports, and job JSONs are data, not executable code definitions.
+Docs/**/*.json
 tests/test_manifest.json
 tests/reports/
+
+# Translation string catalogs
+Contents/mods/**/common/media/translation/
+Contents/mods/**/common/media/lua/shared/Translate/
