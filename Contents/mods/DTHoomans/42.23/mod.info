@@ -5,6 +5,5 @@ author=Psychopatz
 category=features
 version=0.1.0
 versionMin=42.23
-require=PsychopatzCore,DTCommon,ProjectHoomans
+require=PsychopatzCore,MarketSense,DTCommon,ProjectHoomans
 incompatible=\DTAbstract
-loadModAfter=MarketSense,ProjectHoomans,DTCommon

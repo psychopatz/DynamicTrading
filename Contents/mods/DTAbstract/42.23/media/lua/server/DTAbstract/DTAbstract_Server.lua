@@ -209,6 +209,58 @@ local function onClientCommand(module, command, player, args)
         return
     end
 
+    if command == "RouteToPlayer" then
+        local traderID = tostring(args.traderID or "")
+        local service = DTCommon and DTCommon.TraderService or nil
+        local accepted, reason = false, "trader_access_service_unavailable"
+        if service and type(service.ValidateTalkAccess) == "function" then
+            accepted, reason = service.ValidateTalkAccess(player, traderID, "radio")
+        end
+        if not accepted then
+            send(player, "RouteToPlayerResult", {
+                accepted = false,
+                traderID = traderID,
+                reason = reason or "radio_access_denied",
+            })
+            return
+        end
+        local px = player and type(player.getX) == "function" and tonumber(player:getX()) or nil
+        local py = player and type(player.getY) == "function" and tonumber(player:getY()) or nil
+        local pz = player and type(player.getZ) == "function" and tonumber(player:getZ()) or 0
+        if not px or not py then
+            send(player, "RouteToPlayerResult", {
+                accepted = false,
+                traderID = traderID,
+                reason = "player_position_unavailable",
+            })
+            return
+        end
+        local routed, routeReason = TraderWorld.RouteToPosition(traderID, {
+            x = px,
+            y = py,
+            z = pz,
+        })
+        if not routed then
+            send(player, "RouteToPlayerResult", {
+                accepted = false,
+                traderID = traderID,
+                reason = routeReason or "route_failed",
+            })
+            return
+        end
+        if TraderRuntime and type(TraderRuntime.PublishProjectionIfDirty) == "function" then
+            pcall(TraderRuntime.PublishProjectionIfDirty, true)
+        end
+        send(player, "RouteToPlayerResult", {
+            accepted = true,
+            traderID = traderID,
+            distance = routed.distance,
+            etaHours = routed.etaHours,
+            journeyID = routed.journeyID,
+        })
+        return
+    end
+
     if DEBUG_COMMANDS[command] and not canUseDebug(player) then
         send(player, "TraderDebugActionResult", {
             accepted = false,

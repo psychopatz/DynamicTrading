@@ -120,15 +120,26 @@ function Runtime.Ensure(spec)
         return nil, "survivor_world_anchor_unavailable"
     end
 
+    local Config = DTCommon and DTCommon.Config or nil
+    local defaultCommunities = Config and type(Config.GetInitialSettlementCount) == "function"
+        and Config.GetInitialSettlementCount() or 6
+    local separatePool = Config and type(Config.IsSeparateTraderPool) == "function"
+        and Config.IsSeparateTraderPool() == true or false
+    local maxTraders = Config and type(Config.GetMaxRoamingTraders) == "function"
+        and Config.GetMaxRoamingTraders() or 8
+
     local result
     registry, result = SurvivorWorld.Bootstrap.EnsureRuntime({
         seedString = engineSeedString(),
         anchor = anchor,
-        communityCount = spec.communityCount or 3,
-        groupCount = spec.groupCount or 3,
+        communityCount = spec.communityCount or defaultCommunities,
+        groupCount = spec.groupCount or defaultCommunities,
         primaryArchetypeID = DTCommon
             and DTCommon.TRADER_PROFILE_ID or "DT.trader",
-        primaryGroupCount = 2,
+        -- When SeparateTraderPool is enabled, do not consume Project Hoomans's
+        -- general survivor group slots during world bootstrap; DT spawns its
+        -- own dedicated trader groups up to MaxRoamingTraders.
+        primaryGroupCount = separatePool and 0 or math.min(maxTraders, defaultCommunities),
         primaryGroupType = "CARAVAN",
         primaryMission = "TRADE",
         source = "WORLD_POPULATION_BOOTSTRAP",

@@ -1317,6 +1317,27 @@ local function responseFor(traderID, ir, context)
                 branch = "IDENTITY_FACET_RECEIVED",
             }
         end
+        if hasPattern(ir, "summon")
+            or tostring(ir and ir.topic or "") == "rendezvous"
+            or tostring(ir and ir.speechAct or "") == "act.trade.summon"
+        then
+            local tid = context and context.traderID or nil
+            local player = getSpecificPlayer and getSpecificPlayer(0)
+                or (getPlayer and getPlayer() or nil)
+            if tid and player and type(sendClientCommand) == "function" then
+                sendClientCommand(player, "DTAbstract", "RouteToPlayer", {
+                    traderID = tostring(tid),
+                })
+                return {
+                    text = "Copy that — plotting a course to your coordinates now. Keep your radio on.",
+                    branch = "SUMMON_DISPATCHED",
+                }
+            end
+            return {
+                text = "I can't get a lock on your position right now.",
+                branch = "SUMMON_UNAVAILABLE",
+            }
+        end
         if subject == "IDENTITY"
             or hasPattern(ir, "who")
             or hasPattern(ir, "trader_location")
@@ -1897,6 +1918,92 @@ function Conversation.BuildSpec(traderID, actorID, options)
                 canonicalFaction,
                 hasAboutYouFacets
             )
+local function summarizeTraderStock(traderID, queryText)
+    local rec = recordFor(traderID)
+    local storage = DTCommon and DTCommon.Storage or nil
+    if not rec or not storage or type(storage.LoadInventory) ~= "function" then
+        return "I've got a few supplies packed, come meet me if you want to look."
+    end
+    local ok, store = pcall(storage.LoadInventory, rec)
+    if not ok or type(store) ~= "table" then
+        return "My packs are closed up right now, catch me when we meet."
+    end
+    local rows = {}
+    if type(store.getItems) == "function" then
+        local okItems, list = pcall(store.getItems, store)
+        if okItems and type(list) == "table" then rows = list end
+    elseif type(store.items) == "table" then
+        rows = store.items
+    end
+    local lowerQuery = string.lower(tostring(queryText or ""))
+    local matches = {}
+    local allNames = {}
+    local seen = {}
+    for _, item in ipairs(rows) do
+        local rawType = type(item) == "table"
+            and tostring(item.fullType or item.type or item.id or "") or ""
+        local shortName = string.gsub(rawType, "^[^%.]+%.", "")
+        local qty = type(item) == "table" and math.max(1, math.floor(tonumber(item.qty or item.count) or 1)) or 1
+        if shortName ~= "" and not seen[shortName] then
+            seen[shortName] = true
+            local label = string.format("%s (x%d)", shortName, qty)
+            allNames[#allNames + 1] = label
+            if lowerQuery ~= "" then
+                local lowName = string.lower(shortName)
+                if string.find(lowerQuery, lowName, 1, true)
+                    or (string.find(lowerQuery, "food", 1, true) and (string.find(lowName, "tin", 1, true) or string.find(lowName, "can", 1, true) or string.find(lowName, "food", 1, true) or string.find(lowName, "water", 1, true)))
+                    or ((string.find(lowerQuery, "med", 1, true) or string.find(lowerQuery, "heal", 1, true)) and (string.find(lowName, "bandag", 1, true) or string.find(lowName, "pill", 1, true) or string.find(lowName, "alcohol", 1, true) or string.find(lowName, "med", 1, true)))
+                    or ((string.find(lowerQuery, "ammo", 1, true) or string.find(lowerQuery, "bullet", 1, true)) and (string.find(lowName, "bullet", 1, true) or string.find(lowName, "shell", 1, true) or string.find(lowName, "box", 1, true)))
+                then
+                    matches[#matches + 1] = label
+                end
+            end
+        end
+    end
+    if #allNames == 0 then
+        return "I'm running light right now—mostly just looking to buy."
+    end
+    if #matches > 0 then
+        local shown = {}
+        for i = 1, math.min(4, #matches) do shown[i] = matches[i] end
+        return "Yeah, I've got " .. table.concat(shown, ", ") .. " on hand."
+    end
+    local shown = {}
+    for i = 1, math.min(4, #allNames) do shown[i] = allNames[i] end
+    local suffix = #allNames > 4 and ", plus a few more things." or "."
+    return "Right now I'm carrying " .. table.concat(shown, ", ") .. suffix
+end
+
+local function requestRouteToPlayer(traderID)
+    local player = getSpecificPlayer and getSpecificPlayer(0)
+        or (getPlayer and getPlayer() or nil)
+    if not player or type(sendClientCommand) ~= "function" then
+        return "I can't get a fix on your coordinates right now."
+    end
+    sendClientCommand(player, "DTAbstract", "RouteToPlayer", {
+        traderID = tostring(traderID or ""),
+    })
+    return "Copy that — plotting a course to your coordinates now. Keep your radio on."
+end
+
+            choices[#choices + 1] = {
+                id = "stock_query",
+                text = "What do you got?",
+                response = function(input)
+                    return summarizeTraderStock(traderID, input)
+                end,
+                order = 50,
+            }
+            if tostring(options and options.mode or "") == "radio" then
+                choices[#choices + 1] = {
+                    id = "summon_trader",
+                    text = "Can you head my way?",
+                    response = function()
+                        return requestRouteToPlayer(traderID)
+                    end,
+                    order = 55,
+                }
+            end
             choices[#choices + 1] = {
                 id = "core.small_talk.weather",
                 text = "Some weather we're having.",
@@ -2068,7 +2175,16 @@ function Conversation.Open(traderID, actorID, options)
             or PsychopatzCore and PsychopatzCore.Conversation
             or nil
     end
-    if not core or type(core.Open) ~= "function" then
+    if not core or (type(core.Open) ~= "function" and type(core.OpenInline) ~= "function") then
+        return nil, "core_conversation_unavailable"
+    end
+    local useInline = (tostring(options.mode or "") == "radio" or options.inline == true)
+        and options.fullView ~= true
+        and type(core.OpenInline) == "function"
+    if useInline then
+        return core.OpenInline(spec)
+    end
+    if type(core.Open) ~= "function" then
         return nil, "core_conversation_unavailable"
     end
     return core.Open(spec)

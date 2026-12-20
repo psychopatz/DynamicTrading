@@ -229,8 +229,35 @@ function Pricing.BuildContext(record, player, options)
         context.eventReason = eventContext.reason
         context.eventsUnavailable = eventContext.unavailable == true
     end
+local function resolveTraderResourcePressure(record)
+    local actorID = record and record.ca and record.ca.actorID or nil
+    if not actorID or tostring(actorID) == "" then return nil end
+    local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+    if not sw or not sw.ResourceUpkeep
+        or type(sw.ResourceUpkeep.GetResourcePressure) ~= "function"
+        or type(sw.GetRuntimeRegistry) ~= "function"
+    then
+        return nil
+    end
+    local worldReg = sw.GetRuntimeRegistry()
+    if not worldReg or type(worldReg.ListGroups) ~= "function" then return nil end
+    local wanted = tostring(actorID)
+    for _, group in ipairs(worldReg:ListGroups() or {}) do
+        if tostring(group.leaderActorID or "") == wanted then
+            return sw.ResourceUpkeep.GetResourcePressure(group, false)
+        end
+        for _, memberID in ipairs(group.memberActorIDs or {}) do
+            if tostring(memberID) == wanted then
+                return sw.ResourceUpkeep.GetResourcePressure(group, false)
+            end
+        end
+    end
+    return nil
+end
+
     -- These are server-only references used by IsCurrent; they never cross
     -- the snapshot or quote wire projection.
+    context.traderResourcePressure = resolveTraderResourcePressure(record)
     context.eventRecord = record
     context.eventOptions = options
     context.quoteContextRevision = Pricing.ContextRevision(context)
@@ -339,6 +366,17 @@ function Pricing.GetItemContext(fullType, context)
         and clamp(base.demand, 0, 1, 0.5) or 0.5
     supply = baseSupply
     demand = baseDemand
+    local resourcePressure = context.traderResourcePressure
+    if type(resourcePressure) == "table" then
+        local catLower = string.lower(tostring(category or ""))
+        if catLower == "food" and (tonumber(resourcePressure.foodDemandBonus) or 0) > 0 then
+            demand = clamp(demand + tonumber(resourcePressure.foodDemandBonus), 0, 1, demand)
+        elseif (catLower == "water" or catLower == "drink" or catLower == "beverage")
+            and (tonumber(resourcePressure.waterDemandBonus) or 0) > 0
+        then
+            demand = clamp(demand + tonumber(resourcePressure.waterDemandBonus), 0, 1, demand)
+        end
+    end
     modifiers = context.eventModifiers or {}
     for index = 1, math.min(#modifiers, Pricing.MAX_EVENT_MODIFIERS) do
         local modifier = modifiers[index]

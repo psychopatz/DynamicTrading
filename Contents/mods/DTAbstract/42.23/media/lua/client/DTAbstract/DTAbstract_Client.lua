@@ -28,9 +28,13 @@ local function addRadioOption(playerNum, context)
     end
     DTCommon.TraderService.ForEach(function(traderID, record)
         local status = record and record.s or DTCommon.STATUS_READY
+        local hasIdentity = record and (
+            (record.ca and tostring(record.ca.actorID or "") ~= "")
+            or record.p or record.l
+        )
         if record and record.a == 1
             and status ~= DTCommon.STATUS_AWAY
-            and (record.p or record.l)
+            and hasIdentity
         then
             candidates[#candidates + 1] = {
                 id = traderID,

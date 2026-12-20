@@ -14,10 +14,20 @@ local Service = DTCommon.TraderService
 local Directory = DTCommon.SettlementDirectory
 local Storage = DTCommon.Storage
 
-World.MAX_ROAMING_TRADERS = 2
+local Config = DTCommon.Config or require "DTCommon/DTCommon_Config"
+
+World.MAX_ROAMING_TRADERS = Config.GetMaxRoamingTraders()
 World.INTERVAL_HOURS = 1
 World.COOLDOWN_HOURS = 4
 World.DEFAULT_ROLE = "roaming"
+
+function World.GetMaxRoamingTraders()
+    local limit = Config and type(Config.GetMaxRoamingTraders) == "function"
+        and Config.GetMaxRoamingTraders()
+        or tonumber(World.MAX_ROAMING_TRADERS) or 8
+    World.MAX_ROAMING_TRADERS = limit
+    return limit
+end
 World.LastTickSummary = World.LastTickSummary or {
     managed = 0, activeCount = 0, spawned = 0, departed = 0,
     advanced = 0, arrived = 0, skipped = "not_run",
@@ -595,6 +605,71 @@ function World.SetIdle(traderID, spec)
     return true
 end
 
+function World.RouteToPosition(traderID, position, spec)
+    if not authority() then return nil, "server_authority_required" end
+    spec = type(spec) == "table" and spec or {}
+    if type(position) ~= "table"
+        or tonumber(position.x) == nil
+        or tonumber(position.y) == nil
+    then
+        return nil, "destination_position_required"
+    end
+    local record = Service and Service.GetRecord
+        and Service.GetRecord(traderID) or nil
+    if not record then return nil, "trader_not_found" end
+    local provider, providerID, policy = activeProvider(record)
+    if not provider or type(provider.startMovement) ~= "function" then
+        return nil, "provider_movement_unavailable"
+    end
+
+    local now = worldAge(spec.now)
+    local destPos = {
+        x = tonumber(position.x),
+        y = tonumber(position.y),
+        z = tonumber(position.z) or 0,
+    }
+    local curPos = type(provider.getPosition) == "function"
+        and provider.getPosition(traderID, record, now) or nil
+    local dist = 0
+    if type(curPos) == "table" and tonumber(curPos.x) and tonumber(curPos.y) then
+        local dx = destPos.x - tonumber(curPos.x)
+        local dy = destPos.y - tonumber(curPos.y)
+        dist = math.sqrt(dx * dx + dy * dy)
+    end
+    local journeyID = spec.journeyID
+        or ("rendezvous:" .. tostring(traderID) .. ":" .. tostring(math.floor(now * 100)))
+
+    local ok, moved, reason = pcall(provider.startMovement, traderID, record, {
+        now = now,
+        journeyID = journeyID,
+        destinationPosition = destPos,
+        destinationKind = spec.destinationKind or "RENDEZVOUS",
+        destinationLabel = spec.destinationLabel or "Player Rendezvous",
+    })
+    if not ok then return nil, tostring(moved) end
+    if not moved then return nil, reason or "movement_start_failed" end
+
+    policy.provider = policy.provider or providerID
+    policy.worldManaged = true
+    policy.lifecycleState = "traveling"
+    policy.journeyID = type(moved) == "table" and moved.journeyID or journeyID
+    policy.journeyState = type(moved) == "table" and moved.status or "en_route"
+    policy.destinationSettlementID = nil
+    policy.cooldownUntil = 0
+    savePolicy(record, policy)
+    World.MarkProjectionDirty()
+
+    local speed = tonumber(provider.DEFAULT_SPEED) or 60
+    local etaHours = dist > 0 and (dist / math.max(1, speed)) or 0
+    return {
+        traderID = traderID,
+        journeyID = policy.journeyID,
+        status = policy.journeyState,
+        distance = math.floor(dist + 0.5),
+        etaHours = math.floor(etaHours * 10 + 0.5) / 10,
+    }
+end
+
 function World.AdvanceTrader(traderID, now)
     if not authority() then return nil, "server_authority_required" end
     now = worldAge(now)
@@ -695,7 +770,8 @@ function World.EnsurePopulation(now, spawnBudget, precomputedManaged)
         spawned = 0,
         skipped = nil,
     }
-    if #managed >= World.MAX_ROAMING_TRADERS then
+    local maxTraders = World.GetMaxRoamingTraders()
+    if #managed >= maxTraders then
         summary.skipped = "at_capacity"
         return summary
     end
@@ -709,7 +785,7 @@ function World.EnsurePopulation(now, spawnBudget, precomputedManaged)
         return summary
     end
 
-    local needed = World.MAX_ROAMING_TRADERS - #managed
+    local needed = maxTraders - #managed
     local budget = math.min(
         math.max(1, math.floor(tonumber(spawnBudget) or 1)),
         needed
@@ -742,13 +818,31 @@ function World.Tick(force, now)
     now = worldAge(now)
 
     summary.reconciliation = World.ReconcileProviders()
+    local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+    if sw and sw.ResourceUpkeep
+        and type(sw.ResourceUpkeep.TickRegistry) == "function"
+        and type(sw.GetRuntimeRegistry) == "function"
+    then
+        local worldReg = sw.GetRuntimeRegistry()
+        if worldReg then
+            summary.resourceUpkeep = sw.ResourceUpkeep.TickRegistry(worldReg, now)
+            if summary.resourceUpkeep and (summary.resourceUpkeep.updated or 0) > 0
+                and sw.RuntimeStore and type(sw.RuntimeStore.MarkDirty) == "function"
+            then
+                sw.RuntimeStore.MarkDirty("dtcommon_resource_upkeep")
+            end
+        end
+    end
     local managed = World.ListManaged(World.DEFAULT_ROLE)
     local population = World.EnsurePopulation(
         now,
-        force == true and World.MAX_ROAMING_TRADERS or 1,
+        force == true and World.GetMaxRoamingTraders() or 1,
         managed
     )
     summary.spawned = population.spawned or 0
+    if population.skipped and summary.spawned == 0 then
+        summary.skipped = population.skipped
+    end
 
     local traders = summary.spawned > 0
         and World.ListManaged(World.DEFAULT_ROLE) or managed

@@ -72,14 +72,39 @@ function Service.Create(definition)
     local existing = Service.GetRecord(traderID)
     if existing then return traderID, existing end
 
+    local specialty = definition.specialty
+    local Specialties = DTCommon and DTCommon.TraderSpecialties or nil
+    if not specialty and Specialties and type(Specialties.PickForSeed) == "function"
+        and definition.worldManaged == true
+    then
+        specialty = Specialties.PickForSeed(
+            definition.actorID or traderID,
+            definition.settlementProfileID
+        )
+    elseif type(specialty) == "string" and Specialties and type(Specialties.Get) == "function" then
+        specialty = Specialties.Get(specialty)
+    end
+    local resolvedRole = definition.traderRole
+        or (type(specialty) == "table" and specialty.label)
+        or DTCommon.DEFAULT_TRADER_ROLE
+    local resolvedBudget = tonumber(definition.budget)
+    if not resolvedBudget and Specialties and type(Specialties.DeriveBudget) == "function"
+        and definition.worldManaged == true
+    then
+        resolvedBudget = Specialties.DeriveBudget(
+            definition.actorID or traderID,
+            specialty,
+            definition.settlementProfileID
+        )
+    end
+
     local record = {
         n = Support.Bounded(
             definition.displayName or DTCommon.DEFAULT_TRADER_NAME, 96),
-        r = Support.Bounded(
-            definition.traderRole or DTCommon.DEFAULT_TRADER_ROLE, 48),
+        r = Support.Bounded(resolvedRole, 48),
         c = Support.Bounded(
             definition.caravanID or DTCommon.DEFAULT_CARAVAN_ID, 96),
-        b = math.max(0, math.floor(tonumber(definition.budget) or 500)),
+        b = math.max(0, math.floor(tonumber(resolvedBudget) or 500)),
         s = Support.Bounded(
             definition.status or DTCommon.STATUS_READY, 32),
         v = 1,
@@ -90,7 +115,16 @@ function Service.Create(definition)
         a = definition.abstractAccessEnabled == false and 0 or 1,
         ca = Policy.New(definition.coreActor or definition),
     }
-    local saved, reason = Storage.SaveInventory(record, Stock.New())
+    local stockSpec = nil
+    if definition.worldManaged == true or specialty ~= nil or definition.stockSeed ~= nil then
+        stockSpec = {
+            seed = definition.stockSeed or definition.actorID or traderID,
+            specialty = specialty,
+            settlementProfileID = definition.settlementProfileID,
+            itemCount = definition.stockItemCount,
+        }
+    end
+    local saved, reason = Storage.SaveInventory(record, Stock.New(stockSpec))
     if not saved then return nil, reason end
     Storage.GetData().t[traderID] = record
     Stock.SaveAndTransmit()

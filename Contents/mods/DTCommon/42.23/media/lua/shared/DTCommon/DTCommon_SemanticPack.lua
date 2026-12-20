@@ -39,6 +39,17 @@ local function registerPack()
                 priority = 100,
             },
             {
+                id = "concept.trade.stock_query",
+                aliases = {
+                    "what do you got", "what you got", "what have you got",
+                    "what are you selling", "what do you sell", "do you sell",
+                    "do you have", "got any", "in stock", "what is in stock",
+                    "what's in stock", "show me your stock", "your stock",
+                },
+                kind = "intent",
+                priority = 105,
+            },
+            {
                 id = "concept.trade.rumors",
                 aliases = { "rumor", "news", "stories", "gossip", "word on the road", "road", "road news", "news on the road", "any news", "commercial news", "what's the news" },
                 kind = "intent",
@@ -67,6 +78,12 @@ local function registerPack()
                 aliases = { "where is the settlement", "what settlement", "which settlement", "nearest settlement" },
                 kind = "intent",
                 priority = 85,
+            },
+            {
+                id = "concept.trade.summon",
+                aliases = { "come to me", "meet me here", "head my way", "come here", "come to my location", "rendezvous", "can you come over", "can you head my way", "come over here" },
+                kind = "intent",
+                priority = 92,
             },
             {
                 id = "concept.trade.trader_location",
@@ -154,6 +171,13 @@ local function registerPack()
                 capabilitiesRequired = { TRADE_CAPABILITY },
                 match = { { concept = "concept.trade.who" } },
                 emit = { intent = "QUESTION", speechAct = "act.trade.ask_who", topic = "identity" },
+            },
+            {
+                id = "pattern.trade.concept_summon",
+                priority = 90,
+                capabilitiesRequired = { TRADE_CAPABILITY },
+                match = { { concept = "concept.trade.summon" } },
+                emit = { intent = "REQUEST", speechAct = "act.trade.summon", topic = "rendezvous", factClass = "summon" },
             },
             {
                 id = "pattern.trade.concept_trader_location",

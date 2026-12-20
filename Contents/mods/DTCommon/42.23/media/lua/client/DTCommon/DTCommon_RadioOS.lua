@@ -172,10 +172,23 @@ local function onMove(context, window, delta)
     return true
 end
 
+local function preferredRadioAction(entry)
+    local actions = entry and entry.actions or nil
+    if type(actions) ~= "table" or #actions == 0 then return nil end
+    -- Prefer conversational talk over radio so players converse via the
+    -- Core Conversation inputbox/landing before opening physical trading.
+    for _, act in ipairs(actions) do
+        if act and tostring(act.id or "") == "dynamictrading:talk" then
+            return act
+        end
+    end
+    return actions[1]
+end
+
 local function onSelect(context, window)
     local rows = ensureRows(context, window)
     local entry = rows[window.customState.traderIndex]
-    local action = entry and entry.actions and entry.actions[1]
+    local action = preferredRadioAction(entry)
     if not entry or not action then
         window.customState.statusText = T(
             "DTCommon_Radio_Unavailable", "TRADING UNAVAILABLE")
@@ -184,7 +197,7 @@ local function onSelect(context, window)
     local accepted, reason = OS.InvokeContact(entry.providerID, context,
         entry.id, action.id, entry)
     window.customState.statusText = accepted
-        and T("DTCommon_Radio_RequestSent", "TRADE REQUEST SENT")
+        and T("DTCommon_Radio_RequestSent", "HAILING TRADER...")
         or formatDenied(reason)
     return accepted
 end
@@ -239,5 +252,154 @@ local definition = {
 
 if OS.UnregisterApp then OS.UnregisterApp(APP_ID) end
 OS.RegisterApp(definition)
+
+-- Unified Radio OS SignalProvider shared by both DTAbstract and DTHoomans.
+-- Every ready trader in DTCommon.TraderService gets one deterministic 200 kHz
+-- frequency that persists even as the trader transitions between abstract and
+-- physical representations.
+local SIGNAL_PROVIDER_ID = "dynamictrading:traders"
+local freqLoaded, Frequencies = pcall(require,
+    "PsychopatzCore/Radio/RadioFrequencies/PsychopatzRadioFrequencies")
+if not freqLoaded or type(Frequencies) ~= "table" then
+    Frequencies = PsychopatzCore and PsychopatzCore.RadioFrequencies or nil
+end
+local coreLoaded, CoreClient = pcall(require,
+    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient")
+if not coreLoaded or type(CoreClient) ~= "table" then
+    CoreClient = nil
+end
+local traderFreqCache = {}
+
+local function resolveUnifiedTraderCoords(record)
+    local ca = record and record.ca or nil
+    local npcID = record and (record.p or record.l or record.npcID)
+        or (ca and ca.npcID) or nil
+    -- 1. Live physical DTHoomans body (most accurate when spawned nearby)
+    local pncReg = PNC and PNC.Registry or nil
+    if npcID and pncReg and type(pncReg.GetLiveZombie) == "function" then
+        local ok, body = pcall(pncReg.GetLiveZombie, npcID)
+        if ok and body and type(body.getX) == "function" and type(body.getY) == "function" then
+            local okX, bx = pcall(body.getX, body)
+            local okY, by = pcall(body.getY, body)
+            if okX and okY and tonumber(bx) ~= nil and tonumber(by) ~= nil then
+                return tonumber(bx), tonumber(by)
+            end
+        end
+    end
+    -- 2. Canonical SurvivorWorld actor position (DTAbstract & unloaded DTHoomans)
+    local actorID = ca and ca.actorID or nil
+    if actorID and CoreClient and type(CoreClient.GetActor) == "function" then
+        local ok, actor = pcall(CoreClient.GetActor, actorID)
+        local pos = ok and actor and actor.position or nil
+        if pos and tonumber(pos.x) ~= nil and tonumber(pos.y) ~= nil then
+            return tonumber(pos.x), tonumber(pos.y)
+        end
+    end
+    -- 3. Direct record coordinates fallback
+    if record and tonumber(record.x) ~= nil and tonumber(record.y) ~= nil then
+        return tonumber(record.x), tonumber(record.y)
+    end
+    return nil, nil
+end
+
+local function listUnifiedTraderSignals()
+    local service = DTCommon and DTCommon.TraderService or nil
+    if not service or type(service.ForEach) ~= "function" then return {} end
+    if CoreClient and type(CoreClient.RequestActorsIfDue) == "function" then
+        pcall(CoreClient.RequestActorsIfDue, 1500)
+    end
+
+    local readyStatus = tostring(DTCommon.STATUS_READY or "READY")
+    local awayStatus = tostring(DTCommon.STATUS_AWAY or "AWAY")
+    local ids = {}
+    local byID = {}
+    service.ForEach(function(traderID, record)
+        if type(record) == "table" then
+            local status = tostring(record.s or readyStatus)
+            if status ~= awayStatus then
+                local key = tostring(traderID)
+                ids[#ids + 1] = key
+                byID[key] = record
+            end
+        end
+    end)
+    if #ids == 0 then return {} end
+
+    local allocated = Frequencies and type(Frequencies.AllocateUnique) == "function"
+        and Frequencies.AllocateUnique(ids, {
+            minimum = 88.4,
+            maximum = 107.8,
+            step = 0.2,
+            namespace = "dynamictrading:traders",
+            existing = traderFreqCache,
+        }) or {}
+
+    local signals = {}
+    for _, key in ipairs(ids) do
+        local mhz = tonumber(allocated[key])
+        if mhz then
+            traderFreqCache[key] = mhz
+            local record = byID[key]
+            local x, y = resolveUnifiedTraderCoords(record)
+            local freqKhz = math.floor(mhz * 1000 + 0.5)
+            local title = tostring((record and record.n) or key)
+            signals[#signals + 1] = {
+                id = "dt:trader:" .. key,
+                freqKhz = freqKhz,
+                persistence = "persistent",
+                priority = 100,
+                category = "trader",
+                title = title,
+                x = x,
+                y = y,
+                global = (x == nil or y == nil),
+                canSave = true,
+                onLock = function()
+                    local disc = DTAbstract and DTAbstract.NearbyDiscovery
+                    if disc and type(disc.MarkDiscovered) == "function" then
+                        pcall(disc.MarkDiscovered, key)
+                    end
+                end,
+                onContact = function()
+                    local ca = record and record.ca or nil
+                    local actorID = ca and ca.actorID or nil
+                    local npcID = record and (record.p or record.l) or actorID
+                    if DTAbstract and DTAbstract.Enabled ~= false then
+                        local bridge = DTAbstract.CoreConversation
+                            or (pcall(require, "DTAbstract/DTAbstract_CoreConversation")
+                                and DTAbstract.CoreConversation or nil)
+                        if bridge and type(bridge.Request) == "function" then
+                            return bridge.Request(key, "radio", {
+                                actorID = actorID,
+                                npcID = npcID,
+                                displayName = title,
+                            })
+                        end
+                    end
+                    if DTCommon and DTCommon.Client
+                        and type(DTCommon.Client.OpenTrader) == "function"
+                    then
+                        DTCommon.Client.OpenTrader(key, { mode = "talk" })
+                        return true
+                    end
+                    return false, "conversation_unavailable"
+                end,
+            }
+        end
+    end
+    return signals
+end
+
+if type(OS.RegisterSignalProvider) == "function" then
+    if OS.UnregisterSignalProvider then
+        OS.UnregisterSignalProvider(SIGNAL_PROVIDER_ID)
+    end
+    OS.RegisterSignalProvider({
+        id = SIGNAL_PROVIDER_ID,
+        ownerModID = "DTCommon",
+        order = 30,
+        list = listUnifiedTraderSignals,
+    })
+end
 
 return definition

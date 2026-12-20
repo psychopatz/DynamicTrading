@@ -1,0 +1,59 @@
+VERSION = 1,
+
+option DTCommon.MaxRoamingTraders
+{
+    type = integer,
+    default = 8,
+    min = 1,
+    max = 32,
+    page = DTCommon,
+    translation = DTCommon.MaxRoamingTraders,
+}
+
+option DTCommon.InitialSettlementCount
+{
+    type = integer,
+    default = 6,
+    min = 2,
+    max = 24,
+    page = DTCommon,
+    translation = DTCommon.InitialSettlementCount,
+}
+
+option DTCommon.SeparateTraderPool
+{
+    type = boolean,
+    default = true,
+    page = DTCommon,
+    translation = DTCommon.SeparateTraderPool,
+}
+
+option DTCommon.StockItemsPerTrader
+{
+    type = integer,
+    default = 8,
+    min = 3,
+    max = 24,
+    page = DTCommon,
+    translation = DTCommon.StockItemsPerTrader,
+}
+
+option DTCommon.BaseBudgetMin
+{
+    type = integer,
+    default = 600,
+    min = 100,
+    max = 10000,
+    page = DTCommon,
+    translation = DTCommon.BaseBudgetMin,
+}
+
+option DTCommon.BaseBudgetMax
+{
+    type = integer,
+    default = 2400,
+    min = 200,
+    max = 25000,
+    page = DTCommon,
+    translation = DTCommon.BaseBudgetMax,
+}

@@ -1021,6 +1021,55 @@ function Service.ExecuteTradeBasket(player, request)
     end
 
     Stock.SaveAndTransmit()
+    -- Replenish the trader caravan's abstracted SurvivorWorld resources when
+    -- the player sells food, water, or supplies to them.
+    if #(sellRows or {}) > 0 then
+        local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+        local upkeep = sw and sw.ResourceUpkeep or nil
+        local actorID = record and record.ca and record.ca.actorID or nil
+        local worldReg = sw and type(sw.GetRuntimeRegistry) == "function"
+            and sw.GetRuntimeRegistry() or nil
+        if upkeep and type(upkeep.Replenish) == "function"
+            and actorID and worldReg and type(worldReg.ListGroups) == "function"
+        then
+            local targetGroup = nil
+            local wanted = tostring(actorID)
+            for _, g in ipairs(worldReg:ListGroups() or {}) do
+                if tostring(g.leaderActorID or "") == wanted then
+                    targetGroup = g
+                    break
+                end
+                for _, mid in ipairs(g.memberActorIDs or {}) do
+                    if tostring(mid) == wanted then
+                        targetGroup = g
+                        break
+                    end
+                end
+                if targetGroup then break end
+            end
+            if targetGroup then
+                local gateway = DTCommon and DTCommon.MarketSenseGateway or nil
+                local replenished = false
+                for _, row in ipairs(sellRows) do
+                    local fact = gateway and type(gateway.Get) == "function"
+                        and gateway.Get(row.fullType) or nil
+                    if fact and fact.category then
+                        if upkeep.Replenish(targetGroup, fact.category, row.quantity, false) then
+                            replenished = true
+                        end
+                    end
+                end
+                if replenished then
+                    if type(worldReg.UpsertGroup) == "function" then
+                        pcall(worldReg.UpsertGroup, worldReg, targetGroup)
+                    end
+                    if sw.RuntimeStore and type(sw.RuntimeStore.MarkDirty) == "function" then
+                        sw.RuntimeStore.MarkDirty("dtcommon_trade_replenish")
+                    end
+                end
+            end
+        end
+    end
     if Policy and type(Policy.RecordTradeEvent) == "function" then
         pcall(Policy.RecordTradeEvent, record, player, {
             requestID = requestID,

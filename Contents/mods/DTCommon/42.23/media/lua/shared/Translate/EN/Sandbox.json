@@ -1,0 +1,15 @@
+{
+    "Sandbox_DTCommon": "Dynamic Trading",
+    "Sandbox_DTCommon.MaxRoamingTraders": "Max Roaming Traders",
+    "Sandbox_DTCommon.MaxRoamingTraders_tooltip": "Target number of active roaming traders simulated across the world.",
+    "Sandbox_DTCommon.InitialSettlementCount": "Initial Trade Settlements",
+    "Sandbox_DTCommon.InitialSettlementCount_tooltip": "Number of settlements seeded on standalone world bootstrap for trader routes and markets.",
+    "Sandbox_DTCommon.SeparateTraderPool": "Separate Trader Population Pool",
+    "Sandbox_DTCommon.SeparateTraderPool_tooltip": "When enabled, Dynamic Trading manages its own dedicated trader pool instead of drawing from or crowding Project Hoomans's general survivor group pool.",
+    "Sandbox_DTCommon.StockItemsPerTrader": "Stock Variety Per Trader",
+    "Sandbox_DTCommon.StockItemsPerTrader_tooltip": "Number of distinct MarketSense item types stocked per newly generated trader.",
+    "Sandbox_DTCommon.BaseBudgetMin": "Trader Starting Budget (Min)",
+    "Sandbox_DTCommon.BaseBudgetMin_tooltip": "Minimum starting cash budget for newly generated traders before settlement wealth scaling.",
+    "Sandbox_DTCommon.BaseBudgetMax": "Trader Starting Budget (Max)",
+    "Sandbox_DTCommon.BaseBudgetMax_tooltip": "Maximum starting cash budget for newly generated traders before settlement wealth scaling."
+}

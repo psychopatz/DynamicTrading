@@ -1280,8 +1280,8 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             "DTCommon", "server",
             "DTCommon/DTCommon_TraderRepresentationRuntime.lua")
 
-        T.equal(TraderWorld.MAX_ROAMING_TRADERS, 2,
-            "canonical roaming trader population bound changed")
+        T.equal(TraderWorld.MAX_ROAMING_TRADERS, DTCommon.Config.GetMaxRoamingTraders(),
+            "canonical roaming trader population bound matches DTCommon.Config")
         T.equal(TraderWorld.INTERVAL_HOURS, 1,
             "canonical trader-world simulation cadence changed")
         T.equal(Directory.MAX_SETTLEMENTS, 256,
@@ -1456,9 +1456,10 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             "DTCommon", "shared", "DTCommon/DTCommon_TraderWorld.lua")
 
         local forced = World.Tick(true, now)
-        T.equal(forced.spawned, 2,
+        local targetCount = World.GetMaxRoamingTraders()
+        T.equal(forced.spawned, targetCount,
             "forced/bootstrap tick did not fill bounded trader target")
-        T.equal(World.CountManaged("roaming"), 2,
+        T.equal(World.CountManaged("roaming"), targetCount,
             "forced/bootstrap tick population target mismatch")
         T.equal(projectionPublishes, 0,
             "shared trader creation published projection synchronously")

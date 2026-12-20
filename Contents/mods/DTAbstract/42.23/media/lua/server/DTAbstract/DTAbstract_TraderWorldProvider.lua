@@ -183,18 +183,56 @@ local function placeDebugCandidate(candidate, position)
     return candidate
 end
 
+local function resolveActorDisplayName(actor)
+    if type(actor) ~= "table" then return nil end
+    local id = type(actor.identity) == "table" and actor.identity or nil
+    if id then
+        if type(id.displayName) == "string" and id.displayName ~= "" then
+            return id.displayName
+        end
+        if type(id.fullName) == "string" and id.fullName ~= "" then
+            return id.fullName
+        end
+        local first = type(id.firstName) == "string" and id.firstName or ""
+        local last = type(id.lastName) == "string" and id.lastName or ""
+        if first ~= "" and last ~= "" then
+            return first .. " " .. last
+        elseif first ~= "" then
+            return first
+        end
+    end
+    if type(actor.displayName) == "string" and actor.displayName ~= "" then
+        return actor.displayName
+    end
+    if type(actor.name) == "string" and actor.name ~= "" then
+        return actor.name
+    end
+    return nil
+end
+
 function Provider.spawnTrader(spec)
     if not authority() then return nil, "server_authority_required" end
     spec = type(spec) == "table" and spec or {}
 
     local sequence = tonumber(spec.sequence) or nextSequence()
-    local candidate, reason = Runtime.SelectTraderCandidate({
-        anchor = spec.position,
-        sequence = sequence,
-        now = spec.now,
-        actorRegistry = registry(),
-    })
-    if not candidate and spec.debug == true then
+    local Config = DTCommon and DTCommon.Config or nil
+    local separatePool = Config and type(Config.IsSeparateTraderPool) == "function"
+        and Config.IsSeparateTraderPool() == true or false
+    local candidate, reason = nil, nil
+    if not separatePool then
+        candidate, reason = Runtime.SelectTraderCandidate({
+            anchor = spec.position,
+            sequence = sequence,
+            now = spec.now,
+            actorRegistry = registry(),
+        })
+    end
+    if not candidate then
+        -- Ensure SurvivorWorld runtime is initialized before generating a trader group.
+        Runtime.Ensure({
+            anchor = spec.position,
+            actorRegistry = registry(),
+        })
         candidate, reason = TraderGeneration.GenerateForFaction({
             provider = Provider.ID,
             presenceMode = "abstract",
@@ -203,6 +241,16 @@ function Provider.spawnTrader(spec)
             position = spec.position,
             memberCount = spec.memberCount,
             createdAt = spec.now,
+            pool = separatePool and "dynamic_trading" or nil,
+            source = separatePool and "DT_TRADER_POOL" or nil,
+        })
+    end
+    if not candidate and separatePool then
+        candidate, reason = Runtime.SelectTraderCandidate({
+            anchor = spec.position,
+            sequence = sequence,
+            now = spec.now,
+            actorRegistry = registry(),
         })
     end
     if not candidate then
@@ -216,9 +264,9 @@ function Provider.spawnTrader(spec)
     if not settlementID then
         return nil, "canonical_home_community_missing"
     end
-    if Directory and Directory.Get
-        and not Directory.Get(settlementID)
-    then
+    local settlement = Directory and Directory.Get
+        and Directory.Get(settlementID) or nil
+    if Directory and Directory.Get and not settlement then
         return nil, "canonical_home_community_unavailable"
     end
 
@@ -235,12 +283,16 @@ function Provider.spawnTrader(spec)
 
     local traderID = spec.traderID
         or ("trader:world:" .. tostring(sequence))
+    local actorName = resolveActorDisplayName(actor)
     local createdID, record = Service.Create({
         traderID = traderID,
         displayName = spec.displayName
-            or ("Roaming Trader " .. tostring(sequence)),
-        traderRole = spec.traderRole or "Roaming Trader",
-        budget = spec.budget or 1000,
+            or actorName
+            or DTCommon.DEFAULT_TRADER_NAME,
+        traderRole = spec.traderRole,
+        budget = spec.budget,
+        specialty = spec.specialty,
+        settlementProfileID = settlement and settlement.profileID or nil,
         abstractAccessEnabled = true,
         actorID = candidate.actorID,
         provider = Provider.ID,
@@ -318,10 +370,11 @@ function Provider.startMovement(traderID, record, request)
     if not group then return nil, reason end
 
     local destination = request and request.destination or nil
-    local destinationPosition = destination and destination.position
+    local destinationPosition = (request and request.destinationPosition)
+        or (destination and destination.position)
         or (Directory and Directory.ResolvePosition
-            and Directory.ResolvePosition(
-                request and request.destinationSettlementID))
+            and request and request.destinationSettlementID
+            and Directory.ResolvePosition(request.destinationSettlementID))
     if not destinationPosition then
         return nil, "destination_position_not_found"
     end
@@ -334,8 +387,8 @@ function Provider.startMovement(traderID, record, request)
     )
         or group.location
     local target = {
-        id = request.destinationSettlementID,
-        kind = "SETTLEMENT",
+        id = request.destinationSettlementID or request.journeyID or "rendezvous",
+        kind = request.destinationKind or "SETTLEMENT",
         x = destinationPosition.x,
         y = destinationPosition.y,
         z = destinationPosition.z or 0,
@@ -395,12 +448,13 @@ function Provider.pollMovement(_, record, request)
     end
 
     if journey and journey.state == "arrived" then
+        local destSettlement = ca.destinationSettlementID
+            or request.destinationSettlementID
         return {
             status = "arrived",
             journeyID = journey.journeyID,
-            settlementID = ca.destinationSettlementID
-                or request.destinationSettlementID,
-            exchange = true,
+            settlementID = destSettlement,
+            exchange = destSettlement ~= nil,
             groupID = group.id,
         }
     end
@@ -578,6 +632,17 @@ function Provider.reconcileRecord(traderID, record)
         or not group and "core_group_missing"
         or nil
     local changed = false
+
+    -- Upgrade legacy placeholder names ("Roaming Trader 1/2") to canonical actor name
+    if actor and type(record.n) == "string"
+        and string.sub(record.n, 1, 14) == "Roaming Trader"
+    then
+        local canonicalName = resolveActorDisplayName(actor)
+        if canonicalName and canonicalName ~= "" and canonicalName ~= record.n then
+            record.n = canonicalName
+            changed = true
+        end
+    end
 
     if not available then
         if ca.available ~= false

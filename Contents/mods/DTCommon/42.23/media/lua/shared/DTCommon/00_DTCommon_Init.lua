@@ -7,6 +7,8 @@ else
 end
 require "DTCommon/DTCommon_Translation"
 require "DTCommon/DTCommon_Constants"
+require "DTCommon/DTCommon_Config"
+require "DTCommon/DTCommon_TraderSpecialties"
 require "DTCommon/DTCommon_ModActivationPolicy"
 require "DTCommon/DTCommon_TraderFactionProfile"
 local TradingFactionNames = require "DTCommon/Definitions/Factions/Trader"
