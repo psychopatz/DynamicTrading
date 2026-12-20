@@ -1868,6 +1868,42 @@ local function resolveSquadMemberName(traderID, memberID, record, isLeader, prov
     return fallback, false
 end
 
+local GUARD_WEAPON_POOL = {
+    { fullType = "Base.HuntingRifle", pose = "firearm" },
+    { fullType = "Base.Shotgun", pose = "firearm" },
+    { fullType = "Base.Pistol", pose = "handgun" },
+    { fullType = "Base.AssaultRifle", pose = "firearm" },
+    { fullType = "Base.BaseballBat", pose = "2handed" },
+}
+local GUARD_WEAPON_CACHE = {}
+
+local function deterministicHash(value)
+    local text = tostring(value or "")
+    local hash = 0
+    for i = 1, #text do
+        hash = (hash * 31 + string.byte(text, i)) % 2147483647
+    end
+    return hash
+end
+
+local function createGuardPreviewWeapon(actorKey)
+    local idx = (deterministicHash(actorKey) % #GUARD_WEAPON_POOL) + 1
+    local entry = GUARD_WEAPON_POOL[idx]
+    local item = GUARD_WEAPON_CACHE[entry.fullType]
+    if item == nil then
+        item = false
+        if InventoryItemFactory and type(InventoryItemFactory.CreateItem) == "function" then
+            local ok, created = pcall(InventoryItemFactory.CreateItem, entry.fullType)
+            if ok and created then
+                item = created
+            end
+        end
+        GUARD_WEAPON_CACHE[entry.fullType] = item
+    end
+    if item == false then return nil, nil end
+    return item, entry.pose
+end
+
 local function buildSquadMembers(traderID, record, roster, activeActorID, options)
     local ca = record and record.ca or {}
     local leaderID = tostring(ca.actorID or record and record.l or activeActorID or "")
@@ -1888,15 +1924,32 @@ local function buildSquadMembers(traderID, record, roster, activeActorID, option
         local role = isLeader and "merchant"
             or tostring(proj and proj.role or "guard")
         local name = resolveSquadMemberName(traderID, key, record, isLeader, provider)
+        local rel = resolveRelationshipFrom(proj, record, options)
+        local memberPortrait = {}
+        for k, v in pairs(portraitSpec) do
+            memberPortrait[k] = v
+        end
+        if not isLeader and not memberPortrait.previewHandItems then
+            local weaponItem, weaponPose = createGuardPreviewWeapon(key)
+            if weaponItem and weaponPose then
+                memberPortrait.previewHandItems = { primary = weaponItem }
+                memberPortrait.previewWeaponPose = weaponPose
+                local approval = tonumber(rel and rel.approval) or 0
+                local trust = tonumber(rel and rel.trust) or 0
+                memberPortrait.previewWeaponStance = (approval <= -15 or trust <= -10 or (rel and rel.hostile == true))
+                    and "aim" or "idle"
+            end
+        end
         ordered[#ordered + 1] = {
             actorID = key,
             role = role,
             isLeader = isLeader,
             displayName = name,
-            portraitSpec = portraitSpec,
+            relationship = rel,
+            portraitSpec = memberPortrait,
         }
     end
-    -- Keep leader/merchant first, active speaker guaranteed inside the 4-slot cap.
+    -- Keep leader/merchant first, active speaker guaranteed inside the slot cap.
     if leaderID ~= "" then push(leaderID) end
     if activeActorID and tostring(activeActorID) ~= leaderID then
         push(activeActorID)
@@ -2059,22 +2112,20 @@ function Conversation.BuildSpec(traderID, actorID, options)
                         "choice.trade",
                         "Open trading"
                     ),
-                    response = localizedText(
-                        TRADE_TEXT_SOURCE,
-                        "response.trade",
-                        "Let's see what we can trade."
-                    ),
+                    log = false,
+                    suppressNextPrompt = true,
+                    response = nil,
                     action = function()
                         local core = PsychopatzCore and PsychopatzCore.Conversation or nil
                         if core and type(core.CloseInline) == "function" then
                             core.CloseInline("trade_opened")
                         end
-                        -- Hide SquadStage while trading so the trade window is
-                        -- foreground and the conversation log stays intact.
+                        -- Hide SquadStage and choices while trading so the dual-pane
+                        -- trade window is foreground and the conversation log stays visible.
                         if core and type(core.Suspend) == "function"
                             and core.instance and core.instance.squadStage
                         then
-                            core.Suspend()
+                            core.Suspend({ keepHistory = true })
                         end
                         local client = DTCommon and DTCommon.Client
                         if client

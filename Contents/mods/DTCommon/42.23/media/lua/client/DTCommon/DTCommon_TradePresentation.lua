@@ -1,0 +1,113 @@
+-- Unified Dynamic Trading client trade presentation.
+-- Uses PsychopatzCore.UI.TradeWindow for ALL providers (DTAbstract and
+-- DTHoomans) so there is zero split trade UI.
+
+DTCommon = DTCommon or {}
+
+local Presentations = DTCommon.TradePresentations
+    or require "DTCommon/DTCommon_TradePresentationRegistry"
+
+local function tradeWindowAPI()
+    local core = PsychopatzCore
+    local ui = core and core.UI
+    if ui and ui.TradeWindow then return ui.TradeWindow end
+    local ok, mod = pcall(require, "PsychopatzCore/UI/Inventory/PsychopatzTradeWindow")
+    if ok and type(mod) == "table" then return mod end
+    return nil
+end
+
+local function activeFor(traderID)
+    local api = tradeWindowAPI()
+    local window = api and api.instance or nil
+    return window
+        and window.tradeMode
+        and window.transferEndpoint
+        and tostring(window.transferEndpoint.id or "") == tostring(traderID or "")
+        and window or nil
+end
+
+local function resolvePublicTitle(traderID, snapshot)
+    local pres = DTCommon and DTCommon.TraderPresentation or nil
+    if pres and type(pres.ResolvePublicName) == "function" then
+        local service = DTCommon and DTCommon.TraderService or nil
+        local record = service and type(service.GetRecord) == "function"
+            and service.GetRecord(tostring(traderID or "")) or nil
+        local ok, name = pcall(pres.ResolvePublicName, traderID, record, snapshot)
+        if ok and name and tostring(name) ~= "" then
+            return tostring(name)
+        end
+    end
+    return tostring(snapshot and (snapshot.publicName or snapshot.roleLabel) or "Stranger")
+end
+
+Presentations.Register("DTCommon", {
+    priority = 100,
+    canHandle = function(context)
+        local api = tradeWindowAPI()
+        return context
+            and context.pending
+            and context.pending.mode == "trade"
+            and api ~= nil
+            and type(api.Open) == "function"
+    end,
+    open = function(context)
+        local api = tradeWindowAPI()
+        if not api or type(api.Open) ~= "function" then
+            return false, "core_trade_window_unavailable"
+        end
+        local traderID = tostring(context.traderID or "")
+        local snapshot = context.snapshot
+        local pending = context.pending or {}
+        local client = context.client
+        local npcID = pending.npcID
+            or (snapshot and (snapshot.physicalNpcID or snapshot.leaderNPCID))
+        local titleName = resolvePublicTitle(traderID, snapshot)
+        local window = api.Open(traderID, snapshot, {
+            npcID = npcID,
+            titleName = titleName,
+            titleResolver = resolvePublicTitle,
+            requestSnapshot = function()
+                return client.RequestSnapshot(traderID, {
+                    accessMode = pending.accessMode,
+                    npcID = pending.npcID,
+                    actorID = pending.actorID,
+                    provider = pending.provider,
+                })
+            end,
+            commit = function(_, buyRows, sellRows)
+                return client.SubmitTradeBasket(traderID, buyRows, sellRows)
+            end,
+            onClose = function()
+                local convo = PsychopatzCore and PsychopatzCore.Conversation or nil
+                if convo and type(convo.Resume) == "function" and convo.instance then
+                    convo.Resume()
+                end
+            end,
+        })
+        return window ~= nil,
+            window and "core_trade_window_opened" or "core_trade_window_failed"
+    end,
+    updateSnapshot = function(context)
+        local window = activeFor(context and context.traderID)
+        if not window or not window.transferEndpoint
+            or type(window.transferEndpoint.setSnapshot) ~= "function"
+        then
+            return false
+        end
+        window.transferEndpoint:setSnapshot(context.snapshot)
+        if type(window.refreshInventory) == "function" then
+            window:refreshInventory(true)
+        end
+        return true
+    end,
+    handleResult = function(context)
+        local api = tradeWindowAPI()
+        local window = activeFor(context and context.traderID)
+        if not window or not api or type(api.OnTradeResult) ~= "function" then
+            return false
+        end
+        return api.OnTradeResult(context.result)
+    end,
+})
+
+return DTCommon.TradePresentations

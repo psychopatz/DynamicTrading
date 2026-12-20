@@ -52,12 +52,29 @@ Presentations.Register("DTHoomans", {
             traderID,
             snapshot,
             {
+                titleResolver = function(id, snap)
+                    local pres = DTCommon and DTCommon.TraderPresentation or nil
+                    if pres and type(pres.ResolvePublicName) == "function" then
+                        local service = DTCommon and DTCommon.TraderService or nil
+                        local record = service and type(service.GetRecord) == "function"
+                            and service.GetRecord(tostring(id or "")) or nil
+                        local ok, name = pcall(pres.ResolvePublicName, id, record, snap)
+                        if ok and name and tostring(name) ~= "" then return tostring(name) end
+                    end
+                    return nil
+                end,
                 requestSnapshot = function()
                     return client.RequestSnapshot(traderID)
                 end,
                 commit = function(_, buyRows, sellRows)
                     return client.SubmitTradeBasket(
                         traderID, buyRows, sellRows)
+                end,
+                onClose = function()
+                    local convo = PsychopatzCore and PsychopatzCore.Conversation or nil
+                    if convo and type(convo.Resume) == "function" and convo.instance then
+                        convo.Resume()
+                    end
                 end,
             }
         )

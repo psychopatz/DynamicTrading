@@ -83,11 +83,6 @@ function Client.OpenSnapshot(traderID, snapshot)
             return true
         end
     end
-    if DTCommon.TradeWindow then
-        DTCommon.TradeWindow.Open(traderID, snapshot)
-        log("INFO", "legacy_trade_window_opened trader=" .. traderID)
-        return true
-    end
     log("WARN", "trade_window_missing trader=" .. traderID)
     return false
 end
@@ -193,20 +188,12 @@ local function onServerCommand(module, command, args)
         log("INFO", "trade_result trader=" .. traderID
             .. " accepted=" .. tostring(args.accepted)
             .. " reason=" .. tostring(args.reason))
-        local handled = Presentations.HandleResult({
+        Presentations.HandleResult({
             traderID = traderID,
             result = args,
             snapshot = args.snapshot,
             client = Client,
         })
-        if not handled and DTCommon.TradeWindow
-            and DTCommon.TradeWindow.Active
-        then
-            if args.snapshot then
-                DTCommon.TradeWindow.Active:SetSnapshot(args.snapshot)
-            end
-            DTCommon.TradeWindow.Active:SetResult(args)
-        end
     end
 end
 
