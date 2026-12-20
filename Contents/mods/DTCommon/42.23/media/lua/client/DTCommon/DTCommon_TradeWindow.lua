@@ -261,6 +261,12 @@ function Window:onClose()
     self:setVisible(false)
     self:removeFromUIManager()
     DTCommon.TradeWindow.Active = nil
+    local core = PsychopatzCore and PsychopatzCore.Conversation or nil
+    if core and core.instance and core.instance.suspended == true
+        and type(core.Resume) == "function"
+    then
+        core.Resume()
+    end
 end
 
 function Window:SetSnapshot(snapshot)

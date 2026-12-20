@@ -1106,26 +1106,17 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
             "nearby trader notification must remain visible while in proximity"
         )
         T.equal(
-            notificationsShown[1].actions[2].id,
-            "next",
-            "nearby trader notification must expose the dynamic roster switch"
-        )
-        T.truthy(
-            notificationsShown[1].actions[2].callback(),
-            "nearby trader notification next action was not accepted"
+            #notificationsShown[1].actions,
+            1,
+            "nearby trader notification exposes only Meet (switching happens in SquadStage)"
         )
         T.equal(
-            notificationsUpdated[#notificationsUpdated].definition.actorID,
-            "actor:disc:guard",
-            "next action did not select the nearby guard"
+            notificationsShown[1].actions[1].label,
+            "Meet",
+            "nearby trader notification primary button is Meet"
         )
 
         Discovery.CheckNearbyTraders(player, 106)
-        T.equal(
-            notificationsUpdated[#notificationsUpdated].definition.actorID,
-            "actor:disc:guard",
-            "proximity refresh reset the notification to the roster leader"
-        )
         T.truthy(
             Discovery.IsTraderDiscovered("trader:disc:1"),
             "Core contact discovery did not become canonical truth"

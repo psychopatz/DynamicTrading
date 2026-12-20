@@ -35,7 +35,7 @@ local function nearbyNotification(traderID, record, actorID)
     return Notification.Build(traderID, message, {
         id = "dt_nearby:" .. tostring(traderID),
         actorID = actorID,
-        includeNext = true,
+        includeNext = false,
         mode = "nearby",
         talkLabel = "Meet",
         sceneMode = "squad",

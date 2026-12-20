@@ -1846,7 +1846,7 @@ local function summarizeTraderStock(traderID, queryText)
     return "Right now I'm carrying " .. table.concat(shown, ", ") .. suffix
 end
 
-local MAX_SQUAD_STAGE_MEMBERS = 4
+local MAX_SQUAD_STAGE_MEMBERS = 12
 
 local function presentationModule()
     local pres = DTCommon and DTCommon.TraderPresentation or nil
@@ -2068,6 +2068,13 @@ function Conversation.BuildSpec(traderID, actorID, options)
                         local core = PsychopatzCore and PsychopatzCore.Conversation or nil
                         if core and type(core.CloseInline) == "function" then
                             core.CloseInline("trade_opened")
+                        end
+                        -- Hide SquadStage while trading so the trade window is
+                        -- foreground and the conversation log stays intact.
+                        if core and type(core.Suspend) == "function"
+                            and core.instance and core.instance.squadStage
+                        then
+                            core.Suspend()
                         end
                         local client = DTCommon and DTCommon.Client
                         if client
