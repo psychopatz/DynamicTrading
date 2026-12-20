@@ -460,7 +460,7 @@ T.suite("debug_config.common_debug_runtime", function()
             }
         end
 
-        function PNC.Persistence.CoreProvider.CaptureInventory(source)
+        function PNC.Persistence.CoreProvider.CaptureInventory(source, _record)
             return addCoreInventoryItem(
                 source.personalInventory,
                 source.actorId .. ":recovery:water",
