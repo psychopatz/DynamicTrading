@@ -162,10 +162,46 @@ function Bridge.HandleAccessResult(args)
     )
 end
 
+local function onRouteToPlayerResult(args)
+    args = type(args) == "table" and args or {}
+    local traderID = tostring(args.traderID or "")
+    local accepted = args.accepted == true
+    local text
+    if accepted then
+        local dist = tonumber(args.distance) or 0
+        local eta = tonumber(args.etaHours) or 0
+        text = string.format(
+            "Copy — heading your way (~%dm, ETA ~%.1fh).",
+            math.floor(dist + 0.5), eta
+        )
+        log("INFO", "route_to_player_result trader=" .. traderID
+            .. " accepted=true dist=" .. tostring(dist)
+            .. " eta=" .. tostring(eta))
+    else
+        local reason = tostring(args.reason or "route_failed")
+        text = "Can't head your way right now (" .. reason:gsub("_", " ") .. ")."
+        log("WARN", "route_to_player_result trader=" .. traderID
+            .. " accepted=false reason=" .. reason)
+    end
+    local conv = PsychopatzCore and PsychopatzCore.Conversation or nil
+    local inline = conv and conv.Inline and conv.Inline.active or nil
+    if inline and inline.session and type(inline.session.append) == "function" then
+        inline.session:append("npc", text)
+        return
+    end
+    local view = conv and conv.instance or nil
+    if view and view.session and type(view.session.append) == "function" then
+        view.session:append("npc", text)
+    end
+end
+
 local function onServerCommand(module, command, args)
-    if module ~= "DTAbstract"
-        or command ~= "ConversationAccessResult"
-    then
+    if module ~= "DTAbstract" then return end
+    if command == "RouteToPlayerResult" then
+        onRouteToPlayerResult(args)
+        return
+    end
+    if command ~= "ConversationAccessResult" then
         return
     end
     local view, reason = Bridge.HandleAccessResult(args)

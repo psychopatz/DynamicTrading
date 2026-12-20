@@ -211,12 +211,15 @@ local function onClientCommand(module, command, player, args)
 
     if command == "RouteToPlayer" then
         local traderID = tostring(args.traderID or "")
+        log("INFO", "route_to_player_requested trader=" .. traderID)
         local service = DTCommon and DTCommon.TraderService or nil
         local accepted, reason = false, "trader_access_service_unavailable"
         if service and type(service.ValidateTalkAccess) == "function" then
             accepted, reason = service.ValidateTalkAccess(player, traderID, "radio")
         end
         if not accepted then
+            log("WARN", "route_to_player_denied trader=" .. traderID
+                .. " reason=" .. tostring(reason or "radio_access_denied"))
             send(player, "RouteToPlayerResult", {
                 accepted = false,
                 traderID = traderID,
@@ -228,6 +231,7 @@ local function onClientCommand(module, command, player, args)
         local py = player and type(player.getY) == "function" and tonumber(player:getY()) or nil
         local pz = player and type(player.getZ) == "function" and tonumber(player:getZ()) or 0
         if not px or not py then
+            log("WARN", "route_to_player_no_pos trader=" .. traderID)
             send(player, "RouteToPlayerResult", {
                 accepted = false,
                 traderID = traderID,
@@ -241,6 +245,8 @@ local function onClientCommand(module, command, player, args)
             z = pz,
         })
         if not routed then
+            log("WARN", "route_to_player_failed trader=" .. traderID
+                .. " reason=" .. tostring(routeReason or "route_failed"))
             send(player, "RouteToPlayerResult", {
                 accepted = false,
                 traderID = traderID,
@@ -248,9 +254,17 @@ local function onClientCommand(module, command, player, args)
             })
             return
         end
-        if TraderRuntime and type(TraderRuntime.PublishProjectionIfDirty) == "function" then
-            pcall(TraderRuntime.PublishProjectionIfDirty, true)
+        local runtime = (DTCommon and DTCommon.TraderWorldRuntime) or TraderRuntime
+        if runtime then
+            runtime.NextActiveTickAt = nil
+            if type(runtime.PublishProjectionIfDirty) == "function" then
+                pcall(runtime.PublishProjectionIfDirty, true)
+            end
         end
+        log("INFO", "route_to_player_accepted trader=" .. traderID
+            .. " dist=" .. tostring(routed.distance)
+            .. " eta=" .. tostring(routed.etaHours)
+            .. " journey=" .. tostring(routed.journeyID))
         send(player, "RouteToPlayerResult", {
             accepted = true,
             traderID = traderID,

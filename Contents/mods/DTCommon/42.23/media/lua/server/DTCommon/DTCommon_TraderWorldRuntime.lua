@@ -11,6 +11,8 @@ local Runtime = DTCommon.TraderWorldRuntime or {}
 DTCommon.TraderWorldRuntime = Runtime
 
 Runtime.NextTickAt = Runtime.NextTickAt or nil
+Runtime.NextActiveTickAt = Runtime.NextActiveTickAt or nil
+Runtime.ACTIVE_JOURNEY_INTERVAL_HOURS = 0.02
 Runtime.LastSummary = Runtime.LastSummary or nil
 
 local function worldAge()
@@ -88,6 +90,36 @@ local function onSimulationReady()
     Runtime.PublishProjectionIfDirty(true)
 end
 
+-- Smoothly advance already-traveling traders (e.g., player-summoned
+-- rendezvous caravans) without waiting a full in-game hour between moves.
+function Runtime.AdvanceActiveJourneys(now)
+    now = tonumber(now) or worldAge()
+    if Runtime.NextActiveTickAt and now < Runtime.NextActiveTickAt then
+        return 0
+    end
+    Runtime.NextActiveTickAt = now + Runtime.ACTIVE_JOURNEY_INTERVAL_HOURS
+    local service = DTCommon and DTCommon.TraderService or nil
+    if not service or type(service.ForEach) ~= "function"
+        or type(World.AdvanceTrader) ~= "function"
+    then
+        return 0
+    end
+    local advanced = 0
+    service.ForEach(function(traderID, record)
+        local ca = type(record) == "table" and record.ca or nil
+        if ca and (ca.lifecycleState == "traveling" or ca.journeyState == "en_route") then
+            local status = World.AdvanceTrader(traderID, now)
+            if status == "en_route" or status == "arrived" then
+                advanced = advanced + 1
+                if type(World.MarkProjectionDirty) == "function" then
+                    World.MarkProjectionDirty()
+                end
+            end
+        end
+    end)
+    return advanced
+end
+
 local function onTick()
     local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
     if role and type(role.HasServerAuthority) == "function"
@@ -102,7 +134,9 @@ local function onTick()
     then
         return
     end
-    Runtime.Tick(false, worldAge())
+    local now = worldAge()
+    Runtime.Tick(false, now)
+    Runtime.AdvanceActiveJourneys(now)
     Runtime.PublishProjectionIfDirty(false)
 end
 

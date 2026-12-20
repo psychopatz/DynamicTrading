@@ -1904,7 +1904,7 @@ local function requestRouteToPlayer(traderID)
     sendClientCommand(player, "DTAbstract", "RouteToPlayer", {
         traderID = tostring(traderID or ""),
     })
-    return "Copy that — plotting a course to your coordinates now. Keep your radio on."
+    return "Checking my map for your coordinates..."
 end
 
 function Conversation.BuildSpec(traderID, actorID, options)

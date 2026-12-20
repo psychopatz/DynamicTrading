@@ -26,6 +26,7 @@ local function addRadioOption(playerNum, context)
     then
         return
     end
+    local pres = DTCommon and DTCommon.TraderPresentation or nil
     DTCommon.TraderService.ForEach(function(traderID, record)
         local status = record and record.s or DTCommon.STATUS_READY
         local hasIdentity = record and (
@@ -36,9 +37,14 @@ local function addRadioOption(playerNum, context)
             and status ~= DTCommon.STATUS_AWAY
             and hasIdentity
         then
+            local actorID = record.ca and record.ca.actorID or nil
+            local publicName = (pres and type(pres.ResolvePublicName) == "function")
+                and pres.ResolvePublicName(traderID, actorID, record, { fallback = "Unknown Trader" })
+                or "Unknown Trader"
             candidates[#candidates + 1] = {
                 id = traderID,
-                name = tostring(record.n or traderID),
+                actorID = actorID,
+                name = tostring(publicName),
             }
         end
     end)
@@ -49,13 +55,17 @@ local function addRadioOption(playerNum, context)
         context:addOption(
             DTCommon.T("DTAbstract_Radio_ContactCaravanTrader",
                 "[Radio] Contact Caravan Trader")
-                .. ": " .. candidate.name
-                .. " [" .. tostring(candidate.id) .. "]",
+                .. ": " .. candidate.name,
             nil,
             function()
-                if DTCommon and DTCommon.Client then
-                    DTCommon.Client.OpenTrader(candidate.id, {
-                        mode = "trade",
+                local Bridge = DTAbstract and DTAbstract.CoreConversation or nil
+                if not Bridge then
+                    local ok, loaded = pcall(require, "DTAbstract/DTAbstract_CoreConversation")
+                    if ok and type(loaded) == "table" then Bridge = loaded end
+                end
+                if Bridge and type(Bridge.Request) == "function" then
+                    Bridge.Request(candidate.id, "radio", {
+                        actorID = candidate.actorID,
                     })
                 end
             end

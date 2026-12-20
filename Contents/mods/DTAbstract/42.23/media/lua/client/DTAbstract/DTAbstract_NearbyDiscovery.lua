@@ -184,18 +184,25 @@ function Discovery.CheckNearbyTraders(player, now)
                 local state = Discovery.GetTraderState(traderID)
 
                 if dist <= Discovery.DETECTION_RADIUS then
+                    local toast = PsychopatzCore and PsychopatzCore.ActorNotifications or nil
+                    local expectedID = "dt_nearby:" .. tostring(traderID)
+                    local alreadyShowing = toast and toast.instance
+                        and toast.instance.notification
+                        and tostring(toast.instance.notification.id or "") == expectedID
                     if not state.inside then
                         state.inside = true
                         Discovery.MarkDiscovered(traderID)
-
                         state.lastNotifiedAt = now
+                        print("[DT][INFO] nearby_trader_entered trader="
+                            .. tostring(traderID)
+                            .. " dist=" .. string.format("%.1f", dist))
                         notifyTraderNearby(
                             traderID,
                             record,
                             actorID
                         )
                         detectedCount = detectedCount + 1
-                    else
+                    elseif not alreadyShowing then
                         notifyTraderNearby(
                             traderID,
                             record,
