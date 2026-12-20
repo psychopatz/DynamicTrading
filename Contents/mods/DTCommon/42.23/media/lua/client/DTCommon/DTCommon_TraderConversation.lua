@@ -507,6 +507,19 @@ local function formatRoadNewsTopic(top)
 end
 
 local function detectWeatherTag()
+    local envSvc = PsychopatzCore and PsychopatzCore.Environment or nil
+    if not envSvc then
+        local ok, loaded = pcall(require, "PsychopatzCore/World/PsychopatzEnvironment")
+        if ok and type(loaded) == "table" then envSvc = loaded end
+    end
+    if envSvc and type(envSvc.Get) == "function" then
+        local snap = envSvc.Get(false)
+        if type(snap) == "table" and snap.weatherTag then
+            if snap.weatherTag == "blizzard" then return "snow" end
+            if snap.weatherTag == "storm" then return "rain" end
+            return snap.weatherTag
+        end
+    end
     local cm = getClimateManager and getClimateManager() or nil
     if not cm then return "clear" end
     local raining = (type(cm.isRaining) == "function" and cm:isRaining() == true)
