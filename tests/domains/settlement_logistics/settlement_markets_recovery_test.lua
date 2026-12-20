@@ -4073,7 +4073,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             return PNC.Registry.Data[tostring(id)]
         end
         function PNC.Registry.EnsureLoaded() return true end
-        function PNC.Registry.MarkDirty(record)
+        function PNC.Registry.MarkDirty(record, _domain)
             record.recordRevision = (tonumber(record.recordRevision) or 0) + 1
             return true
         end
