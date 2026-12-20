@@ -309,27 +309,31 @@ local function actorKnowledge(actorID, projection, options, record)
         or projection and projection.provider
         or record and record.ca and record.ca.provider
         or "Core"
-    if CoreClient.RequestActorKnowledge then
+    local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
+    if akClient and type(akClient.Request) == "function" then
+        pcall(akClient.Request, actorID)
+    elseif CoreClient.RequestActorKnowledge then
         pcall(CoreClient.RequestActorKnowledge, actorID, {
             provider = provider,
         })
     end
     local knowledge
-    local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
     if akClient and type(akClient.Get) == "function" then
         local ok, value = pcall(akClient.Get, actorID)
         if ok and type(value) == "table" then knowledge = value end
     end
+    -- DTAbstract strictly uses authoritative knowledge (ActorKnowledgeClient
+    -- / registered provider adapters). NEVER accept SurvivorWorldClient's
+    -- discoveryPhase shortcut or uncontacted rawFallback (which leaks full
+    -- canonical names like "Janine Major" before introductions).
     if not knowledge and CoreClient.GetActorKnowledge then
         local ok, value = pcall(
             CoreClient.GetActorKnowledge,
             actorID,
             { provider = provider }
         )
-        -- Never treat SurvivorWorldClient's legacy discoveryPhase >= 3 shortcut
-        -- as identity/faction knowledge on DTAbstract; only actual introductions
-        -- (ActorKnowledgeClient) reveal names, nicknames, surnames, or factions.
         if ok and type(value) == "table"
+            and value.rawFallback ~= true
             and not (provider == "DTAbstract" and value.discoveryPhase ~= nil)
         then
             knowledge = value
@@ -337,8 +341,8 @@ local function actorKnowledge(actorID, projection, options, record)
     end
     if knowledge then
         local parts = knowledge.identity
-        if not parts and knowledge.state ~= "unknown"
-            and knowledge.nameKnown ~= false
+        if not parts and knowledge.state == "known"
+            and knowledge.nameKnown == true
         then
             parts = identityParts(projection, record, knowledge.knownName)
         end
@@ -2064,9 +2068,26 @@ local function buildSquadMembers(traderID, record, roster, activeActorID, option
         if not portraitSpec then return end
         seen[key] = true
         local isLeader = (leaderID ~= "" and key == leaderID)
-        local role = isLeader and "merchant"
+        local internalRole = isLeader and "merchant"
             or tostring(proj and proj.role or "guard")
+        local memberKnowledge = TraderReferral.GetKnowledge(key)
+        local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
+        if not memberKnowledge and akClient and type(akClient.Request) == "function" then
+            pcall(akClient.Request, key)
+        end
         local name = resolveSquadMemberName(traderID, key, record, isLeader, provider)
+        -- Strictly gate SquadStage role subtitle on actual role knowledge so
+        -- unintroduced merchants/guards show only "Stranger" (no MERCHANT/MEMBER leak).
+        local plateRole = (memberKnowledge and memberKnowledge.roleKnown == true
+            and memberKnowledge.knownRoleLabel) or ""
+        local baseName = (memberKnowledge and memberKnowledge.nameKnown == true
+            and memberKnowledge.knownName) or "Stranger"
+        if not (memberKnowledge and memberKnowledge.nameKnown == true)
+            and memberKnowledge and memberKnowledge.nicknameKnown == true
+            and memberKnowledge.knownNickname
+        then
+            baseName = memberKnowledge.knownNickname
+        end
         local rel = resolveRelationshipFrom(proj, record, options)
         local memberPortrait = {}
         for k, v in pairs(portraitSpec) do
@@ -2085,9 +2106,11 @@ local function buildSquadMembers(traderID, record, roster, activeActorID, option
         end
         ordered[#ordered + 1] = {
             actorID = key,
-            role = role,
+            role = plateRole,
+            internalRole = internalRole,
             isLeader = isLeader,
-            displayName = name,
+            displayName = baseName,
+            publicLabel = name,
             relationship = rel,
             portraitSpec = memberPortrait,
         }
@@ -2220,7 +2243,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
         strictCapabilities = true,
         relationship = relationship,
         identityState = knowledge.state,
-        identityNameKnown = knowledge.nameKnown ~= false,
+        identityNameKnown = knowledge.nameKnown == true,
         knownName = knowledge.knownName,
         identity = identity,
         knownNickname = knowledge.knownNickname,
@@ -2355,7 +2378,9 @@ function Conversation.BuildSpec(traderID, actorID, options)
                 canonicalFaction,
                 hasAboutYouFacets
             )
-            if knowledge.roleKnown ~= true and conversationContext.roleKnown ~= true then
+            if knowledge.nameKnown ~= true and knowledge.roleKnown ~= true
+                and conversationContext.roleKnown ~= true
+            then
                 choices[#choices + 1] = {
                     id = "core.question.identity_occupation",
                     text = "What do you do?",
