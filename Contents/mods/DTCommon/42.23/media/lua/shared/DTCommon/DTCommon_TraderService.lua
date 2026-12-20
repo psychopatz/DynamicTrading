@@ -269,11 +269,35 @@ local function interactionLocked(item)
             or modData.identityNPCName ~= nil)
 end
 
-local function equipped(player, item)
+local function addListItemsToSet(list, set)
+    if not list or not list.size or not list.get then return end
+    for index = 0, list:size() - 1 do
+        local entry = list:get(index)
+        local candidate = entry and entry.getItem and safeCall(entry, "getItem", nil) or entry
+        if candidate ~= nil then set[candidate] = true end
+    end
+end
+
+local function buildEquippedSet(player)
+    if not player then return nil end
+    local set = {}
+    local primary = safeCall(player, "getPrimaryHandItem", nil)
+    if primary ~= nil then set[primary] = true end
+    local secondary = safeCall(player, "getSecondaryHandItem", nil)
+    if secondary ~= nil then set[secondary] = true end
+    addListItemsToSet(safeCall(player, "getWornItems", nil), set)
+    addListItemsToSet(safeCall(player, "getAttachedItems", nil), set)
+    return set
+end
+
+local function equipped(player, item, equippedSet)
     if safeCall(item, "isEquipped", false) == true then return true end
     if player and type(player.isEquipped) == "function" then
         local ok, value = pcall(player.isEquipped, player, item)
         if ok and value == true then return true end
+    end
+    if equippedSet ~= nil then
+        return equippedSet[item] == true
     end
     if safeCall(player, "getPrimaryHandItem", nil) == item
         or safeCall(player, "getSecondaryHandItem", nil) == item
@@ -288,10 +312,10 @@ local function equipped(player, item)
     return false
 end
 
-local function itemProtectionReason(player, item)
+local function itemProtectionReason(player, item, equippedSet)
     if not item then return "item_missing" end
     if safeCall(item, "isFavorite", false) == true then return "favorite" end
-    if equipped(player, item) then return "equipped" end
+    if equipped(player, item, equippedSet) then return "equipped" end
     if interactionLocked(item) then return "item_off_limits" end
     if containerHasItems(item) then return "container_not_empty" end
     return nil
@@ -547,7 +571,20 @@ local function validateBuyCapacity(physical, stock, player,
     return true
 end
 
+local function nowMs()
+    if type(getTimestampMs) == "function" then
+        local ok, val = pcall(getTimestampMs)
+        if ok and tonumber(val) then return tonumber(val) end
+    end
+    if type(getTimeInMillis) == "function" then
+        local ok, val = pcall(getTimeInMillis)
+        if ok and tonumber(val) then return tonumber(val) end
+    end
+    return 0
+end
+
 function Service.Snapshot(traderID, player, accessOptions)
+    local t0 = nowMs()
     local record = Service.GetRecord(traderID)
     local store
     local loadReason
@@ -567,11 +604,15 @@ function Service.Snapshot(traderID, player, accessOptions)
             player, record, mode, actorID, { allowRadio = false })
         if not accessOK then return nil, accessReason end
     end
+    local tAcc = nowMs()
     store, loadReason = Storage.LoadInventory(record)
     if not store then return nil, loadReason end
+    local tLoad = nowMs()
     pricingContext = buildPricingContext(record, player)
+    local tCtx = nowMs()
     items, reason = Stock.SnapshotItems(record, store, pricingContext)
     if reason then return nil, reason end
+    local tItems = nowMs()
     usedWeight, maxWeight = applyCaravanCapacity(record, store)
     snapshot = Service.Get(traderID)
     if not snapshot then return nil, "trader_not_found" end
@@ -583,10 +624,18 @@ function Service.Snapshot(traderID, player, accessOptions)
             recursive = true,
         })
         if physical then
-            snapshot.sellRows = Stock.SnapshotSellRows(physical,
-                pricingContext) or {}
+            local equippedSet = buildEquippedSet(player)
+            snapshot.sellRows = Stock.SnapshotSellRows(
+                physical,
+                pricingContext,
+                function(item)
+                    return itemQuantity(item) == 1
+                        and itemProtectionReason(player, item, equippedSet) == nil
+                end
+            ) or {}
         end
     end
+    local tSell = nowMs()
     snapshot.quoteRevision = snapshot.stockVersion
     snapshot.marketRevision = pricingContext.marketRevision
     snapshot.eventRevision = pricingContext.eventRevision
@@ -597,6 +646,17 @@ function Service.Snapshot(traderID, player, accessOptions)
     if player and Policy and type(Policy.QuerySocialProjection) == "function" then
         snapshot.social = Policy.QuerySocialProjection(record, player)
     end
+    local tEnd = nowMs()
+    Service.LastSnapshotTiming = {
+        totalMs = math.max(0, tEnd - t0),
+        accMs = math.max(0, tAcc - t0),
+        loadMs = math.max(0, tLoad - tAcc),
+        ctxMs = math.max(0, tCtx - tLoad),
+        itemsMs = math.max(0, tItems - tCtx),
+        sellMs = math.max(0, tSell - tItems),
+        socialMs = math.max(0, tEnd - tSell),
+        sellRows = #(snapshot.sellRows or {}),
+    }
     return snapshot
 end
 

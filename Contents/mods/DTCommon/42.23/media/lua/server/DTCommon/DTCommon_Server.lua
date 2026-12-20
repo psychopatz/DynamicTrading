@@ -211,9 +211,33 @@ local function onClientCommand(module, command, player, args)
             player,
             args
         )
+        local timing = Service.LastSnapshotTiming
+        local sellStats = DTCommon.TraderStock and DTCommon.TraderStock.LastSellScanStats or nil
+        local timingText = ""
+        if type(timing) == "table" then
+            timingText = " sell=" .. tostring(timing.sellRows or 0)
+                .. " ms=" .. tostring(timing.totalMs or 0)
+                .. " (acc=" .. tostring(timing.accMs or 0)
+                .. " load=" .. tostring(timing.loadMs or 0)
+                .. " ctx=" .. tostring(timing.ctxMs or 0)
+                .. " items=" .. tostring(timing.itemsMs or 0)
+                .. " sell=" .. tostring(timing.sellMs or 0)
+                .. " social=" .. tostring(timing.socialMs or 0) .. ")"
+            if type(sellStats) == "table" then
+                timingText = timingText
+                    .. " scan=" .. tostring(sellStats.scanned or 0)
+                    .. "/" .. tostring(sellStats.eligible or 0)
+                if (tonumber(sellStats.slowMs) or 0) > 0 then
+                    timingText = timingText
+                        .. " slow=" .. tostring(sellStats.slowItem or "")
+                        .. ":" .. tostring(sellStats.slowMs) .. "ms"
+                end
+            end
+        end
         log("INFO", "snapshot_response trader=" .. tostring(args.traderID)
             .. " items=" .. tostring(snapshot and #(snapshot.items or {}) or 0)
-            .. " reason=" .. tostring(reason))
+            .. " reason=" .. tostring(reason)
+            .. timingText)
         send(player, "TraderSnapshot", snapshot or {
             traderID = args.traderID,
             reason = reason,

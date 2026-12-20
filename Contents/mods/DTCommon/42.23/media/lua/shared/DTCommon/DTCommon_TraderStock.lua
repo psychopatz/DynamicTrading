@@ -445,6 +445,22 @@ function Stock.SaveAndTransmit()
     Storage.Transmit()
 end
 
+local function computeSellUnitPriceFromBuyQuote(buyQuote)
+    local commercialBase = math.max(1, math.floor(buyQuote.intrinsicPrice * 0.5))
+    local modifier = tonumber(buyQuote.relationshipModifier) or 0
+    if modifier ~= modifier then modifier = 0 end
+    modifier = math.max(-0.25, math.min(0.25, modifier))
+    local relationshipFactor = 1 + modifier
+    local marketModifier = tonumber(buyQuote.marketModifier) or 0
+    marketModifier = math.max(-0.25, math.min(0.25, marketModifier))
+    local eventPriceMultiplier = tonumber(buyQuote.eventPriceMultiplier) or 1
+    if eventPriceMultiplier ~= eventPriceMultiplier then eventPriceMultiplier = 1 end
+    eventPriceMultiplier = math.max(0, math.min(4, eventPriceMultiplier))
+    local raw = commercialBase * (1 + marketModifier)
+        * eventPriceMultiplier * relationshipFactor
+    return math.max(1, math.floor(raw + 0.5))
+end
+
 function Stock.SnapshotItems(record, existingStore, pricingContext)
     local store = existingStore
     local reason
@@ -463,19 +479,32 @@ function Stock.SnapshotItems(record, existingStore, pricingContext)
             scanned = scanned + 1
             local buyQuote = Stock.Quote(fullType, DTCommon.OP_BUY, nil,
                 pricingContext)
-            local sellQuote = Stock.Quote(fullType, DTCommon.OP_SELL, nil,
-                pricingContext)
-            if buyQuote.ok and sellQuote.ok then
-                accepted = accepted + 1
-                items[#items + 1] = {
-                    fullType = tostring(fullType),
-                    quantity = math.max(1, math.floor(tonumber(itemRecord[2]) or 1)),
-                    unitPrice = buyQuote.unitPrice,
-                    sellPrice = sellQuote.unitPrice,
-                    availabilityMultiplier = buyQuote.availabilityMultiplier,
-                    buyExplanation = buyQuote.explanation,
-                    sellExplanation = sellQuote.explanation,
-                }
+            if buyQuote.ok then
+                if auditEnabled then
+                    local sellQuote = Stock.Quote(fullType, DTCommon.OP_SELL, nil,
+                        pricingContext)
+                    if sellQuote.ok then
+                        accepted = accepted + 1
+                        items[#items + 1] = {
+                            fullType = tostring(fullType),
+                            quantity = math.max(1, math.floor(tonumber(itemRecord[2]) or 1)),
+                            unitPrice = buyQuote.unitPrice,
+                            sellPrice = sellQuote.unitPrice,
+                            availabilityMultiplier = buyQuote.availabilityMultiplier,
+                            buyExplanation = buyQuote.explanation,
+                            sellExplanation = sellQuote.explanation,
+                        }
+                    end
+                else
+                    accepted = accepted + 1
+                    items[#items + 1] = {
+                        fullType = tostring(fullType),
+                        quantity = math.max(1, math.floor(tonumber(itemRecord[2]) or 1)),
+                        unitPrice = buyQuote.unitPrice,
+                        sellPrice = computeSellUnitPriceFromBuyQuote(buyQuote),
+                        availabilityMultiplier = buyQuote.availabilityMultiplier,
+                    }
+                end
             end
         end
         itemRecord = iterator()
@@ -489,17 +518,28 @@ end
 -- Build player-side sell rows independently from trader stock membership.  The
 -- wire projection contains only primitive identity and quote data; concrete
 -- InventoryItem objects never cross the client boundary.
-function Stock.SnapshotSellRows(physical, pricingContext)
+function Stock.SnapshotSellRows(physical, pricingContext, itemFilter)
     local rows = {}
     local byKey = {}
     local audit = tradeAudit()
     local auditEnabled = auditIsEnabled(audit)
+    local hasFilter = type(itemFilter) == "function"
     local scanned = 0
+    local eligible = 0
     local accepted = 0
+    local slowItem = ""
+    local slowMs = 0
     local iterator
     local item
     if not physical or type(physical.iterate) ~= "function" then
         return rows, "inventory_unavailable"
+    end
+    local function clockMs()
+        if type(getTimestampMs) == "function" then
+            local ok, v = pcall(getTimestampMs)
+            if ok and tonumber(v) then return tonumber(v) end
+        end
+        return 0
     end
     iterator = physical:iterate()
     item = iterator()
@@ -507,9 +547,18 @@ function Stock.SnapshotSellRows(physical, pricingContext)
         scanned = scanned + 1
         local fullType = tostring(itemValue(item, "getFullType", "") or "")
         local itemID = tostring(itemValue(item, "getID", "") or "")
-        if fullType ~= "" and itemID ~= "" and not isCurrency(fullType) then
+        if fullType ~= "" and itemID ~= "" and not isCurrency(fullType)
+            and (not hasFilter or itemFilter(item, fullType) == true)
+        then
+            eligible = eligible + 1
+            local tItem0 = clockMs()
             local quote = Stock.Quote(fullType, DTCommon.OP_SELL, item,
                 pricingContext)
+            local dtItem = math.max(0, clockMs() - tItem0)
+            if dtItem > slowMs then
+                slowMs = dtItem
+                slowItem = fullType
+            end
             if quote.ok then
                 accepted = accepted + 1
                 local quantity = math.max(1, math.floor(
@@ -524,8 +573,10 @@ function Stock.SnapshotSellRows(physical, pricingContext)
                         quantity = 0,
                         unitPrice = quote.unitPrice,
                         availabilityMultiplier = quote.availabilityMultiplier,
-                        explanation = quote.explanation,
                     }
+                    if auditEnabled then
+                        row.explanation = quote.explanation
+                    end
                     byKey[key] = row
                     rows[#rows + 1] = row
                 end
@@ -536,6 +587,14 @@ function Stock.SnapshotSellRows(physical, pricingContext)
         end
         item = iterator()
     end
+    Stock.LastSellScanStats = {
+        scanned = scanned,
+        eligible = eligible,
+        accepted = accepted,
+        rows = #rows,
+        slowItem = slowItem,
+        slowMs = slowMs,
+    }
     if auditEnabled and type(audit.RecordScan) == "function" then
         audit.RecordScan("player_sell_rows", scanned, accepted, #rows)
     end
