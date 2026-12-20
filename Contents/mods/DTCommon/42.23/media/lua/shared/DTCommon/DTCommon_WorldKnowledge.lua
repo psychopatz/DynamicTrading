@@ -109,12 +109,12 @@ local function renderWorldKind(fact, provenance)
         if provenance == "told" or provenance == "radio" then
             return "Word is the power grid finally went dark."
         end
-        return "Notice the lights and freezer are dead — grid's out."
+        return "Notice the lights and freezer are dead - grid's out."
     elseif fact.kind == "utility.water_cutoff" or sem == "utility.water_cutoff" then
         if provenance == "told" or provenance == "radio" then
             return "Word is the water mains ran dry."
         end
-        return "Tap lines are dry — folks will need bottled water."
+        return "Tap lines are dry - folks will need bottled water."
     elseif fact.kind == "world.helicopter_overflight" or sem == "world.helicopter_overflight" then
         if provenance == "environmental" then
             return "Heard a chopper rattling the roof" .. placeText .. ", though I didn't see its path."

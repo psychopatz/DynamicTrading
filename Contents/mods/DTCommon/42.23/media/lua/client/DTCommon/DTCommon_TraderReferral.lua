@@ -57,9 +57,9 @@ end
 
 -- Formats a strictly knowledge-gated label:
 --   unknown name + unknown role -> "Stranger"
---   unknown name + known role   -> "Stranger · Guard"
+--   unknown name + known role   -> "Stranger | Guard"
 --   known name   + unknown role -> "Bob"
---   known name   + known role   -> "Bob · Merchant"
+--   known name   + known role   -> "Bob | Merchant"
 function Referral.FormatPublicLabel(baseName, nameKnown, knowledge, options)
     options = type(options) == "table" and options or {}
     local includeRole = options.includeRole ~= false

@@ -78,7 +78,7 @@ local TRADE_CHOICES_GUARD = {
 local TRADE_REPLY_MERCHANT_NEARBY = {
     friendly = {
         "Always good doing business. Take a look at what I'm carrying.",
-        "Sure thing — let's see what you need today.",
+        "Sure thing - let's see what you need today.",
     },
     neutral = {
         "Sure, take a look at what I've got.",
@@ -95,7 +95,7 @@ local TRADE_REPLY_MERCHANT_NEARBY = {
 local TRADE_REPLY_MERCHANT_RADIO = {
     friendly = {
         "Wish I could hand it over the airwaves! Want me to swing by your way?",
-        "Can't pass goods through a radio — want me to head to your coordinates?",
+        "Can't pass goods through a radio - want me to head to your coordinates?",
     },
     neutral = {
         "Can't trade over the radio. Want me to swing your way?",
@@ -111,13 +111,13 @@ local TRADE_REPLY_MERCHANT_RADIO = {
 
 local OCCUPATION_REPLY = {
     guard = {
-        friendly = "I'm a guard — mostly keeping the road off everyone's back.",
+        friendly = "I'm a guard - mostly keeping the road off everyone's back.",
         neutral = "I'm just a guard. I keep watch so nobody tries anything.",
         cautious = "Guard duty. I watch the perimeter.",
         hostile = "I'm the one keeping an eye on you. Back off.",
     },
     merchant = {
-        friendly = "I'm the merchant — I keep the stock moving and try to make fair deals.",
+        friendly = "I'm the merchant - I keep the stock moving and try to make fair deals.",
         neutral = "I'm the merchant. I handle the buying and selling.",
         cautious = "I run the trades here.",
         hostile = "I'm the one with the supplies. Don't push your luck.",
@@ -126,11 +126,11 @@ local OCCUPATION_REPLY = {
 
 local GUARD_TO_MERCHANT_NAMED = {
     friendly = {
-        "Oh, I'm just keeping watch. %s is the merchant — go talk to them if you want to buy something.",
-        "Not my department, friend — I'm just a guard. Our merchant %s handles all the trading.",
+        "Oh, I'm just keeping watch. %s is the merchant - go talk to them if you want to buy something.",
+        "Not my department, friend - I'm just a guard. Our merchant %s handles all the trading.",
     },
     neutral = {
-        "I'm just a guard. %s is the merchant selling stuff — you should talk to %s.",
+        "I'm just a guard. %s is the merchant selling stuff - you should talk to %s.",
         "I only keep watch here. Talk to %s, our merchant, if you want to buy or sell.",
     },
 }
@@ -146,7 +146,7 @@ local GUARD_TO_MERCHANT_ANON = {
 
 local MERCHANT_TO_GUARD_NAMED = {
     friendly = {
-        "That's %s — keeps watch and watches my back out on the road.",
+        "That's %s - keeps watch and watches my back out on the road.",
     },
     neutral = {
         "%s is guarding the caravan for me.",
@@ -280,7 +280,7 @@ local POST_TRADE_DEAL = {
 
 local POST_TRADE_NO_DEAL = {
     friendly = {
-        "No worries — let me know if you change your mind.",
+        "No worries - let me know if you change your mind.",
     },
     neutral = {
         "Changed your mind? Just let me know if you need something.",
@@ -313,10 +313,10 @@ end
 
 local RADIO_PICKUP_NAMED = {
     friendly = {
-        "Hold on, I'm on watch right now — I'll pass the radio to %s, our merchant.",
+        "Hold on, I'm on watch right now - I'll pass the radio to %s, our merchant.",
     },
     neutral = {
-        "This is the guard on watch. Hang on, %s is the merchant — let me pass the mic.",
+        "This is the guard on watch. Hang on, %s is the merchant - let me pass the mic.",
     },
 }
 
@@ -325,7 +325,7 @@ local RADIO_PICKUP_ANON = {
         "I'm watching the perimeter right now. Hold on, I'll get the merchant.",
     },
     hostile = {
-        "What do you want? I'm not the merchant — wait a second.",
+        "What do you want? I'm not the merchant - wait a second.",
     },
 }
 
@@ -341,7 +341,7 @@ function Lines.RadioGuardPickup(relationship, merchantName, revealName, seed)
         return string.format(tpl, merchantName)
     end
     return hashPick(RADIO_PICKUP_ANON[tone] or RADIO_PICKUP_ANON.cautious, seed)
-        or "Hold on, I'm on watch — I'll get the merchant."
+        or "Hold on, I'm on watch - I'll get the merchant."
 end
 
 function Lines.FormatRadioCallsign(freqKhz)

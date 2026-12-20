@@ -448,7 +448,7 @@ local function formatRoadNewsTopic(top)
             "dt.trader.road_news",
             { topic = "threat_pattern_7d" },
             nil,
-            "We've been hearing about raids non-stop this past week—stay sharp on the road."
+            "We've been hearing about raids non-stop this past week - stay sharp on the road."
         )
     end
     local timeLabel = tostring(top.timeLabel or "earlier")
@@ -484,7 +484,7 @@ local function formatRoadNewsTopic(top)
                 "dt.trader.road_news",
                 { topic = "broadcast_channel_headline" },
                 tokens,
-                "Caught " .. channel .. " on the air " .. timeLabel .. " — " .. summary .. "."
+                "Caught " .. channel .. " on the air " .. timeLabel .. " - " .. summary .. "."
             )
         end
         if channel ~= "" then
@@ -644,18 +644,18 @@ local function repeatAskReply(context, facetKey, value)
     context.knownFacetAskCounts[facetKey] = count
     if count == 1 then
         if facetKey == "identity" then
-            return "I already told you — it's " .. value .. ". Everything alright?"
+            return "I already told you - it's " .. value .. ". Everything alright?"
         elseif facetKey == "faction" then
             return "I told you before, I'm with " .. value .. "."
         elseif facetKey == "surname" then
-            return "Already told you — my surname is " .. value .. "."
+            return "Already told you - my surname is " .. value .. "."
         end
         return "I already said most people call me " .. value .. "."
     elseif count == 2 then
         if facetKey == "identity" then
             return "Seriously? It's " .. value .. ". You already asked me that."
         elseif facetKey == "faction" then
-            return "You've asked me twice now — " .. value .. ". Are you even listening?"
+            return "You've asked me twice now - " .. value .. ". Are you even listening?"
         elseif facetKey == "surname" then
             return "Again? It's " .. value .. ". Try to keep up."
         end
@@ -668,7 +668,7 @@ local function repeatAskReply(context, facetKey, value)
     elseif facetKey == "surname" then
         return "Do you remember anything I tell you? It's " .. value .. ". I'm not saying it again."
     end
-    return "Forget it — if you can't remember " .. value .. " by now, stop asking."
+    return "Forget it - if you can't remember " .. value .. " by now, stop asking."
 end
 
 local FACET_TO_DISCLOSURE_TOPIC = {
@@ -945,7 +945,7 @@ local ABOUT_YOU_SUBMENU_ORDER = {
 local function aboutYouPrompt(context)
     local familiarity = traderFamiliarity(context)
     if familiarity >= 45 then
-        return "Sure thing — what do you want to know about me?"
+        return "Sure thing - what do you want to know about me?"
     elseif familiarity < 15 then
         return "Depends on what you're asking. What about me?"
     end
@@ -1455,7 +1455,7 @@ local function responseFor(traderID, ir, context)
                     traderID = tostring(tid),
                 })
                 return {
-                    text = "Copy that — plotting a course to your coordinates now. Keep your radio on.",
+                    text = "Copy that - plotting a course to your coordinates now. Keep your radio on.",
                     branch = "SUMMON_DISPATCHED",
                 }
             end
@@ -1959,7 +1959,7 @@ local function summarizeTraderStock(traderID, queryText)
         end
     end
     if #allNames == 0 then
-        return "I'm running light right now—mostly just looking to buy."
+        return "I'm running light right now - mostly just looking to buy."
     end
     if #matches > 0 then
         local shown = {}

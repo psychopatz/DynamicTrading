@@ -171,7 +171,7 @@ local function onRouteToPlayerResult(args)
         local dist = tonumber(args.distance) or 0
         local eta = tonumber(args.etaHours) or 0
         text = string.format(
-            "Copy — heading your way (~%dm, ETA ~%.1fh).",
+            "Copy - heading your way (~%dm, ETA ~%.1fh).",
             math.floor(dist + 0.5), eta
         )
         log("INFO", "route_to_player_result trader=" .. traderID

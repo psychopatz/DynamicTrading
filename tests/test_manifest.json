@@ -8,7 +8,8 @@
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua"
     ],
     "conversation_radio_ui": [
-      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua"
     ],
     "debug_config": [
       "tests/domains/debug_config/common_debug_runtime_test.lua"
