@@ -1972,6 +1972,17 @@ T.suite("market_economy.market_pricing_stock", function()
             },
         }
 
+        local allowNearbyTrade = true
+        DTCommon.Integrations = {
+            ApplyCapacity = function() return nil, nil, "unhandled" end,
+            ResolveDisplayName = function() return nil, "unhandled" end,
+            ValidateTraderAccess = function(_, _, mode)
+                if allowNearbyTrade and mode == "nearby" then
+                    return true, true, nil
+                end
+                return false, false, "nearby_access_unavailable"
+            end,
+        }
         local Service = T.load(
             "DTCommon",
             "shared",
@@ -2234,10 +2245,16 @@ T.suite("market_economy.market_pricing_stock", function()
 
         T.truthy(snapshotCount > 0, "accepted trade refreshes snapshot")
         PsychopatzCore.RadioDeviceState.FindActivePlayerDevice = function() return nil end
-        local deniedSnapshot, deniedReason = Service.Snapshot("trader-kestrel", player)
-        T.falsy(deniedSnapshot, "abstract snapshot requires an active radio")
-        T.equal(deniedReason, "radio_required",
-            "abstract snapshot reports the device denial")
+        local deniedTalk, deniedTalkReason = Service.ValidateTalkAccess(player, "trader-kestrel", "radio")
+        T.falsy(deniedTalk, "abstract radio Talk requires an active radio")
+        T.equal(deniedTalkReason, "radio_required",
+            "abstract radio Talk reports the device denial")
+        allowNearbyTrade = false
+        PsychopatzCore.RadioDeviceState.FindActivePlayerDevice = function() return { id = "radio" } end
+        local deniedTrade, deniedTradeReason = Service.Snapshot("trader-kestrel", player)
+        T.falsy(deniedTrade, "abstract trade Snapshot must reject remote radio access")
+        T.equal(deniedTradeReason, "nearby_access_unavailable",
+            "abstract trade Snapshot requires proximity")
     end)
 
     T.test("trading_price_adapter", function()

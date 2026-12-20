@@ -870,6 +870,11 @@ T.suite("debug_config.common_debug_runtime", function()
             },
         }
 
+        DTCommon.Integrations = {
+            ApplyCapacity = function() return nil, nil, "unhandled" end,
+            ResolveDisplayName = function() return nil, "unhandled" end,
+            ValidateTraderAccess = function() return true, true, nil end,
+        }
         local Service = T.load(
             "DTCommon",
             "shared",

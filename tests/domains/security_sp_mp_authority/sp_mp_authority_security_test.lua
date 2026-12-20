@@ -538,13 +538,25 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
             return { role = "trader", factionID = "faction-one" }
         end
         radioPresent = false
-        local noRadio, noRadioReason = Service.Snapshot(record.traderID, player)
-        T.falsy(noRadio, "abstract trader requires an active radio")
-        T.equal(noRadioReason, "radio_required", "radio denial is explicit")
+        local noRadioTalk, noRadioTalkReason = Service.ValidateTalkAccess(
+            player, record.traderID, "radio")
+        T.falsy(noRadioTalk, "abstract radio Talk requires an active radio")
+        T.equal(noRadioTalkReason, "radio_required", "radio Talk denial is explicit")
         radioPresent = true
-        local remote, remoteReason = Service.Snapshot(record.traderID, player)
-        T.truthy(remote, "abstract trader is allowed with an active radio")
-        T.equal(remoteReason, nil, "remote access has no denial reason")
+        local remoteTalk, remoteTalkReason = Service.ValidateTalkAccess(
+            player, record.traderID, "radio")
+        T.truthy(remoteTalk, "abstract radio Talk is allowed with an active radio")
+        T.equal(remoteTalkReason, nil, "remote Talk has no denial reason")
+
+        -- Grounded parity: trading (Snapshot) strictly requires proximity, never remote radio.
+        nearbyAbstractGranted = false
+        local remoteTrade, remoteTradeReason = Service.Snapshot(record.traderID, player)
+        T.falsy(remoteTrade, "abstract trade Snapshot must reject remote radio access")
+        T.equal(remoteTradeReason, "access_denied", "remote trade denial is explicit")
+        nearbyAbstractGranted = true
+        local nearbyTrade, nearbyTradeReason = Service.Snapshot(record.traderID, player)
+        T.truthy(nearbyTrade, "abstract trade Snapshot is allowed when nearby")
+        T.equal(nearbyTradeReason, nil, "nearby trade Snapshot has no denial reason")
 
         nearbyAbstractGranted = true
         local nearby, nearbyReason = Service.ValidateTalkAccess(

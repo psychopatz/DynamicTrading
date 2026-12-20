@@ -187,7 +187,11 @@ end
 
 function Window:prerender()
     ISPanel.prerender(self)
-    local title = tostring(self.snapshot.displayName or "Trader")
+    local pres = DTCommon and DTCommon.TraderPresentation or nil
+    local actorID = self.snapshot and (self.snapshot.actorID or self.snapshot.leaderNPCID) or nil
+    local title = (pres and type(pres.ResolvePublicName) == "function")
+        and pres.ResolvePublicName(self.traderID, actorID, nil, { fallback = "Unknown Trader" })
+        or "Unknown Trader"
     local role = tostring(self.snapshot.traderRole or "")
     if role ~= "" and role ~= "trader" then
         title = title .. " - " .. role

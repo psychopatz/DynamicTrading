@@ -109,6 +109,7 @@ local function providerAction(action, row, args)
         then
             return DTCommon.Client.OpenTrader(row.traderID, {
                 mode = "trade",
+                accessMode = "nearby",
                 actorID = row.actorID,
             })
         end

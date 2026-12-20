@@ -310,7 +310,9 @@ end
 -- remote access still requires a real active player radio. A nearby contact
 -- is a separate capability: its provider adapter must prove that the
 -- canonical trader position is inside the provider's proximity radius.
-local function validateAccess(player, record, mode, actorID)
+-- Trade (`allowRadio = false`) NEVER falls back to remote radio access.
+local function validateAccess(player, record, mode, actorID, options)
+    local allowRadio = not (type(options) == "table" and options.allowRadio == false)
     local policyOK, policyReason = Policy.IsAvailable(record)
     if not policyOK then return false, policyReason end
     local status = tostring(record and record.s or DTCommon.STATUS_READY)
@@ -318,12 +320,23 @@ local function validateAccess(player, record, mode, actorID)
         return false, "trader_unavailable"
     end
 
+    local effectiveMode = mode
+    if not allowRadio and tonumber(record and record.a) == 1
+        and (effectiveMode == nil or effectiveMode == "" or effectiveMode == "trade" or effectiveMode == "radio")
+    then
+        effectiveMode = "nearby"
+    end
+
     local handled, allowed, reason =
-        Integrations.ValidateTraderAccess(player, record, mode, actorID)
+        Integrations.ValidateTraderAccess(player, record, effectiveMode, actorID)
     if handled and allowed == true then
         return true, reason
     end
-    if tostring(mode or "") == "nearby"
+    if not allowRadio and tonumber(record and record.a) == 1 then
+        if handled then return false, reason or "trade_proximity_required" end
+        return false, "nearby_access_unavailable"
+    end
+    if tostring(effectiveMode or "") == "nearby"
         and tonumber(record and record.a) == 1
     then
         if handled then return false, reason end
@@ -339,7 +352,7 @@ local function validateAccess(player, record, mode, actorID)
         return false, reason
     end
 
-    if tonumber(record and record.a) == 1 then
+    if allowRadio and tonumber(record and record.a) == 1 then
         if not hasActiveRadio(player) then return false, "radio_required" end
         return true
     end
@@ -551,7 +564,7 @@ function Service.Snapshot(traderID, player, accessOptions)
         local actorID = type(accessOptions) == "table"
             and accessOptions.actorID or nil
         local accessOK, accessReason = validateAccess(
-            player, record, mode, actorID)
+            player, record, mode, actorID, { allowRadio = false })
         if not accessOK then return nil, accessReason end
     end
     store, loadReason = Storage.LoadInventory(record)
@@ -603,7 +616,17 @@ function Service.ValidateTalkAccess(player, traderID, mode, actorID)
     if mode == "physical" and tonumber(record.a) == 1 then
         return false, "physical_talk_unavailable"
     end
-    return validateAccess(player, record, mode, actorID)
+    return validateAccess(player, record, mode, actorID, { allowRadio = true })
+end
+
+-- Grounded proximity-only gate for trading (parity across DTAbstract and
+-- DTHoomans): remote radio calls can scout stock or summon a trader, never
+-- open a trade window or commit a trade basket from afar.
+function Service.ValidateTradeAccess(player, traderID, mode, actorID)
+    if not authority() then return false, "server_authority_required" end
+    local record = Service.GetRecord(traderID)
+    if not record then return false, "trader_not_found" end
+    return validateAccess(player, record, mode, actorID, { allowRadio = false })
 end
 
 local function requestVersion(request, record, pricingContext)
@@ -879,7 +902,8 @@ function Service.ExecuteTradeBasket(player, request)
         player,
         record,
         request.mode,
-        request.actorID
+        request.actorID,
+        { allowRadio = false }
     )
     if not accessOK then return failure(traderID, "BASKET", reason) end
     pricingContext = buildPricingContext(record, player)

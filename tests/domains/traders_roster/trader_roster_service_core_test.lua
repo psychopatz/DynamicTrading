@@ -761,8 +761,10 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "unknown Core trader does not leak canonical displayName")
         T.equal(spec.context.factionName, nil,
             "unknown Core trader does not leak canonical factionName")
-        T.equal(#landing.choices, 8,
-            "Core trader conversation exposes clean landing choices with ask-name and stock_query")
+        T.equal(#landing.choices, 7,
+            "Core radio trader conversation hides DT.trade while exposing ask-name and stock_query")
+        T.falsy(choiceByID("DT.trade"),
+            "Core radio trader conversation must not expose DT.trade remotely")
         T.truthy(choiceByID("stock_query"),
             "Core trader conversation exposes stock_query choice")
         T.truthy(choiceByID("core.question.identity"),
@@ -809,19 +811,27 @@ T.suite("traders_roster.trader_roster_service_core", function()
         local companionSpec, companionReason = Conversation.BuildSpec(
             "trader:core",
             projection.actorID,
-            { role = "companion" }
+            { role = "companion", mode = "nearby" }
         )
         T.truthy(companionSpec, companionReason)
         T.equal(companionSpec.role, "companion",
             "conversation preserves a non-specialized actor role")
         T.truthy(companionSpec.context.capabilities["DT.trade"],
-            "conversation uses the shared actor trading capability")
+            "nearby conversation uses the shared actor trading capability")
 
-        choiceByID("DT.trade").action()
+        local nearbySpec = Conversation.BuildSpec("trader:core", projection.actorID, { mode = "nearby" })
+        local nearbyTrade = nil
+        for _, choice in ipairs(nearbySpec and nearbySpec.nodes and nearbySpec.nodes[nearbySpec.start].choices or {}) do
+            if choice.id == "DT.trade" then nearbyTrade = choice break end
+        end
+        T.truthy(nearbyTrade, "nearby conversation exposes DT.trade")
+        nearbyTrade.action()
         T.equal(tradeOpened.id, "trader:core",
             "Trade action keeps trader identity")
         T.equal(tradeOpened.options.actorID, projection.actorID,
             "Trade action keeps Core actor identity")
+        T.equal(tradeOpened.options.accessMode, "nearby",
+            "Trade action forwards nearby proximity accessMode")
 
         local view, openReason = Conversation.Open(
             "trader:core",

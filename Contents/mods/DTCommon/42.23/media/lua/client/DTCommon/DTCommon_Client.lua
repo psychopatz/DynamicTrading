@@ -28,7 +28,7 @@ function Client.RequestSnapshot(traderID, options)
     log("INFO", "snapshot_request trader=" .. traderID)
     sendClientCommand(current, DTCommon.MOD_ID, "RequestTrader", {
         traderID = traderID,
-        mode = options.mode,
+        mode = options.accessMode or options.mode,
         npcID = options.npcID,
         actorID = options.actorID,
         provider = options.provider,
@@ -42,8 +42,10 @@ function Client.OpenTrader(traderID, options)
     if traderID == "" then return false, "trader_id_required" end
     log("INFO", "open_trader trader=" .. traderID
         .. " npc=" .. tostring(options.npcID))
+    local accessMode = options.accessMode or (options.mode ~= "trade" and options.mode or nil)
     local access = {
         mode = options.mode,
+        accessMode = accessMode,
         npcID = options.npcID and tostring(options.npcID) or nil,
         actorID = options.actorID and tostring(options.actorID) or nil,
         provider = options.provider,
@@ -51,12 +53,13 @@ function Client.OpenTrader(traderID, options)
     Client.AccessContext[traderID] = access
     Client.PendingOpen[traderID] = options.mode == "trade" and {
         mode = "trade",
+        accessMode = accessMode,
         npcID = options.npcID and tostring(options.npcID) or nil,
         actorID = options.actorID and tostring(options.actorID) or nil,
         provider = options.provider,
-    } or { mode = "legacy" }
+    } or { mode = "legacy", accessMode = accessMode }
     local snapshot = Client.Snapshots[traderID]
-    if snapshot then
+    if snapshot and accessMode ~= "nearby" then
         -- A registered presentation may open immediately from the cached
         -- snapshot. Otherwise request one fresh authority snapshot.
         local opened = Client.OpenSnapshot(traderID, snapshot)
@@ -110,7 +113,7 @@ function Client.SubmitTrade(traderID, operation, fullType, quantity)
         quantity = quantity,
         observedStockVersion = snapshot.stockVersion,
         observedQuoteRevision = snapshot.quoteRevision,
-        mode = access.mode,
+        mode = access.accessMode or access.mode,
         npcID = access.npcID,
         actorID = access.actorID,
         provider = access.provider,
@@ -137,7 +140,7 @@ function Client.SubmitTradeBasket(traderID, buyRows, sellRows)
         sellRows = sellRows or {},
         observedStockVersion = snapshot.stockVersion,
         observedQuoteRevision = snapshot.quoteRevision,
-        mode = access.mode,
+        mode = access.accessMode or access.mode,
         npcID = access.npcID,
         actorID = access.actorID,
         provider = access.provider,

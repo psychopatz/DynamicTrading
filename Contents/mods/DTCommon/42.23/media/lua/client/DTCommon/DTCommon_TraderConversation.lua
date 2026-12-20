@@ -1617,6 +1617,7 @@ local function semanticResult(
             if client and type(client.OpenTrader) == "function" then
                 local opened, reason = client.OpenTrader(traderID, {
                     mode = "trade",
+                    accessMode = "nearby",
                     actorID = actorID,
                     npcID = actorID,
                     provider = projection and projection.provider
@@ -1956,7 +1957,10 @@ function Conversation.BuildSpec(traderID, actorID, options)
     local roster, rosterIndex = rosterFor(
         record, actorID, options.roster)
     local role = roleFor(projection, options)
-    local tradeAvailable = canTrade(projection, role)
+    local effectiveMode = tostring(options.mode or "radio")
+    -- Grounded parity: trading requires being nearby/face-to-face (SquadStage
+    -- or physical NPC). Remote radio calls can scout stock and summon instead.
+    local tradeAvailable = canTrade(projection, role) and effectiveMode ~= "radio"
 
     local semanticOptions = {
         provider = options.provider
@@ -2059,6 +2063,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
                         then
                             return client.OpenTrader(traderID, {
                                 mode = "trade",
+                                accessMode = semanticOptions.mode,
                                 actorID = actorID,
                                 npcID = actorID,
                                 provider = semanticOptions.provider,
