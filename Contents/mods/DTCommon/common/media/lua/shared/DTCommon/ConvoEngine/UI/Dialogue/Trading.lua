@@ -184,7 +184,7 @@ return {
         ["domain"] = "trade",
         ["id"] = "action.trade",
         ["intent"] = "TRADE",
-        ["labelFallback"] = "Open trading",
+        ["labelFallback"] = "I'd like to see what you're selling.",
         ["labelKey"] = "UI_DT_Conversation_Suggestion_Trade_Label",
         ["order"] = 80,
         ["owner"] = "DTCommon",

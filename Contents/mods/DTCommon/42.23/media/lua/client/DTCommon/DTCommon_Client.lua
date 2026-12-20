@@ -7,7 +7,18 @@ local Presentations = DTCommon.TradePresentations
 Client.Snapshots = Client.Snapshots or {}
 Client.PendingOpen = Client.PendingOpen or {}
 Client.AccessContext = Client.AccessContext or {}
+Client.InFlightSnapshotAt = Client.InFlightSnapshotAt or {}
 Client.RequestSerial = tonumber(Client.RequestSerial) or 0
+
+local SNAPSHOT_REQUEST_DEDUPE_MS = 500
+
+local function nowMs()
+    if getTimeInMillis then
+        local ok, val = pcall(getTimeInMillis)
+        if ok and tonumber(val) then return tonumber(val) end
+    end
+    return nil
+end
 
 local function log(level, message)
     print("[DT][" .. tostring(level) .. "] " .. tostring(message))
@@ -25,6 +36,14 @@ function Client.RequestSnapshot(traderID, options)
         log("WARN", "snapshot_request_rejected trader=" .. traderID)
         return false, "client_transport_unavailable"
     end
+    local now = nowMs()
+    local prevAt = tonumber(Client.InFlightSnapshotAt[traderID])
+    if options.force ~= true and now and prevAt and now >= prevAt
+        and (now - prevAt) < SNAPSHOT_REQUEST_DEDUPE_MS
+    then
+        return true, "snapshot_request_in_flight"
+    end
+    if now then Client.InFlightSnapshotAt[traderID] = now end
     log("INFO", "snapshot_request trader=" .. traderID)
     sendClientCommand(current, DTCommon.MOD_ID, "RequestTrader", {
         traderID = traderID,
@@ -157,6 +176,7 @@ local function onServerCommand(module, command, args)
         return
     end
     if command == "TraderSnapshot" then
+        Client.InFlightSnapshotAt[traderID] = nil
         Client.Snapshots[traderID] = args
         log("INFO", "snapshot_received trader=" .. traderID
             .. " items=" .. tostring(#(args.items or {}))

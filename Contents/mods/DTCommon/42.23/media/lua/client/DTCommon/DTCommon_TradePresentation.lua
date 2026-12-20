@@ -26,13 +26,24 @@ local function activeFor(traderID)
         and window or nil
 end
 
-local function resolvePublicTitle(traderID, snapshot)
+local function resolvePublicTitle(traderID, snapshot, options)
+    options = type(options) == "table" and options or {}
     local pres = DTCommon and DTCommon.TraderPresentation or nil
     if pres and type(pres.ResolvePublicName) == "function" then
         local service = DTCommon and DTCommon.TraderService or nil
         local record = service and type(service.GetRecord) == "function"
             and service.GetRecord(tostring(traderID or "")) or nil
-        local ok, name = pcall(pres.ResolvePublicName, traderID, record, snapshot)
+        local ca = type(record) == "table" and record.ca or nil
+        local actorID = options.actorID
+            or (snapshot and (snapshot.leaderActorID or snapshot.actorID or snapshot.physicalNpcID or snapshot.leaderNPCID))
+            or (ca and ca.actorID)
+            or (record and record.l)
+            or nil
+        local ok, name = pcall(pres.ResolvePublicName, traderID, actorID, record, {
+            fallback = "Stranger",
+            includeRole = true,
+            provider = options.provider or (ca and ca.provider) or nil,
+        })
         if ok and name and tostring(name) ~= "" then
             return tostring(name)
         end
@@ -61,7 +72,10 @@ Presentations.Register("DTCommon", {
         local client = context.client
         local npcID = pending.npcID
             or (snapshot and (snapshot.physicalNpcID or snapshot.leaderNPCID))
-        local titleName = resolvePublicTitle(traderID, snapshot)
+        local titleName = resolvePublicTitle(traderID, snapshot, {
+            actorID = pending.actorID,
+            provider = pending.provider,
+        })
         local window = api.Open(traderID, snapshot, {
             npcID = npcID,
             titleName = titleName,

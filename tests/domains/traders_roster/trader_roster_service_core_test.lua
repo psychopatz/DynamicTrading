@@ -761,8 +761,10 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "unknown Core trader does not leak canonical displayName")
         T.equal(spec.context.factionName, nil,
             "unknown Core trader does not leak canonical factionName")
-        T.equal(#landing.choices, 7,
-            "Core radio trader conversation hides DT.trade while exposing ask-name and stock_query")
+        T.equal(#landing.choices, 8,
+            "Core radio trader conversation hides DT.trade while exposing ask-name, ask-occupation, and stock_query")
+        T.truthy(choiceByID("core.question.identity_occupation"),
+            "unknown Core trader exposes ask-occupation choice")
         T.falsy(choiceByID("DT.trade"),
             "Core radio trader conversation must not expose DT.trade remotely")
         T.truthy(choiceByID("stock_query"),
@@ -1127,7 +1129,11 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "guards receive the shared referral action")
         T.truthy(choices["DT.rumors"],
             "guards receive the shared rumors action")
-        T.contains(choices["DT.referral"].response, "merchant",
+        local refResponse = choices["DT.referral"].response
+        if type(refResponse) == "function" then
+            refResponse = refResponse()
+        end
+        T.contains(refResponse, "merchant",
             "guard referral action has a visible conversation response")
 
         print("dt_guard_conversation_smoke: PASS")

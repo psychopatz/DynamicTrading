@@ -18,6 +18,8 @@ local TextCatalog = require
     "PsychopatzCore/Conversation/PsychopatzConversationTextCatalog"
 local Text = require "PsychopatzCore/UI/Conversation/PsychopatzConversationText"
 local SemanticPack = require "DTCommon/DTCommon_SemanticPack"
+local DialogueLines = require "DTCommon/DTCommon_TraderDialogueLines"
+local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
 
 if SemanticPack and type(SemanticPack.Init) == "function" then
     SemanticPack.Init()
@@ -295,6 +297,9 @@ local function knowledgeKey(value)
         tostring(value.factionKnown == true),
         tostring(value.factionID or ""),
         tostring(value.factionName or ""),
+        tostring(value.roleKnown == true),
+        tostring(value.knownRoleID or ""),
+        tostring(value.knownRoleLabel or ""),
         tostring(value.revision or 0),
     }, "|")
 end
@@ -664,6 +669,7 @@ local FACET_TO_DISCLOSURE_TOPIC = {
     IDENTITY_NICKNAME = "identity_nickname",
     IDENTITY_SURNAME = "identity_full_name",
     IDENTITY_FACTION = "faction",
+    IDENTITY_OCCUPATION = "occupation",
 }
 
 local function firstNameFrom(canonicalParts, canonicalName)
@@ -912,6 +918,13 @@ local function discloseIdentityFacet(
             return "I'm with " .. knowledge.factionName .. "."
         end
         return "I don't belong to any group I can name."
+    elseif subject == "IDENTITY_OCCUPATION" then
+        local roleID = context and context.traderRole or "merchant"
+        if knowledge.roleKnown == true and knowledge.knownRoleLabel then
+            return DialogueLines.OccupationReply(roleID, context and context.relationship, context and context.actorID)
+        end
+        TraderReferral.DiscloseOwnRole(context, knowledge, roleID)
+        return DialogueLines.OccupationReply(roleID, context and context.relationship, context and context.actorID)
     end
     return identityResponse(knowledge, canonicalName)
 end
@@ -920,6 +933,7 @@ local ABOUT_YOU_SUBMENU_ORDER = {
     IDENTITY_NICKNAME = 10,
     IDENTITY_FACTION = 15,
     IDENTITY_SURNAME = 20,
+    IDENTITY_OCCUPATION = 25,
 }
 
 local function aboutYouPrompt(context)
@@ -966,6 +980,23 @@ local function buildAboutYouSubmenuChoices(
             }
         end
     end
+    choices[#choices + 1] = {
+        id = "core.question.identity_occupation",
+        text = "What do you do?",
+        next = "about_you",
+        suppressNextPrompt = true,
+        response = function()
+            return discloseIdentityFacet(
+                context,
+                knowledge,
+                "IDENTITY_OCCUPATION",
+                canonicalName,
+                canonicalParts,
+                canonicalFaction
+            )
+        end,
+        order = ABOUT_YOU_SUBMENU_ORDER.IDENTITY_OCCUPATION,
+    }
     if options.hideBackout ~= true and options.allowBackout ~= false then
         choices[#choices + 1] = {
             id = "about_you_back",
@@ -1281,18 +1312,32 @@ local function responseFor(traderID, ir, context)
     local guarded = state == "enemy" or approval <= -15
 
     if intent == "TRADE" then
-        local tradeText = "Opening our trade ledger."
-        if guarded then
-            tradeText = "Keep it brief. I am watching every coin and item."
-        elseif trusted and greed >= 0.7 then
-            tradeText = "Always good doing real business with a steady buyer. Let us look at the ledger."
-        elseif trusted then
-            tradeText = "Good to trade with someone reliable. Let us see what you need."
-        elseif greed >= 0.7 then
-            tradeText = "Show me what you can pay and we will talk terms."
+        local role = string.lower(tostring(context and context.traderRole or "merchant"))
+        local mode = tostring(context and context.conversationMode or "radio")
+        if role == "guard" or role == "caravan_guard" then
+            local ref = TraderReferral.PerformGuardToMerchantReferral(
+                context,
+                record,
+                context and context.actorID,
+                {
+                    provider = context and context.provider,
+                    relationship = rel,
+                    resolveActor = resolveActorReference,
+                }
+            )
+            return {
+                text = ref.text,
+                branch = "GUARD_REFERRAL",
+            }
+        end
+        if mode == "radio" then
+            return {
+                text = DialogueLines.TradeReply(role, mode, rel, pers, context and context.actorID),
+                branch = "TRADE_RADIO_REDIRECT",
+            }
         end
         return {
-            text = tradeText,
+            text = DialogueLines.TradeReply(role, mode, rel, pers, context and context.actorID),
             branch = "TRADE_REQUESTED",
             action = DTCommon.TRADE_ACTION_ID or "DT.trade",
         }
@@ -1341,7 +1386,33 @@ local function responseFor(traderID, ir, context)
             local lowerRaw = string.lower(ir.rawText)
             if string.find(lowerRaw, "faction", 1, true) then
                 subject = "IDENTITY_FACTION"
+            elseif string.find(lowerRaw, "your job", 1, true)
+                or string.find(lowerRaw, "what do you do", 1, true)
+                or string.find(lowerRaw, "your role", 1, true)
+                or string.find(lowerRaw, "occupation", 1, true)
+            then
+                subject = "IDENTITY_OCCUPATION"
             end
+        end
+        if subject == "IDENTITY_OCCUPATION" then
+            local actorID = tostring(context and context.actorID or traderID or "")
+            local projection = CoreClient and type(CoreClient.GetActor) == "function"
+                and actorID ~= "" and CoreClient.GetActor(actorID) or nil
+            local canonicalName = displayName(projection, record, context and context.npcName)
+            local canonicalParts = identityParts(projection, record, canonicalName)
+            local canonicalFaction = factionContext(projection, record)
+            local reply = discloseIdentityFacet(
+                context,
+                context and context.knowledge,
+                subject,
+                canonicalName,
+                canonicalParts,
+                canonicalFaction
+            )
+            return {
+                text = reply,
+                branch = "IDENTITY_OCCUPATION_RECEIVED",
+            }
         end
         if subject == "IDENTITY_FACTION"
             or subject == "IDENTITY_NICKNAME"
@@ -1392,6 +1463,30 @@ local function responseFor(traderID, ir, context)
             or hasPattern(ir, "trader_location")
             or tostring(ir and ir.topic or "") == "identity"
         then
+            local role = string.lower(tostring(context and context.traderRole or "merchant"))
+            local lowerRaw = string.lower(tostring(ir and ir.rawText or ""))
+            if (role == "guard" or role == "caravan_guard")
+                and (hasPattern(ir, "trader_location")
+                    or string.find(lowerRaw, "merchant", 1, true)
+                    or string.find(lowerRaw, "trader", 1, true)
+                    or string.find(lowerRaw, "handles trading", 1, true)
+                    or string.find(lowerRaw, "sell", 1, true))
+            then
+                local ref = TraderReferral.PerformGuardToMerchantReferral(
+                    context,
+                    record,
+                    context and context.actorID,
+                    {
+                        provider = context and context.provider,
+                        relationship = rel,
+                        resolveActor = resolveActorReference,
+                    }
+                )
+                return {
+                    text = ref.text,
+                    branch = "GUARD_REFERRAL",
+                }
+            end
             local knowledge = context and context.knowledge or nil
             if type(knowledge) == "table" and knowledge.nameKnown == false then
                 return {
@@ -1589,6 +1684,9 @@ local function contextFor(
         identity = identity,
         knownNickname = knowledge and knowledge.knownNickname,
         knownSurname = knowledge and knowledge.knownSurname,
+        roleKnown = knowledge and knowledge.roleKnown == true,
+        knownRoleID = knowledge and knowledge.knownRoleID,
+        knownRoleLabel = knowledge and knowledge.knownRoleLabel,
         knowledge = knowledge,
     }
 end
@@ -1879,15 +1977,17 @@ local function presentationModule()
 end
 
 local function resolveSquadMemberName(traderID, memberID, record, isLeader, provider)
-    local fallback = isLeader and "Stranger" or "Guard"
     local pres = presentationModule()
-    if pres and type(pres.ResolvePublicName) == "function" then
-        return pres.ResolvePublicName(traderID, memberID, record, {
-            fallback = fallback,
+    if pres and type(pres.FormatPublicLabel) == "function" then
+        return pres.FormatPublicLabel(traderID, memberID, record, {
+            fallback = "Stranger",
             provider = provider,
         })
     end
-    return fallback, false
+    local knowledge = TraderReferral.GetKnowledge(memberID)
+    return TraderReferral.FormatPublicLabel(nil, false, knowledge, {
+        fallback = "Stranger",
+    }), false
 end
 
 local GUARD_WEAPON_POOL = {
@@ -2058,11 +2158,12 @@ function Conversation.BuildSpec(traderID, actorID, options)
     end
     local leaderIDForLabel = tostring(ca.actorID or record and record.l or "")
     local role = roleFor(projection, options)
-    local isLeaderActor = (leaderIDForLabel ~= "" and actorID == leaderIDForLabel)
-    local unknownLabel = (isLeaderActor or role == "merchant") and "Stranger" or "Guard"
-    local name = knowledge.nameKnown == false
-        and unknownLabel
-        or knowledge.knownName or canonicalName
+    local name = TraderReferral.FormatPublicLabel(
+        knowledge.knownName or canonicalName,
+        knowledge.nameKnown == true,
+        knowledge,
+        { fallback = "Stranger" }
+    )
     local canonicalParts = identityParts(projection, record, canonicalName)
     local canonicalFaction = factionContext(projection, record)
     local faction = visibleFaction(projection, record, knowledge)
@@ -2127,9 +2228,13 @@ function Conversation.BuildSpec(traderID, actorID, options)
         nicknameKnown = knowledge.nicknameKnown == true,
         surnameKnown = knowledge.surnameKnown == true,
         factionKnown = knowledge.factionKnown == true,
+        roleKnown = knowledge.roleKnown == true,
+        knownRoleID = knowledge.knownRoleID,
+        knownRoleLabel = knowledge.knownRoleLabel,
         knowledgeRevision = knowledge.revision,
         knowledge = knowledge,
     }
+    local switchToMemberFn = nil
 
     local aboutYouChoices = buildAboutYouSubmenuChoices(
         conversationContext,
@@ -2162,10 +2267,11 @@ function Conversation.BuildSpec(traderID, actorID, options)
             if action.id == (DTCommon.TRADE_ACTION_ID or "DT.trade") then
                 return {
                     id = action.id,
-                    text = localizedText(
-                        TRADE_TEXT_SOURCE,
-                        "choice.trade",
-                        "Open trading"
+                    text = DialogueLines.TradeChoice(
+                        role,
+                        semanticOptions.mode,
+                        relationship,
+                        actorID
                     ),
                     log = false,
                     suppressNextPrompt = true,
@@ -2201,16 +2307,28 @@ function Conversation.BuildSpec(traderID, actorID, options)
             if action.id == (DTCommon.REFERRAL_ACTION_ID or "DT.referral") then
                 return {
                     id = action.id,
-                    text = localizedText(
-                        REFERRAL_TEXT_SOURCE,
-                        "choice.trader_referral",
-                        "Ask who handles trades"
+                    text = DialogueLines.TradeChoice(
+                        "guard",
+                        semanticOptions.mode,
+                        relationship,
+                        actorID
                     ),
-                    response = localizedText(
-                        REFERRAL_TEXT_SOURCE,
-                        "response.trader_referral",
-                        "The caravan's merchant handles the deals."
-                    ),
+                    next = "landing",
+                    suppressNextPrompt = true,
+                    response = function()
+                        local ref = TraderReferral.PerformGuardToMerchantReferral(
+                            conversationContext,
+                            recordFor(traderID) or record,
+                            actorID,
+                            {
+                                leaderID = leaderIDForLabel,
+                                provider = semanticOptions.provider,
+                                relationship = relationship,
+                                resolveActor = resolveActorReference,
+                            }
+                        )
+                        return ref.text
+                    end,
                 }
             end
             if action.id == (DTCommon.RUMORS_ACTION_ID or "DT.rumors") then
@@ -2237,6 +2355,85 @@ function Conversation.BuildSpec(traderID, actorID, options)
                 canonicalFaction,
                 hasAboutYouFacets
             )
+            if knowledge.roleKnown ~= true and conversationContext.roleKnown ~= true then
+                choices[#choices + 1] = {
+                    id = "core.question.identity_occupation",
+                    text = "What do you do?",
+                    next = "landing",
+                    suppressNextPrompt = true,
+                    response = function()
+                        return discloseIdentityFacet(
+                            conversationContext,
+                            knowledge,
+                            "IDENTITY_OCCUPATION",
+                            canonicalName,
+                            canonicalParts,
+                            canonicalFaction
+                        )
+                    end,
+                    order = 18,
+                }
+            end
+            local isGuardSpeaker = (role == "guard" or role == "caravan_guard")
+            if isGuardSpeaker and leaderIDForLabel ~= "" and leaderIDForLabel ~= actorID
+                and type(switchToMemberFn) == "function"
+            then
+                local leaderKnowledge = TraderReferral.GetKnowledge(leaderIDForLabel)
+                if leaderKnowledge and leaderKnowledge.roleKnown == true then
+                    choices[#choices + 1] = {
+                        id = "referral_handoff_merchant",
+                        text = DialogueLines.HandoffChoiceLabel(
+                            leaderKnowledge.knownName,
+                            leaderKnowledge.nameKnown == true,
+                            true,
+                            "merchant"
+                        ),
+                        log = false,
+                        suppressNextPrompt = true,
+                        action = function()
+                            if type(switchToMemberFn) == "function" then
+                                return switchToMemberFn({ actorID = leaderIDForLabel })
+                            end
+                            return false
+                        end,
+                        order = 28,
+                    }
+                end
+            elseif not isGuardSpeaker and #roster > 1 then
+                local guardIDForChoice = nil
+                for i = 1, #roster do
+                    local key = tostring(roster[i] or "")
+                    if key ~= "" and key ~= actorID then
+                        guardIDForChoice = key
+                        break
+                    end
+                end
+                local guardKnowledge = guardIDForChoice and TraderReferral.GetKnowledge(guardIDForChoice) or nil
+                if guardIDForChoice and not (guardKnowledge and guardKnowledge.roleKnown == true) then
+                    choices[#choices + 1] = {
+                        id = "ask_companion_guard",
+                        text = "Who else is with you?",
+                        next = "landing",
+                        suppressNextPrompt = true,
+                        response = function()
+                            local ref = TraderReferral.PerformMerchantToGuardReferral(
+                                conversationContext,
+                                recordFor(traderID) or record,
+                                actorID,
+                                {
+                                    guardID = guardIDForChoice,
+                                    roster = roster,
+                                    provider = semanticOptions.provider,
+                                    relationship = relationship,
+                                    resolveActor = resolveActorReference,
+                                }
+                            )
+                            return ref and ref.text or "It's just me out here."
+                        end,
+                        order = 32,
+                    }
+                end
+            end
             choices[#choices + 1] = {
                 id = "stock_query",
                 text = "What do you got?",
@@ -2462,6 +2659,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
                 end
                 return Conversation.Open(traderID, targetID, switchOpts)
             end
+            switchToMemberFn = spec.onSelectSquadMember
         end
     end
     spec.refreshPresentation = function(view)

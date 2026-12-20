@@ -135,7 +135,7 @@ local TRADER_COLOR = {
 -- discovery.phase >= 3 shortcut (which leaks names just for spotting a group).
 function Presentation.ResolvePublicName(traderID, actorID, record, options)
     options = type(options) == "table" and options or {}
-    local fallback = tostring(options.fallback or "Unknown Trader")
+    local fallback = tostring(options.fallback or "Stranger")
     local ca = type(record) == "table" and record.ca or nil
     actorID = actorID or (ca and ca.actorID) or nil
     if actorID ~= nil then actorID = tostring(actorID) end
@@ -164,19 +164,51 @@ function Presentation.ResolvePublicName(traderID, actorID, record, options)
         end
     end
 
+    local baseName = fallback
+    local nameKnown = false
     if type(knowledge) == "table" then
         if knowledge.nameKnown == true and type(knowledge.knownName) == "string"
             and knowledge.knownName ~= ""
         then
-            return knowledge.knownName, true
-        end
-        if knowledge.nicknameKnown == true and type(knowledge.knownNickname) == "string"
+            baseName = knowledge.knownName
+            nameKnown = true
+        elseif knowledge.nicknameKnown == true and type(knowledge.knownNickname) == "string"
             and knowledge.knownNickname ~= ""
         then
-            return knowledge.knownNickname, true
+            baseName = knowledge.knownNickname
+            nameKnown = true
+        end
+        if options.includeRole == true and knowledge.roleKnown == true
+            and type(knowledge.knownRoleLabel) == "string"
+            and knowledge.knownRoleLabel ~= ""
+        then
+            return baseName .. " · " .. knowledge.knownRoleLabel, nameKnown
         end
     end
-    return fallback, false
+    return baseName, nameKnown
+end
+
+function Presentation.ResolvePublicRole(actorID)
+    actorID = tostring(actorID or "")
+    if actorID == "" then return nil, nil, false end
+    local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
+    if akClient and type(akClient.Get) == "function" then
+        local ok, snap = pcall(akClient.Get, actorID)
+        if ok and type(snap) == "table" and snap.roleKnown == true then
+            return snap.knownRoleID, snap.knownRoleLabel, true
+        end
+    end
+    return nil, nil, false
+end
+
+function Presentation.FormatPublicLabel(traderID, actorID, record, options)
+    local opts = {}
+    if type(options) == "table" then
+        for k, v in pairs(options) do opts[k] = v end
+    end
+    opts.fallback = opts.fallback or "Stranger"
+    opts.includeRole = true
+    return Presentation.ResolvePublicName(traderID, actorID, record, opts)
 end
 
 local function actorIndex()
