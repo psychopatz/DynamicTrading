@@ -327,7 +327,6 @@ function Conversation.BuildSpec(traderID, actorID, options)
         local squadMembers = Squad.BuildMembers(traderID, record, roster, actorID, semanticOptions)
         if #squadMembers > 0 then
             spec.sceneMode = "squad"
-            spec.choicePartVisible = false
             spec.squadMembers = squadMembers
             spec.backgroundID = options.backgroundID or "auto"
             spec.sceneTitle = Squad.BuildSceneTitle(traderID, record, ca, knowledge, faction, semanticOptions.provider)
