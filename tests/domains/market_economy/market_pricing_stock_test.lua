@@ -2434,13 +2434,13 @@ T.suite("market_economy.market_pricing_stock", function()
         )
 
         local first = Stock.New()
-        T.equal(#first.records, 10,
-            "first trader did not seed bounded 10-slot stock")
+        T.equal(#first.records, 18,
+            "first trader did not seed bounded 18-slot stock")
         T.equal(MarketSense._allKnownCalls, 0,
             "first trader requested forbidden full MarketSense catalog")
         T.truthy(MarketSense._queryCalls <= 3,
             "first trader exceeded bounded canonical query count")
-        T.truthy(priceCalls <= 10,
+        T.truthy(priceCalls <= 18,
             "first trader priced more items than initial stock limit")
 
         local foundBeyondFormerCap = false
@@ -2457,13 +2457,13 @@ T.suite("market_economy.market_pricing_stock", function()
         local firstQueryCalls = MarketSense._queryCalls
 
         local second = Stock.New()
-        T.equal(#second.records, 10,
-            "second trader did not seed bounded 10-slot stock")
+        T.equal(#second.records, 18,
+            "second trader did not seed bounded 18-slot stock")
         T.equal(MarketSense._allKnownCalls, 0,
             "second trader requested forbidden full MarketSense catalog")
         T.truthy(MarketSense._queryCalls - firstQueryCalls <= 3,
             "second trader exceeded bounded canonical query count")
-        T.truthy(priceCalls - firstPriceCalls <= 10,
+        T.truthy(priceCalls - firstPriceCalls <= 18,
             "second trader repriced the MarketSense universe")
         T.falsy(DTCommon.MarketSenseGateway.Diagnostics().persistentUniverseState,
             "DT gateway unexpectedly owns persistent catalog state")

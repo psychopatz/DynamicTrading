@@ -15,5 +15,10 @@
     "Sandbox_DTCommon.BaseBudgetMin": "Panimulang Budget ng Mangangalakal (Min)",
     "Sandbox_DTCommon.BaseBudgetMin_tooltip": "Pinakamababang panimulang pera ng bagong mangangalakal.",
     "Sandbox_DTCommon.BaseBudgetMax": "Panimulang Budget ng Mangangalakal (Max)",
-    "Sandbox_DTCommon.BaseBudgetMax_tooltip": "Pinakamataas na panimulang pera ng bagong mangangalakal."
+    "Sandbox_DTCommon.BaseBudgetMax_tooltip": "Pinakamataas na panimulang pera ng bagong mangangalakal.",
+    "Sandbox_DTCommon.TraderBuyStrictness": "Higpit ng Pamimili ng Mangangalakal",
+    "Sandbox_DTCommon.TraderBuyStrictness_tooltip": "Kontrolado kung gaano kapihikan ang mangangalakal sa pagbili ng item mula sa player.",
+    "Sandbox_DTCommon.TraderBuyStrictness_option1": "Makatotohanan",
+    "Sandbox_DTCommon.TraderBuyStrictness_option2": "Maluwag",
+    "Sandbox_DTCommon.TraderBuyStrictness_option3": "Bukas"
 }

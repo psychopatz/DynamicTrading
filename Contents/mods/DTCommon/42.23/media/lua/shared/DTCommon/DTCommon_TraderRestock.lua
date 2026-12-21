@@ -129,33 +129,67 @@ function Restock.Run(record, stock, options)
         end
     end
 
-    -- 2. Refill stock via stratified StockGenerator biased toward settlement surplus
+    -- 2. Top up guaranteedStock staples (restock ~= false) & refill dynamic shelves
     local mSvc = rawget(DTCommon, "SettlementMarket")
     local market = settlementID and mSvc and type(mSvc.Get) == "function" and mSvc.Get(settlementID) or nil
     local generator = rawget(DTCommon, "StockGenerator")
     local stockMod = rawget(DTCommon, "TraderStock")
     local added = 0
     local restockCount = (tonumber(restockMeta.count) or 0) + 1
-    if generator and type(generator.GenerateCandidates) == "function"
-        and stockMod and type(stockMod.EncodeItem) == "function"
+    if generator and stockMod and type(stockMod.EncodeItem) == "function"
         and type(stock.add) == "function"
     then
         local specID = record.sp or (record.ca and record.ca.specialtyID) or nil
         local seed = tostring(record.id or record.n or "trader") .. "|restock|" .. tostring(restockCount)
-        local candidates = generator.GenerateCandidates({
-            seed = seed,
-            specialty = specID,
-            market = market,
-            settlementProfileID = market and market.profileID or nil,
-            wealth = market and market.wealth or 0.5,
-            itemCount = options.itemCount or 6,
-        }, stockMod.Price)
-        for i = 1, #(candidates or {}) do
-            local c = candidates[i]
-            local encoded = stockMod.EncodeItem(c.fullType, c.quantity)
-            if encoded then
-                local ok = stock:add(encoded)
-                if ok ~= false then added = added + (tonumber(c.quantity) or 1) end
+        local worldRole = record.ca and record.ca.worldRole or nil
+        local maxWeight = tonumber(stock.maxWeight) or nil
+
+        -- 2a. Top up guaranteed archetype staples to minQty
+        if type(generator.ResolveGuaranteedStock) == "function" and specID then
+            local gList = generator.ResolveGuaranteedStock({
+                seed = seed .. "|g",
+                specialty = specID,
+                market = market,
+                settlementProfileID = market and market.profileID or nil,
+                restockOnly = true,
+                maxWeight = maxWeight,
+            }, stockMod.Price)
+            for i = 1, #(gList or {}) do
+                local g = gList[i]
+                local currentQty = (type(stock.count) == "function")
+                    and (tonumber(stock:count(g.fullType)) or 0) or 0
+                local targetMin = math.max(1, math.floor(tonumber(g.minQty or g.quantity) or 1))
+                if currentQty < targetMin then
+                    local addQty = targetMin - currentQty
+                    local encoded = stockMod.EncodeItem(g.fullType, addQty)
+                    if encoded then
+                        local ok = stock:add(encoded)
+                        if ok ~= false then added = added + addQty end
+                    end
+                end
+            end
+        end
+
+        -- 2b. Refill remaining slots via stratified StockGenerator
+        if type(generator.GenerateCandidates) == "function" then
+            local candidates = generator.GenerateCandidates({
+                seed = seed,
+                specialty = specID,
+                market = market,
+                settlementProfileID = market and market.profileID or nil,
+                wealth = market and market.wealth or 0.5,
+                worldRole = worldRole,
+                maxWeight = maxWeight,
+                usedWeight = (type(stock.getWeight) == "function") and (tonumber(stock:getWeight()) or 0) or 0,
+                itemCount = options.itemCount or 6,
+            }, stockMod.Price)
+            for i = 1, #(candidates or {}) do
+                local c = candidates[i]
+                local encoded = stockMod.EncodeItem(c.fullType, c.quantity)
+                if encoded then
+                    local ok = stock:add(encoded)
+                    if ok ~= false then added = added + (tonumber(c.quantity) or 1) end
+                end
             end
         end
     end

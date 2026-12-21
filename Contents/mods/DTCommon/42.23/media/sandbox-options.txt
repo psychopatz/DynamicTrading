@@ -31,9 +31,9 @@ option DTCommon.SeparateTraderPool
 option DTCommon.StockItemsPerTrader
 {
     type = integer,
-    default = 10,
-    min = 3,
-    max = 24,
+    default = 18,
+    min = 6,
+    max = 48,
     page = DTCommon,
     translation = DTCommon.StockItemsPerTrader,
 }
@@ -74,4 +74,14 @@ option DTCommon.BaseBudgetMax
     max = 25000,
     page = DTCommon,
     translation = DTCommon.BaseBudgetMax,
+}
+
+option DTCommon.TraderBuyStrictness
+{
+    type = enum,
+    numValues = 3,
+    default = 1,
+    page = DTCommon,
+    translation = DTCommon.TraderBuyStrictness,
+    valueTranslation = DTCommon.TraderBuyStrictness,
 }

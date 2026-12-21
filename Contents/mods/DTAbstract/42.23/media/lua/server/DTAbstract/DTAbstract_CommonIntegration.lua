@@ -65,10 +65,19 @@ local function validateAccess(player, record, mode)
     return false, "access_denied"
 end
 
+local function getCapacity(record, store)
+    local cap = rawget(DTCommon, "TraderCapacity")
+        or require "DTCommon/DTCommon_TraderCapacity"
+    local usedWeight = cap.ResolveUsedWeight(store)
+    local maxWeight = cap.ResolveMaxWeight(record, store)
+    return usedWeight, maxWeight
+end
+
 Integrations.RegisterTraderAdapter("DTAbstract", {
     priority = 100,
     matches = matches,
     validateAccess = validateAccess,
+    getCapacity = getCapacity,
 })
 
 return DTAbstract

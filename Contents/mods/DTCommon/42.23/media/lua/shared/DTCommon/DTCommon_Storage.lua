@@ -61,8 +61,11 @@ function Storage.TransmitEvent() return txChannel("events") end
 function Storage.SaveEventData() local r, e = Storage.TouchEvent(); if not r then return false, e end; return txChannel("events") end
 function Storage.LoadInventory(rec)
     rec = type(rec) == "table" and rec or {}
-    if type(rec.i) ~= "table" then return Inventory.createVirtualInventory({ authority = "server", maxWeight = 500 }) end
-    return Inventory.Serializer.deserialize(rec.i, { authority = "server", maxWeight = 500 })
+    local cap = rawget(DTCommon, "TraderCapacity")
+    local maxWeight = (cap and type(cap.ResolveMaxWeight) == "function")
+        and cap.ResolveMaxWeight(rec) or 120
+    if type(rec.i) ~= "table" then return Inventory.createVirtualInventory({ authority = "server", maxWeight = maxWeight }) end
+    return Inventory.Serializer.deserialize(rec.i, { authority = "server", maxWeight = maxWeight })
 end
 function Storage.SaveInventory(rec, store, traderId)
     if type(rec) ~= "table" or not store then return false, "inventory_record_required" end

@@ -10,11 +10,18 @@ Config.DEFAULTS = {
     MaxRoamingTraders = 8,
     InitialSettlementCount = 6,
     SeparateTraderPool = true,
-    StockItemsPerTrader = 10,
+    StockItemsPerTrader = 18,
     ModdedItemMixPercent = 30,
     BroadcastPlayerNamesInMarketNews = false,
     BaseBudgetMin = 600,
     BaseBudgetMax = 2400,
+    TraderBuyStrictness = 1, -- 1 = Realistic, 2 = Lenient, 3 = Open
+}
+
+Config.STRICTNESS_LABELS = {
+    [1] = "realistic",
+    [2] = "lenient",
+    [3] = "open",
 }
 
 local function sandboxTable()
@@ -59,7 +66,16 @@ function Config.IsSeparateTraderPool()
 end
 
 function Config.GetStockItemsPerTrader()
-    return readInt("StockItemsPerTrader", 3, 24, Config.DEFAULTS.StockItemsPerTrader)
+    return readInt("StockItemsPerTrader", 6, 48, Config.DEFAULTS.StockItemsPerTrader)
+end
+
+function Config.GetTraderBuyStrictnessLevel()
+    return readInt("TraderBuyStrictness", 1, 3, Config.DEFAULTS.TraderBuyStrictness)
+end
+
+function Config.GetTraderBuyStrictness()
+    local level = Config.GetTraderBuyStrictnessLevel()
+    return Config.STRICTNESS_LABELS[level] or "realistic"
 end
 
 function Config.GetModdedItemMixPercent()

@@ -133,10 +133,22 @@ function Service.Create(definition)
     }
     local stockSpec = nil
     if definition.worldManaged == true or specialty ~= nil or definition.stockSeed ~= nil then
+        local cap = rawget(DTCommon, "TraderCapacity")
+        local maxWeight = (cap and type(cap.ResolveMaxWeight) == "function")
+            and cap.ResolveMaxWeight(record, nil, {
+                archetype = specialty,
+                worldRole = definition.worldRole,
+                settlementProfileID = definition.settlementProfileID,
+                seed = definition.actorID or traderID,
+            })
+            or 100
         stockSpec = {
             seed = definition.stockSeed or definition.actorID or traderID,
             specialty = specialty,
             settlementProfileID = definition.settlementProfileID,
+            worldRole = definition.worldRole,
+            traderID = traderID,
+            maxWeight = maxWeight,
             itemCount = definition.stockItemCount,
         }
     end

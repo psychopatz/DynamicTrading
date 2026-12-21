@@ -612,6 +612,54 @@ local function validateBuyCapacity(physical, stock, player,
     return true
 end
 
+local function validateTraderSellCapacity(stock, physical, sellSelections, buySelections)
+    if not sellSelections or #sellSelections < 1 then return true end
+    local maxWeight = stock and tonumber(stock.maxWeight) or 0
+    if maxWeight <= 0 then return true end
+    local cap = rawget(DTCommon, "TraderCapacity")
+    local usedWeight = (cap and type(cap.ResolveUsedWeight) == "function")
+        and cap.ResolveUsedWeight(stock)
+        or (stock and type(stock.getWeight) == "function" and number(stock:getWeight(), 0) or 0)
+    local releasedWeight = 0
+    for index = 1, #(buySelections or {}) do
+        local selection = buySelections[index]
+        local records = stock and type(stock.query) == "function" and stock:query(selection.fullType) or {}
+        local remaining = integer(selection.quantity, 0)
+        for recordIndex = #records, 1, -1 do
+            if remaining <= 0 then break end
+            local rec = records[recordIndex]
+            local available = math.max(1, integer(rec[C.QUANTITY], 1))
+            local take = math.min(remaining, available)
+            local unitW = 0
+            if stock and type(stock.weightOf) == "function" then
+                unitW = math.max(0, number(stock:weightOf(rec), 0))
+            elseif cap and type(cap.EstimateUnitWeight) == "function" then
+                unitW = cap.EstimateUnitWeight(selection.fullType)
+            end
+            releasedWeight = releasedWeight + (unitW * take)
+            remaining = remaining - take
+        end
+    end
+    local incomingWeight = 0
+    for index = 1, #sellSelections do
+        local sel = sellSelections[index]
+        local w = 0
+        if physical and type(physical.weightOf) == "function" and sel.item then
+            w = math.max(0, number(physical:weightOf(sel.item), 0))
+        elseif sel.item and type(sel.item.getActualWeight) == "function" then
+            w = math.max(0, number(sel.item:getActualWeight(), 0))
+        elseif cap and type(cap.EstimateUnitWeight) == "function" then
+            w = cap.EstimateUnitWeight(sel.fullType)
+        end
+        incomingWeight = incomingWeight + w
+    end
+    local projected = math.max(0, usedWeight - releasedWeight) + incomingWeight
+    if projected > maxWeight + 0.001 then
+        return false, "trader_capacity_exceeded"
+    end
+    return true
+end
+
 local function nowMs()
     if type(getTimestampMs) == "function" then
         local ok, val = pcall(getTimestampMs)
@@ -1049,6 +1097,11 @@ function Service.ExecuteTradeBasket(player, request)
         physical, stock, player, buySelections, sellSelections)
     if not capacityOK then
         return failure(traderID, "BASKET", capacityReason)
+    end
+    local traderCapOK, traderCapReason = validateTraderSellCapacity(
+        stock, physical, sellSelections, buySelections)
+    if not traderCapOK then
+        return failure(traderID, "BASKET", traderCapReason)
     end
     local contextOK, contextReason = validatePricingContext(pricingContext)
     if not contextOK then

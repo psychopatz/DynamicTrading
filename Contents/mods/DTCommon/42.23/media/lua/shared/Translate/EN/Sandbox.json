@@ -15,5 +15,10 @@
     "Sandbox_DTCommon.BaseBudgetMin": "Trader Starting Budget (Min)",
     "Sandbox_DTCommon.BaseBudgetMin_tooltip": "Minimum starting cash budget for newly generated traders before settlement wealth scaling.",
     "Sandbox_DTCommon.BaseBudgetMax": "Trader Starting Budget (Max)",
-    "Sandbox_DTCommon.BaseBudgetMax_tooltip": "Maximum starting cash budget for newly generated traders before settlement wealth scaling."
+    "Sandbox_DTCommon.BaseBudgetMax_tooltip": "Maximum starting cash budget for newly generated traders before settlement wealth scaling.",
+    "Sandbox_DTCommon.TraderBuyStrictness": "Trader Buy Strictness",
+    "Sandbox_DTCommon.TraderBuyStrictness_tooltip": "Controls how selectively traders buy items from players (Realistic = archetype & hygiene rules, Lenient = off-trade accepted reluctantly, Open = any non-spoiled item).",
+    "Sandbox_DTCommon.TraderBuyStrictness_option1": "Realistic",
+    "Sandbox_DTCommon.TraderBuyStrictness_option2": "Lenient",
+    "Sandbox_DTCommon.TraderBuyStrictness_option3": "Open"
 }

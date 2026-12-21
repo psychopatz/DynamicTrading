@@ -109,16 +109,32 @@ function Spec.IsMobileFaction(faction)
     return type(faction.tags) == "table" and faction.tags.mobileGroup == true
 end
 
-function Spec.GetCapacity(record)
+function Spec.GetCapacity(record, store)
+    local cap = DTCommon and (rawget(DTCommon, "TraderCapacity")
+        or require "DTCommon/DTCommon_TraderCapacity") or nil
+    local usedWeight = 0
+    if store and type(store.getWeight) == "function" then
+        local ok, w = pcall(store.getWeight, store)
+        if ok and tonumber(w) ~= nil then usedWeight = math.max(0, tonumber(w)) end
+    end
+    local faction = record and record.g and PNC and PNC.Factions
+        and type(PNC.Factions.Get) == "function" and PNC.Factions.Get(record.g) or nil
+    -- Stationary settlement trading posts use settlement depot capacity.
+    local worldRole = record and record.ca and record.ca.worldRole or nil
+    if (faction and not Spec.IsMobileFaction(faction)) or worldRole == "resident" then
+        if cap and type(cap.ResolveMaxWeight) == "function" then
+            return usedWeight, cap.ResolveMaxWeight(record, store, { worldRole = "resident" })
+        end
+        return usedWeight, 500
+    end
     if not record or not PNC or not PNC.Factions
         or type(PNC.Factions.Get) ~= "function"
-        or not PNC.Inventory
-        or type(PNC.Inventory.GetWeightState) ~= "function"
     then
+        if cap and type(cap.ResolveMaxWeight) == "function" then
+            return usedWeight, cap.ResolveMaxWeight(record, store)
+        end
         return nil
     end
-    local faction = record.g and PNC.Factions.Get(record.g) or nil
-    if faction and not Spec.IsMobileFaction(faction) then return nil end
     local ids, seen = {}, {}
     if faction and type(faction.memberIDs) == "table" then
         for npcID in pairs(faction.memberIDs) do
@@ -136,31 +152,37 @@ function Spec.GetCapacity(record)
             end
         end
     end
-    local usedWeight, maxWeight = 0, 0
+    local liveCount = 0
+    local bagMaxWeight = 0
     for index = 1, #ids do
         local member = Spec.LiveNPC(ids[index])
         if member and member.alive ~= false then
-            local state = PNC.Inventory.GetWeightState(member)
-            if state then
-                usedWeight = usedWeight + (tonumber(state.usedWeight) or 0)
-                maxWeight = maxWeight + (tonumber(state.maxWeight) or 0)
-            end
+            liveCount = liveCount + 1
             for _, item in pairs(member.inventory and member.inventory.items or {}) do
                 if type(item) == "table" and item.wornSlot ~= nil
                     and item.bagContainer ~= nil
                 then
                     local bagCapacity = tonumber(item.maxWeight) or 0
-                    local red = tonumber(item.weightReduction) or 0
-                    if red > 1 then red = red / 100 end
-                    red = math.max(0, math.min(0.95, red))
                     if bagCapacity > 0 then
-                        maxWeight = maxWeight + (bagCapacity * (1 + red))
+                        bagMaxWeight = bagMaxWeight + bagCapacity
                     end
                 end
             end
         end
     end
-    if #ids < 1 then return nil end
+    if liveCount < 1 then
+        if cap and type(cap.ResolveMaxWeight) == "function" then
+            return usedWeight, cap.ResolveMaxWeight(record, store)
+        end
+        return nil
+    end
+    -- Realistic roaming foot caravan capacity: base cargo/member + real worn bag volume (no (1+red) inflation).
+    local archReg = DTCommon and rawget(DTCommon, "TraderArchetypes") or nil
+    local archID = record.sp or (record.ca and record.ca.specialtyID) or nil
+    local arch = archReg and archID and type(archReg.Get) == "function" and archReg.Get(archID) or nil
+    local capMult = arch and tonumber(arch.capacityMultiplier) or 1.0
+    local maxWeight = math.floor(((liveCount * 20) + bagMaxWeight) * capMult + 0.5)
+    if maxWeight < 65 then maxWeight = 65 end
     return usedWeight, maxWeight
 end
 

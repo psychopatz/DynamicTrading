@@ -483,9 +483,14 @@ local function seedCandidates(spec)
 end
 
 function Stock.New(spec)
+    local cap = rawget(DTCommon, "TraderCapacity")
+    local maxWeight = (type(spec) == "table" and tonumber(spec.maxWeight))
+        or (cap and type(cap.ResolveMaxWeight) == "function"
+            and cap.ResolveMaxWeight(spec and spec.record or nil, nil, spec))
+        or 100
     local store = Inventory.createVirtualInventory({
         authority = "server",
-        maxWeight = 500,
+        maxWeight = maxWeight,
     })
     local candidates = seedCandidates(spec)
     for _, candidate in ipairs(candidates) do
