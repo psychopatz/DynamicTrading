@@ -868,6 +868,114 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         CoreClient.GetPortraitSpec = prevPortrait
         _G.PNC = prevPNC
     end)
+
+    T.test("radio_profanity_uses_core_social_pipeline_and_route_result_updates_active_host", function()
+        T.addPackagePaths({
+            { "DTAbstract", "client" },
+            { "DTCommon", "client" },
+            { "DTCommon", "shared" },
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
+            { "PsychopatzCore", "server" },
+        })
+        local clockHours = 20.0
+        getGameTime = function() return { getWorldAgeHours = function() return clockHours end } end
+        getTimeInMillis = function() return 1000 end
+        isClient = function() return false end
+        isServer = function() return true end
+        local serverCmdHandler = nil
+        Events = Events or {}
+        Events.OnTick = Events.OnTick or { Add = function() end, Remove = function() end }
+        Events.OnClientCommand = Events.OnClientCommand or { Add = function() end, Remove = function() end }
+        Events.OnServerCommand = {
+            Add = function(fn) serverCmdHandler = fn end,
+            Remove = function() end,
+        }
+        getSpecificPlayer = function() return { getUsername = function() return "Psycho" end } end
+        getPlayer = getSpecificPlayer
+
+        local prevPNC = _G.PNC
+        _G.PNC = nil
+
+        local ConvoDSL = require("PsychopatzCore/ConvoEngine/ConvoDSL/ConvoDSL")
+        local Semantic = require("PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic")
+        local SocialNLU = require("PsychopatzCore/ConvoEngine/NLU/Social/PsychopatzSocialNLU")
+        local Policy = require("DTCommon/Conversation/DTCommon_TraderConvoPolicy")
+        local Choices = require("DTCommon/Conversation/DTCommon_TraderConvoChoices")
+        local Context = require("DTCommon/Conversation/DTCommon_TraderConvoContext")
+
+        -- Parse Core insult.convo + DT trader_social_ext.convo override
+        local fBase = assert(io.open("../psychopatzCore/Contents/mods/PsychopatzCore/common/media/translation/EN/ConvoBlocks/social/acts/insult.convo", "r"))
+        local pBase, eBase = ConvoDSL.ParseText(fBase:read("*a"), "insult.convo", "EN")
+        fBase:close()
+        T.truthy(pBase and not eBase, "Core insult.convo parses cleanly")
+        local fExt = assert(io.open("Contents/mods/DTCommon/common/media/translation/EN/ConvoBlocks/social/trader_social_ext.convo", "r"))
+        local pExt, eExt = ConvoDSL.ParseText(fExt:read("*a"), "trader_social_ext.convo", "EN")
+        fExt:close()
+        T.truthy(pExt and not eExt, "DT trader_social_ext.convo parses cleanly")
+        ConvoDSL.ApplyScripts({ pBase, pExt }, "EN")
+
+        local record = {
+            id = "trader:hattie", l = "actor:hattie", m = { "actor:hattie" },
+            ca = { actorID = "actor:hattie", provider = "DTAbstract", route = { active = true } },
+        }
+        DTCommon.TraderService = {
+            GetRecord = function(id) return id == "trader:hattie" and record or nil end,
+            ForEach = function(fn) fn("trader:hattie", record) end,
+        }
+
+        -- 1) Standalone "fuck you" hits Core social act pipeline (NOT "Tell me what you need from the road.")
+        SocialNLU.Register(true)
+        local ir = Semantic.Parser.Parse("fuck you")
+        local resp = Policy.ResponseFor("trader:hattie", ir, {
+            actorID = "actor:hattie", traderID = "trader:hattie",
+            traderRole = "trader", conversationMode = "radio",
+            signalInfo = { quality = "clear" }, relationship = { approval = 0 },
+        })
+        T.equal(resp.branch, "SOCIAL_ACT_INSULT", "fuck you hits SOCIAL_ACT_INSULT in standalone DT")
+        T.truthy(resp.text ~= "Tell me what you need from the road.", "never falls through to generic road line")
+        T.contains(resp.text, "prices", "uses DT trader_social_ext.convo radio override")
+
+        -- 2) En-route state updates "Can you head my way?" choice cleanly
+        local enRouteChoices = Choices.BuildLandingChoices(
+            { identityNameKnown = true, knowledge = { nameKnown = true }, channel = { capabilities = { remoteSummon = true } } },
+            { traderID = "trader:hattie", actorID = "actor:hattie", role = "trader", mode = "radio", record = record, leaderID = "actor:hattie", roster = { "actor:hattie" }, context = {} }
+        )
+        local summonRow = nil
+        for _, c in ipairs(enRouteChoices) do
+            if c.id == "summon_trader" then summonRow = c break end
+        end
+        T.truthy(summonRow ~= nil, "summon_trader choice present")
+        T.equal(summonRow.enabled, false, "summon_trader disabled while en route")
+        T.contains(summonRow.text, "en route", "summon_trader label reflects en route status")
+
+        -- 3) DTAbstract RouteToPlayerResult appends message through Conversation.GetActiveHost()
+        local queued = {}
+        local fakeHost = {
+            session = {
+                queueMessage = function(_, speaker, payload)
+                    queued[#queued + 1] = { speaker = speaker, text = payload.text }
+                end,
+            },
+            markDirty = function() end,
+        }
+        PsychopatzCore.Conversation = PsychopatzCore.Conversation or {}
+        local prevGetActive = PsychopatzCore.Conversation.GetActiveHost
+        PsychopatzCore.Conversation.GetActiveHost = function() return fakeHost end
+        package.loaded["DTAbstract/DTAbstract_CoreConversation"] = nil
+        require("DTAbstract/DTAbstract_CoreConversation")
+        T.truthy(type(serverCmdHandler) == "function", "DTAbstract server command hook registered")
+        serverCmdHandler("DTAbstract", "RouteToPlayerResult", {
+            traderID = "trader:hattie", accepted = true, distance = 120, etaHours = 1.5,
+        })
+        T.equal(#queued, 1, "RouteToPlayerResult delivers reply through GetActiveHost")
+        T.contains(queued[1].text, "120m", "RouteToPlayerResult includes distance")
+        T.contains(queued[1].text, "1.5h", "RouteToPlayerResult includes ETA")
+
+        PsychopatzCore.Conversation.GetActiveHost = prevGetActive
+        _G.PNC = prevPNC
+    end)
 end)
 
 return T.finish("conversation_radio_ui.conversation_radio_ui")

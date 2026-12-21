@@ -1,0 +1,11 @@
+# Dynamic Trading adopter extension over Core social acts (no Core edits needed).
+language EN
+namespace dtcommon
+
+extend dialogue social.act.insult
+  say [channel.medium=radio, actor.role=trader, npc.fed_up=true] as dt_insult_radio_fed_up:
+    "Keep your caps and find another merchant. Channel closed. *click*"
+  say [channel.medium=radio, actor.role=trader] as dt_insult_radio:
+    "Talk to a supplier like that and my prices go up. Keep the band civil."
+  say [channel.medium=in_person, actor.role=trader] as dt_insult_live:
+    "Keep talking like that and you're paying double - or leaving empty-handed."

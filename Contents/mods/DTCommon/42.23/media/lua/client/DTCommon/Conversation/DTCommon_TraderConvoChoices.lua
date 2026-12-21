@@ -339,9 +339,14 @@ function Choices.BuildLandingChoices(liveCtx, params)
             response = function(input) return Topics.SummarizeTraderStock(traderID, input) end,
             order = 50,
         }
+        local liveRec = Context.RecordFor(traderID) or record
+        local route = liveRec and liveRec.ca and liveRec.ca.route or nil
+        local enRoute = type(route) == "table" and (route.active == true or route.target ~= nil or route.destination ~= nil)
         choices[#choices + 1] = {
             id = "summon_trader",
-            text = "Can you head my way?",
+            text = enRoute and "Heading your way (en route)" or "Can you head my way?",
+            enabled = not enRoute,
+            tooltip = enRoute and "Already travelling to your coordinates." or nil,
             when = { capability = "remoteSummon" },
             response = function() return Topics.RequestRouteToPlayer(traderID) end,
             order = 55,

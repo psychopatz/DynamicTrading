@@ -7,12 +7,42 @@ DTCommon.TraderConvoPolicy = DTCommon.TraderConvoPolicy or {}
 local Policy = DTCommon.TraderConvoPolicy
 local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
 local SemanticFoundation = require "PsychopatzCore/ConvoEngine/Foundation"
+local SocialNLU = require "PsychopatzCore/ConvoEngine/NLU/Social/PsychopatzSocialNLU"
+local SocialActRegistry = require "PsychopatzCore/ConvoEngine/Social/SocialActRegistry"
+local Channel = require "PsychopatzCore/Conversation/PsychopatzConversationChannel"
 local DialogueLines = require "DTCommon/DTCommon_TraderDialogueLines"
 local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Identity = require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
 local Topics = require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
 local Choices = require "DTCommon/Conversation/DTCommon_TraderConvoChoices"
+
+if SocialNLU and type(SocialNLU.Register) == "function" then
+    SocialNLU.Register()
+end
+
+-- Adopter consequence hook: tracks hostility/goodwill on DynamicTrading
+-- traders without modifying PsychopatzCore.
+if SocialActRegistry and type(SocialActRegistry.RegisterConsequenceHook) == "function" then
+    SocialActRegistry.RegisterConsequenceHook("DynamicTrading.TraderSocial", function(ev)
+        if type(ev) ~= "table" or not ev.actorID then return nil end
+        local traderID = Context.TraderForNPC(ev.actorID)
+        if not traderID then return nil end
+        local rec = Context.RecordFor(traderID)
+        if type(rec) == "table" then
+            rec.socialFeedback = rec.socialFeedback or {}
+            rec.socialFeedback[ev.targetKey or "player:local"] = {
+                approval = tonumber(ev.approval) or 0,
+                respect = tonumber(ev.respect) or 0,
+                hostilityCount = tonumber(ev.hostilityCount) or 0,
+                lastActID = ev.actID,
+                priceModifier = (ev.approval and ev.approval <= -15) and 1.25
+                    or ((ev.approval and ev.approval >= 25) and 0.92 or 1.0),
+            }
+        end
+        return { traderID = traderID, handled = true }
+    end)
+end
 
 local function foundationResponse(poolID, seed, fallback)
     if SemanticFoundation and type(SemanticFoundation.GetResponse) == "function" then
@@ -215,6 +245,52 @@ function Policy.ResponseFor(traderID, ir, context)
         elseif trusted then introText = "Good to put a name to a reliable face, " .. introducedName .. ". What can I trade for you?"
         elseif sociability >= 0.7 then introText = "Good to meet you, " .. introducedName .. "! Always nice putting a name to a friendly face on the road." end
         return { text = introText, branch = "PLAYER_INTRODUCED" }
+    end
+    local socialAct = SocialActRegistry and SocialActRegistry.ResolveFromIR
+        and SocialActRegistry.ResolveFromIR(ir) or nil
+    if socialAct then
+        local mode = tostring(context and context.conversationMode or "in_person")
+        local sigInfo = context and context.signalInfo or nil
+        local channel = Channel.Resolve({ mode = mode, signalInfo = sigInfo })
+        local actorID = tostring(context and context.actorID or traderID or "")
+        local socialClient = PsychopatzCore and PsychopatzCore.ActorSocialClient or nil
+        if socialClient and type(socialClient.SubmitSocialAct) == "function" and actorID ~= "" then
+            local accepted = socialClient.SubmitSocialAct(actorID, socialAct.id, {
+                mode = mode,
+                medium = channel.medium,
+                signalQuality = channel.signalQuality,
+                actorRole = context and context.traderRole,
+                voiceRegister = (context and context.traderRole == "guard") and "tactical" or "mercantile",
+                sourceActorID = context and context.sourceActorID,
+            })
+            if accepted == true then
+                return { text = nil, branch = "SOCIAL_ACT_" .. socialAct.id }
+            end
+        end
+        -- Direct local fallback when ActorSocialClient transport isn't loaded
+        local engine = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
+        local catalog = engine and engine.ResponseCatalog or nil
+        local reply = nil
+        if catalog and type(catalog.Select) == "function" then
+            local dslCtx = Channel.ToDSLContext(channel, {
+                npcID = actorID,
+                actorRole = tostring(context and context.traderRole or "trader"),
+                actorVoiceRegister = (context and context.traderRole == "guard") and "tactical" or "mercantile",
+                relationshipTier = (approval <= -15 and "hostile") or (approval < 0 and "wary")
+                    or (approval >= 25 and "friendly") or "stranger",
+            })
+            local ok, v = pcall(catalog.Select, socialAct.poolID, dslCtx, actorID .. ":" .. socialAct.id)
+            if ok and type(v) == "table" and type(v.fallback) == "string" and v.fallback ~= "" then
+                reply = v.fallback
+            end
+        end
+        reply = reply or (channel.isRemote
+            and "Watch your mouth over the airwaves."
+            or "Watch how you talk to me.")
+        return {
+            text = Channel.WrapDelivery(reply, channel, actorID),
+            branch = "SOCIAL_ACT_" .. socialAct.id,
+        }
     end
     return { text = "Tell me what you need from the road.", branch = "TRADER_UNHANDLED" }
 end

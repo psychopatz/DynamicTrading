@@ -192,14 +192,21 @@ local function onRouteToPlayerResult(args)
             .. " accepted=false reason=" .. reason)
     end
     local conv = PsychopatzCore and PsychopatzCore.Conversation or nil
-    local inline = conv and conv.Inline and conv.Inline.active or nil
-    if inline and inline.session and type(inline.session.append) == "function" then
-        inline.session:append("npc", text)
-        return
+    local host = conv and type(conv.GetActiveHost) == "function"
+        and conv.GetActiveHost() or nil
+    if not host then
+        local inline = conv and conv.Inline and conv.Inline.active or nil
+        host = (inline and inline.host) or (conv and conv.instance) or nil
     end
-    local view = conv and conv.instance or nil
-    if view and view.session and type(view.session.append) == "function" then
-        view.session:append("npc", text)
+    if host and host.session then
+        if type(host.session.queueMessage) == "function" then
+            host.session:queueMessage("npc", { text = text, fallback = text })
+        elseif type(host.session.append) == "function" then
+            host.session:append("npc", text)
+        end
+        if type(host.markDirty) == "function" then
+            host:markDirty()
+        end
     end
 end
 

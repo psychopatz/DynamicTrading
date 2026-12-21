@@ -1,0 +1,10 @@
+language TL
+namespace dtcommon
+
+extend dialogue social.act.insult
+  say [channel.medium=radio, actor.role=trader, npc.fed_up=true] as dt_insult_radio_fed_up:
+    "Itago mo na ang pera mo at humanap ng ibang mangangalakal. *click*"
+  say [channel.medium=radio, actor.role=trader] as dt_insult_radio:
+    "Ganyan mo kausapin ang supplier mo? Tataas ang presyo ko."
+  say [channel.medium=in_person, actor.role=trader] as dt_insult_live:
+    "Ituloy mo iyan at doble ang bayad mo - o umalis kang walang dala."
