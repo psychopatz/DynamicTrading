@@ -496,6 +496,86 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         T.truthy(pCap and pCur and pApp and pGen, "all requires present in 00_DTCommon_Init.lua")
         T.truthy(pCap < pGen and pCur < pGen and pApp < pGen, "all 3 loaded before DTCommon_StockGenerator")
     end)
+
+    T.test("archetype_inspector_dynamic_list_reroll_and_possible_sellables", function()
+        T.addPackagePaths()
+        resetCommonModules()
+        package.loaded["DTCommon/DTCommon_ArchetypeInspector"] = nil
+        package.loaded["DTCommon/DTCommon_ArchetypeDebugUI"] = nil
+        require("DTCommon/Registries/LoadBuiltins")
+        local Arch = DTCommon.TraderArchetypes
+
+        -- Dynamically register a custom archetype and verify Inspector picks it up
+        Arch.Register("apothecary_dbg", {
+            label = "Apothecary Test",
+            tier = "merchant",
+            guaranteedStock = {
+                { fullType = "Base.Bandage", minQty = 2, maxQty = 4, chance = 1.0, restock = true },
+                { fullType = "Base.MissingItem", minQty = 1, maxQty = 1, chance = 1.0, restock = true },
+            },
+            stockPolicy = {
+                categories = { "Medical" },
+                secondaryCategories = { "Beverage" },
+                includeSurvivalStaples = true,
+                allowFreshPerishables = false,
+                allowNoveltyJunk = false,
+            },
+            buyPolicy = { prefers = { "cat:Medical" }, refuses = { "tag:Quality.Waste" } },
+            budgetMultiplier = 1.2,
+        })
+
+        local catalog = {
+            makeItem("Base.Bandage", "Medical", "Medical.FirstAid", 15, 0.2, { "FirstAid", "Bandage" }),
+            makeItem("Base.Pills", "Medical", "Medical.FirstAid", 30, 0.2, { "FirstAid" }),
+            makeItem("Base.WaterBottleFull", "Beverage", "Beverage.Water", 12, 1.0, { "BeverageWater" }),
+            makeItem("Base.HairDyeBlack", "Medical", "Cosmetics", 10, 0.1, { "LiquidHairDye" }),
+            makeItem("Base.CannedBeans", "Food", "Canned", 18, 0.8, { "Food", "FoodNonPerishableCanned", "FoodNonPerishable" }),
+        }
+        installCatalogMock(catalog, 100)
+        local Inspector = require("DTCommon/DTCommon_ArchetypeInspector")
+        local list = Inspector.ListArchetypes()
+        local foundCustom = false
+        for i = 1, #list do
+            if list[i].id == "apothecary_dbg" then foundCustom = true end
+        end
+        T.truthy(foundCustom, "Inspector dynamically lists custom registered archetype")
+
+        local r1 = Inspector.Roll("apothecary_dbg", { worldRole = "roaming", wealth = 0.5, seed = "dbg:1" })
+        local rRes = Inspector.Roll("apothecary_dbg", { worldRole = "resident", wealth = 0.8, seed = "dbg:2" })
+        T.truthy(r1 and #r1.items > 0, "Inspector.Roll returns stock items via live pipeline")
+        T.truthy(r1.maxWeight >= 65 and r1.maxWeight <= 160, "roaming weight tier applied")
+        T.truthy(rRes.maxWeight >= 400 and rRes.maxWeight <= 1000, "resident weight tier applied")
+        T.truthy(rRes.budget > r1.budget, "resident wealthier trader gets larger budget")
+        local sawBandage = false
+        for i = 1, #r1.items do
+            if r1.items[i].fullType == "Base.Bandage" then sawBandage = true end
+        end
+        T.truthy(sawBandage, "guaranteed Base.Bandage rolled via live StockGenerator")
+
+        local pool = Inspector.ListPossibleSellables("apothecary_dbg", { seed = "dbg:pool" })
+        T.truthy(pool and pool.totalEligible >= 3, "eligible sellables listed")
+        local byFT = {}
+        for i = 1, #pool.items do byFT[pool.items[i].fullType] = pool.items[i] end
+        T.equal(byFT["Base.Bandage"].pool, "guaranteed", "Bandage classified as guaranteed")
+        T.equal(byFT["Base.MissingItem"].pool, "excluded", "missing guaranteed item flagged excluded")
+        T.equal(byFT["Base.MissingItem"].excludedReason, "missing_or_blacklisted", "missing reason preserved")
+        T.equal(byFT["Base.HairDyeBlack"].pool, "excluded", "novelty junk flagged excluded")
+        T.equal(byFT["Base.HairDyeBlack"].excludedReason, "novelty_junk", "curation reason preserved")
+        T.equal(byFT["Base.Pills"].pool, "core", "Medical item classified as core")
+
+        -- Verify DebugHub tool registration works cleanly
+        local registeredTool = nil
+        local savedCore = _G.PsychopatzCore
+        _G.PsychopatzCore = {
+            DebugHub = {
+                RegisterTool = function(def) registeredTool = def end,
+            },
+        }
+        T.load("DTCommon", "client", "DTCommon/DTCommon_ArchetypeDebugUI.lua")
+        _G.PsychopatzCore = savedCore
+        T.truthy(registeredTool and registeredTool.id == "dtcommon.archetypeInspector", "DebugHub tool registered")
+        T.equal(registeredTool.category, "dynamictrading", "tool registered under dynamictrading category")
+    end)
 end)
 
 return T.finish("market_economy.archetype_logistics_appetite")
