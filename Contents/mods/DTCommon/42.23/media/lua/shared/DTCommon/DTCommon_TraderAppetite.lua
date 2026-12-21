@@ -117,18 +117,23 @@ end
 local function isUrgentMatch(traderRecord, metaRow, tagSet, pricingContext, options)
     if type(options) == "table" and options.wantedMatch == true then return true end
     if type(pricingContext) == "table" and pricingContext.wantedMatch == true then return true end
-    local ft = tostring(metaRow and metaRow.fullType or "")
-    local wantedMod = rawget(DTCommon, "WantedOrders")
-    local settlementID = type(pricingContext) == "table" and pricingContext.settlementID or nil
-    if ft ~= "" and settlementID and wantedMod and type(wantedMod.Matches) == "function" then
-        local ok, matched = pcall(wantedMod.Matches, settlementID, ft)
-        if ok and matched == true then return true end
+    if type(pricingContext) == "table" and type(pricingContext.wantedTags) == "table" then
+        for i = 1, #pricingContext.wantedTags do
+            local w = pricingContext.wantedTags[i]
+            local sel = type(w) == "table" and (w.selector or w.tag) or w
+            if sel and Curation.MatchesSelector(sel, metaRow, tagSet) then
+                return true
+            end
+        end
     end
     local ca = type(traderRecord) == "table" and traderRecord.ca or nil
+    local pressure = type(pricingContext) == "table" and pricingContext.traderResourcePressure or nil
     local urgentFood = (type(options) == "table" and options.urgentFood == true)
         or (ca ~= nil and ca.urgentFood == true)
+        or (type(pressure) == "table" and (tonumber(pressure.foodDemandBonus) or 0) > 0)
     local urgentWater = (type(options) == "table" and options.urgentWater == true)
         or (ca ~= nil and ca.urgentWater == true)
+        or (type(pressure) == "table" and (tonumber(pressure.waterDemandBonus) or 0) > 0)
     if urgentFood and (tostring(metaRow.category or "") == "Food" or (tagSet and tagSet["Food"] == true)) then
         return true
     end
@@ -239,10 +244,11 @@ function Appetite.Evaluate(traderRecord, store, fullType, inventoryItem, pricing
             held = math.max(0, math.floor(tonumber(store:count(ft)) or 0))
         end
         local itemFlow = tonumber(options.itemFlow)
-        if itemFlow == nil and type(pricingContext) == "table" and type(pricingContext.settlement) == "table"
-            and type(pricingContext.settlement.itemFlows) == "table"
-        then
-            itemFlow = tonumber(pricingContext.settlement.itemFlows[ft])
+        if itemFlow == nil and type(pricingContext) == "table" and type(pricingContext.itemFlows) == "table" then
+            local rawFlow = pricingContext.itemFlows[ft]
+            local flowMod = rawget(DTCommon, "ItemFlow")
+            itemFlow = (flowMod and type(flowMod.EntryFlow) == "function")
+                and flowMod.EntryFlow(rawFlow) or tonumber(rawFlow)
         end
         if not urgent and itemFlow ~= nil and itemFlow >= Appetite.GLUT_FLOW_THRESHOLD then
             return refuse("Market's flooded", "appetite_market_glut", quirk)

@@ -398,7 +398,18 @@ end
 function Gateway.GetPriceScaleFactor()
     local ms = api()
     local scale = nil
-    if ms and type(ms.GetActivePolicy) == "function" then
+    if ms and type(ms.ItemRuntimeConfig) == "table" and type(ms.ItemRuntimeConfig.pricing) == "table" then
+        local mult = tonumber(ms.ItemRuntimeConfig.pricing.baseMultiplier)
+        if mult and mult == mult and mult > 0 then
+            scale = mult
+        else
+            local pct = tonumber(ms.ItemRuntimeConfig.pricing.globalPricePercent)
+            if pct and pct == pct and pct > 0 then
+                scale = pct / 100.0
+            end
+        end
+    end
+    if scale == nil and ms and type(ms.GetActivePolicy) == "function" then
         local ok, policy = pcall(ms.GetActivePolicy)
         if ok and type(policy) == "table" and type(policy.global) == "table" then
             local pct = tonumber(policy.global.globalPricePercent)

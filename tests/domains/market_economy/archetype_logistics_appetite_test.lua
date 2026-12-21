@@ -357,6 +357,145 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         end
         T.truthy(hasDoctorCoat, "medic doctor coat applied to caravan merchant items")
     end)
+
+    T.test("regression_fixes_slippage_forwarding_fields_runtime_config_init", function()
+        T.addPackagePaths()
+        resetCommonModules()
+        require("DTCommon/Registries/LoadBuiltins")
+
+        -- Bug #4: MarketSense.ItemRuntimeConfig.pricing.baseMultiplier takes priority
+        _G.MarketSense = {
+            IsCatalogReady = function() return true end,
+            QueryItems = function() return {} end,
+            GetCatalogItem = function(ft)
+                if ft == "Base.CannedBeans" then
+                    return {
+                        fullType = ft, category = "Food", subcategory = "Canned",
+                        price = 100, weight = 0.8, tags = { "Food", "FoodNonPerishableCanned" },
+                        expandedTags = { "Food", "FoodNonPerishableCanned" },
+                        availability = { obtainable = true },
+                    }
+                end
+                return nil
+            end,
+            GetItemMeta = function(ft) return _G.MarketSense.GetCatalogItem(ft) end,
+            GetPriceDetails = function(ft)
+                local row = _G.MarketSense.GetCatalogItem(ft)
+                return row and { price = row.price } or nil
+            end,
+            GetPriceDetailsForInstance = function(ft)
+                local row = _G.MarketSense.GetCatalogItem(ft)
+                return row and { price = row.price } or nil
+            end,
+            GetTags = function() return { tags = { "Food", "FoodNonPerishableCanned" }, expandedTags = { "Food", "FoodNonPerishableCanned" } } end,
+            GetActivePolicy = function() return { global = { globalPricePercent = 100 } } end,
+            ItemRuntimeConfig = { pricing = { baseMultiplier = 2.5, globalPricePercent = 250 } },
+        }
+        local Gateway = require("DTCommon/DTCommon_MarketSenseGateway")
+        T.equal(Gateway.GetPriceScaleFactor(), 2.5, "ItemRuntimeConfig.pricing.baseMultiplier overrides default active policy")
+
+        -- Bug #3: wantedTags, traderResourcePressure, and flat itemFlows lookups
+        local App = require("DTCommon/DTCommon_TraderAppetite")
+        local arms = { id = "t:arms", sp = "arms", ca = { quirk = "none" } }
+        local emptyStore = { count = function() return 0 end }
+        local vWanted = App.Evaluate(arms, emptyStore, "Base.CannedBeans", nil, {
+            wantedTags = { "item:Base.CannedBeans" },
+        }, {})
+        T.truthy(vWanted.accepted == true and vWanted.tier == "WANTED", "wantedTags promotes item to WANTED")
+
+        local vPressure = App.Evaluate(arms, emptyStore, "Base.CannedBeans", nil, {
+            traderResourcePressure = { foodDemandBonus = 0.35 },
+        }, {})
+        T.truthy(vPressure.accepted == true and vPressure.tier == "WANTED", "traderResourcePressure.foodDemandBonus promotes Food to WANTED")
+
+        local medic = { id = "t:medic", sp = "medic", ca = { quirk = "none" } }
+        local vGlut = App.Evaluate(medic, emptyStore, "Base.CannedBeans", nil, {
+            itemFlows = { ["Base.CannedBeans"] = 5.0 },
+        }, {})
+        T.truthy(vGlut.refused == true and vGlut.reason == "Market's flooded", "flat pricingContext.itemFlows triggers glut refusal")
+
+        -- Bug #1: SnapshotSellRows preserves marketModifier, eventPriceMultiplier, relationship & slippage
+        package.loaded["DTCommon/DTCommon_ItemFlow"] = nil
+        package.loaded["DTCommon/DTCommon_MarketPricing"] = nil
+        package.loaded["DTCommon/DTCommon_TraderStock"] = nil
+        local ItemFlow = require("DTCommon/DTCommon_ItemFlow")
+        DTCommon.ItemFlow = ItemFlow
+        DTCommon.MarketPricing = require("DTCommon/DTCommon_MarketPricing")
+        DTCommon.TraderStock = require("DTCommon/DTCommon_TraderStock")
+        local Stock = DTCommon.TraderStock
+        local fakeItem = {
+            getFullType = function() return "Base.CannedBeans" end,
+            getID = function() return "item-1" end,
+            getCount = function() return 1 end,
+        }
+        local physical = {
+            iterate = function()
+                local done = false
+                return function()
+                    if done then return nil end
+                    done = true
+                    return fakeItem
+                end
+            end,
+        }
+        local ctx = {
+            traderRecord = medic,
+            traderStore = emptyStore,
+            specialty = "medic",
+            marketAvailable = true,
+            categories = { Food = { supply = 0.2, demand = 0.8 } },
+            eventModifiers = { { marketTag = "cat:Food", priceMultiplier = 1.20 } },
+            relationshipModifier = 0.10,
+            itemFlows = { ["Base.CannedBeans"] = 0 },
+        }
+        local rows = Stock.SnapshotSellRows(physical, ctx)
+        T.equal(#rows, 1, "one sell row produced")
+        -- Expected unit uses _buybackMarginOverride = 0.48 WITH market/event/trust (NOT raw 100 * 0.48 = 48!)
+        T.truthy(rows[1].unitPrice > 48, "appetite sell price preserves market/event/trust multipliers: " .. tostring(rows[1].unitPrice))
+        local prevOverride = ctx._buybackMarginOverride
+        ctx._buybackMarginOverride = 0.48
+        local expectedFresh = Stock.Quote("Base.CannedBeans", "SELL", fakeItem, ctx)
+        ctx._flowOffset = 2.0
+        local expectedSlipped = Stock.Quote("Base.CannedBeans", "SELL", fakeItem, ctx)
+        ctx._flowOffset = nil
+        ctx._buybackMarginOverride = prevOverride
+        T.equal(rows[1].unitPrice, expectedFresh.unitPrice, "SnapshotSellRows unitPrice matches Stock.Quote with _buybackMarginOverride")
+        T.equal(rows[1].quoteBaseUnit, expectedFresh.baseWithoutFlow, "quoteBaseUnit matches recomputed baseWithoutFlow")
+        T.truthy(expectedSlipped.unitPrice < expectedFresh.unitPrice, "marginal batch slippage lowers unit price with flow offset")
+
+        -- Bug #2: DTHoomans_CommonIntegration forwards store argument to caravan.GetCapacity
+        local capturedStore = nil
+        local sentinelStore = { getWeight = function() return 33.5 end }
+        local registeredAdapter = nil
+        package.loaded["DTCommon/DTCommon_IntegrationRegistry"] = {
+            RegisterTraderAdapter = function(_, adapter) registeredAdapter = adapter end,
+        }
+        _G.DTHoomans = {
+            Caravan = {
+                GetCapacity = function(_, st)
+                    capturedStore = st
+                    return st and st:getWeight() or 0, 90
+                end,
+            },
+        }
+        T.load("DTHoomans", "server", "DTHoomans/DTHoomans_CommonIntegration.lua")
+        local gotUsed, gotMax = registeredAdapter.getCapacity({ g = "f1" }, sentinelStore)
+        T.equal(capturedStore, sentinelStore, "DTHoomans_CommonIntegration forwarded store")
+        T.equal(gotUsed, 33.5, "DTHoomans adapter returned store:getWeight()")
+        T.equal(gotMax, 90, "DTHoomans adapter returned maxWeight")
+
+        -- Bug #5: 00_DTCommon_Init.lua explicitly requires all 3 new modules before StockGenerator
+        local initPath = T.layerRoot("runtime_shared") .. "DTCommon/00_DTCommon_Init.lua"
+        local f = io.open(initPath, "r")
+        local initSrc = f and f:read("*a") or ""
+        if f then f:close() end
+        local pCap = string.find(initSrc, 'DTCommon/DTCommon_TraderCapacity', 1, true)
+        local pCur = string.find(initSrc, 'DTCommon/DTCommon_StockCuration', 1, true)
+        local pApp = string.find(initSrc, 'DTCommon/DTCommon_TraderAppetite', 1, true)
+        local pGen = string.find(initSrc, 'DTCommon/DTCommon_StockGenerator', 1, true)
+        T.truthy(pCap and pCur and pApp and pGen, "all requires present in 00_DTCommon_Init.lua")
+        T.truthy(pCap < pGen and pCur < pGen and pApp < pGen, "all 3 loaded before DTCommon_StockGenerator")
+    end)
 end)
 
 return T.finish("market_economy.archetype_logistics_appetite")

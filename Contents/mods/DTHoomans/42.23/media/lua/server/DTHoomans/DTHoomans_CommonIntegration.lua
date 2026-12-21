@@ -35,12 +35,12 @@ end
 Integrations.RegisterTraderAdapter("DTHoomans", {
     priority = 200,
     matches = matches,
-    getCapacity = function(record)
+    getCapacity = function(record, store)
         local caravan = DTHoomans.Caravan
         if not caravan or type(caravan.GetCapacity) ~= "function" then
             return nil
         end
-        return caravan.GetCapacity(record)
+        return caravan.GetCapacity(record, store)
     end,
     displayName = function(record)
         local caravan = DTHoomans.Caravan

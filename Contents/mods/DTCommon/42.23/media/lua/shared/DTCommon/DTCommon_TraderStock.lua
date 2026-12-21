@@ -264,8 +264,14 @@ function Stock.Quote(fullType, operation, inventoryItem, pricingContext)
         if ok and type(resolved) == "table" then itemContext = resolved end
     end
     commercialMargin, pairedBuyMargin = resolveSpecialtyMargin(operation, itemContext.category, pricingContext)
-    if operation == DTCommon.OP_SELL and itemContext.wantedMatch == true then
-        commercialMargin = math.max(commercialMargin, 0.90)
+    if operation == DTCommon.OP_SELL then
+        local marginOverride = type(pricingContext) == "table" and tonumber(pricingContext._buybackMarginOverride) or nil
+        if marginOverride and marginOverride == marginOverride and marginOverride > 0 then
+            commercialMargin = marginOverride
+        end
+        if itemContext.wantedMatch == true then
+            commercialMargin = math.max(commercialMargin, 0.90)
+        end
     end
     if operation == DTCommon.OP_SELL then
         commercialBase = math.max(1, math.floor(price.intrinsicPrice * commercialMargin))
@@ -693,16 +699,19 @@ function Stock.SnapshotSellRows(physical, pricingContext, itemFilter)
                 row.itemIDQuantities[#row.itemIDQuantities + 1] = quantity
                 row.quantity = row.quantity + quantity
             elseif quote.ok then
-                local unitPrice = quote.unitPrice
-                if verdict and verdict.buybackMult and quote.intrinsicPrice then
-                    local adjusted = math.max(1, math.floor(quote.intrinsicPrice * verdict.buybackMult + 0.5))
-                    local buyQ = Stock.Quote(fullType, DTCommon.OP_BUY, item, pricingContext)
-                    if buyQ and buyQ.ok and buyQ.unitPrice then
-                        unitPrice = appetite.ClampNoArbitrage(adjusted, buyQ.unitPrice)
-                    else
-                        unitPrice = adjusted
+                if verdict and verdict.buybackMult and tonumber(verdict.buybackMult)
+                    and math.abs(tonumber(verdict.buybackMult) - (tonumber(quote.commercialMargin) or 0)) > 0.0001
+                    and type(pricingContext) == "table"
+                then
+                    local prevOverride = pricingContext._buybackMarginOverride
+                    pricingContext._buybackMarginOverride = tonumber(verdict.buybackMult)
+                    local requoted = Stock.Quote(fullType, DTCommon.OP_SELL, item, pricingContext)
+                    pricingContext._buybackMarginOverride = prevOverride
+                    if requoted and requoted.ok then
+                        quote = requoted
                     end
                 end
+                local unitPrice = quote.unitPrice
                 accepted = accepted + 1
                 local key = fullType .. "\031" .. tostring(unitPrice)
                 local row = byKey[key]

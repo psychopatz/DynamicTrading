@@ -510,13 +510,17 @@ local function prepareSellRows(physical, player, rows, pricingContext)
                     return nil, nil, "appetite_overstocked"
                 end
                 acceptedCounts[row.fullType] = already + 1
-                if verdict and verdict.buybackMult and quote.intrinsicPrice then
-                    local adjusted = math.max(1, math.floor(quote.intrinsicPrice * verdict.buybackMult + 0.5))
-                    local buyQ = Stock.Quote(row.fullType, DTCommon.OP_BUY, item, pricingContext)
-                    if buyQ and buyQ.ok and buyQ.unitPrice then
-                        unitPrice = appetite.ClampNoArbitrage(adjusted, buyQ.unitPrice)
-                    else
-                        unitPrice = adjusted
+                if verdict and verdict.buybackMult and tonumber(verdict.buybackMult)
+                    and math.abs(tonumber(verdict.buybackMult) - (tonumber(quote.commercialMargin) or 0)) > 0.0001
+                    and type(pricingContext) == "table"
+                then
+                    local prevOverride = pricingContext._buybackMarginOverride
+                    pricingContext._buybackMarginOverride = tonumber(verdict.buybackMult)
+                    local requoted = Stock.Quote(row.fullType, DTCommon.OP_SELL, item, pricingContext)
+                    pricingContext._buybackMarginOverride = prevOverride
+                    if requoted and requoted.ok then
+                        quote = requoted
+                        unitPrice = quote.unitPrice
                     end
                 end
             end
