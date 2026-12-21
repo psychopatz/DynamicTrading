@@ -1,12 +1,49 @@
 -- DynamicTrading adopter bridge into PsychopatzCore's unified Actor UI shells.
 -- Works identically in DT_STANDALONE (PNC == nil, with PH disclaimer tabs) and
 -- DT_EXPANDED (ProjectHoomans overrides those tabs automatically).
+-- Character Sheet receives clean player-facing labels ONLY; raw internal IDs
+-- stay inside the debug Relationship / Monitor windows.
 -- Kahlua2-safe Lua 5.1, zero bare table.sort.
 
 DTCommon = DTCommon or {}
 DTCommon.CoreActorUIBridge = DTCommon.CoreActorUIBridge or {}
 
 local Bridge = DTCommon.CoreActorUIBridge
+
+local function humanize(value, fallback)
+    local text = tostring(value or "")
+    if text == "" then return tostring(fallback or "") end
+    text = string.gsub(text, "_", " ")
+    local words = {}
+    for w in string.gmatch(text, "%S+") do
+        words[#words + 1] = string.upper(string.sub(w, 1, 1)) .. string.lower(string.sub(w, 2))
+    end
+    return #words > 0 and table.concat(words, " ") or tostring(fallback or "")
+end
+
+local function resolveSettlementName(settlementID)
+    local id = tostring(settlementID or "")
+    if id == "" then return nil end
+    local ctx = DTCommon and DTCommon.TraderConvoContext or nil
+    if ctx and type(ctx.PlaceName) == "function" then
+        local name = ctx.PlaceName(id)
+        if name and name ~= "" and name ~= id then
+            return tostring(name)
+        end
+    end
+    local dir = DTCommon and DTCommon.SettlementDirectory or nil
+    if dir and type(dir.Get) == "function" then
+        local entry = dir.Get(id)
+        if entry and entry.name and entry.name ~= "" then
+            return tostring(entry.name)
+        end
+    end
+    -- Hide raw generated IDs (e.g. cm_gen_a3bfc) from player-facing Character Sheet.
+    if string.match(id, "^cm_gen_") or string.match(id, "^tr_gen_") or string.match(id, "^n_gen_") then
+        return nil
+    end
+    return humanize(id, nil)
+end
 
 local function findTraderForActor(actorID)
     actorID = tostring(actorID or "")
@@ -33,7 +70,8 @@ local function findTraderForActor(actorID)
     return foundID, foundRec
 end
 
-local function traderInfoRows(traderID, rec)
+-- Developer-only rows for RelationshipDebugUI (raw IDs stay strictly in debug).
+local function traderDebugRows(traderID, rec)
     local rows = {}
     if not traderID or type(rec) ~= "table" then return rows end
     local ca = type(rec.ca) == "table" and rec.ca or {}
@@ -53,6 +91,56 @@ local function traderInfoRows(traderID, rec)
         rows[#rows + 1] = { label = "Price Mod", value = string.format("%.2fx", tonumber(fb.priceModifier) or 1) }
     end
     return rows
+end
+
+-- Player-facing rows for CharacterWindow Info tab (zero raw IDs or dev jargon).
+local function traderPlayerInfoRows(rec)
+    local rows = {}
+    if type(rec) ~= "table" then return rows end
+    local ca = type(rec.ca) == "table" and rec.ca or {}
+    local destName = resolveSettlementName(ca.destinationSettlementID)
+    if destName then
+        rows[#rows + 1] = { label = "Destination", value = destName }
+    end
+    if type(ca.recentSettlements) == "table" and #ca.recentSettlements > 0 then
+        local names = {}
+        for i = 1, #ca.recentSettlements do
+            local resolved = resolveSettlementName(ca.recentSettlements[i])
+            if resolved then names[#names + 1] = resolved end
+        end
+        if #names > 0 then
+            rows[#rows + 1] = { label = "Recent Towns", value = table.concat(names, ", ") }
+        end
+    end
+    local fb = rec.socialFeedback and rec.socialFeedback["player:local"] or nil
+    if type(fb) == "table" and fb.priceModifier then
+        rows[#rows + 1] = { label = "Trade Rate", value = string.format("%.2fx", tonumber(fb.priceModifier) or 1) }
+    end
+    return rows
+end
+
+local function normalizeTraits(raw)
+    if type(raw) ~= "table" then return nil end
+    local out = {}
+    for i = 1, #raw do
+        local item = raw[i]
+        if type(item) == "table" then
+            out[#out + 1] = {
+                id = tostring(item.id or item.label or i),
+                label = humanize(item.label or item.id or "", "Trait"),
+                description = tostring(item.description or item.label or ""),
+                iconPath = item.iconPath,
+            }
+        elseif type(item) == "string" and item ~= "" then
+            out[#out + 1] = {
+                id = item,
+                label = humanize(item, item),
+                description = humanize(item, item),
+                iconPath = "media/ui/Traits/trait_" .. string.lower(item) .. ".png",
+            }
+        end
+    end
+    return out
 end
 
 function Bridge.OpenCharacter(actorID, seedContext)
@@ -104,13 +192,21 @@ function Bridge.Install()
                 local proj = coreClient.GetActor(actorID)
                 if proj then portraitSpec = coreClient.GetPortraitSpec(proj) end
             end
+            local roleRaw = rec.role or ca.worldRole or rec.archetype or "Trader"
+            local statusRaw = ca.lifecycleState or "Idle"
+            local factionName = rec.factionName or rec.faction or ca.factionName or nil
+            local traits = normalizeTraits(rec.traits or ca.traits)
             return {
-                displayName = tostring(rec.n or rec.displayName or tid),
-                role = tostring(rec.role or ca.worldRole or "trader"),
+                displayName = tostring(rec.n or rec.displayName or "Trader"),
+                archetype = humanize(roleRaw, "Trader"),
+                role = humanize(roleRaw, "Trader"),
                 provider = tostring(ca.provider or "DTAbstract"),
                 presenceState = tostring(ca.providerState or "abstract"),
+                factionName = (factionName and tostring(factionName) ~= "") and tostring(factionName) or nil,
+                traits = traits,
+                statusLabel = humanize(statusRaw, "Idle"),
                 portraitSpec = portraitSpec,
-                extraInfoRows = traderInfoRows(tid, rec),
+                extraInfoRows = traderPlayerInfoRows(rec),
             }
         end)
     end
@@ -125,7 +221,7 @@ function Bridge.Install()
             local actorID = snapshot and snapshot.actorID or nil
             local tid, rec = findTraderForActor(actorID)
             if not tid then return nil end
-            return traderInfoRows(tid, rec)
+            return traderDebugRows(tid, rec)
         end)
     end
 
@@ -147,7 +243,7 @@ function Bridge.Install()
                     out[#out + 1] = {
                         id = tostring(actorID),
                         name = tostring(rec.n or rec.displayName or tid),
-                        role = tostring(rec.role or ca.worldRole or "trader"),
+                        role = humanize(rec.role or ca.worldRole or "trader", "Trader"),
                         provider = tostring(ca.provider or "DTAbstract"),
                         presenceState = tostring(ca.providerState or "abstract"),
                         approval = fb and (tonumber(fb.approval) or 0) or 0,
