@@ -320,9 +320,13 @@ function Gateway.GetItemMeta(fullType)
             end
         end
     end
-    if not fact.stock then
-        local sr = Gateway.GetStockRange(key)
-        if sr then fact.stock = sr end
+    if not fact.stock and type(marketSense.GetStockRange) == "function" then
+        local okStock, range = pcall(marketSense.GetStockRange, key)
+        if okStock and type(range) == "table" then
+            local lo = math.max(0, math.floor(tonumber(range.min) or 0))
+            local hi = math.max(lo, math.floor(tonumber(range.max) or lo))
+            if hi > 0 then fact.stock = { min = lo, max = hi } end
+        end
     end
     return fact
 end

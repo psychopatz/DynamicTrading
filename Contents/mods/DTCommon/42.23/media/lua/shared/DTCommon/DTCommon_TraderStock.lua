@@ -132,17 +132,100 @@ function Stock.Price(fullType, inventoryItem)
     }, details)
 end
 
+local NO_ARBITRAGE_RATIO = 0.92
+local MIN_CATEGORY_MOD = -0.35
+local MAX_CATEGORY_MOD = 0.55
+
+local function hasBit(flags, bit)
+    if type(flags) ~= "number" or flags <= 0 then return false end
+    return (math.floor(flags / bit) % 2) == 1
+end
+
+-- Compute concrete value scaling for a trader-held PsychopatzInventory record
+-- carrying FLAG_CONDITION (1), FLAG_USED_DELTA (2), FLAG_FOOD (32), or FLAG_FLUID (1024).
+function Stock.ComputeRecordFactor(itemRecord)
+    if type(itemRecord) ~= "table" then return 1.0 end
+    local flags = tonumber(itemRecord[3]) or 0
+    local state = type(itemRecord[5]) == "table" and itemRecord[5] or nil
+    if flags <= 0 or not state then return 1.0 end
+    local factor = 1.0
+    if hasBit(flags, 1) then
+        local cond = tonumber(state.condition)
+        local condMax = tonumber(state.conditionMax)
+        if condMax and condMax > 0 and cond ~= nil and cond < condMax then
+            factor = factor * math.max(0.05, math.min(1.0, cond / condMax))
+        end
+    end
+    if hasBit(flags, 2) then
+        local delta = tonumber(state.usedDelta)
+        if delta ~= nil and delta >= 0 and delta < 0.999 then
+            factor = factor * math.max(0.05, math.min(1.0, delta))
+        end
+    end
+    if hasBit(flags, 1024) then
+        local amount = tonumber(state.fluidAmount)
+        local cap = tonumber(state.fluidCapacity)
+        if cap and cap > 0 and amount ~= nil and amount < cap then
+            factor = factor * math.max(0.10, math.min(1.0, amount / cap))
+        end
+        if state.tainted == true or state.fluidTainted == true or state.poison == true then
+            factor = factor * 0.15
+        end
+    end
+    if hasBit(flags, 32) then
+        if state.rotten == true or state.poison == true then
+            factor = factor * 0.15
+        end
+    end
+    return math.max(0.05, math.min(1.5, factor))
+end
+
+local function resolveSpecialtyMargin(operation, category, pricingContext)
+    local rawSpec = type(pricingContext) == "table" and pricingContext.specialty or nil
+    if not rawSpec then
+        return (operation == DTCommon.OP_SELL) and 0.50 or 1.00, 1.00
+    end
+    local spec = type(rawSpec) == "table" and rawSpec or nil
+    if not spec and type(rawSpec) == "string" then
+        local reg = rawget(DTCommon, "TraderSpecialties")
+        if reg and type(reg.Get) == "function" then
+            spec = reg.Get(rawSpec)
+        end
+    end
+    if not spec then
+        return (operation == DTCommon.OP_SELL) and 0.50 or 1.00, 1.00
+    end
+    local isAffinity = false
+    if category and type(spec.categories) == "table" then
+        for i = 1, #spec.categories do
+            if spec.categories[i] == category then
+                isAffinity = true
+                break
+            end
+        end
+    end
+    local buyMargin = isAffinity and math.max(1.00, math.min(1.18, tonumber(spec.buySpread) or 1.00)) or 1.15
+    local sellMargin = isAffinity and math.max(0.40, math.min(0.85, tonumber(spec.affinityBuyback) or 0.68)) or 0.40
+    if operation == DTCommon.OP_SELL then
+        return sellMargin, buyMargin
+    end
+    return buyMargin, buyMargin
+end
+
 function Stock.Quote(fullType, operation, inventoryItem, pricingContext)
     local price = Stock.Price(fullType, inventoryItem)
     local audit = tradeAudit()
     local auditEnabled = auditIsEnabled(audit)
     local pricing = rawget(DTCommon, "MarketPricing")
+    local flowMod = rawget(DTCommon, "ItemFlow")
     local itemContext
     local commercialBase
     local commercialMargin
+    local pairedBuyMargin
     local relationshipFactor
     local marketModifier
     local eventPriceMultiplier
+    local itemFlowMultiplier
     local priceBeforeRounding
     local unitPrice
     operation = string.upper(tostring(operation or DTCommon.OP_BUY))
@@ -152,22 +235,13 @@ function Stock.Quote(fullType, operation, inventoryItem, pricingContext)
         end
         return price
     end
-    if operation == DTCommon.OP_SELL then
-        unitPrice = math.floor(price.intrinsicPrice * 0.5)
-        -- This floor applies only after a valid positive MarketSense price.
-        unitPrice = math.max(1, unitPrice)
-        commercialMargin = 0.5
-    elseif operation == DTCommon.OP_BUY then
-        unitPrice = price.intrinsicPrice
-        commercialMargin = 1
-    else
+    if operation ~= DTCommon.OP_SELL and operation ~= DTCommon.OP_BUY then
         local result = unavailable(price.fullType, "operation_not_supported")
         if auditEnabled and type(audit.RecordQuote) == "function" then
             audit.RecordQuote(fullType, operation, result)
         end
         return result
     end
-    commercialBase = unitPrice
     local modifier = pricingContext
         and tonumber(pricingContext.relationshipModifier) or 0
     if not modifier or modifier ~= modifier then modifier = 0 end
@@ -178,6 +252,9 @@ function Stock.Quote(fullType, operation, inventoryItem, pricingContext)
         marketModifier = 0,
         eventPriceMultiplier = 1,
         eventCount = 0,
+        itemFlow = 0,
+        itemFlowNorm = 4,
+        itemFlowMultiplier = 1,
     }
     if pricing and type(pricing.GetItemContext) == "function" then
         local ok
@@ -186,20 +263,49 @@ function Stock.Quote(fullType, operation, inventoryItem, pricingContext)
             pricingContext)
         if ok and type(resolved) == "table" then itemContext = resolved end
     end
+    commercialMargin, pairedBuyMargin = resolveSpecialtyMargin(operation, itemContext.category, pricingContext)
+    if operation == DTCommon.OP_SELL and itemContext.wantedMatch == true then
+        commercialMargin = math.max(commercialMargin, 0.90)
+    end
+    if operation == DTCommon.OP_SELL then
+        commercialBase = math.max(1, math.floor(price.intrinsicPrice * commercialMargin))
+    else
+        commercialBase = price.intrinsicPrice * commercialMargin
+    end
     marketModifier = tonumber(itemContext.marketModifier) or 0
-    marketModifier = math.max(-0.25, math.min(0.25, marketModifier))
+    marketModifier = math.max(MIN_CATEGORY_MOD, math.min(MAX_CATEGORY_MOD, marketModifier))
     eventPriceMultiplier = tonumber(itemContext.eventPriceMultiplier) or 1
     if eventPriceMultiplier ~= eventPriceMultiplier then
         eventPriceMultiplier = 1
     end
     eventPriceMultiplier = math.max(0, math.min(4, eventPriceMultiplier))
-    priceBeforeRounding = commercialBase * (1 + marketModifier)
-        * eventPriceMultiplier * relationshipFactor
-    unitPrice = math.floor(priceBeforeRounding + 0.5)
+    local flowOffset = (type(pricingContext) == "table" and tonumber(pricingContext._flowOffset)) or 0
+    local effectiveFlow = (tonumber(itemContext.itemFlow) or 0) + flowOffset
+    if flowOffset ~= 0 and flowMod and type(flowMod.Multiplier) == "function" then
+        itemFlowMultiplier = flowMod.Multiplier(effectiveFlow)
+    else
+        itemFlowMultiplier = tonumber(itemContext.itemFlowMultiplier) or 1
+    end
+    if itemFlowMultiplier ~= itemFlowMultiplier or itemFlowMultiplier <= 0 then
+        itemFlowMultiplier = 1
+    end
+    local combinedFactor = (1 + marketModifier) * eventPriceMultiplier * itemFlowMultiplier
+    priceBeforeRounding = commercialBase * combinedFactor * relationshipFactor
+    unitPrice = math.max(1, math.floor(priceBeforeRounding + 0.5))
+    -- Hard same-trader no-arbitrage invariant: sell <= floor(buy * 0.92)
+    local allowArbitrage = type(pricingContext) == "table" and pricingContext.allowArbitrage == true
+    if operation == DTCommon.OP_SELL and not allowArbitrage then
+        local pairedBuy = math.max(1, math.floor(
+            (price.intrinsicPrice * pairedBuyMargin * combinedFactor * (1 - modifier)) + 0.5
+        ))
+        local cap = math.max(1, math.floor(pairedBuy * NO_ARBITRAGE_RATIO))
+        if unitPrice > cap then unitPrice = cap end
+    end
     price.operation = operation
     price.unitPrice = math.max(1, unitPrice)
     price.relationshipModifier = modifier
     price.commercialMargin = commercialMargin
+    price.pairedBuyMargin = pairedBuyMargin
     price.marketModifier = marketModifier
     price.marketCategory = itemContext.category
     price.marketSupply = itemContext.marketSupply
@@ -212,6 +318,10 @@ function Stock.Quote(fullType, operation, inventoryItem, pricingContext)
     price.eventRevision = itemContext.eventRevision
     price.availabilityMultiplier = itemContext.availabilityMultiplier or 1
     price.eventPriceMultiplier = eventPriceMultiplier
+    price.itemFlow = effectiveFlow
+    price.itemFlowNorm = itemContext.itemFlowNorm or 4
+    price.itemFlowMultiplier = itemFlowMultiplier
+    price.wantedMatch = itemContext.wantedMatch == true
     price.eventCount = itemContext.eventCount or 0
     price.activeEventCount = itemContext.activeEventCount or 0
     price.settlementID = itemContext.settlementID
@@ -234,6 +344,9 @@ function Stock.Quote(fullType, operation, inventoryItem, pricingContext)
         marketPressure = itemContext.marketPressure or 0,
         marketModifier = marketModifier,
         marketFactor = 1 + marketModifier,
+        itemFlow = effectiveFlow,
+        itemFlowMultiplier = itemFlowMultiplier,
+        wantedMatch = itemContext.wantedMatch == true,
         availabilityMultiplier = itemContext.availabilityMultiplier or 1,
         eventPriceMultiplier = eventPriceMultiplier,
         eventCount = itemContext.eventCount or 0,
@@ -246,6 +359,53 @@ function Stock.Quote(fullType, operation, inventoryItem, pricingContext)
         audit.RecordQuote(fullType, operation, price)
     end
     return price
+end
+
+-- Exact marginal batch quote: selling/buying 1xQ matches Q sequential single-unit quotes.
+function Stock.QuoteBatch(fullType, operation, quantity, inventoryItem, pricingContext)
+    local qty = math.max(1, math.floor(tonumber(quantity) or 1))
+    local op = string.upper(tostring(operation or DTCommon.OP_BUY))
+    local first = Stock.Quote(fullType, op, inventoryItem, pricingContext)
+    if not first.ok then return first end
+    if qty == 1 then
+        first.quantity = 1
+        first.totalPrice = first.unitPrice
+        return first
+    end
+    local flowMod = rawget(DTCommon, "ItemFlow")
+    if not flowMod or type(flowMod.Multiplier) ~= "function" then
+        first.quantity = qty
+        first.totalPrice = first.unitPrice * qty
+        return first
+    end
+    local baseFlow = tonumber(first.itemFlow) or 0
+    local norm = flowMod.ComputeNorm(first.itemFlowNorm)
+    local step = ((op == DTCommon.OP_SELL) and 1 or -1) / norm
+    local baseWithoutFlow = (first.intrinsicPrice * first.commercialMargin)
+        * (1 + first.marketModifier) * first.eventPriceMultiplier
+        * (op == DTCommon.OP_BUY and (1 - first.relationshipModifier) or (1 + first.relationshipModifier))
+    local buyBaseWithoutFlow = (first.intrinsicPrice * (first.pairedBuyMargin or 1.0))
+        * (1 + first.marketModifier) * first.eventPriceMultiplier
+        * (1 - first.relationshipModifier)
+    local allowArbitrage = type(pricingContext) == "table" and pricingContext.allowArbitrage == true
+    local total = 0
+    local f = baseFlow
+    for _ = 1, qty do
+        local fm = flowMod.Multiplier(f)
+        local u = math.max(1, math.floor((baseWithoutFlow * fm) + 0.5))
+        if op == DTCommon.OP_SELL and not allowArbitrage then
+            local pb = math.max(1, math.floor((buyBaseWithoutFlow * fm) + 0.5))
+            local cap = math.max(1, math.floor(pb * NO_ARBITRAGE_RATIO))
+            if u > cap then u = cap end
+        end
+        total = total + u
+        f = f + step
+    end
+    first.quantity = qty
+    first.totalPrice = total
+    first.unitPrice = math.max(1, math.floor((total / qty) + 0.5))
+    first.endItemFlow = f
+    return first
 end
 
 -- Compatibility helper for the old stock callers.  It deliberately returns
@@ -310,20 +470,32 @@ function Stock.SaveAndTransmit()
     Storage.Transmit()
 end
 
-local function computeSellUnitPriceFromBuyQuote(buyQuote)
-    local commercialBase = math.max(1, math.floor(buyQuote.intrinsicPrice * 0.5))
+local function computeSellUnitPriceFromBuyQuote(buyQuote, recordFactor)
+    local rf = tonumber(recordFactor) or 1.0
+    local scaledIntrinsic = math.max(1, math.floor((buyQuote.intrinsicPrice * rf) + 0.5))
+    local sellMargin = 0.50
+    if buyQuote.pairedBuyMargin then
+        sellMargin = (buyQuote.wantedMatch == true) and 0.90 or ((buyQuote.pairedBuyMargin > 1.09) and 0.40 or 0.68)
+    end
+    local commercialBase = math.max(1, math.floor(scaledIntrinsic * sellMargin))
     local modifier = tonumber(buyQuote.relationshipModifier) or 0
     if modifier ~= modifier then modifier = 0 end
     modifier = math.max(-0.25, math.min(0.25, modifier))
     local relationshipFactor = 1 + modifier
     local marketModifier = tonumber(buyQuote.marketModifier) or 0
-    marketModifier = math.max(-0.25, math.min(0.25, marketModifier))
+    marketModifier = math.max(MIN_CATEGORY_MOD, math.min(MAX_CATEGORY_MOD, marketModifier))
     local eventPriceMultiplier = tonumber(buyQuote.eventPriceMultiplier) or 1
     if eventPriceMultiplier ~= eventPriceMultiplier then eventPriceMultiplier = 1 end
     eventPriceMultiplier = math.max(0, math.min(4, eventPriceMultiplier))
+    local itemFlowMultiplier = tonumber(buyQuote.itemFlowMultiplier) or 1
+    if itemFlowMultiplier ~= itemFlowMultiplier or itemFlowMultiplier <= 0 then itemFlowMultiplier = 1 end
     local raw = commercialBase * (1 + marketModifier)
-        * eventPriceMultiplier * relationshipFactor
-    return math.max(1, math.floor(raw + 0.5))
+        * eventPriceMultiplier * itemFlowMultiplier * relationshipFactor
+    local sellPrice = math.max(1, math.floor(raw + 0.5))
+    local pairedBuy = math.max(1, math.floor((buyQuote.unitPrice * rf) + 0.5))
+    local cap = math.max(1, math.floor(pairedBuy * NO_ARBITRAGE_RATIO))
+    if sellPrice > cap then sellPrice = cap end
+    return sellPrice
 end
 
 function Stock.SnapshotItems(record, existingStore, pricingContext)
@@ -342,20 +514,30 @@ function Stock.SnapshotItems(record, existingStore, pricingContext)
         local fullType = Inventory.getItemFullType(itemRecord[1])
         if fullType then
             scanned = scanned + 1
+            local recordFactor = Stock.ComputeRecordFactor(itemRecord)
             local buyQuote = Stock.Quote(fullType, DTCommon.OP_BUY, nil,
                 pricingContext)
             if buyQuote.ok then
+                local unitBuy = math.max(1, math.floor((buyQuote.unitPrice * recordFactor) + 0.5))
                 if auditEnabled then
                     local sellQuote = Stock.Quote(fullType, DTCommon.OP_SELL, nil,
                         pricingContext)
                     if sellQuote.ok then
+                        local unitSell = math.max(1, math.floor((sellQuote.unitPrice * recordFactor) + 0.5))
+                        local cap = math.max(1, math.floor(unitBuy * NO_ARBITRAGE_RATIO))
+                        if unitSell > cap then unitSell = cap end
                         accepted = accepted + 1
                         items[#items + 1] = {
                             fullType = tostring(fullType),
                             quantity = math.max(1, math.floor(tonumber(itemRecord[2]) or 1)),
-                            unitPrice = buyQuote.unitPrice,
-                            sellPrice = sellQuote.unitPrice,
+                            unitPrice = unitBuy,
+                            sellPrice = unitSell,
                             availabilityMultiplier = buyQuote.availabilityMultiplier,
+                            marketModifier = buyQuote.marketModifier,
+                            eventPriceMultiplier = buyQuote.eventPriceMultiplier,
+                            itemFlowMultiplier = buyQuote.itemFlowMultiplier,
+                            wantedMatch = buyQuote.wantedMatch == true,
+                            recordFactor = recordFactor ~= 1.0 and recordFactor or nil,
                             buyExplanation = buyQuote.explanation,
                             sellExplanation = sellQuote.explanation,
                         }
@@ -365,9 +547,14 @@ function Stock.SnapshotItems(record, existingStore, pricingContext)
                     items[#items + 1] = {
                         fullType = tostring(fullType),
                         quantity = math.max(1, math.floor(tonumber(itemRecord[2]) or 1)),
-                        unitPrice = buyQuote.unitPrice,
-                        sellPrice = computeSellUnitPriceFromBuyQuote(buyQuote),
+                        unitPrice = unitBuy,
+                        sellPrice = computeSellUnitPriceFromBuyQuote(buyQuote, recordFactor),
                         availabilityMultiplier = buyQuote.availabilityMultiplier,
+                        marketModifier = buyQuote.marketModifier,
+                        eventPriceMultiplier = buyQuote.eventPriceMultiplier,
+                        itemFlowMultiplier = buyQuote.itemFlowMultiplier,
+                        wantedMatch = buyQuote.wantedMatch == true,
+                        recordFactor = recordFactor ~= 1.0 and recordFactor or nil,
                     }
                 end
             end

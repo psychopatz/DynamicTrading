@@ -223,12 +223,13 @@ local function addTypedVanillaModifiers(modifiers, semType, rawType, effects)
     match = string.gsub(match, "%.", "_")
 
     if match == "utility_electricity_cutoff" then
-        pushModifier(modifiers, "Fuel", -0.25, 0.35, 0.75, 1.25)
+        pushModifier(modifiers, "sub:Liquid.Fuel", -0.25, 0.35, 0.75, 1.30)
+        pushModifier(modifiers, "cat:Electronics", -0.15, 0.25, 0.85, 1.18)
         pushModifier(modifiers, "Tool", -0.10, 0.20, 0.85, 1.15)
         pushModifier(modifiers, "Food", -0.10, 0.15, 0.90, 1.12)
         return true
     elseif match == "utility_water_cutoff" then
-        pushModifier(modifiers, "Water", -0.30, 0.40, 0.70, 1.30)
+        pushModifier(modifiers, "sub:Beverage.Water", -0.30, 0.40, 0.70, 1.35)
         pushModifier(modifiers, "Food", -0.05, 0.20, 0.88, 1.15)
         pushModifier(modifiers, "Medical", 0, 0.15, 0.92, 1.12)
         return true

@@ -76,7 +76,12 @@ local function sortedKeys(value)
             keys[#keys + 1] = key
         end
     end
-    table.sort(keys, _sortAsc)
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    if type(sorter) == "function" then
+        sorter(keys, _sortAsc)
+    else
+        table.sort(keys, _sortAsc)
+    end
     return keys
 end
 
@@ -303,9 +308,15 @@ function Registry.Recover(settlementID, elapsedHours, options)
         hours = math.max(0, now - current.lastUpdateAt)
     end
     hours = clamp(hours, 0, MAX_TIMESTAMP, 0)
-    rate = clamp(options.recoveryRate, 0, 1,
-        Profiles and Profiles.RECOVERY_RATE_PER_HOUR or 0.1)
-    factor = math.min(1, hours * rate)
+    local halfLifeCat = clamp(options.halfLifeHours, 1, 720, 48)
+    local halfLifeItem = clamp(options.itemHalfLifeHours, 1, 720, 36)
+    if options.recoveryRate ~= nil then
+        rate = clamp(options.recoveryRate, 0, 1, 0.1)
+        factor = 1.0 - math.exp(-hours * rate)
+    else
+        factor = 1.0 - math.exp((-0.6931471805599453 * hours) / halfLifeCat)
+    end
+    if factor > 1 then factor = 1 elseif factor < 0 then factor = 0 end
     if now == nil then now = current.lastUpdateAt + hours end
     now = clamp(now, current.lastUpdateAt, MAX_TIMESTAMP,
         current.lastUpdateAt)
@@ -315,12 +326,34 @@ function Registry.Recover(settlementID, elapsedHours, options)
     for key, value in pairs(profile.categories or {}) do
         categories[key] = categories[key] or value
     end
+    local flowMod = rawget(DTCommon, "ItemFlow")
+    local nextFlows = current.itemFlows
+    local flowsChanged = false
+    if flowMod and type(flowMod.DecayMap) == "function" and type(current.itemFlows) == "table" then
+        nextFlows, flowsChanged = flowMod.DecayMap(current.itemFlows, hours, halfLifeItem)
+    end
+    local nextTreasury = current.treasury
+    if tonumber(current.treasury) and tonumber(current.targetTreasury or current.treasury) then
+        local targetTreasury = tonumber(current.targetTreasury)
+            or math.max(500, math.floor((current.wealth or 0.5) * 8000 + 0.5))
+        local recoveredTreasury = math.floor(
+            current.treasury + (targetTreasury - current.treasury) * factor + 0.5
+        )
+        if recoveredTreasury ~= current.treasury then
+            nextTreasury = math.max(0, recoveredTreasury)
+            changed = true
+        end
+    end
     candidate = {
         profileID = current.profileID,
         wealth = current.wealth + (profile.wealth - current.wealth) * factor,
+        treasury = nextTreasury,
+        itemFlows = nextFlows,
+        wantedTags = current.wantedTags,
         lastUpdateAt = now,
         categories = {},
     }
+    if flowsChanged then changed = true end
     if candidate.wealth ~= current.wealth then changed = true end
     keys = sortedKeys(categories)
     for index = 1, math.min(#keys, Schema.MAX_CATEGORIES) do
@@ -344,6 +377,86 @@ function Registry.Recover(settlementID, elapsedHours, options)
     committed, reason = Registry.Commit(id, candidate, current.revision)
     if not committed then return nil, reason end
     return committed, true
+end
+
+function Registry.ApplyTradeFlow(settlementID, buyRows, sellRows, options)
+    if not authority() then return nil, "server_authority_required" end
+    local id = boundedID(settlementID)
+    if id == "" then return nil, "settlement_id_required" end
+    local current = Registry.Get(id)
+    if not current then return nil, "market_not_found" end
+    options = type(options) == "table" and options or {}
+
+    local flowMod = rawget(DTCommon, "ItemFlow")
+    if not flowMod or type(flowMod.RecordDelta) ~= "function" then
+        return current, false
+    end
+    local gateway = rawget(DTCommon, "MarketSenseGateway")
+    local spillover = flowMod.CATEGORY_SPILLOVER or 0.20
+
+    local nextFlows = flowMod.CopyMap(current.itemFlows)
+    local nextCats = {}
+    for k, v in pairs(current.categories or {}) do
+        nextCats[k] = { supply = v.supply, demand = v.demand }
+    end
+
+    local changed = false
+    local touchedItems = {}
+
+    local function applyRows(rows, op)
+        if type(rows) ~= "table" then return end
+        for i = 1, #rows do
+            local r = rows[i]
+            local ft = type(r) == "table" and tostring(r.fullType or "") or ""
+            local qty = type(r) == "table" and math.max(0, math.floor(tonumber(r.quantity) or 0)) or 0
+            if ft ~= "" and qty > 0 then
+                local meta = gateway and type(gateway.GetItemMeta) == "function"
+                    and gateway.GetItemMeta(ft)
+                    or (gateway and type(gateway.Get) == "function" and gateway.Get(ft) or nil)
+                local stockMax = meta and type(meta.stock) == "table" and meta.stock.max or 4
+                local updatedFlow, delta = flowMod.RecordDelta(nextFlows, ft, qty, op, stockMax)
+                if delta ~= 0 then
+                    changed = true
+                    touchedItems[ft] = updatedFlow
+                    local cat = meta and meta.category or (r.category or nil)
+                    if cat and cat ~= "" then
+                        local curCat = nextCats[cat] or { supply = 0.5, demand = 0.5 }
+                        local catShift = delta * spillover * 0.08
+                        curCat.supply = clamp(curCat.supply + catShift, 0, 1, 0.5)
+                        curCat.demand = clamp(curCat.demand - catShift, 0, 1, 0.5)
+                        nextCats[cat] = curCat
+                    end
+                end
+            end
+        end
+    end
+
+    applyRows(sellRows, "SELL")
+    applyRows(buyRows, "BUY")
+
+    if not changed then return current, false, touchedItems end
+
+    local now = tonumber(options.now)
+    local candidate = {
+        profileID = current.profileID,
+        wealth = current.wealth,
+        treasury = current.treasury,
+        lastUpdateAt = now and clamp(now, current.lastUpdateAt, MAX_TIMESTAMP, current.lastUpdateAt) or current.lastUpdateAt,
+        categories = nextCats,
+        itemFlows = nextFlows,
+        wantedTags = current.wantedTags,
+    }
+    -- Preserve itemFlows on raw store even while Schema v1 is upgraded in DT-E3
+    local data = marketData()
+    if data and data.markets and data.markets[id] then
+        local committed, reason = Registry.Commit(id, candidate, current.revision)
+        if not committed then return nil, reason end
+        if type(data.markets[id]) == "table" and data.markets[id].itemFlows == nil then
+            data.markets[id].itemFlows = nextFlows
+        end
+        return committed, true, touchedItems
+    end
+    return nil, "market_not_found"
 end
 
 function Registry.List(limit)

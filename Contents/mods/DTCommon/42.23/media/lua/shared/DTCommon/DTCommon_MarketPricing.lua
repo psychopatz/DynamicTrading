@@ -13,9 +13,10 @@ local Market = DTCommon.SettlementMarket
 local Policy = DTCommon.CoreActorPolicy
 local Schema = DTCommon.MarketSchema
 
-Pricing.VERSION = 1
-Pricing.MARKET_PRESSURE_SCALE = 0.25
-Pricing.MAX_MARKET_MODIFIER = 0.25
+Pricing.VERSION = 2
+Pricing.MARKET_PRESSURE_SCALE = 0.55
+Pricing.MIN_MARKET_MODIFIER = -0.35
+Pricing.MAX_MARKET_MODIFIER = 0.55
 Pricing.MAX_EVENT_PRICE_MULTIPLIER = 4
 Pricing.MAX_ITEM_CACHE = 256
 Pricing.MAX_EVENT_MODIFIERS = Schema and Schema.MAX_MODIFIERS or 16
@@ -52,8 +53,50 @@ local function sortedKeys(value)
             keys[#keys + 1] = key
         end
     end
-    table.sort(keys, _sortAsc)
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    if type(sorter) == "function" then
+        sorter(keys, _sortAsc)
+    else
+        table.sort(keys, _sortAsc)
+    end
     return keys
+end
+
+local function selectorMatches(selector, fullType, category, fact)
+    local raw = tostring(selector or "")
+    if raw == "" then return false end
+    local colon = string.find(raw, ":", 1, true)
+    if not colon then
+        return raw == category
+    end
+    local prefix = string.sub(raw, 1, colon - 1)
+    local target = string.sub(raw, colon + 1)
+    if prefix == "item" then
+        return target == fullType
+    elseif prefix == "cat" then
+        return target == category
+    elseif prefix == "sub" then
+        local sub = fact and tostring(fact.subcategory or "") or ""
+        if sub == "" then return false end
+        local fullSub = string.find(sub, ".", 1, true) and sub or (tostring(category) .. "." .. sub)
+        return target == fullSub or target == sub
+    elseif prefix == "tag" then
+        if not fact then return false end
+        local expanded = fact.expandedTags
+        if type(expanded) == "table" then
+            for i = 1, #expanded do
+                if tostring(expanded[i]) == target then return true end
+            end
+        end
+        local tags = fact.tags
+        if type(tags) == "table" then
+            for i = 1, #tags do
+                if tostring(tags[i]) == target then return true end
+            end
+        end
+        return false
+    end
+    return raw == category
 end
 
 local function copyCategories(value)
@@ -192,6 +235,8 @@ function Pricing.BuildContext(record, player, options)
     settlementID = settlementIDFor(record, options)
     context.settlementID = settlementID
     context.categories = {}
+    context.itemFlows = {}
+    context.wantedTags = {}
     context.itemFacts = {}
     context.itemFactCount = 0
     context.marketAvailable = false
@@ -212,6 +257,14 @@ function Pricing.BuildContext(record, player, options)
                 integer(market.revision, 0))
             context.marketProfileID = text(market.profileID, 96)
             context.categories = copyCategories(market.categories)
+            if type(market.itemFlows) == "table" then
+                local flowMod = rawget(DTCommon, "ItemFlow")
+                context.itemFlows = (flowMod and type(flowMod.CopyMap) == "function")
+                    and flowMod.CopyMap(market.itemFlows) or market.itemFlows
+            end
+            if type(market.wantedTags) == "table" then
+                context.wantedTags = market.wantedTags
+            end
         else
             context.marketReason = marketReason or "market_not_found"
         end
@@ -345,6 +398,19 @@ function Pricing.GetItemContext(fullType, context)
     if type(context.itemFacts) ~= "table" then context.itemFacts = {} end
     fact = context.itemFacts[key]
     if not fact and MarketGateway
+        and type(MarketGateway.GetItemMeta) == "function"
+    then
+        fact = MarketGateway.GetItemMeta(key)
+        if not fact and type(MarketGateway.Get) == "function" then
+            fact = MarketGateway.Get(key)
+        end
+        if type(fact) == "table"
+            and (context.itemFactCount or 0) < Pricing.MAX_ITEM_CACHE
+        then
+            context.itemFacts[key] = fact
+            context.itemFactCount = (context.itemFactCount or 0) + 1
+        end
+    elseif not fact and MarketGateway
         and type(MarketGateway.Get) == "function"
     then
         fact = MarketGateway.Get(key)
@@ -381,7 +447,7 @@ function Pricing.GetItemContext(fullType, context)
     for index = 1, math.min(#modifiers, Pricing.MAX_EVENT_MODIFIERS) do
         local modifier = modifiers[index]
         if type(modifier) == "table"
-            and tostring(modifier.marketTag or "") == category
+            and selectorMatches(modifier.marketTag, key, category, fact)
         then
             supply = clamp(supply + clamp(modifier.supplyDelta, -1, 1, 0),
                 0, 1, supply)
@@ -399,13 +465,34 @@ function Pricing.GetItemContext(fullType, context)
     end
     pressure = demand - supply
     marketModifier = clamp(pressure * Pricing.MARKET_PRESSURE_SCALE,
-        -Pricing.MAX_MARKET_MODIFIER, Pricing.MAX_MARKET_MODIFIER, 0)
+        Pricing.MIN_MARKET_MODIFIER, Pricing.MAX_MARKET_MODIFIER, 0)
+    local flowMod = rawget(DTCommon, "ItemFlow")
+    local rawFlow = (type(context.itemFlows) == "table" and context.itemFlows[key]) or 0
+    local itemFlowVal = (flowMod and type(flowMod.EntryFlow) == "function")
+        and flowMod.EntryFlow(rawFlow) or (tonumber(rawFlow) or 0)
+    local stockMax = (fact and type(fact.stock) == "table" and tonumber(fact.stock.max)) or 4
+    local itemFlowNorm = (flowMod and type(flowMod.ComputeNorm) == "function")
+        and flowMod.ComputeNorm(stockMax) or math.max(1, stockMax)
+    local itemFlowMultiplier = (flowMod and type(flowMod.Multiplier) == "function")
+        and flowMod.Multiplier(itemFlowVal) or 1.0
+    local wantedMatch = false
+    if type(context.wantedTags) == "table" then
+        for i = 1, #context.wantedTags do
+            local w = context.wantedTags[i]
+            local sel = type(w) == "table" and (w.selector or w.tag) or w
+            if sel and selectorMatches(sel, key, category, fact) then
+                wantedMatch = true
+                break
+            end
+        end
+    end
     return {
         fullType = key,
         settlementID = context.settlementID,
         marketRevision = context.marketRevision,
         eventRevision = context.eventRevision,
         category = category,
+        subcategory = fact and fact.subcategory or nil,
         marketApplied = context.marketAvailable == true
             and type(base) == "table",
         marketSupply = baseSupply,
@@ -414,6 +501,10 @@ function Pricing.GetItemContext(fullType, context)
         effectiveDemand = demand,
         marketPressure = pressure,
         marketModifier = marketModifier,
+        itemFlow = itemFlowVal,
+        itemFlowNorm = itemFlowNorm,
+        itemFlowMultiplier = itemFlowMultiplier,
+        wantedMatch = wantedMatch,
         availabilityMultiplier = availabilityMultiplier,
         eventPriceMultiplier = eventPriceMultiplier,
         eventCount = eventCount,

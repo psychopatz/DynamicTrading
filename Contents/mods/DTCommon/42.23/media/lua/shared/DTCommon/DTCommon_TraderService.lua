@@ -432,39 +432,63 @@ end
 local function prepareSellRows(physical, player, rows, pricingContext)
     local selections = {}
     local seenIDs = {}
+    local flowOffsets = {}
     local total = 0
+    local prevOffset = type(pricingContext) == "table" and pricingContext._flowOffset or nil
     for rowIndex = 1, #rows do
         local row = rows[rowIndex]
         local ids = row.itemIDs
         local quantities = row.itemIDQuantities
         if #ids < 1 or #ids > MAX_ITEMS_PER_ROW then
+            if type(pricingContext) == "table" then pricingContext._flowOffset = prevOffset end
             return nil, nil, "item_identity_required"
         end
         if row.quantity ~= #ids then
+            if type(pricingContext) == "table" then pricingContext._flowOffset = prevOffset end
             return nil, nil, "quantity_identity_mismatch"
         end
         for idIndex = 1, #ids do
             local wantedID = bounded(ids[idIndex], 128)
             local requested = quantities[idIndex] ~= nil
                 and positive(quantities[idIndex], 1) or 1
-            if wantedID == "" then return nil, nil, "item_identity_required" end
+            if wantedID == "" then
+                if type(pricingContext) == "table" then pricingContext._flowOffset = prevOffset end
+                return nil, nil, "item_identity_required"
+            end
             if requested ~= 1 then
+                if type(pricingContext) == "table" then pricingContext._flowOffset = prevOffset end
                 return nil, nil, "partial_stack_unsupported"
             end
             if seenIDs[wantedID] then
+                if type(pricingContext) == "table" then pricingContext._flowOffset = prevOffset end
                 return nil, nil, "duplicate_item_identity"
             end
             seenIDs[wantedID] = true
             local item = selectedItem(physical, wantedID, row.fullType)
-            if not item then return nil, nil, "item_unavailable" end
+            if not item then
+                if type(pricingContext) == "table" then pricingContext._flowOffset = prevOffset end
+                return nil, nil, "item_unavailable"
+            end
             if itemQuantity(item) ~= 1 then
+                if type(pricingContext) == "table" then pricingContext._flowOffset = prevOffset end
                 return nil, nil, "partial_stack_unsupported"
             end
             local protected = itemProtectionReason(player, item)
-            if protected then return nil, nil, protected end
+            if protected then
+                if type(pricingContext) == "table" then pricingContext._flowOffset = prevOffset end
+                return nil, nil, protected
+            end
+            if type(pricingContext) == "table" then
+                pricingContext._flowOffset = flowOffsets[row.fullType] or 0
+            end
             local quote = Stock.Quote(row.fullType, DTCommon.OP_SELL, item,
                 pricingContext)
-            if not quote.ok then return nil, nil, quote.reason end
+            if not quote.ok then
+                if type(pricingContext) == "table" then pricingContext._flowOffset = prevOffset end
+                return nil, nil, quote.reason
+            end
+            local norm = math.max(1, tonumber(quote.itemFlowNorm) or 4)
+            flowOffsets[row.fullType] = (flowOffsets[row.fullType] or 0) + (1 / norm)
             selections[#selections + 1] = {
                 item = item,
                 itemID = wantedID,
@@ -475,6 +499,7 @@ local function prepareSellRows(physical, player, rows, pricingContext)
             total = total + quote.unitPrice
         end
     end
+    if type(pricingContext) == "table" then pricingContext._flowOffset = prevOffset end
     return selections, total, nil
 end
 
@@ -491,15 +516,31 @@ local function prepareBuyRows(stock, rows, pricingContext)
         if stock:count(row.fullType) < row.quantity then
             return nil, nil, "insufficient_stock"
         end
-        local quote = Stock.Quote(row.fullType, DTCommon.OP_BUY, nil,
-            pricingContext)
+        local quote
+        if type(Stock.QuoteBatch) == "function" then
+            quote = Stock.QuoteBatch(row.fullType, DTCommon.OP_BUY, row.quantity, nil, pricingContext)
+        else
+            quote = Stock.Quote(row.fullType, DTCommon.OP_BUY, nil, pricingContext)
+        end
         if not quote.ok then return nil, nil, quote.reason end
+        local recordFactor = 1.0
+        if type(Stock.ComputeRecordFactor) == "function" and type(stock.query) == "function" then
+            local matching = stock:query(row.fullType)
+            if type(matching) == "table" and #matching > 0 then
+                recordFactor = Stock.ComputeRecordFactor(matching[1])
+            end
+        end
+        local rowTotal = (tonumber(quote.totalPrice) or (quote.unitPrice * row.quantity))
+        if recordFactor ~= 1.0 then
+            rowTotal = math.max(row.quantity, math.floor((rowTotal * recordFactor) + 0.5))
+        end
+        local effectiveUnit = math.max(1, math.floor((rowTotal / row.quantity) + 0.5))
         selections[#selections + 1] = {
             fullType = row.fullType,
             quantity = row.quantity,
-            unitPrice = quote.unitPrice,
+            unitPrice = effectiveUnit,
         }
-        total = total + quote.unitPrice * row.quantity
+        total = total + rowTotal
     end
     return selections, total, nil
 end
@@ -1105,6 +1146,41 @@ function Service.ExecuteTradeBasket(player, request)
     end
 
     Stock.SaveAndTransmit()
+    -- Push real trade volume into settlement itemFlows + category spillover
+    -- and let the parameterized market event producer evaluate glut/shortage.
+    if pricingContext and pricingContext.settlementID then
+        local marketSvc = rawget(DTCommon, "SettlementMarket")
+        if marketSvc and type(marketSvc.ApplyTradeFlow) == "function" then
+            local nowHours = 0
+            local signals = PsychopatzCore and PsychopatzCore.EngineSignals or nil
+            if signals and type(signals.GetWorldAgeHours) == "function" then
+                nowHours = tonumber(signals.GetWorldAgeHours()) or 0
+            end
+            local okFlow, _, flowChanged = pcall(
+                marketSvc.ApplyTradeFlow,
+                pricingContext.settlementID,
+                buyRows,
+                sellRows,
+                { now = nowHours }
+            )
+            if okFlow and flowChanged then
+                local producer = rawget(DTCommon, "MarketEventProducer")
+                if producer and type(producer.EvaluateSettlement) == "function" then
+                    local actorHint = nil
+                    if player and type(player.getUsername) == "function" then
+                        local okName, uname = pcall(player.getUsername, player)
+                        if okName and uname and tostring(uname) ~= "" then
+                            actorHint = tostring(uname)
+                        end
+                    end
+                    pcall(producer.EvaluateSettlement, pricingContext.settlementID, {
+                        now = nowHours,
+                        actorHint = actorHint,
+                    })
+                end
+            end
+        end
+    end
     -- Replenish the trader caravan's abstracted SurvivorWorld resources when
     -- the player sells food, water, or supplies to them.
     if #(sellRows or {}) > 0 then

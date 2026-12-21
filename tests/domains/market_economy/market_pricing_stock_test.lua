@@ -127,7 +127,7 @@ T.suite("market_economy.market_pricing_stock", function()
         DTCommon.MarketSenseGateway = {
             Get = function(fullType)
                 if fullType == "Base.CannedBeans" then return { fullType = fullType, category = "Food" } end
-                if fullType == "Base.PetrolCan" then return { fullType = fullType, category = "Fuel" } end
+                if fullType == "Base.PetrolCan" then return { fullType = fullType, category = "Liquid", subcategory = "Fuel" } end
                 if fullType == "Base.Bandage" then return { fullType = fullType, category = "Medical" } end
                 if fullType == "Base.Shotgun" then return { fullType = fullType, category = "Weapon" } end
                 return nil
@@ -386,7 +386,7 @@ T.suite("market_economy.market_pricing_stock", function()
             "Base.CannedBeans", DTCommon.OP_BUY, nil, shortageContext)
         T.equal(shortageQuote.intrinsicPrice, 100,
             "shortage proof keeps MarketSense intrinsic value")
-        T.equal(shortageQuote.unitPrice, 134,
+        T.equal(shortageQuote.unitPrice, 150,
             "food shortage raises price through generic event modifiers")
         T.equal(shortageQuote.availabilityMultiplier, 0.65,
             "food shortage lowers generic availability")
@@ -437,7 +437,7 @@ T.suite("market_economy.market_pricing_stock", function()
             "Base.CannedBeans", DTCommon.OP_BUY, nil, surplusContext)
         T.equal(surplusQuote.intrinsicPrice, 100,
             "surplus proof keeps the same intrinsic item value")
-        T.equal(surplusQuote.unitPrice, 75,
+        T.equal(surplusQuote.unitPrice, 64,
             "agricultural surplus lowers price through the same pipeline")
         T.equal(surplusQuote.availabilityMultiplier, 1.35,
             "agricultural surplus raises generic availability")
@@ -643,7 +643,7 @@ T.suite("market_economy.market_pricing_stock", function()
         })
         local priced = Stock.Quote("Base.CannedBeans", DTCommon.OP_BUY, nil,
             pricedContext)
-        T.equal(priced.unitPrice, 149,
+        T.equal(priced.unitPrice, 168,
             "generic scoped event modifiers reach the existing quote boundary")
         T.equal(priced.availabilityMultiplier, 0.63,
             "generic event availability reaches the quote context")
@@ -941,7 +941,7 @@ T.suite("market_economy.market_pricing_stock", function()
                 "Base.CannedBeans", DTCommon.OP_BUY, nil, pricingContext)
             T.equal(quote.intrinsicPrice, 100,
                 "warm catalog quote preserves MarketSense intrinsic value")
-            T.equal(quote.unitPrice, 85,
+            T.equal(quote.unitPrice, 67,
                 "warm catalog quote applies the bounded settlement context")
         end
         T.equal(MarketSense._allKnownCalls, 0,
@@ -1211,12 +1211,12 @@ T.suite("market_economy.market_pricing_stock", function()
             farmContext)
         local farmSell = Stock.Quote("Base.CannedBeans", DTCommon.OP_SELL, nil,
             farmContext)
-        T.equal(farmBuy.unitPrice, 85, "farm surplus lowers buy quote")
-        T.equal(farmSell.unitPrice, 43, "farm surplus lowers sell quote")
+        T.equal(farmBuy.unitPrice, 67, "farm surplus lowers buy quote")
+        T.equal(farmSell.unitPrice, 34, "farm surplus lowers sell quote")
         T.equal(farmBuy.marketRevision, 4, "buy quote carries market revision")
         T.equal(farmBuy.explanation.marketCategory, "Food",
             "quote explanation carries MarketSense category")
-        T.truthy(math.abs(farmBuy.explanation.marketModifier + 0.15) < 0.000001,
+        T.truthy(math.abs(farmBuy.explanation.marketModifier + 0.33) < 0.000001,
             "surplus pressure maps to the bounded negative modifier")
         T.equal(farmBuy.explanation.commercialBase, 100,
             "buy explanation preserves intrinsic commercial base")
@@ -1231,19 +1231,19 @@ T.suite("market_economy.market_pricing_stock", function()
             militaryContext)
         local militarySell = Stock.Quote("Base.CannedBeans", DTCommon.OP_SELL, nil,
             militaryContext)
-        T.equal(militaryBuy.unitPrice, 110, "military shortage raises buy quote")
-        T.equal(militarySell.unitPrice, 55, "military shortage raises sell quote")
+        T.equal(militaryBuy.unitPrice, 122, "military shortage raises buy quote")
+        T.equal(militarySell.unitPrice, 61, "military shortage raises sell quote")
         T.truthy(militaryBuy.unitPrice > farmBuy.unitPrice,
             "opposite settlement pressure produces different buy quotes")
         T.truthy(militarySell.unitPrice > farmSell.unitPrice,
             "opposite settlement pressure produces different sell quotes")
-        T.truthy(math.abs(militaryBuy.explanation.priceBeforeRounding - 110)
+        T.truthy(math.abs(militaryBuy.explanation.priceBeforeRounding - 122)
             < 0.000001, "explanation arithmetic is exact for shortage buy")
 
         local relationship = Pricing.BuildContext(record, player)
         local friendly = Stock.Quote("Base.CannedBeans", DTCommon.OP_BUY, nil,
             relationship)
-        T.equal(friendly.unitPrice, 83,
+        T.equal(friendly.unitPrice, 92,
             "relationship bias composes with market pressure")
         T.equal(friendly.explanation.relationshipFactor, 0.75,
             "relationship factor remains separately explained")
@@ -1269,7 +1269,7 @@ T.suite("market_economy.market_pricing_stock", function()
             eventContext)
         T.equal(eventQuote.eventRevision, 7,
             "active event context revision reaches the quote")
-        T.equal(eventQuote.unitPrice, 99,
+        T.equal(eventQuote.unitPrice, 86,
             "typed event modifier reacts immediately without changing intrinsic value")
         T.equal(eventQuote.intrinsicPrice, 100,
             "event does not replace MarketSense intrinsic valuation")
@@ -1310,7 +1310,7 @@ T.suite("market_economy.market_pricing_stock", function()
         local reloadedContext = Pricing.BuildContext(record, nil)
         local reloadedQuote = Stock.Quote("Base.CannedBeans", DTCommon.OP_BUY, nil,
             reloadedContext)
-        T.equal(reloadedQuote.unitPrice, 115,
+        T.equal(reloadedQuote.unitPrice, 133,
             "a reloaded market context reacts immediately to shortage pressure")
         T.truthy(Pricing.IsCurrent(reloadedContext),
             "newly reloaded market revision is current")
@@ -1320,9 +1320,9 @@ T.suite("market_economy.market_pricing_stock", function()
         local boundedContext = Pricing.BuildContext(record, nil)
         local boundedQuote = Stock.Quote("Base.CannedBeans", DTCommon.OP_BUY, nil,
             boundedContext)
-        T.equal(boundedQuote.unitPrice, 125,
+        T.equal(boundedQuote.unitPrice, 155,
             "extreme pressure is clamped to the market modifier bound")
-        T.truthy(math.abs(boundedQuote.marketModifier - 0.25) < 0.000001,
+        T.truthy(math.abs(boundedQuote.marketModifier - 0.55) < 0.000001,
             "market modifier never exceeds the positive bound")
 
         T.equal(catalogCalls, 7,
