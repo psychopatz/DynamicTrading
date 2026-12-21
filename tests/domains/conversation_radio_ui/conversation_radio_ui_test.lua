@@ -656,6 +656,218 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         T.equal(missingReason, "core_execution_contract_required",
             "adapter reported the wrong missing Core contract reason")
     end)
+
+    T.test("radio_identity_reveal_and_medium_convo_parity", function()
+        T.addPackagePaths({
+            { "DTCommon", "client" },
+            { "DTCommon", "shared" },
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
+        })
+        local nowBox = { t = 1000 }
+        getCore = function()
+            return { getScreenWidth = function() return 1280 end, getScreenHeight = function() return 720 end }
+        end
+        getTimeInMillis = function() return nowBox.t end
+        getSpecificPlayer = function()
+            return { getUsername = function() return "Psycho patz" end, Say = function() end }
+        end
+        getPlayer = getSpecificPlayer
+        Events = Events or {
+            OnTick = { Add = function() end, Remove = function() end },
+            OnServerCommand = { Add = function() end, Remove = function() end },
+        }
+        ISPanel = ISPanel or {}
+        function ISPanel:derive(name) local cls = { _name = name }; setmetatable(cls, { __index = self }); return cls end
+        function ISPanel:new(x, y, w, h) local o = { x = x, y = y, width = w, height = h, children = {} }; setmetatable(o, { __index = self }); return o end
+        function ISPanel:initialise() end
+        function ISPanel:instantiate() end
+        function ISPanel:addToUIManager() end
+        function ISPanel:removeFromUIManager() end
+        function ISPanel:setVisible(v) self._visible = v end
+        function ISPanel:setX(v) self.x = v end
+        function ISPanel:setY(v) self.y = v end
+        function ISPanel:setWidth(v) self.width = v end
+        function ISPanel:setHeight(v) self.height = v end
+        function ISPanel:getX() return self.x end
+        function ISPanel:getY() return self.y end
+        function ISPanel:getWidth() return self.width end
+        function ISPanel:getHeight() return self.height end
+        function ISPanel:setAlwaysOnTop() end
+        function ISPanel:bringToTop() end
+        function ISPanel:addChild(c) self.children[#self.children + 1] = c end
+        function ISPanel:update() end
+        function ISPanel:prerender() end
+        function ISPanel:drawRect() end
+        function ISPanel:drawTextCentre() end
+        function ISPanel:onKeyRelease() return false end
+        package.preload["ISUI/ISPanel"] = function() return ISPanel end
+        package.preload["ISUI/ISButton"] = function() ISButton = ISButton or ISPanel:derive("ISButton"); return ISButton end
+        package.preload["ISUI/ISTextEntryBox"] = function() ISTextEntryBox = ISTextEntryBox or ISPanel:derive("ISTextEntryBox"); return ISTextEntryBox end
+        package.preload["ISUI/ISCollapsableWindow"] = function() ISCollapsableWindow = ISCollapsableWindow or ISPanel:derive("ISCollapsableWindow"); return ISCollapsableWindow end
+        package.preload["ISUI/ISUIElement"] = function() ISUIElement = ISUIElement or ISPanel:derive("ISUIElement"); return ISUIElement end
+        package.preload["ISUI/ISScrollingListBox"] = function() ISScrollingListBox = ISScrollingListBox or ISPanel:derive("ISScrollingListBox"); return ISScrollingListBox end
+        package.preload["ISUI/ISComboBox"] = function() ISComboBox = ISComboBox or ISPanel:derive("ISComboBox"); return ISComboBox end
+        package.preload["ISUI/ISTickBox"] = function() ISTickBox = ISTickBox or ISPanel:derive("ISTickBox"); return ISTickBox end
+        package.preload["ISUI/ISToolTip"] = function() ISToolTip = ISToolTip or ISPanel:derive("ISToolTip"); return ISToolTip end
+        package.preload["ISUI/ISModalDialog"] = function() ISModalDialog = ISModalDialog or ISPanel:derive("ISModalDialog"); return ISModalDialog end
+        package.preload["ISUI/ISLabel"] = function() ISLabel = ISLabel or ISPanel:derive("ISLabel"); return ISLabel end
+        package.preload["ISUI/ISSliderPanel"] = function() ISSliderPanel = ISSliderPanel or ISPanel:derive("ISSliderPanel"); return ISSliderPanel end
+        package.preload["ISUI/ISRichTextPanel"] = function() ISRichTextPanel = ISRichTextPanel or ISPanel:derive("ISRichTextPanel"); return ISRichTextPanel end
+        package.preload["ISUI/ISPanelJoypad"] = function() ISPanelJoypad = ISPanelJoypad or ISPanel:derive("ISPanelJoypad"); return ISPanelJoypad end
+        package.preload["ISUI/ISTabPanel"] = function() ISTabPanel = ISTabPanel or ISPanel:derive("ISTabPanel"); return ISTabPanel end
+        package.preload["ISUI/ISResizeableButton"] = function()
+            ISResizableButton = ISResizableButton or ISPanel:derive("ISResizableButton")
+            ISResizeableButton = ISResizableButton
+            return ISResizableButton
+        end
+        package.preload["ISUI/ISResizeWidget"] = function() ISResizeWidget = ISResizeWidget or ISPanel:derive("ISResizeWidget"); return ISResizeWidget end
+        package.preload["ISUI/ISImage"] = function() ISImage = ISImage or ISPanel:derive("ISImage"); return ISImage end
+        package.preload["ISUI/ISProgressBar"] = function() ISProgressBar = ISProgressBar or ISPanel:derive("ISProgressBar"); return ISProgressBar end
+        package.preload["ISUI/ISUI3DModel"] = function() ISUI3DModel = ISUI3DModel or ISPanel:derive("ISUI3DModel"); return ISUI3DModel end
+
+        PsychopatzConversationMsgInput = {
+            new = function(_, x, y, w, h, opts)
+                local part = {
+                    x = x, y = y, width = w, height = h, opts = opts, title = opts.title,
+                    entry = { focus = function() end, unfocus = function() end },
+                }
+                function part:initialise() end
+                function part:instantiate() end
+                function part:addToUIManager() end
+                function part:removeFromUIManager() end
+                function part:setReveal() end
+                function part:setAlwaysOnTop() end
+                function part:bringToTop() end
+                function part:setVisible(v) self._visible = v end
+                function part:setX(v) self.x = v end
+                function part:setY(v) self.y = v end
+                function part:getX() return self.x end
+                function part:getY() return self.y end
+                function part:getWidth() return self.width end
+                function part:getHeight() return self.height end
+                function part:refreshControls() end
+                function part:blurInput() end
+                return part
+            end,
+        }
+
+        local ConvoDSL = require("PsychopatzCore/ConvoEngine/ConvoDSL/ConvoDSL")
+        local Lines = require("DTCommon/DTCommon_TraderDialogueLines")
+        local Channel = require("PsychopatzCore/Conversation/PsychopatzConversationChannel")
+        local KnowledgeClient = require("PsychopatzCore/Actors/PsychopatzActorKnowledgeClient")
+        local CoreConv = require("PsychopatzCore/UI/Conversation/PsychopatzConversation")
+        local CoreClient = require("PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient")
+        require("PsychopatzCore/UI/Radio/OS/PsychopatzRadioOSDevice")
+        require("PsychopatzCore/UI/Radio/OS/PsychopatzRadioOSWindow")
+        local prevGetOpen = PsychopatzCore.RadioOS.GetOpenWindow
+        PsychopatzCore.RadioOS.GetOpenWindow = function()
+            return {
+                _closed = false, presentationState = "visible", context = { powered = true },
+                isVisible = function() return true end,
+                visibleBodyRect = function() return { x = 100, y = 100, w = 220, h = 360 } end,
+                pulseTransmit = function() end,
+            }
+        end
+
+        -- 1) Parse real EN trader_trading.convo pack & verify medium-aware selection (standalone PNC == nil)
+        local prevPNC = _G.PNC
+        _G.PNC = nil
+        local f = assert(io.open("Contents/mods/DTCommon/common/media/translation/EN/ConvoBlocks/social/trader_trading.convo", "r"))
+        local convoText = f:read("*a")
+        f:close()
+        local parsed, parseErr = ConvoDSL.ParseText(convoText, "trader_trading.convo", "EN")
+        T.truthy(parsed and not parseErr, "EN trader_trading.convo parses cleanly: " .. tostring(parseErr))
+        ConvoDSL.ApplyScripts({ parsed }, "EN")
+
+        local weakReply = Lines.TradeReply("merchant", "radio", { approval = 0 }, {}, "hattie", { quality = "weak" })
+        local radioReply = Lines.TradeReply("merchant", "radio", { approval = 0 }, {}, "hattie", { quality = "clear" })
+        local liveReply = Lines.TradeReply("merchant", "in_person", { approval = 0 }, {}, "hattie")
+        T.contains(weakReply, "static", "weak radio trade reply uses weak .convo variant")
+        T.contains(radioReply, "radio", "clear radio trade reply uses radio .convo variant")
+        T.contains(liveReply, "take a look", "in_person trade reply uses live .convo variant")
+
+        -- 2) Screenshot repro: radio identity reveal while typing removes "What's your name?" and persists on landing
+        local record = {
+            id = "trader:hattie",
+            l = "actor:hattie",
+            m = { "actor:hattie", "actor:guard_h" },
+            n = "Hattie Cross",
+            ca = { actorID = "actor:hattie", provider = "DTAbstract" },
+        }
+        DTCommon.TraderService = {
+            GetRecord = function(id) return id == "trader:hattie" and record or nil end,
+            ForEach = function(fn) fn("trader:hattie", record) end,
+        }
+        local hattieProj = {
+            actorID = "actor:hattie", provider = "DTAbstract", role = "trader",
+            displayName = "Hattie Cross", identitySeed = 42, isFemale = true,
+            portrait = { id = "actor:hattie", identitySeed = 42, isFemale = true },
+        }
+        local prevResolve = CoreClient.Resolve
+        local prevPortrait = CoreClient.GetPortraitSpec
+        CoreClient.Resolve = function(id)
+            if tostring(id) == "actor:hattie" then return hattieProj, { canonicalActorID = "actor:hattie" } end
+            return nil, "not_found"
+        end
+        CoreClient.GetPortraitSpec = function(p) return p and p.portrait or nil end
+
+        KnowledgeClient.Store = {}
+        package.loaded["DTCommon/Conversation/DTCommon_TraderConvoSquad"] = nil
+        local TraderConvo = require("DTCommon/DTCommon_TraderConversation")
+        local host = TraderConvo.Open("trader:hattie", "actor:hattie", {
+            mode = "radio", channelFreqKhz = 101.0, allowRadioPickup = false, persistHistory = false,
+        })
+        T.truthy(host ~= nil, "radio trader conversation opened")
+        T.equal(package.loaded["DTCommon/Conversation/DTCommon_TraderConvoSquad"], nil,
+            "radio call NEVER loads or constructs SquadStage builder")
+        T.equal(host.spec.rebuildOnDirty ~= nil, true, "uses event-driven rebuildOnDirty")
+        T.equal(host.spec.refreshPresentation, nil, "no 500ms refreshPresentation polling callback")
+        T.equal(host:resolveSpeakerLabel(), "Stranger", "initial radio header is Stranger")
+
+        nowBox.t = 2500
+        host:tick(nowBox.t)
+        local function hasChoice(id)
+            for _, c in ipairs(host.choicesPart.choices or {}) do
+                if c.id == id then return true end
+            end
+            return false
+        end
+        T.equal(hasChoice("core.question.identity"), true, "What's your name? visible initially")
+        T.equal(hasChoice("DT.trade"), false, "DT.trade hidden on radio")
+        T.equal(hasChoice("summon_trader"), true, "remoteSummon choice visible on radio")
+
+        -- Async identity reply arrives while busy typing
+        host.session:queueMessage("npc", { text = "Okay Psycho, nice to meet you. I'm Hattie.", delayMs = 600 })
+        T.equal(host.session.busy, true, "busy while Hattie types reply")
+        KnowledgeClient.ApplySnapshot({
+            actorID = "actor:hattie",
+            knowledge = {
+                actorID = "actor:hattie", state = "known",
+                nameKnown = true, knownName = "Hattie", revision = 2,
+            },
+        })
+        host:tick(nowBox.t)
+        T.equal(host:resolveSpeakerLabel(), "Hattie", "header updated to Hattie")
+        T.truthy(host.session.pendingChoices ~= nil, "updated choices queued into pendingChoices while busy")
+
+        nowBox.t = 4200
+        host:tick(nowBox.t)
+        T.equal(host.session.busy, false, "typing complete")
+        T.equal(hasChoice("core.question.identity"), false, "What's your name? removed immediately after reveal")
+        T.equal(hasChoice("about_you"), true, "Tell me about yourself. replaces ask name")
+
+        host.session:enterNode("landing", true)
+        T.equal(hasChoice("core.question.identity"), false, "What's your name? NEVER resurrects on landing re-entry")
+        T.equal(hasChoice("about_you"), true, "about_you persists on landing re-entry")
+
+        CoreConv.CloseInline("test_done")
+        PsychopatzCore.RadioOS.GetOpenWindow = prevGetOpen
+        CoreClient.Resolve = prevResolve
+        CoreClient.GetPortraitSpec = prevPortrait
+        _G.PNC = prevPNC
+    end)
 end)
 
 return T.finish("conversation_radio_ui.conversation_radio_ui")

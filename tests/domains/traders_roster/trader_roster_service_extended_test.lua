@@ -673,9 +673,11 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             return nil
         end
 
-        local askName = findChoice(spec.nodes.landing.choices, "core.question.identity")
+        local landingChoices = type(spec.nodes.landing.choices) == "function"
+            and spec.nodes.landing.choices(spec.context) or spec.nodes.landing.choices
+        local askName = findChoice(landingChoices, "core.question.identity")
         T.truthy(askName, "ask-name choice is present on landing for unknown trader")
-        T.falsy(findChoice(spec.nodes.landing.choices, "about_you"),
+        T.falsy(findChoice(landingChoices, "about_you"),
             "about_you hub is hidden until name is known")
         T.truthy((askName.order or 99) <= 20, "ask-name choice is ordered near top")
         T.equal(askName.next, "identity_exchange",
@@ -718,9 +720,11 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         -- Rebuild after name is known: root now shows about_you subcategory instead of ask-name
         local spec2, err2 = Conversation.BuildSpec("trader:test:1", projection.actorID, { mode = "face" })
         T.truthy(spec2, err2)
-        T.falsy(findChoice(spec2.nodes.landing.choices, "core.question.identity"),
+        local spec2Choices = type(spec2.nodes.landing.choices) == "function"
+            and spec2.nodes.landing.choices(spec2.context) or spec2.nodes.landing.choices
+        T.falsy(findChoice(spec2Choices, "core.question.identity"),
             "ask-name disappears from landing once name is known")
-        T.truthy(findChoice(spec2.nodes.landing.choices, "about_you"),
+        T.truthy(findChoice(spec2Choices, "about_you"),
             "about_you subcategory appears on landing once name is known")
         T.truthy(spec2.nodes.about_you and type(spec2.nodes.about_you.npc) == "string",
             "about_you node has NPC prompt")
@@ -1085,8 +1089,10 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         T.truthy(type(spec.roster) == "table" and #spec.roster == 2,
             "shared conversation exposes the complete trader roster")
 
+        local landingChoices = type(spec.nodes.landing.choices) == "function"
+            and spec.nodes.landing.choices(spec.context) or spec.nodes.landing.choices
         local hasNextPerson, hasDestination, hasGoodbye = false, false, false
-        for _, choice in ipairs(spec.nodes.landing.choices or {}) do
+        for _, choice in ipairs(landingChoices or {}) do
             if choice.id == "next_person" then hasNextPerson = true end
             if choice.id == "destination" then hasDestination = true end
             if choice.id == "goodbye" then hasGoodbye = true end

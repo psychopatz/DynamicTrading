@@ -1,0 +1,393 @@
+-- DynamicTrading declarative, medium- and knowledge-gated conversation choices.
+-- Choices evaluate live against context/knowledge and Core channel capabilities.
+-- Kahlua2-safe Lua 5.1.
+
+DTCommon = DTCommon or {}
+DTCommon.TraderConvoChoices = DTCommon.TraderConvoChoices or {}
+
+local Choices = DTCommon.TraderConvoChoices
+local SemanticFoundation = require "PsychopatzCore/ConvoEngine/Foundation"
+local TextCatalog = require "PsychopatzCore/Conversation/PsychopatzConversationTextCatalog"
+local Text = require "PsychopatzCore/UI/Conversation/PsychopatzConversationText"
+local DialogueLines = require "DTCommon/DTCommon_TraderDialogueLines"
+local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
+local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
+local Identity = require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
+local Topics = require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
+
+local GOODBYE_TEXT_SOURCE = TextCatalog.Source({
+    modID = "PsychopatzCore",
+    target = "social/goodbye/closing",
+    domain = "pnc.social.goodbye.closing",
+})
+
+local function localizedText(source, key, fallback)
+    if not source then return fallback end
+    TextCatalog.EnsureSource(source, { key })
+    return Text.Resolve(TextCatalog.Payload(source, key), fallback)
+end
+
+local ABOUT_YOU_SUBMENU_ORDER = {
+    IDENTITY_NICKNAME = 10,
+    IDENTITY_FACTION = 15,
+    IDENTITY_SURNAME = 20,
+    IDENTITY_OCCUPATION = 25,
+}
+
+function Choices.AboutYouPrompt(context)
+    local familiarity = Identity.Familiarity(context)
+    if familiarity >= 45 then return "Sure thing - what do you want to know about me?"
+    elseif familiarity < 15 then return "Depends on what you're asking. What about me?" end
+    return "What do you want to know about me?"
+end
+
+function Choices.IdentityExchangePrompt(context)
+    if Identity.Familiarity(context) >= 25 then
+        return "Tell me your name first, and I'll give you mine."
+    end
+    return "Who's asking? Tell me your name first."
+end
+
+function Choices.BuildAboutYouSubmenu(context, knowledge, canonicalName, canonicalParts, canonicalFaction, options)
+    options = type(options) == "table" and options or {}
+    local choices = {}
+    local definitions = SemanticFoundation.GetStaticSuggestions(context)
+    for _, definition in ipairs(definitions or {}) do
+        local subject = tostring(definition.subject or "")
+        local order = ABOUT_YOU_SUBMENU_ORDER[subject]
+        if order then
+            choices[#choices + 1] = {
+                id = "core." .. tostring(definition.id),
+                text = definition.labelFallback or definition.id,
+                next = "about_you",
+                suppressNextPrompt = true,
+                response = function()
+                    return Identity.DiscloseFacet(context, context.knowledge or knowledge, subject,
+                        canonicalName, canonicalParts, canonicalFaction)
+                end,
+                order = order,
+            }
+        end
+    end
+    choices[#choices + 1] = {
+        id = "core.question.identity_occupation",
+        text = "What do you do?",
+        next = "about_you",
+        suppressNextPrompt = true,
+        response = function()
+            return Identity.DiscloseFacet(context, context.knowledge or knowledge, "IDENTITY_OCCUPATION",
+                canonicalName, canonicalParts, canonicalFaction)
+        end,
+        order = ABOUT_YOU_SUBMENU_ORDER.IDENTITY_OCCUPATION,
+    }
+    if options.hideBackout ~= true and options.allowBackout ~= false then
+        choices[#choices + 1] = {
+            id = "about_you_back",
+            text = "Let's talk about something else.",
+            isBackout = true,
+            next = "landing",
+            suppressNextPrompt = true,
+            order = 99,
+        }
+    end
+    return choices
+end
+
+function Choices.BuildIdentityExchange(context, knowledge, canonicalName, canonicalParts, options)
+    options = type(options) == "table" and options or {}
+    local playerName = Identity.ResolveLocalPlayerName(context)
+    local realLabel = playerName ~= ""
+        and ("Say your real name (" .. playerName .. ")")
+        or "Say your real name"
+    local realUtterance = playerName ~= "" and ("I'm " .. playerName) or nil
+    local choices = {
+        {
+            id = "identity.choice.real_name",
+            text = realLabel,
+            utterance = realUtterance,
+            response = function()
+                local reply = Identity.SubmitExchange(
+                    context, context.knowledge or knowledge, canonicalName, canonicalParts, {
+                        kind = "identity_claim",
+                        claimMode = "canonical",
+                        claimedName = playerName ~= "" and playerName or nil,
+                    }
+                )
+                return reply
+            end,
+            next = "landing",
+            suppressNextPrompt = true,
+            order = 10,
+        },
+        {
+            id = "identity.choice.refuse_name",
+            text = "Don't tell your name",
+            utterance = "I'd rather not say.",
+            response = function()
+                local reply = Identity.SubmitExchange(
+                    context, context.knowledge or knowledge, canonicalName, canonicalParts, {
+                        kind = "identity_evasion",
+                        responseStyle = "rude",
+                    }
+                )
+                return reply
+            end,
+            next = "landing",
+            suppressNextPrompt = true,
+            order = 20,
+        },
+    }
+    if options.hideBackout ~= true and options.allowBackout ~= false then
+        choices[#choices + 1] = {
+            id = "identity_exchange_back",
+            text = "Let's talk about something else.",
+            isBackout = true,
+            next = "landing",
+            suppressNextPrompt = true,
+            order = 99,
+        }
+    end
+    return choices
+end
+
+function Choices.BuildActionChoice(action, params)
+    local traderID = params.traderID
+    local actorID = params.actorID
+    local role = params.role
+    local mode = params.mode
+    local relationship = params.relationship
+    local provider = params.provider
+    local record = params.record
+    local leaderID = params.leaderID
+    local conversationContext = params.context
+
+    if action.id == (DTCommon.TRADE_ACTION_ID or "DT.trade") then
+        return {
+            id = action.id,
+            text = DialogueLines.TradeChoice(role, mode, relationship, actorID),
+            when = { capability = "physicalTrade" },
+            log = false,
+            suppressNextPrompt = true,
+            response = nil,
+            action = function()
+                local core = PsychopatzCore and PsychopatzCore.Conversation or nil
+                if core and type(core.CloseInline) == "function" then
+                    core.CloseInline("trade_opened")
+                end
+                if core and type(core.Suspend) == "function"
+                    and core.instance and core.instance.squadStage
+                then
+                    core.Suspend({ keepHistory = true })
+                end
+                local client = DTCommon and DTCommon.Client
+                if client and type(client.OpenTrader) == "function" then
+                    return client.OpenTrader(traderID, {
+                        mode = "trade",
+                        accessMode = mode,
+                        actorID = actorID,
+                        npcID = actorID,
+                        provider = provider,
+                    })
+                end
+                return false, "trade_unavailable"
+            end,
+        }
+    end
+    if action.id == (DTCommon.REFERRAL_ACTION_ID or "DT.referral") then
+        return {
+            id = action.id,
+            text = DialogueLines.TradeChoice("guard", mode, relationship, actorID),
+            next = "landing",
+            suppressNextPrompt = true,
+            response = function()
+                local ref = TraderReferral.PerformGuardToMerchantReferral(
+                    conversationContext, Context.RecordFor(traderID) or record, actorID, {
+                        leaderID = leaderID,
+                        provider = provider,
+                        relationship = relationship,
+                        resolveActor = Context.ResolveActorReference,
+                    }
+                )
+                return ref.text
+            end,
+        }
+    end
+    if action.id == (DTCommon.RUMORS_ACTION_ID or "DT.rumors") then
+        return {
+            id = action.id,
+            text = "Any road news?",
+            response = function() return Topics.NewsResponse(traderID) end,
+        }
+    end
+    return {
+        id = action.id,
+        text = action.fallbackText or action.label or action.id,
+        response = "I can help with that part of the caravan's work.",
+    }
+end
+
+function Choices.BuildLandingChoices(liveCtx, params)
+    local ctx = type(liveCtx) == "table" and liveCtx or params.context
+    local know = (type(ctx.knowledge) == "table" and ctx.knowledge) or params.knowledge or {}
+    local nameKnown = (ctx.identityNameKnown == true) or (know.nameKnown == true)
+    local roleKnown = (ctx.roleKnown == true) or (know.roleKnown == true)
+    local role = params.role
+    local mode = params.mode
+    local traderID = params.traderID
+    local actorID = params.actorID
+    local record = params.record
+    local leaderID = params.leaderID
+    local roster = params.roster or {}
+    local relationship = params.relationship
+    local provider = params.provider
+    local switchFn = params.getSwitchMemberFn and params.getSwitchMemberFn() or nil
+    local choices = {}
+
+    if not nameKnown then
+        choices[#choices + 1] = {
+            id = "core.question.identity",
+            text = "What's your name?",
+            next = "identity_exchange",
+            order = 15,
+        }
+    elseif params.hasAboutYouFacets then
+        choices[#choices + 1] = {
+            id = "about_you",
+            text = "Tell me about yourself.",
+            next = "about_you",
+            order = 15,
+        }
+    end
+
+    if not nameKnown and not roleKnown then
+        choices[#choices + 1] = {
+            id = "core.question.identity_occupation",
+            text = "What do you do?",
+            next = "landing",
+            suppressNextPrompt = true,
+            response = function()
+                return Identity.DiscloseFacet(ctx, ctx.knowledge or know, "IDENTITY_OCCUPATION",
+                    params.canonicalName, params.canonicalParts, params.canonicalFaction)
+            end,
+            order = 18,
+        }
+    end
+
+    local isGuardSpeaker = (role == "guard" or role == "caravan_guard")
+    if isGuardSpeaker and leaderID ~= "" and leaderID ~= actorID and type(switchFn) == "function" then
+        local leaderKnowledge = TraderReferral.GetKnowledge(leaderID)
+        if leaderKnowledge and leaderKnowledge.roleKnown == true then
+            choices[#choices + 1] = {
+                id = "referral_handoff_merchant",
+                text = DialogueLines.HandoffChoiceLabel(leaderKnowledge.knownName,
+                    leaderKnowledge.nameKnown == true, true, "merchant"),
+                log = false,
+                suppressNextPrompt = true,
+                action = function()
+                    local fn = params.getSwitchMemberFn and params.getSwitchMemberFn() or nil
+                    if type(fn) == "function" then
+                        return fn({ actorID = leaderID })
+                    end
+                    return false
+                end,
+                order = 28,
+            }
+        end
+    elseif not isGuardSpeaker and #roster > 1 then
+        local guardIDForChoice = nil
+        for i = 1, #roster do
+            local key = tostring(roster[i] or "")
+            if key ~= "" and key ~= actorID then guardIDForChoice = key; break end
+        end
+        local guardKnowledge = guardIDForChoice and TraderReferral.GetKnowledge(guardIDForChoice) or nil
+        if guardIDForChoice and not (guardKnowledge and guardKnowledge.roleKnown == true) then
+            choices[#choices + 1] = {
+                id = "ask_companion_guard",
+                text = "Who else is with you?",
+                next = "landing",
+                suppressNextPrompt = true,
+                response = function()
+                    local ref = TraderReferral.PerformMerchantToGuardReferral(
+                        ctx, Context.RecordFor(traderID) or record, actorID, {
+                            guardID = guardIDForChoice,
+                            roster = roster,
+                            provider = provider,
+                            relationship = relationship,
+                            resolveActor = Context.ResolveActorReference,
+                        }
+                    )
+                    return ref and ref.text or "It's just me out here."
+                end,
+                order = 32,
+            }
+        end
+    end
+
+    if isGuardSpeaker then
+        choices[#choices + 1] = {
+            id = "guard_watch_status",
+            text = "How's the road looking?",
+            response = function()
+                return DialogueLines.GuardWatchReply(relationship, actorID, mode, ctx.signalInfo)
+            end,
+            order = 50,
+        }
+    else
+        choices[#choices + 1] = {
+            id = "stock_query",
+            text = "What do you got?",
+            response = function(input) return Topics.SummarizeTraderStock(traderID, input) end,
+            order = 50,
+        }
+        choices[#choices + 1] = {
+            id = "summon_trader",
+            text = "Can you head my way?",
+            when = { capability = "remoteSummon" },
+            response = function() return Topics.RequestRouteToPlayer(traderID) end,
+            order = 55,
+        }
+        choices[#choices + 1] = {
+            id = "core.small_talk.market_rumors",
+            text = "How's the market looking?",
+            response = function() return Topics.MarketRumorResponse(traderID) end,
+            order = 65,
+        }
+        choices[#choices + 1] = {
+            id = "dt.trader.buying_policy",
+            text = "What are you buying?",
+            response = function() return Topics.BuyingPolicyResponse(traderID) end,
+            order = 66,
+        }
+    end
+
+    choices[#choices + 1] = {
+        id = "core.small_talk.weather",
+        text = "Some weather we're having.",
+        response = function() return Topics.WeatherResponse() end,
+        order = 60,
+    }
+    choices[#choices + 1] = {
+        id = "destination",
+        text = "Where are you heading?",
+        response = function() return Topics.DestinationResponse(Context.RecordFor(traderID)) end,
+        order = 80,
+    }
+    choices[#choices + 1] = {
+        id = "origin",
+        text = "Where did you come from?",
+        response = function() return Topics.OriginResponse(Context.RecordFor(traderID)) end,
+        order = 90,
+    }
+    choices[#choices + 1] = {
+        id = "goodbye",
+        semanticRole = "farewell",
+        isFarewell = true,
+        text = localizedText(GOODBYE_TEXT_SOURCE, "choice.goodbye", "That's all. Stay safe."),
+        response = localizedText(GOODBYE_TEXT_SOURCE, "response.goodbye", "You too."),
+        close = true,
+        order = 100,
+    }
+    return choices
+end
+
+return Choices

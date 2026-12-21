@@ -1,0 +1,322 @@
+-- DynamicTrading trader identity exchange, self-introduction parsing,
+-- repeat-ask tracking, and facet disclosure over Core ActorKnowledgeClient.
+-- Kahlua2-safe Lua 5.1.
+
+DTCommon = DTCommon or {}
+DTCommon.TraderConvoIdentity = DTCommon.TraderConvoIdentity or {}
+
+local Identity = DTCommon.TraderConvoIdentity
+local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+local DialogueLines = require "DTCommon/DTCommon_TraderDialogueLines"
+local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
+
+local FACET_TO_DISCLOSURE_TOPIC = {
+    IDENTITY_NICKNAME = "identity_nickname",
+    IDENTITY_SURNAME = "identity_full_name",
+    IDENTITY_FACTION = "faction",
+    IDENTITY_OCCUPATION = "occupation",
+}
+
+local NON_INTRO_WORDS = {
+    looking = true, here = true, ["not"] = true, hungry = true, thirsty = true,
+    tired = true, hurt = true, injured = true, bleeding = true, sick = true,
+    bitten = true, fine = true, good = true, ok = true, okay = true,
+    ready = true, sorry = true, trying = true, going = true, leaving = true,
+    done = true, back = true, new = true, lost = true, busy = true,
+    friendly = true, armed = true, alone = true, trading = true, buying = true,
+    selling = true, asking = true, just = true, only = true, very = true,
+    really = true, pretty = true, kind = true, sort = true, out = true,
+    ["in"] = true, on = true, at = true, from = true, with = true, a = true,
+    an = true, the = true,
+}
+
+function Identity.Familiarity(context)
+    local rel = type(context) == "table" and type(context.relationship) == "table"
+        and context.relationship or nil
+    return math.max(0, rel and (tonumber(rel.familiarity) or tonumber(rel.trust) or tonumber(rel.affinity)) or 0)
+end
+
+function Identity.Response(knowledge, fallbackName)
+    knowledge = type(knowledge) == "table" and knowledge or {}
+    if knowledge.nameKnown == false then
+        return "I haven't told you my name yet."
+    end
+    return "I'm " .. tostring(knowledge.knownName or fallbackName or "the caravan trader") .. "."
+end
+
+function Identity.RepeatAskReply(context, facetKey, value)
+    context.knownFacetAskCounts = type(context.knownFacetAskCounts) == "table"
+        and context.knownFacetAskCounts or {}
+    local count = (tonumber(context.knownFacetAskCounts[facetKey]) or 0) + 1
+    context.knownFacetAskCounts[facetKey] = count
+    if count == 1 then
+        if facetKey == "identity" then return "I already told you - it's " .. value .. ". Everything alright?"
+        elseif facetKey == "faction" then return "I told you before, I'm with " .. value .. "."
+        elseif facetKey == "surname" then return "Already told you - my surname is " .. value .. "." end
+        return "I already said most people call me " .. value .. "."
+    elseif count == 2 then
+        if facetKey == "identity" then return "Seriously? It's " .. value .. ". You already asked me that."
+        elseif facetKey == "faction" then return "You've asked me twice now - " .. value .. ". Are you even listening?"
+        elseif facetKey == "surname" then return "Again? It's " .. value .. ". Try to keep up." end
+        return "Still " .. value .. ". You just asked me that."
+    end
+    if facetKey == "identity" then return "You don't even remember my name, do you? It's " .. value .. ". Stop asking."
+    elseif facetKey == "faction" then return "How many times are you going to ask? " .. value .. ". Drop it already."
+    elseif facetKey == "surname" then return "Do you remember anything I tell you? It's " .. value .. ". I'm not saying it again." end
+    return "Forget it - if you can't remember " .. value .. " by now, stop asking."
+end
+
+function Identity.FirstNameFrom(canonicalParts, canonicalName)
+    local fore = type(canonicalParts) == "table" and (canonicalParts.forename or canonicalParts.firstName) or nil
+    if type(fore) == "string" and fore ~= "" then return fore end
+    local text = tostring(canonicalName or "")
+    local first = string.match(text, "^(%S+)")
+    return first and first ~= "" and first or text
+end
+
+function Identity.ResolveLocalPlayerName(context)
+    local player = (type(context) == "table" and context.player)
+        or (type(getPlayer) == "function" and getPlayer() or nil)
+    if player then
+        if type(player.getDescriptor) == "function" then
+            local ok, desc = pcall(player.getDescriptor, player)
+            if ok and desc then
+                local okF, fore = pcall(desc.getForename, desc)
+                local okS, sur = pcall(desc.getSurname, desc)
+                local f = okF and (tostring(fore or ""):gsub("^%s+", ""):gsub("%s+$", "")) or ""
+                local s = okS and (tostring(sur or ""):gsub("^%s+", ""):gsub("%s+$", "")) or ""
+                if f ~= "" and s ~= "" then return f .. " " .. s end
+                if f ~= "" then return f end
+            end
+        end
+        if type(player.getDisplayName) == "function" then
+            local ok, display = pcall(player.getDisplayName, player)
+            if ok and type(display) == "string" and display ~= "" then return display end
+        end
+        if type(player.getUsername) == "function" then
+            local ok, uname = pcall(player.getUsername, player)
+            if ok and type(uname) == "string" and uname ~= "" then return uname end
+        end
+    end
+    return tostring(type(context) == "table" and (context.playerName or context.playerFullName) or "")
+end
+
+function Identity.PublishKnowledgeSnapshot(context, knowledge)
+    local actorID = tostring(context and context.actorID or "")
+    if actorID == "" or type(knowledge) ~= "table" then return end
+    knowledge.actorID = actorID
+    knowledge.revision = (tonumber(knowledge.revision) or 0) + 1
+    local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
+    if akClient and type(akClient.ApplySnapshot) == "function" then
+        local copy = {}
+        for k, v in pairs(knowledge) do copy[k] = v end
+        pcall(akClient.ApplySnapshot, {
+            actorID = actorID,
+            sourceActorID = context and context.sourceActorID,
+            knowledge = copy,
+        })
+    end
+end
+
+function Identity.SubmitExchange(context, knowledge, canonicalName, canonicalParts, options)
+    options = type(options) == "table" and options or {}
+    local actorID = tostring(context and context.actorID or "")
+    if CoreClient and type(CoreClient.SubmitActorIdentityClaim) == "function" and actorID ~= "" then
+        local accepted, res = CoreClient.SubmitActorIdentityClaim(actorID, {
+            provider = context and context.provider,
+            sourceActorID = context and context.sourceActorID,
+            kind = options.kind,
+            claimMode = options.claimMode,
+            claimedName = options.claimedName,
+            responseStyle = options.responseStyle,
+            origin = options.origin or "trader_conversation",
+        })
+        if accepted == true or type(res) == "table" then
+            return nil, true
+        end
+    end
+    if options.kind == "identity_evasion" then
+        return "Fair enough. Then I'll keep mine to myself too.", false
+    end
+    if options.claimMode == "generated" then
+        return "Alright, " .. tostring(options.claimedName or "stranger") .. "... if you say so.", false
+    end
+    local disclosed = Identity.FirstNameFrom(canonicalParts, canonicalName)
+    if disclosed and disclosed ~= "" then
+        knowledge.state = "known"
+        knowledge.nameKnown = true
+        knowledge.knownName = disclosed
+        knowledge.identity = knowledge.identity or {
+            forename = disclosed, firstName = disclosed, displayName = disclosed,
+        }
+        knowledge.knownIdentity = knowledge.knownIdentity or knowledge.identity
+        if type(context) == "table" then
+            context.npcName = disclosed
+            context.knownName = disclosed
+            context.identityState = "known"
+            context.identityNameKnown = true
+            context.identity = knowledge.identity
+        end
+        Identity.PublishKnowledgeSnapshot(context, knowledge)
+        local claimed = tostring(options.claimedName or "")
+        if claimed ~= "" then
+            return "Good to meet you, " .. claimed .. ". I'm " .. disclosed .. ".", false
+        end
+        return "I'm " .. disclosed .. ".", false
+    end
+    return "I'm the caravan trader.", false
+end
+
+function Identity.DiscloseFacet(context, knowledge, subject, canonicalName, canonicalParts, canonicalFaction)
+    knowledge = type(knowledge) == "table" and knowledge or {}
+    canonicalParts = type(canonicalParts) == "table" and canonicalParts or {}
+    canonicalFaction = type(canonicalFaction) == "table" and canonicalFaction or {}
+    local familiarity = Identity.Familiarity(context)
+    local topicID = FACET_TO_DISCLOSURE_TOPIC[subject]
+    if topicID and CoreClient and type(CoreClient.RequestActorKnowledgeTopic) == "function" then
+        local actorID = tostring(context and context.actorID or "")
+        if actorID ~= "" then
+            local accepted, res = CoreClient.RequestActorKnowledgeTopic(actorID, topicID, {
+                provider = context and context.provider,
+                sourceActorID = context and context.sourceActorID,
+                origin = "trader_conversation",
+            })
+            if accepted == true or type(res) == "table" then
+                return nil
+            end
+        end
+    end
+    if subject == "IDENTITY" then
+        if knowledge.nameKnown == true and knowledge.knownName then
+            return Identity.RepeatAskReply(context, "identity", knowledge.knownName)
+        end
+        local disclosed = knowledge.knownName or Identity.FirstNameFrom(canonicalParts, canonicalName)
+        if disclosed and tostring(disclosed) ~= "" then
+            knowledge.state = "known"
+            knowledge.nameKnown = true
+            knowledge.knownName = tostring(disclosed)
+            knowledge.identity = knowledge.identity or {
+                forename = disclosed, firstName = disclosed, displayName = disclosed,
+            }
+            knowledge.knownIdentity = knowledge.knownIdentity or knowledge.identity
+            if type(context) == "table" then
+                context.npcName = knowledge.knownName
+                context.knownName = knowledge.knownName
+                context.identityState = "known"
+                context.identityNameKnown = true
+                context.identity = knowledge.identity
+            end
+            Identity.PublishKnowledgeSnapshot(context, knowledge)
+            return "I'm " .. knowledge.knownName .. "."
+        end
+        return "I'm the caravan trader."
+    elseif subject == "IDENTITY_NICKNAME" then
+        if knowledge.nicknameKnown == true and knowledge.knownNickname then
+            return Identity.RepeatAskReply(context, "nickname", knowledge.knownNickname)
+        end
+        local nick = knowledge.knownNickname or canonicalParts.nickname
+        if nick and tostring(nick) ~= "" then
+            knowledge.nicknameKnown = true
+            knowledge.knownNickname = tostring(nick)
+            if type(context) == "table" then
+                context.nicknameKnown = true
+                context.knownNickname = knowledge.knownNickname
+            end
+            Identity.PublishKnowledgeSnapshot(context, knowledge)
+            return "Most people call me " .. knowledge.knownNickname .. "."
+        end
+        return "I don't really use a nickname."
+    elseif subject == "IDENTITY_SURNAME" then
+        if knowledge.surnameKnown == true and knowledge.knownSurname then
+            return Identity.RepeatAskReply(context, "surname", knowledge.knownSurname)
+        end
+        if familiarity < 20 then
+            return "Let's stick to first names until we know each other a bit better."
+        end
+        local surname = knowledge.knownSurname or canonicalParts.surname
+        if surname and tostring(surname) ~= "" then
+            knowledge.surnameKnown = true
+            knowledge.knownSurname = tostring(surname)
+            if type(context) == "table" then
+                context.surnameKnown = true
+                context.knownSurname = knowledge.knownSurname
+            end
+            Identity.PublishKnowledgeSnapshot(context, knowledge)
+            return "My surname is " .. knowledge.knownSurname .. "."
+        end
+        return Identity.Response(knowledge, canonicalName)
+    elseif subject == "IDENTITY_FACTION" then
+        if knowledge.factionKnown == true and knowledge.factionName then
+            return Identity.RepeatAskReply(context, "faction", knowledge.factionName)
+        end
+        local minFactionFam = PsychopatzCore and PsychopatzCore.ActorIdentityExchange
+            and PsychopatzCore.ActorIdentityExchange.FAMILIARITY_THRESHOLDS
+            and tonumber(PsychopatzCore.ActorIdentityExchange.FAMILIARITY_THRESHOLDS.faction) or 0
+        if familiarity < minFactionFam then
+            return "We haven't known each other long enough for me to get into who I'm with."
+        end
+        local fname = knowledge.factionName or canonicalFaction.factionName
+        local fid = knowledge.factionID or canonicalFaction.factionID
+        if fname and tostring(fname) ~= "" then
+            knowledge.factionKnown = true
+            knowledge.factionID = fid
+            knowledge.factionName = tostring(fname)
+            if type(context) == "table" then
+                context.factionKnown = true
+                context.factionID = fid
+                context.factionName = knowledge.factionName
+                context.factionArchetypeID = canonicalFaction.factionArchetypeID
+                context.factionPresentation = canonicalFaction.factionPresentation
+                context.communityID = canonicalFaction.communityID
+            end
+            Identity.PublishKnowledgeSnapshot(context, knowledge)
+            return "I'm with " .. knowledge.factionName .. "."
+        end
+        return "I don't belong to any group I can name."
+    elseif subject == "IDENTITY_OCCUPATION" then
+        local roleID = context and context.traderRole or "merchant"
+        if knowledge.roleKnown ~= true or not knowledge.knownRoleLabel then
+            TraderReferral.DiscloseOwnRole(context, knowledge, roleID)
+            Identity.PublishKnowledgeSnapshot(context, knowledge)
+        end
+        return DialogueLines.OccupationReply(
+            roleID, context and context.relationship, context and context.actorID,
+            context and context.mode, context and context.signalInfo
+        )
+    end
+    return Identity.Response(knowledge, canonicalName)
+end
+
+function Identity.ExtractPlayerSelfIntro(ir)
+    local raw = tostring(ir and (ir.rawText or ir.normalizedText) or "")
+    local trimmed = (raw:gsub("^%s+", ""):gsub("[%s%.%!%?]+$", ""))
+    if trimmed == "" then return nil end
+    local lower = string.lower(trimmed)
+    local patterns = {
+        "^my%s+name%s+is%s+(.+)$",
+        "^my%s+name'?s%s+(.+)$",
+        "^name'?s%s+(.+)$",
+        "^they%s+call%s+me%s+(.+)$",
+        "^call%s+me%s+(.+)$",
+        "^i%s+am%s+(.+)$",
+        "^i'?m%s+(.+)$",
+    }
+    local captured = nil
+    for index = 1, #patterns do
+        local match = string.match(lower, patterns[index])
+        if match then captured = match; break end
+    end
+    if not captured then return nil end
+    local words = {}
+    for word in string.gmatch(captured, "%S+") do words[#words + 1] = word end
+    if #words == 0 or #words > 2 or NON_INTRO_WORDS[words[1]] then return nil end
+    local formatted = {}
+    for index = 1, #words do
+        local word = words[index]
+        if not string.find(word, "^[%a][%a'%-]*$") or #word < 2 or #word > 18 then return nil end
+        formatted[#formatted + 1] = string.upper(string.sub(word, 1, 1)) .. string.sub(word, 2)
+    end
+    return table.concat(formatted, " ")
+end
+
+return Identity

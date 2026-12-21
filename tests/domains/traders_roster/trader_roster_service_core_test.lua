@@ -750,8 +750,10 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "shared trader conversation does not mount the Core semantic input")
         local landing = spec.nodes.landing
         T.truthy(landing, "Core trader conversation exposes a shared landing node")
+        local landingChoices = type(landing.choices) == "function"
+            and landing.choices(spec.context) or landing.choices
         local function choiceByID(id)
-            for _, choice in ipairs(landing.choices or {}) do
+            for _, choice in ipairs(landingChoices or {}) do
                 if choice.id == id then return choice end
             end
             return nil
@@ -760,8 +762,8 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "unknown Core trader does not leak canonical displayName")
         T.equal(spec.context.factionName, nil,
             "unknown Core trader does not leak canonical factionName")
-        T.equal(#landing.choices, 10,
-            "Core radio trader conversation hides DT.trade while exposing ask-name, ask-occupation, stock_query, market_rumors, and buying_policy")
+        T.equal(#landingChoices, 11,
+            "Core radio trader conversation hides DT.trade while exposing ask-name, ask-occupation, stock_query, summon_trader, market_rumors, and buying_policy")
         T.truthy(choiceByID("dt.trader.buying_policy"),
             "Core trader conversation exposes buying_policy choice")
         T.truthy(choiceByID("core.question.identity_occupation"),
@@ -824,7 +826,10 @@ T.suite("traders_roster.trader_roster_service_core", function()
 
         local nearbySpec = Conversation.BuildSpec("trader:core", projection.actorID, { mode = "nearby" })
         local nearbyTrade = nil
-        for _, choice in ipairs(nearbySpec and nearbySpec.nodes and nearbySpec.nodes[nearbySpec.start].choices or {}) do
+        local nearbyNode = nearbySpec and nearbySpec.nodes and nearbySpec.nodes[nearbySpec.start]
+        local nearbyChoices = nearbyNode and (type(nearbyNode.choices) == "function"
+            and nearbyNode.choices(nearbySpec.context) or nearbyNode.choices) or {}
+        for _, choice in ipairs(nearbyChoices) do
             if choice.id == "DT.trade" then nearbyTrade = choice break end
         end
         T.truthy(nearbyTrade, "nearby conversation exposes DT.trade")
@@ -1120,8 +1125,10 @@ T.suite("traders_roster.trader_roster_service_core", function()
         T.truthy(spec.greetingBlock,
             "guards use the shared Dynamic Trading greeting blocks")
 
+        local landingChoices = type(spec.nodes.landing.choices) == "function"
+            and spec.nodes.landing.choices(spec.context) or spec.nodes.landing.choices
         local choices = {}
-        for _, choice in ipairs(spec.nodes.landing.choices or {}) do
+        for _, choice in ipairs(landingChoices or {}) do
             choices[choice.id] = choice
         end
         T.falsy(choices["DT.trade"],
@@ -1951,8 +1958,12 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "trader:physical:conversation", "actor:physical:conversation", {}))
         T.equal(abstract.namespace, physical.namespace,
             "provider-specific trader conversation namespaces remain")
-        T.equal(abstract.nodes.landing.choices[1].id,
-            physical.nodes.landing.choices[1].id,
+        local absChoices = type(abstract.nodes.landing.choices) == "function"
+            and abstract.nodes.landing.choices(abstract.context) or abstract.nodes.landing.choices
+        local physChoices = type(physical.nodes.landing.choices) == "function"
+            and physical.nodes.landing.choices(physical.context) or physical.nodes.landing.choices
+        T.equal(absChoices[1].id,
+            physChoices[1].id,
             "providers do not share the same trader content definition")
         T.falsy(abstract.context.abstractOnly,
             "shared trader content still carries abstract-only policy")

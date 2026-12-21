@@ -1,0 +1,370 @@
+-- DynamicTrading shared NLU policy & .convo response dispatch (all surfaces).
+-- Kahlua2-safe Lua 5.1.
+
+DTCommon = DTCommon or {}
+DTCommon.TraderConvoPolicy = DTCommon.TraderConvoPolicy or {}
+
+local Policy = DTCommon.TraderConvoPolicy
+local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+local SemanticFoundation = require "PsychopatzCore/ConvoEngine/Foundation"
+local DialogueLines = require "DTCommon/DTCommon_TraderDialogueLines"
+local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
+local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
+local Identity = require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
+local Topics = require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
+local Choices = require "DTCommon/Conversation/DTCommon_TraderConvoChoices"
+
+local function foundationResponse(poolID, seed, fallback)
+    if SemanticFoundation and type(SemanticFoundation.GetResponse) == "function" then
+        local variant = SemanticFoundation.GetResponse(poolID, { seed = seed })
+        if type(variant) == "table" then
+            local text = (DTCommon and type(DTCommon.TConvo) == "function" and variant.templateID)
+                and DTCommon.TConvo(variant.templateID, variant.fallback)
+                or variant.fallback
+            if text and tostring(text) ~= "" and tostring(text) ~= tostring(variant.templateID) then
+                return tostring(text)
+            end
+        end
+    end
+    return fallback
+end
+
+local function actorService()
+    local loaded, service = pcall(require, "PsychopatzCore/Conversation/PsychopatzActorConversationService")
+    if not loaded or type(service) ~= "table" or type(service.New) ~= "function" then
+        return nil
+    end
+    return service
+end
+
+local function patternID(ir)
+    return tostring(ir and ir.provenance and ir.provenance.pattern or "")
+end
+
+local function hasPattern(ir, value)
+    return string.find(patternID(ir), value, 1, true) ~= nil
+end
+
+function Policy.ResponseFor(traderID, ir, context)
+    local intent = tostring(ir and ir.intent or "")
+    local pattern = patternID(ir)
+    local record = Context.RecordFor(traderID)
+    local rel = type(context and context.relationship) == "table" and context.relationship or {}
+    local pers = type(context and context.personality) == "table" and context.personality or {}
+    local approval = tonumber(rel.approval) or 0
+    local state = tostring(rel.state or "unknown")
+    local commercial = type(rel.commercial) == "table" and rel.commercial or {}
+    local totalTrades = tonumber(commercial.totalTrades) or 0
+    local sociability = tonumber(pers.sociability) or 0.5
+    local trusted = approval >= 25 or totalTrades >= 3
+    local guarded = state == "enemy" or approval <= -15
+    local sigInfo = context and context.signalInfo or nil
+
+    if intent == "TRADE" then
+        local role = string.lower(tostring(context and context.traderRole or "merchant"))
+        local mode = tostring(context and context.conversationMode or "radio")
+        if role == "guard" or role == "caravan_guard" then
+            local ref = TraderReferral.PerformGuardToMerchantReferral(context, record, context and context.actorID, {
+                provider = context and context.provider,
+                relationship = rel,
+                resolveActor = Context.ResolveActorReference,
+            })
+            return { text = ref.text, branch = "GUARD_REFERRAL" }
+        end
+        if mode == "radio" then
+            return {
+                text = DialogueLines.TradeReply(role, mode, rel, pers, context and context.actorID, sigInfo),
+                branch = "TRADE_RADIO_REDIRECT",
+            }
+        end
+        return {
+            text = DialogueLines.TradeReply(role, mode, rel, pers, context and context.actorID, sigInfo),
+            branch = "TRADE_REQUESTED",
+            action = DTCommon.TRADE_ACTION_ID or "DT.trade",
+        }
+    end
+    if intent == "GOSSIP" then
+        if string.find(pattern, "story", 1, true) then
+            local storyText = "The road has been long, but the caravan keeps moving."
+            if guarded then storyText = "Not in the mood for stories right now."
+            elseif trusted and sociability >= 0.6 then
+                storyText = "Between reliable runs like ours, the road feels a little less bleak."
+            end
+            return { text = storyText, branch = "STORY_RECEIVED" }
+        end
+        return { text = Topics.NewsResponse(traderID), branch = "RUMORS_RECEIVED" }
+    end
+    if intent == "QUESTION" then
+        if hasPattern(ir, "destination") then
+            return { text = Topics.DestinationResponse(record), branch = "DESTINATION_RECEIVED" }
+        end
+        if hasPattern(ir, "origin") then
+            return { text = Topics.OriginResponse(record), branch = "ORIGIN_RECEIVED" }
+        end
+        if hasPattern(ir, "whereabouts") or hasPattern(ir, "settlement") then
+            return { text = Topics.DestinationResponse(record), branch = "WHEREABOUTS_RECEIVED" }
+        end
+        local subject = tostring(ir and ir.subject or "")
+        if subject == "" and type(ir and ir.rawText) == "string" then
+            local lowerRaw = string.lower(ir.rawText)
+            if string.find(lowerRaw, "faction", 1, true) then
+                subject = "IDENTITY_FACTION"
+            elseif string.find(lowerRaw, "your job", 1, true)
+                or string.find(lowerRaw, "what do you do", 1, true)
+                or string.find(lowerRaw, "your role", 1, true)
+                or string.find(lowerRaw, "occupation", 1, true)
+            then
+                subject = "IDENTITY_OCCUPATION"
+            end
+        end
+        if subject == "IDENTITY_OCCUPATION" or subject == "IDENTITY_FACTION"
+            or subject == "IDENTITY_NICKNAME" or subject == "IDENTITY_SURNAME"
+        then
+            local actorID = tostring(context and context.actorID or traderID or "")
+            local projection = CoreClient and type(CoreClient.GetActor) == "function"
+                and actorID ~= "" and CoreClient.GetActor(actorID) or nil
+            local canonicalName = Context.DisplayName(projection, record, context and context.npcName)
+            local canonicalParts = Context.IdentityParts(projection, record, canonicalName)
+            local canonicalFaction = Context.FactionContext(projection, record)
+            local reply = Identity.DiscloseFacet(
+                context, context and context.knowledge, subject,
+                canonicalName, canonicalParts, canonicalFaction
+            )
+            return {
+                text = reply,
+                branch = subject == "IDENTITY_OCCUPATION" and "IDENTITY_OCCUPATION_RECEIVED" or "IDENTITY_FACET_RECEIVED",
+            }
+        end
+        if hasPattern(ir, "summon")
+            or tostring(ir and ir.topic or "") == "rendezvous"
+            or tostring(ir and ir.speechAct or "") == "act.trade.summon"
+        then
+            local tid = context and context.traderID or nil
+            local player = getSpecificPlayer and getSpecificPlayer(0) or (getPlayer and getPlayer() or nil)
+            if tid and player and type(sendClientCommand) == "function" then
+                sendClientCommand(player, "DTAbstract", "RouteToPlayer", { traderID = tostring(tid) })
+                return {
+                    text = "Copy that - plotting a course to your coordinates now. Keep your radio on.",
+                    branch = "SUMMON_DISPATCHED",
+                }
+            end
+            return { text = "I can't get a lock on your position right now.", branch = "SUMMON_UNAVAILABLE" }
+        end
+        if subject == "IDENTITY" or hasPattern(ir, "who")
+            or hasPattern(ir, "trader_location") or tostring(ir and ir.topic or "") == "identity"
+        then
+            local role = string.lower(tostring(context and context.traderRole or "merchant"))
+            local lowerRaw = string.lower(tostring(ir and ir.rawText or ""))
+            if (role == "guard" or role == "caravan_guard")
+                and (hasPattern(ir, "trader_location")
+                    or string.find(lowerRaw, "merchant", 1, true)
+                    or string.find(lowerRaw, "trader", 1, true)
+                    or string.find(lowerRaw, "handles trading", 1, true)
+                    or string.find(lowerRaw, "sell", 1, true))
+            then
+                local ref = TraderReferral.PerformGuardToMerchantReferral(context, record, context and context.actorID, {
+                    provider = context and context.provider,
+                    relationship = rel,
+                    resolveActor = Context.ResolveActorReference,
+                })
+                return { text = ref.text, branch = "GUARD_REFERRAL" }
+            end
+            local knowledge = context and context.knowledge or nil
+            if type(knowledge) == "table" and knowledge.nameKnown == false then
+                return { text = Choices.IdentityExchangePrompt(context), branch = "IDENTITY_EXCHANGE_PROMPTED" }
+            end
+            return { text = Identity.Response(knowledge, context and context.npcName), branch = "IDENTITY_RECEIVED" }
+        end
+    end
+    if intent == "GREETING" then
+        local mode = tostring(context and context.conversationMode or "in_person")
+        local fallback = DialogueLines.OpeningReply(context and context.traderRole, mode, rel, traderID, sigInfo)
+        if guarded then fallback = "State your business quickly."
+        elseif trusted then fallback = "Good to see a trusted partner again. What can I trade for you?"
+        elseif sociability >= 0.7 then fallback = "Welcome! Always glad for company on the road." end
+        return { text = foundationResponse("greeting", traderID, fallback), branch = "GREETING_RECEIVED" }
+    end
+    if intent == "FAREWELL" then
+        local byeText = "Safe travels."
+        if guarded then byeText = "Move along."
+        elseif trusted then byeText = "Safe travels, friend. Come back when you need supplies." end
+        return { text = byeText, branch = "FAREWELL_RECEIVED" }
+    end
+    local introducedName = Identity.ExtractPlayerSelfIntro(ir)
+    if introducedName then
+        local knowledge = type(context and context.knowledge) == "table" and context.knowledge or nil
+        if knowledge and knowledge.nameKnown ~= true and CoreClient
+            and type(CoreClient.SubmitActorIdentityClaim) == "function"
+        then
+            local actorID = tostring(context and context.actorID or "")
+            if actorID ~= "" then
+                local accepted = CoreClient.SubmitActorIdentityClaim(actorID, {
+                    provider = context and context.provider,
+                    sourceActorID = context and context.sourceActorID,
+                    kind = "identity_claim",
+                    claimedName = introducedName,
+                    origin = "trader_conversation",
+                })
+                if accepted == true then
+                    return { text = nil, branch = "PLAYER_INTRODUCED" }
+                end
+            end
+        end
+        local introText = "Good to meet you, " .. introducedName .. ". What are you looking for?"
+        if guarded then introText = "Noted, " .. introducedName .. ". Keep it business."
+        elseif trusted then introText = "Good to put a name to a reliable face, " .. introducedName .. ". What can I trade for you?"
+        elseif sociability >= 0.7 then introText = "Good to meet you, " .. introducedName .. "! Always nice putting a name to a friendly face on the road." end
+        return { text = introText, branch = "PLAYER_INTRODUCED" }
+    end
+    return { text = "Tell me what you need from the road.", branch = "TRADER_UNHANDLED" }
+end
+
+function Policy.BuildPolicy(traderID, defaultContext)
+    return {
+        Decide = function(ir, state, context)
+            local effectiveContext = type(context) == "table" and context or defaultContext
+            if type(defaultContext) == "table" and type(effectiveContext) == "table" and effectiveContext ~= defaultContext then
+                if effectiveContext.relationship == nil then effectiveContext.relationship = defaultContext.relationship end
+                if effectiveContext.personality == nil then
+                    effectiveContext.personality = defaultContext.personality
+                        or (effectiveContext.actor and effectiveContext.actor.personality)
+                end
+                if effectiveContext.knowledge == nil then effectiveContext.knowledge = defaultContext.knowledge end
+                if effectiveContext.npcName == nil then effectiveContext.npcName = defaultContext.npcName end
+                if effectiveContext.signalInfo == nil then effectiveContext.signalInfo = defaultContext.signalInfo end
+            end
+            local response = Policy.ResponseFor(traderID, ir, effectiveContext)
+            return {
+                schemaVersion = 1,
+                kind = "dynamictrading_trader_decision",
+                route = DTCommon.TRADER_NAMESPACE or "DT.trader",
+                branch = response.branch,
+                confidence = tonumber(ir and ir.confidence) or 0,
+                intent = ir and ir.intent,
+                speechAct = ir and ir.speechAct,
+                action = response.action,
+                response = { text = response.text },
+                diagnostics = {
+                    pattern = patternID(ir),
+                    stateSequence = state and state.sequence,
+                },
+            }
+        end,
+    }
+end
+
+function Policy.ActorFor(projection, actorID, name)
+    local social = projection and projection.social or {}
+    local identity = projection and projection.identity or Context.IdentityParts(projection, nil, name)
+    return {
+        actorId = actorID,
+        id = actorID,
+        identity = identity,
+        persona = projection and projection.persona,
+        social = {
+            personality = projection and projection.personality or social.personality,
+            relationships = projection and projection.relationships or social.relationships,
+        },
+        knowledge = projection and projection.knowledge,
+    }
+end
+
+function Policy.ContextFor(traderID, actorID, name, projection, record, options, knowledge)
+    local faction = Context.VisibleFaction(projection, record, knowledge)
+    local identity = knowledge and knowledge.identity
+    if not identity and (not knowledge or knowledge.nameKnown ~= false) then
+        identity = Context.IdentityParts(projection, record, name)
+    end
+    local ca = record and record.ca or {}
+    local role = Context.RoleFor(projection, options)
+    local capabilities = {}
+    if Context.CanTrade(projection, role) then
+        capabilities[DTCommon.TRADE_CAPABILITY or "DT.trade"] = true
+    end
+    local relationship = Context.ResolveRelationshipFrom(projection, record, options)
+    local personality = (projection and (projection.personality
+        or (projection.social and projection.social.personality)))
+        or (relationship and relationship.personality)
+    return {
+        actorID = actorID,
+        traderID = traderID,
+        npcID = actorID,
+        npcName = name,
+        provider = options.provider or projection and projection.provider or ca.provider or "DynamicTrading",
+        providerState = options.providerState or projection and projection.providerState or ca.providerState,
+        traderRole = role,
+        capabilities = capabilities,
+        factionID = faction.factionID,
+        factionName = faction.factionName,
+        factionArchetypeID = faction.factionArchetypeID,
+        factionPresentation = faction.factionPresentation,
+        communityID = faction.communityID,
+        conversationMode = options.mode or "radio",
+        signalInfo = options.signalInfo,
+        relationship = relationship,
+        personality = personality,
+        identity = identity,
+        knownNickname = knowledge and knowledge.knownNickname,
+        knownSurname = knowledge and knowledge.knownSurname,
+        roleKnown = knowledge and knowledge.roleKnown == true,
+        knownRoleID = knowledge and knowledge.knownRoleID,
+        knownRoleLabel = knowledge and knowledge.knownRoleLabel,
+        knowledge = knowledge,
+    }
+end
+
+function Policy.CreateService(view, traderID, actorID, name, projection, record, options, knowledge)
+    local Service = actorService()
+    if not Service then return nil, "core_actor_service_unavailable" end
+    local context = Policy.ContextFor(traderID, actorID, name, projection, record, options, knowledge)
+    local session = view and view.session
+    local service, reason = Service.New({
+        actor = Policy.ActorFor(projection, actorID, name),
+        policy = Policy.BuildPolicy(traderID, context),
+        context = context,
+        authority = "client",
+        conversationID = session and session.conversationID,
+        responsePlanner = function(_, result)
+            return result and result.decision and result.decision.response or nil
+        end,
+    })
+    if not service then return nil, reason or "core_actor_service_create_failed" end
+    return service
+end
+
+function Policy.HandleSemanticResult(traderID, actorID, projection, record, result)
+    for _, part in ipairs(result and result.parts or {}) do
+        local decision = part and part.decision or nil
+        if decision and decision.action == (DTCommon.TRADE_ACTION_ID or "DT.trade") then
+            local client = DTCommon and DTCommon.Client or nil
+            if client and type(client.OpenTrader) == "function" then
+                local opened, reason = client.OpenTrader(traderID, {
+                    mode = "trade",
+                    accessMode = "nearby",
+                    actorID = actorID,
+                    npcID = actorID,
+                    provider = projection and projection.provider or record and record.ca and record.ca.provider,
+                })
+                if opened ~= true then return false, reason or "trade_unavailable" end
+            else
+                return false, "trade_unavailable"
+            end
+        end
+    end
+    return true
+end
+
+function Policy.SemanticInputFactory(bounds, partOptions)
+    local loaded, input = pcall(require, "PsychopatzCore/UI/Conversation/PsychopatzActorConversationInput")
+    if not loaded or type(input) ~= "table" or type(input.CreatePart) ~= "function" then
+        return nil
+    end
+    partOptions = type(partOptions) == "table" and partOptions or {}
+    return input.CreatePart(bounds, {
+        owner = partOptions.owner,
+        definition = partOptions.definition,
+        spec = partOptions.spec,
+    })
+end
+
+return Policy

@@ -1,14 +1,94 @@
-# Dynamic Trading trader opening & guard referral dialogue pools.
+# Dynamic Trading trader opening, medium-aware trade, occupation, watch, and referral pools.
 # Loaded by PsychopatzCore's shared runtime ConvoDSL engine (DTCommon mod source).
 language EN
 namespace dtcommon
 
 dialogue dt.trader.opening
+  say [channel.medium=radio, channel.signal_quality=weak] as opening_radio_weak:
+    "Copy... *kssht*... who's on this frequency?"
+  say [channel.medium=radio] as opening_radio:
+    "You're coming through. What do you need?"
+  say [channel.medium=in_person] as opening_live:
+    "What do you need?"
   say [default] as opening:
     "What do you need?"
 
+dialogue dt.trader.trade_reply
+  say [channel.medium=radio, channel.signal_quality=weak] as trade_radio_weak:
+    "Can't pass goods over static... *kssht*... want me to head your way?"
+  say [channel.medium=radio, rel.tier=hostile] as trade_radio_hostile:
+    "Can't do business over static. Meet in person or stop clogging the channel."
+  say [channel.medium=radio, rel.tier=wary] as trade_radio_wary:
+    "Not handing anything over the airwaves. Tell me where you are if you want to meet."
+  say [channel.medium=radio, rel.tier=friendly] as trade_radio_friendly:
+    "Wish I could hand it over the airwaves! Want me to swing by your way?"
+  say [channel.medium=radio] as trade_radio:
+    "Can't trade over the radio. Want me to swing your way?"
+  say [channel.medium=in_person, rel.tier=hostile] as trade_live_hostile:
+    "Keep it brief. I'm watching every coin and item."
+  say [channel.medium=in_person, rel.tier=wary] as trade_live_wary:
+    "Alright, make it quick. Here's what I've got."
+  say [channel.medium=in_person, rel.tier=friendly] as trade_live_friendly:
+    "Always good doing business. Take a look at what I'm carrying."
+  say [channel.medium=in_person] as trade_live:
+    "Sure, take a look at what I've got."
+  say [default] as trade_default:
+    "Sure, take a look at what I've got."
+
+dialogue dt.trader.occupation
+  say [actor.role=guard, channel.medium=radio, rel.tier=hostile] as occ_guard_radio_hostile:
+    "You're talking to the gun on watch. Keep the frequency clear."
+  say [actor.role=guard, channel.medium=radio, rel.tier=friendly] as occ_guard_radio_friendly:
+    "Copy - I'm on radio watch for the caravan. Keeping an eye on the road."
+  say [actor.role=guard, channel.medium=radio] as occ_guard_radio:
+    "Guard on watch. Handling the radio while we're moving."
+  say [actor.role=guard, channel.medium=in_person, rel.tier=hostile] as occ_guard_live_hostile:
+    "I'm the one keeping an eye on you. Back off."
+  say [actor.role=guard, channel.medium=in_person, rel.tier=friendly] as occ_guard_live_friendly:
+    "I'm a guard - mostly keeping the road off everyone's back."
+  say [actor.role=guard] as occ_guard:
+    "I'm just a guard. I keep watch so nobody tries anything."
+  say [actor.role=trader, channel.medium=radio, rel.tier=hostile] as occ_trader_radio_hostile:
+    "Merchant here. Say what you want before I switch channels."
+  say [actor.role=trader, channel.medium=radio, rel.tier=friendly] as occ_trader_radio_friendly:
+    "This is the merchant on the line. Always glad to hear a friendly signal."
+  say [actor.role=trader, channel.medium=radio] as occ_trader_radio:
+    "Merchant speaking. I handle the trades when we meet up."
+  say [actor.role=trader, channel.medium=in_person, rel.tier=hostile] as occ_trader_live_hostile:
+    "I'm the one with the supplies. Don't push your luck."
+  say [actor.role=trader, channel.medium=in_person, rel.tier=friendly] as occ_trader_live_friendly:
+    "I'm the merchant - I keep the stock moving and try to make fair deals."
+  say [actor.role=trader] as occ_trader:
+    "I'm the merchant. I handle the buying and selling."
+  say [channel.medium=radio] as occ_default_radio:
+    "Just pulling watch on the channel, same as everyone else."
+  say [default] as occ_default:
+    "Just pulling my weight out here, same as everyone else."
+
+dialogue dt.trader.guard_watch
+  say [channel.medium=radio, rel.tier=hostile] as watch_radio_hostile:
+    "None of your concern. Keep the channel clear."
+  say [channel.medium=radio, rel.tier=wary] as watch_radio_wary:
+    "Holding the channel, nothing to report to strangers. Stay sharp."
+  say [channel.medium=radio, rel.tier=friendly] as watch_radio_friendly:
+    "Copy - our perimeter's clear for now. Watch the highways if you're moving."
+  say [channel.medium=radio] as watch_radio:
+    "Quiet stretch on this end. Staying on watch in case anything rolls in."
+  say [channel.medium=in_person, rel.tier=hostile] as watch_live_hostile:
+    "Clear enough if you keep moving."
+  say [channel.medium=in_person, rel.tier=wary] as watch_live_wary:
+    "Wouldn't drop my guard around here. Move carefully."
+  say [channel.medium=in_person, rel.tier=friendly] as watch_live_friendly:
+    "Road's been mostly quiet on our side. Watch the corners near town."
+  say [default] as watch_default:
+    "Nothing I can't handle so far. Stay sharp out there."
+
 dialogue dt.trader.referral
+  say [channel.medium=radio, topic=opening] as opening_radio:
+    "I'm on radio watch right now. What do you need?"
   say [topic=opening] as opening:
     "I am only here to keep watch. What do you need?"
+  say [channel.medium=radio] as referral_radio:
+    "I just monitor the channel. Our merchant handles the deals."
   say [default] as referral:
     "I am just a mercenary. Our trader handles the deals."
