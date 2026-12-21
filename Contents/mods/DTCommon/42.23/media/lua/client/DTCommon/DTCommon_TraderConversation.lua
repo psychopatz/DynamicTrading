@@ -281,6 +281,15 @@ function Conversation.BuildSpec(traderID, actorID, options)
     local spec = {
         namespace = DTCommon.TRADER_NAMESPACE or "DT.trader",
         npcID = actorID, sourceActorID = sourceActorID, npcName = name, publicName = publicLabel,
+        choicePartVisible = (options.sceneMode ~= "squad"),
+        onClosed = type(options.returnToSquad) == "table" and function()
+            local back = options.returnToSquad
+            local backOpts = Context.CopyOptions(back.options)
+            backOpts.sceneMode = "squad"
+            backOpts.fullView = true
+            backOpts.returnToSquad = nil
+            return Conversation.Open(back.traderID, back.actorID, backOpts)
+        end or nil,
         mode = effectiveMode, channel = channel, surfaceProfile = channel.isRemote and "radio" or "world",
         channelFreqKhz = resolvedFreqKhz, radioCallsign = DialogueLines.FormatRadioCallsign(resolvedFreqKhz),
         signalInfo = signalInfo, formatSpeakerLabel = Context.FormatSpeakerLabel,
@@ -372,6 +381,11 @@ function Conversation.BuildSpec(traderID, actorID, options)
                 talkOpts.radioGuardPickup = false
                 talkOpts.animateOpening = true
                 talkOpts.roster = roster
+                talkOpts.returnToSquad = {
+                    traderID = traderID,
+                    actorID = actorID,
+                    options = Context.CopyOptions(options),
+                }
                 talkOpts.role = (leaderID ~= "" and targetID == leaderID) and "merchant" or "guard"
                 return Conversation.Open(traderID, targetID, talkOpts)
             end

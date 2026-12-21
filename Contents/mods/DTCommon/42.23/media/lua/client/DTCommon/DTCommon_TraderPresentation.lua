@@ -150,7 +150,13 @@ function Presentation.ResolvePublicName(traderID, actorID, record, options)
     local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
     if akClient and type(akClient.Get) == "function" then
         local ok, snap = pcall(akClient.Get, actorID)
-        if ok and type(snap) == "table" then knowledge = snap end
+        if ok and type(snap) == "table" then
+            knowledge = snap
+        elseif type(akClient.Request) == "function" then
+            -- Proactively hydrate missing knowledge after restart/re-enter range
+            -- so nearby toast cards resolve from "Unknown Trader" automatically.
+            pcall(akClient.Request, actorID)
+        end
     end
 
     -- 2. For non-DTAbstract providers, fall back to SurvivorWorldClient provider adapter.
