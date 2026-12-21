@@ -30,6 +30,16 @@ local function bounded(value, maximum)
     return #value > maximum and string.sub(value, 1, maximum) or value
 end
 
+local function _sortEventSummaryDesc(a, b)
+    local impA = tonumber(a.importance) or 0
+    local impB = tonumber(b.importance) or 0
+    if impA ~= impB then return impA > impB end
+    local itemA = (a.eventType == "item_glut" or a.eventType == "item_shortage") and 1 or 0
+    local itemB = (b.eventType == "item_glut" or b.eventType == "item_shortage") and 1 or 0
+    if itemA ~= itemB then return itemA > itemB end
+    return tostring(a.eventID) < tostring(b.eventID)
+end
+
 local function hash(value)
     local result = 17
     for index = 1, #value do
@@ -44,15 +54,37 @@ function Presentation.FactID(eventID, settlementID)
     )
 end
 
+local function buildDisplayHeadline(eventType, params, settlementID)
+    local target = params and params.targetLabel or params and params.targetKey or nil
+    if eventType == "item_glut" and target then
+        return target .. " glut in " .. tostring(settlementID or "town")
+    elseif eventType == "item_shortage" and target then
+        return target .. " shortage in " .. tostring(settlementID or "town")
+    elseif eventType == "category_shortage" and target then
+        return target .. " running scarce"
+    elseif eventType == "category_surplus" and target then
+        return target .. " surplus"
+    elseif eventType == "trade_windfall" then
+        return "Rare trade windfall"
+    elseif eventType == "food_shortage" then
+        return "Food shortage"
+    elseif eventType == "agricultural_surplus" then
+        return "Agricultural surplus"
+    end
+    return tostring(eventType or "Market update")
+end
+
 local function eventSummary(event, context)
     local presentation = type(event.presentation) == "table"
         and event.presentation or {}
     local scope = type(event.scope) == "table" and event.scope or {}
+    local params = type(event.params) == "table" and event.params or nil
     local settlementID = context and context.settlementID or "world"
+    local eType = bounded(event.type, 64)
     return {
         factID = Presentation.FactID(event.eventID, settlementID),
         eventID = bounded(event.eventID, MAX_TEXT),
-        eventType = bounded(event.type, 64),
+        eventType = eType,
         scope = {
             kind = bounded(scope.kind, 32),
             id = scope.id and bounded(scope.id, MAX_TEXT) or nil,
@@ -65,6 +97,11 @@ local function eventSummary(event, context)
             and number(event.endsAt, nil) or nil,
         headlineKey = bounded(presentation.headlineKey, MAX_TEXT),
         descriptionKey = bounded(presentation.descriptionKey, MAX_TEXT),
+        displayHeadline = buildDisplayHeadline(eType, params, settlementID),
+        targetKey = params and params.targetKey and bounded(params.targetKey, MAX_TEXT) or nil,
+        targetLabel = params and params.targetLabel and bounded(params.targetLabel, 96) or nil,
+        cause = params and params.cause and bounded(params.cause, 64) or nil,
+        actorHint = params and params.actorHint and bounded(params.actorHint, 64) or nil,
         importance = math.max(0, math.floor(number(
             presentation.importance, 0))),
         active = true,
@@ -96,9 +133,18 @@ function Presentation.Summary(settlementID, record, options)
     output.storeRevision = context.storeRevision
     output.now = context.now
     output.available = true
-    for index = 1, math.min(#(active or {}), MAX_EVENTS) do
+    for index = 1, #(active or {}) do
         output.events[#output.events + 1] = eventSummary(
             active[index], context)
+    end
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    if type(sorter) == "function" then
+        sorter(output.events, _sortEventSummaryDesc)
+    else
+        table.sort(output.events, _sortEventSummaryDesc)
+    end
+    while #output.events > MAX_EVENTS do
+        output.events[#output.events] = nil
     end
     output.activeEventCount = #output.events
     output.noNews = output.activeEventCount == 0
@@ -137,6 +183,11 @@ function Presentation.FactSpecification(summary)
             endsAt = summary.endsAt,
             headlineKey = summary.headlineKey,
             descriptionKey = summary.descriptionKey,
+            displayHeadline = summary.displayHeadline,
+            targetKey = summary.targetKey,
+            targetLabel = summary.targetLabel,
+            cause = summary.cause,
+            actorHint = summary.actorHint,
             importance = summary.importance,
         },
     }

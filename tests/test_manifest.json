@@ -22,6 +22,7 @@
     ],
     "market_economy": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
@@ -125,42 +126,57 @@
     ],
     "DTCommon_Config": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
     "DTCommon_Constants": [
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
+    "DTCommon_ConvoDSLAdapter": [
+      "tests/domains/market_economy/gameloop_presentation_test.lua"
+    ],
     "DTCommon_FluidService": [
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
     ],
     "DTCommon_ItemFlow": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
     ],
     "DTCommon_MarketCodec": [
-      "tests/domains/market_economy/economy_soak_90d_test.lua"
+      "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/gameloop_presentation_test.lua"
     ],
     "DTCommon_MarketEventDefinitions": [
-      "tests/domains/market_economy/economy_soak_90d_test.lua"
+      "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/gameloop_presentation_test.lua"
+    ],
+    "DTCommon_MarketEventPresentation": [
+      "tests/domains/market_economy/gameloop_presentation_test.lua"
     ],
     "DTCommon_MarketEventProducer": [
-      "tests/domains/market_economy/economy_soak_90d_test.lua"
+      "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/gameloop_presentation_test.lua"
     ],
     "DTCommon_MarketEvents": [
-      "tests/domains/market_economy/economy_soak_90d_test.lua"
+      "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/gameloop_presentation_test.lua"
     ],
     "DTCommon_MarketPricing": [
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
     ],
     "DTCommon_MarketProfiles": [
-      "tests/domains/market_economy/economy_soak_90d_test.lua"
+      "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/gameloop_presentation_test.lua"
     ],
     "DTCommon_MarketSchema": [
-      "tests/domains/market_economy/economy_soak_90d_test.lua"
+      "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/gameloop_presentation_test.lua"
     ],
     "DTCommon_MarketSenseGateway": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
@@ -174,7 +190,8 @@
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
     "DTCommon_SettlementMarket": [
-      "tests/domains/market_economy/economy_soak_90d_test.lua"
+      "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/gameloop_presentation_test.lua"
     ],
     "DTCommon_StockGenerator": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
@@ -182,7 +199,8 @@
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
     "DTCommon_Storage": [
-      "tests/domains/market_economy/economy_soak_90d_test.lua"
+      "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/gameloop_presentation_test.lua"
     ],
     "DTCommon_StorageSync": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
@@ -229,6 +247,9 @@
     ],
     "DTCommon_TraderWorldRuntime": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "DTCommon_WantedOrders": [
+      "tests/domains/market_economy/gameloop_presentation_test.lua"
     ],
     "DTHoomans": [
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
@@ -413,6 +434,7 @@
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
       "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
       "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua",
@@ -442,6 +464,7 @@
     ],
     "market_sense_stub": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua",
@@ -576,8 +599,8 @@
     "bob_cabbage_crash_and_antibiotics_shortage_concurrent": [
       {
         "file": "tests/domains/market_economy/economy_soak_90d_test.lua",
-        "start": 249,
-        "end": 272
+        "start": 252,
+        "end": 275
       }
     ],
     "boot_matrix_and_cold_save_reload_dt_standalone": [
@@ -627,6 +650,20 @@
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
         "start": 336,
         "end": 534
+      }
+    ],
+    "convo_dsl_adapter_projects_market_tokens": [
+      {
+        "file": "tests/domains/market_economy/gameloop_presentation_test.lua",
+        "start": 139,
+        "end": 162
+      }
+    ],
+    "convo_market_rumors_file_exists_and_valid": [
+      {
+        "file": "tests/domains/market_economy/gameloop_presentation_test.lua",
+        "start": 126,
+        "end": 137
       }
     ],
     "convo_ui_projection": [
@@ -1010,8 +1047,8 @@
     "pzs1_v2_round_trip_and_v1_upgrade": [
       {
         "file": "tests/domains/market_economy/economy_soak_90d_test.lua",
-        "start": 166,
-        "end": 247
+        "start": 169,
+        "end": 250
       }
     ],
     "radio_guard_pickup_and_handoff": [
@@ -1122,8 +1159,8 @@
     "soak_90_days_treasury_and_restock_and_sync_cache": [
       {
         "file": "tests/domains/market_economy/economy_soak_90d_test.lua",
-        "start": 274,
-        "end": 329
+        "start": 277,
+        "end": 332
       }
     ],
     "survivor_scrap_barter_profile_stays_out_of_merchant_pool": [
@@ -1145,6 +1182,13 @@
         "file": "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
         "start": 425,
         "end": 576
+      }
+    ],
+    "trade_presentation_price_tags_compact": [
+      {
+        "file": "tests/domains/market_economy/gameloop_presentation_test.lua",
+        "start": 94,
+        "end": 124
       }
     ],
     "trade_relationship_event": [
@@ -1299,6 +1343,13 @@
         "file": "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
         "start": 621,
         "end": 952
+      }
+    ],
+    "wanted_orders_and_parameterized_event_presentation": [
+      {
+        "file": "tests/domains/market_economy/gameloop_presentation_test.lua",
+        "start": 70,
+        "end": 92
       }
     ],
     "world_event_projection": [

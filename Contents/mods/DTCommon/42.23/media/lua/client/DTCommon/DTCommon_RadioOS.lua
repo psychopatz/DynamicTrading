@@ -53,6 +53,41 @@ local function traderRouteStatus(traderID)
     return nil
 end
 
+local function _sortTraderRow(left, right)
+    local leftTitle = string.lower(tostring(left.title or left.id))
+    local rightTitle = string.lower(tostring(right.title or right.id))
+    if leftTitle == rightTitle then
+        return tostring(left.providerID) .. ":" .. tostring(left.id)
+            < tostring(right.providerID) .. ":" .. tostring(right.id)
+    end
+    return leftTitle < rightTitle
+end
+
+function DTCommon.RadioOS.BuildMarketAlertSummary(settlementID, record)
+    local pres = rawget(DTCommon, "MarketEventPresentation")
+    local wanted = rawget(DTCommon, "WantedOrders")
+    local lines = {}
+    if pres and type(pres.Summary) == "function" then
+        local summary = pres.Summary(settlementID, record)
+        if summary and type(summary.events) == "table" then
+            for i = 1, math.min(2, #summary.events) do
+                local ev = summary.events[i]
+                if ev and ev.displayHeadline then
+                    lines[#lines + 1] = ev.displayHeadline
+                end
+            end
+        end
+    end
+    if wanted and type(wanted.GenerateForSettlement) == "function" then
+        local orders = wanted.GenerateForSettlement(settlementID)
+        local wText = wanted.FormatSummary(orders)
+        if wText then
+            lines[#lines + 1] = "WANTED: " .. wText
+        end
+    end
+    return lines
+end
+
 function DTCommon.RadioOS.GetSignalInfo(context, traderID)
     return traderSignalSummary(context, traderID)
 end
@@ -129,15 +164,7 @@ local function refresh(window, context)
         end
         if #rows >= MAX_ROWS then break end
     end
-    sortList(rows, function(left, right)
-        local leftTitle = string.lower(tostring(left.title or left.id))
-        local rightTitle = string.lower(tostring(right.title or right.id))
-        if leftTitle == rightTitle then
-            return tostring(left.providerID) .. ":" .. tostring(left.id)
-                < tostring(right.providerID) .. ":" .. tostring(right.id)
-        end
-        return leftTitle < rightTitle
-    end)
+    sortList(rows, _sortTraderRow)
     state.traderRows = rows
     state.traderRevision = OS.GetRegistryRevision()
     local selectedIndex

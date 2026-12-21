@@ -1,0 +1,19 @@
+{
+    "Sandbox_DTCommon": "Dynamic Trading",
+    "Sandbox_DTCommon.MaxRoamingTraders": "Pinakamaraming Gumagalang Mangangalakal",
+    "Sandbox_DTCommon.MaxRoamingTraders_tooltip": "Target na bilang ng aktibong gumagalang mangangalakal sa mundo.",
+    "Sandbox_DTCommon.InitialSettlementCount": "Paunang Bilang ng Pamayanan",
+    "Sandbox_DTCommon.InitialSettlementCount_tooltip": "Bilang ng pamayanan na sisimulan para sa kalakalan at merkado.",
+    "Sandbox_DTCommon.SeparateTraderPool": "Hiwalay na Grupo ng Mangangalakal",
+    "Sandbox_DTCommon.SeparateTraderPool_tooltip": "Kapag naka-on, hiwalay ang populasyon ng mangangalakal sa general survivor group pool.",
+    "Sandbox_DTCommon.StockItemsPerTrader": "Bilang ng Paninda Bawat Mangangalakal",
+    "Sandbox_DTCommon.StockItemsPerTrader_tooltip": "Bilang ng iba't ibang item ng MarketSense na ibebenta ng bagong mangangalakal.",
+    "Sandbox_DTCommon.ModdedItemMixPercent": "Bahagi ng Modded Items (%)",
+    "Sandbox_DTCommon.ModdedItemMixPercent_tooltip": "Target na porsyento ng mga slot na nakalaan sa mga kwalipikadong Workshop modded items.",
+    "Sandbox_DTCommon.BroadcastPlayerNamesInMarketNews": "Ipakita ang Pangalan ng Player sa Balita",
+    "Sandbox_DTCommon.BroadcastPlayerNamesInMarketNews_tooltip": "Kapag naka-on sa multiplayer, maaaring banggitin ng balita sa merkado ang pangalan ng player na nagpabago ng presyo.",
+    "Sandbox_DTCommon.BaseBudgetMin": "Panimulang Budget ng Mangangalakal (Min)",
+    "Sandbox_DTCommon.BaseBudgetMin_tooltip": "Pinakamababang panimulang pera ng bagong mangangalakal.",
+    "Sandbox_DTCommon.BaseBudgetMax": "Panimulang Budget ng Mangangalakal (Max)",
+    "Sandbox_DTCommon.BaseBudgetMax_tooltip": "Pinakamataas na panimulang pera ng bagong mangangalakal."
+}

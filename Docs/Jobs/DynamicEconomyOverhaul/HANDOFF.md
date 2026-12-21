@@ -5,15 +5,16 @@
 - **Phase Status:**
   - `DT-E1` (Full-Catalog Stratified Sampling & Modded Parity): `DONE` (`MarketSense@026739c`, `DynamicTrading@2580d82f`)
   - `DT-E2` (Two-Tier Market Math, Player-Driven Inflation, Slippage & Fluid Primitive): `DONE` (`DynamicTrading@5e2fc246`)
-  - `DT-E3` (Market Lifecycle, Treasuries, Living Rotation, Parameterized Event Builder & PZS1 v2 Storage): `DONE` (`DynamicTrading` committing now)
-  - `DT-E4` (Wanted Orders, `.convo` Market Rumors, Radio OS & Trade UI Feedback + Full Closure): `IN_PROGRESS`
+  - `DT-E3` (Market Lifecycle, Treasuries, Living Rotation, Parameterized Event Builder & PZS1 v2 Storage): `DONE` (`DynamicTrading@34061d42`)
+  - `DT-E4` (Wanted Orders, `.convo` Market Rumors, Radio OS & Trade UI Feedback + Full Closure): `DONE` (`DynamicTrading` committing now)
+- **Overall Status:** `READY FOR USER LIVE TEST`
 
-## Repository Baseline (Verify Fresh Before Editing)
+## Repository Baseline (Final Local Commits)
 | Repo | Path | Branch | Verified HEAD | Role |
 | :--- | :--- | :--- | :--- | :--- |
 | **MarketSense** | `/home/psychopatz/Zomboid/Workshop/MarketSense` | `main` | `026739c` | Upstream read-only `SampleItems` + subcategory/tag index (`DT-E1` done) |
-| **DynamicTrading** | `/home/psychopatz/Zomboid/Workshop/DynamicTrading` | `main` | `5e2fc246` | Primary implementation owner (`DT-E3` committing → `DT-E4`) |
-| **psychopatzCore** | `/home/psychopatz/Zomboid/Workshop/psychopatzCore` | `main` | `378909bc` | Verification participant (no edits expected) |
+| **DynamicTrading** | `/home/psychopatz/Zomboid/Workshop/DynamicTrading` | `main` | `34061d42` | Primary implementation owner (`DT-E1`–`DT-E4` done; committing `DT-E4`) |
+| **psychopatzCore** | `/home/psychopatz/Zomboid/Workshop/psychopatzCore` | `main` | `378909bc` | Verification participant (no edits) |
 
 ## Key Invariants to Carry Across All Phases
 1. **MarketSense Boundary:** Immutable intrinsic prices + read-only catalog sampling only. Never put settlement pressure, trader budgets, or DT policy in MarketSense.

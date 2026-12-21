@@ -1,0 +1,22 @@
+# Dynamic Trading trader market rumors (vanilla + modded items/categories).
+# Loaded by PsychopatzCore's shared runtime ConvoDSL engine (DTCommon mod source).
+language EN
+namespace dtcommon
+
+dialogue dt.trader.market_rumors
+  say [topic=item_glut] as item_glut:
+    "Market's drowned in {market.target_label} right now. You can barely give 'em away over in {market.settlement}."
+    "Too much {market.target_label} hitting the table lately — prices hit the floor."
+  say [topic=item_shortage] as item_shortage:
+    "Folks over in {market.settlement} are desperate for {market.target_label}. Paying good money if you've got any."
+    "Haven't seen decent {market.target_label} in days. Bring some in and you'll make a fair haul."
+  say [topic=category_shortage] as category_shortage:
+    "Word is {market.target_label} supplies are running thin around {market.settlement}."
+  say [topic=category_surplus] as category_surplus:
+    "We're stacked up on {market.target_label} for now, so prices are soft."
+  say [topic=trade_windfall] as trade_windfall:
+    "A fresh run just rolled through {market.settlement}. Rare gear's actually on the shelf for once."
+  say [topic=wanted] as wanted:
+    "If you're heading out, keep an eye out for {market.wanted_label}. Good payout waiting."
+  say [default] as market_quiet:
+    "Prices are steady enough for now. Just depends on what rolls in off the road."

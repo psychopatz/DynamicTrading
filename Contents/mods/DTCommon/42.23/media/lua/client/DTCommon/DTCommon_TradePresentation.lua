@@ -8,6 +8,48 @@ local Presentations = DTCommon.TradePresentations
     or require "DTCommon/DTCommon_TradePresentationRegistry"
 local DialogueLines = require "DTCommon/DTCommon_TraderDialogueLines"
 
+DTCommon.TradePresentationHelpers = DTCommon.TradePresentationHelpers or {}
+local Helpers = DTCommon.TradePresentationHelpers
+
+function Helpers.FormatPriceTags(row)
+    local tags = {}
+    if type(row) ~= "table" then return tags end
+    local tFn = DTCommon.T
+    local function tr(key, fb)
+        return type(tFn) == "function" and tFn(key, fb) or fb
+    end
+    if row.wantedMatch == true then
+        tags[#tags + 1] = tr("UI_DTCommon_PriceTag_Wanted", "Wanted")
+    end
+    local flowMult = tonumber(row.itemFlowMultiplier) or 1.0
+    if flowMult <= 0.78 then
+        tags[#tags + 1] = tr("UI_DTCommon_PriceTag_Glut", "Glut")
+    elseif flowMult >= 1.25 then
+        tags[#tags + 1] = tr("UI_DTCommon_PriceTag_Shortage", "Shortage")
+    end
+    local marketMod = tonumber(row.marketModifier) or 0
+    if marketMod >= 0.15 then
+        tags[#tags + 1] = tr("UI_DTCommon_PriceTag_HighDemand", "High Demand")
+    elseif marketMod <= -0.15 then
+        tags[#tags + 1] = tr("UI_DTCommon_PriceTag_Surplus", "Surplus")
+    end
+    local eventMult = tonumber(row.eventPriceMultiplier) or 1.0
+    if math.abs(eventMult - 1.0) >= 0.10 then
+        tags[#tags + 1] = tr("UI_DTCommon_PriceTag_Event", "Event")
+    end
+    local rf = tonumber(row.recordFactor)
+    if rf and rf < 0.95 then
+        tags[#tags + 1] = tr("UI_DTCommon_PriceTag_Used", "Used")
+    end
+    return tags
+end
+
+function Helpers.FormatBreakdown(row)
+    local tags = Helpers.FormatPriceTags(row)
+    if #tags == 0 then return nil end
+    return table.concat(tags, " | ")
+end
+
 local function tradeWindowAPI()
     local core = PsychopatzCore
     local ui = core and core.UI

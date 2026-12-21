@@ -1,0 +1,19 @@
+{
+    "DTCommon_MarketEvent_ItemGlut_Headline": "Sobrang Supply ng %1",
+    "DTCommon_MarketEvent_ItemGlut_Description": "Bumagsak ang presyo ng %1 dahil sa sobrang supply.",
+    "DTCommon_MarketEvent_ItemShortage_Headline": "Kakulangan ng %1",
+    "DTCommon_MarketEvent_ItemShortage_Description": "Tumaas ang presyo ng %1 dahil sa mataas na demand.",
+    "DTCommon_MarketEvent_CategoryShortage_Headline": "Kakulangan sa %1",
+    "DTCommon_MarketEvent_CategoryShortage_Description": "Nauubos ang lokal na supply ng %1.",
+    "DTCommon_MarketEvent_CategorySurplus_Headline": "Sobra sa %1",
+    "DTCommon_MarketEvent_CategorySurplus_Description": "Bumaba ang presyo ng %1 dahil maraming supply.",
+    "DTCommon_MarketEvent_TradeWindfall_Headline": "Bihirang Kalakal",
+    "DTCommon_MarketEvent_TradeWindfall_Description": "May dumating na bihirang kargamento sa pamilihan.",
+    "UI_DTCommon_PriceTag_Wanted": "Hinahanap",
+    "UI_DTCommon_PriceTag_Glut": "Sobrang Dami",
+    "UI_DTCommon_PriceTag_Shortage": "Kulang",
+    "UI_DTCommon_PriceTag_HighDemand": "Mataas ang Demand",
+    "UI_DTCommon_PriceTag_Surplus": "Sobra",
+    "UI_DTCommon_PriceTag_Event": "Kaganapan",
+    "UI_DTCommon_PriceTag_Used": "Gamit Na"
+}

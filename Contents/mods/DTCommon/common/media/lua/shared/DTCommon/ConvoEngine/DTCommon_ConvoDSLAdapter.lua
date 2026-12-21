@@ -57,6 +57,33 @@ function Adapter.ProjectTraderContext(traderRecord, baseContext)
         if traderRecord.isCaravan ~= nil and ctx.tradeIsCaravan == nil then
             ctx.tradeIsCaravan = traderRecord.isCaravan == true
         end
+        local settlementID = ctx.settlementID
+            or (type(traderRecord.ca) == "table"
+                and (traderRecord.ca.currentSettlementID or traderRecord.ca.homeSettlementID or traderRecord.ca.lastSettlementID))
+            or nil
+        if settlementID and settlementID ~= "" then
+            ctx["market.settlement"] = tostring(settlementID)
+            local sumOpts = ctx.now ~= nil and { now = ctx.now } or nil
+            local pres = rawget(DTCommon, "MarketEventPresentation")
+            if pres and type(pres.Summary) == "function" then
+                local summary = pres.Summary(settlementID, traderRecord, sumOpts)
+                local top = summary and summary.events and summary.events[1] or nil
+                if top then
+                    ctx["market.event_type"] = tostring(top.eventType or "")
+                    ctx["market.target_label"] = tostring(top.targetLabel or top.targetKey or "")
+                    ctx["market.cause"] = tostring(top.cause or "")
+                    if top.actorHint then
+                        ctx["market.actor"] = tostring(top.actorHint)
+                    end
+                end
+            end
+            local wanted = rawget(DTCommon, "WantedOrders")
+            if wanted and type(wanted.GenerateForSettlement) == "function" then
+                local orders = wanted.GenerateForSettlement(settlementID)
+                local wText = wanted.FormatSummary(orders)
+                if wText then ctx["market.wanted_label"] = wText end
+            end
+        end
     end
     return ctx
 end
