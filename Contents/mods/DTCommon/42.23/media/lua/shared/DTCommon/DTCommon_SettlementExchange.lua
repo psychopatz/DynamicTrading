@@ -182,6 +182,10 @@ function Exchange.Execute(traderID, settlementID, options)
         if not rolledBack then return nil, "exchange_rollback_failed" end
         return nil, marketReason or "exchange_market_failed"
     end
+    -- Route caravan deliveries through ApplyTradeFlow so itemFlows respond identically to player trades (S4).
+    if type(Market.ApplyTradeFlow) == "function" and (#added > 0 or #removed > 0) then
+        pcall(Market.ApplyTradeFlow, settlementID, added, removed, { now = options.now })
+    end
     if Stock and type(Stock.SaveAndTransmit) == "function" then
         Stock.SaveAndTransmit()
     end

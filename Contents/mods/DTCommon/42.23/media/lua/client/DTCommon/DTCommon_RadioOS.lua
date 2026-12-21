@@ -204,10 +204,17 @@ local function marketStatus(row)
     local ok
     local value
     if not event then
+        local sid = row and (row.settlementID or row.currentSettlementID or row.homeSettlementID) or nil
+        if sid and type(DTCommon.RadioOS.BuildMarketAlertSummary) == "function" then
+            local lines = DTCommon.RadioOS.BuildMarketAlertSummary(sid)
+            if type(lines) == "table" and lines[1] then
+                return tostring(lines[1])
+            end
+        end
         return T("DTCommon_Radio_NoMarketNews", "NO MARKET NEWS")
     end
-    headline = event.headlineKey
-        and T(event.headlineKey, event.eventType or "MARKET EVENT")
+    headline = event.displayHeadline
+        or (event.headlineKey and T(event.headlineKey, event.eventType or "MARKET EVENT"))
         or event.eventType or "MARKET EVENT"
     template = T("DTCommon_Radio_MarketEvent", "MARKET NEWS: %s")
     ok, value = pcall(string.format, template, tostring(headline))

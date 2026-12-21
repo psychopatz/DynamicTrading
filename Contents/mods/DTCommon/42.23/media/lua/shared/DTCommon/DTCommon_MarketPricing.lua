@@ -232,6 +232,10 @@ function Pricing.BuildContext(record, player, options)
     end
     context.relationshipModifier = clamp(context.relationshipModifier,
         -0.25, 0.25, 0)
+    if type(record) == "table" and context.specialty == nil then
+        local specID = record.sp or (type(record.ca) == "table" and record.ca.specialtyID) or nil
+        if specID then context.specialty = specID end
+    end
     settlementID = settlementIDFor(record, options)
     context.settlementID = settlementID
     context.categories = {}

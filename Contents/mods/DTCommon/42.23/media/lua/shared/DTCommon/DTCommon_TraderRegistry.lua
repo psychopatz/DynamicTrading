@@ -98,13 +98,22 @@ function Service.Create(definition)
         )
     end
 
+    local ca = Policy.New(definition.coreActor or definition)
+    local specID = type(specialty) == "table" and specialty.id or (type(specialty) == "string" and specialty or nil)
+    local finalBudget = math.max(0, math.floor(tonumber(resolvedBudget) or 500))
+    if type(ca) == "table" then
+        if specID then ca.specialtyID = specID end
+        ca.targetBudget = finalBudget
+    end
     local record = {
         n = Support.Bounded(
             definition.displayName or DTCommon.DEFAULT_TRADER_NAME, 96),
         r = Support.Bounded(resolvedRole, 48),
         c = Support.Bounded(
             definition.caravanID or DTCommon.DEFAULT_CARAVAN_ID, 96),
-        b = math.max(0, math.floor(tonumber(resolvedBudget) or 500)),
+        b = finalBudget,
+        sp = specID,
+        tb = finalBudget,
         s = Support.Bounded(
             definition.status or DTCommon.STATUS_READY, 32),
         v = 1,
@@ -113,7 +122,7 @@ function Service.Create(definition)
         l = nil,
         m = {},
         a = definition.abstractAccessEnabled == false and 0 or 1,
-        ca = Policy.New(definition.coreActor or definition),
+        ca = ca,
     }
     local stockSpec = nil
     if definition.worldManaged == true or specialty ~= nil or definition.stockSeed ~= nil then

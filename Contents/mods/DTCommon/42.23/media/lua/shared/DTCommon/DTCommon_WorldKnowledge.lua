@@ -168,7 +168,17 @@ local function defaultRender(fact, reference)
         return nil
     end
     if fact.kind == "market.event" then
-        return "I heard about " .. tostring(headline or eventType
+        local localizedHeadline = (headline and headlineKey and headline ~= headlineKey) and headline or nil
+        local display = localizedHeadline
+            or (type(payload) == "table" and text(payload.displayHeadline, nil, 192))
+            or nil
+        if not display then
+            local reg = rawget(DTCommon, "MarketEventRegistry")
+            if reg and type(reg.ResolveHeadline) == "function" and eventType then
+                display = reg.ResolveHeadline(eventType, payload, label)
+            end
+        end
+        return "I heard about " .. tostring(display or eventType
             or "a market event") .. " at " .. tostring(label) .. "."
     end
     if provenance == "told" or provenance == "radio" then

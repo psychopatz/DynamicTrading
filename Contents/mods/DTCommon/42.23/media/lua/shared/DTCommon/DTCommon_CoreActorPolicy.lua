@@ -140,6 +140,8 @@ function Policy.New(spec)
         cooldownUntil = math.max(0, number(spec.cooldownUntil, 0)),
         retiredAt = spec.retiredAt ~= nil and math.max(0, number(spec.retiredAt, 0)) or nil,
         worldRevision = math.max(0, math.floor(number(spec.worldRevision, 0))),
+        specialtyID = text(spec.specialtyID, nil),
+        targetBudget = spec.targetBudget ~= nil and math.max(0, math.floor(number(spec.targetBudget, 0))) or nil,
     }
 end
 
@@ -671,37 +673,9 @@ function Policy.Restock(record, stock, options)
     end
     local livingRestock = rawget(DTCommon, "TraderRestock")
     if livingRestock and type(livingRestock.Run) == "function" then
-        local result, err = livingRestock.Run(record, stock, options)
-        if result then return result end
-        if err == "restock_not_due" then return nil, err end
-        local fallbackItems = Policy.Get(record).restock.items
-        if not fallbackItems or #fallbackItems == 0 then return nil, err end
+        return livingRestock.Run(record, stock, options)
     end
-    local policy = Policy.Get(record)
-    local now = number(options.now, 0)
-    if now < policy.restock.nextAt then return nil, "restock_not_due" end
-    local Stock = DTCommon.TraderStock
-    local items = policy.restock.items
-    if #items == 0 then items = DTCommon.DEFAULT_STOCK or {} end
-    local added = 0
-    for index = 1, math.min(32, #items) do
-        local item = items[index]
-        local encoded
-        if Stock and type(Stock.EncodeItem) == "function" then
-            encoded = Stock.EncodeItem(item.fullType, item.quantity)
-        end
-        if encoded then
-            local ok = stock:add(encoded)
-            if ok ~= false then added = added + item.quantity end
-        end
-    end
-    if added <= 0 then return nil, "restock_empty" end
-    policy.restock.lastAt = now
-    policy.restock.nextAt = now + policy.restock.intervalHours
-    policy.restock.count = policy.restock.count + 1
-    record.ca = policy
-    return { added = added, nextAt = policy.restock.nextAt,
-        count = policy.restock.count }
+    return nil, "trader_restock_unavailable"
 end
 
 return Policy

@@ -584,6 +584,43 @@ local function weatherResponse()
     )
 end
 
+local function marketRumorResponse(traderID, context)
+    local rec = recordFor(traderID)
+    local settlementID = (type(context) == "table" and context.settlementID)
+        or (rec and type(rec.ca) == "table" and (rec.ca.currentSettlementID or rec.ca.homeSettlementID or rec.ca.lastSettlementID))
+        or nil
+    local topic = "default"
+    local tokens = {}
+    if settlementID and settlementID ~= "" then
+        tokens["market.settlement"] = tostring(settlementID)
+        local pres = rawget(DTCommon, "MarketEventPresentation")
+        local summary = pres and type(pres.Summary) == "function" and pres.Summary(settlementID, rec) or nil
+        local top = summary and summary.events and summary.events[1] or nil
+        if top then
+            topic = tostring(top.convoTopic or top.eventType or "default")
+            tokens["market.event_type"] = tostring(top.eventType or "")
+            tokens["market.target_label"] = tostring(top.targetLabel or top.targetKey or "")
+            tokens["market.cause"] = tostring(top.cause or "")
+            if top.actorHint then tokens["market.actor"] = tostring(top.actorHint) end
+        else
+            local wanted = rawget(DTCommon, "WantedOrders")
+            local orders = wanted and type(wanted.GenerateForSettlement) == "function"
+                and wanted.GenerateForSettlement(settlementID) or nil
+            local wText = wanted and wanted.FormatSummary and wanted.FormatSummary(orders) or nil
+            if wText then
+                topic = "wanted"
+                tokens["market.wanted_label"] = wText
+            end
+        end
+    end
+    return resolveConvoDSLText(
+        "dt.trader.market_rumors",
+        { topic = topic },
+        tokens,
+        "Prices are steady enough for now. Just depends on what rolls in off the road."
+    )
+end
+
 local function newsResponse(traderID)
     local knowledge = DTCommon and DTCommon.WorldKnowledge or nil
     if knowledge and type(knowledge.BuildConversationContext) == "function" then
@@ -2496,6 +2533,14 @@ function Conversation.BuildSpec(traderID, actorID, options)
                     return weatherResponse()
                 end,
                 order = 60,
+            }
+            choices[#choices + 1] = {
+                id = "core.small_talk.market_rumors",
+                text = "How's the market looking?",
+                response = function()
+                    return marketRumorResponse(traderID)
+                end,
+                order = 65,
             }
             choices[#choices + 1] = {
                     id = "destination",

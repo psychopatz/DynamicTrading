@@ -943,13 +943,14 @@ function Service.MarkSettlementVisit(traderID, options)
     Storage.Touch()
     Storage.Transmit()
     local producer = DTCommon and DTCommon.MarketEventProducer
-    if producer and type(producer.Evaluate) == "function"
-        and (options and (options.settlementID or options.communityID))
-    then
-        -- Event production is downstream of the completed visit. A producer
-        -- failure must not roll back a valid stock/market transaction.
-        pcall(producer.Evaluate,
-            options.settlementID or options.communityID, options)
+    local sid = options and (options.settlementID or options.communityID)
+    if producer and sid then
+        -- Single registry-driven event pipeline (S1); failure never rolls back visit.
+        local evalFn = type(producer.EvaluateSettlement) == "function"
+            and producer.EvaluateSettlement or producer.Evaluate
+        if type(evalFn) == "function" then
+            pcall(evalFn, sid, options)
+        end
     end
     return {
         traderID = traderID,

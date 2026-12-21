@@ -55,23 +55,21 @@ function Presentation.FactID(eventID, settlementID)
 end
 
 local function buildDisplayHeadline(eventType, params, settlementID)
-    local target = params and params.targetLabel or params and params.targetKey or nil
-    if eventType == "item_glut" and target then
-        return target .. " glut in " .. tostring(settlementID or "town")
-    elseif eventType == "item_shortage" and target then
-        return target .. " shortage in " .. tostring(settlementID or "town")
-    elseif eventType == "category_shortage" and target then
-        return target .. " running scarce"
-    elseif eventType == "category_surplus" and target then
-        return target .. " surplus"
-    elseif eventType == "trade_windfall" then
-        return "Rare trade windfall"
-    elseif eventType == "food_shortage" then
-        return "Food shortage"
-    elseif eventType == "agricultural_surplus" then
-        return "Agricultural surplus"
+    local reg = rawget(DTCommon, "MarketEventRegistry")
+    if reg and type(reg.ResolveHeadline) == "function" then
+        return reg.ResolveHeadline(eventType, params, settlementID)
+    end
+    local target = params and (params.targetLabel or params.targetKey) or nil
+    if target then
+        return tostring(target) .. " - " .. tostring(eventType or "Market update")
     end
     return tostring(eventType or "Market update")
+end
+
+local function resolveConvoTopic(eventType)
+    local reg = rawget(DTCommon, "MarketEventRegistry")
+    local arch = reg and type(reg.Get) == "function" and reg.Get(eventType) or nil
+    return arch and tostring(arch.convoTopic or eventType) or tostring(eventType or "default")
 end
 
 local function eventSummary(event, context)
@@ -98,6 +96,7 @@ local function eventSummary(event, context)
         headlineKey = bounded(presentation.headlineKey, MAX_TEXT),
         descriptionKey = bounded(presentation.descriptionKey, MAX_TEXT),
         displayHeadline = buildDisplayHeadline(eType, params, settlementID),
+        convoTopic = resolveConvoTopic(eType),
         targetKey = params and params.targetKey and bounded(params.targetKey, MAX_TEXT) or nil,
         targetLabel = params and params.targetLabel and bounded(params.targetLabel, 96) or nil,
         cause = params and params.cause and bounded(params.cause, 64) or nil,

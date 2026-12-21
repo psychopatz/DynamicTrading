@@ -77,19 +77,6 @@ end
 function TraderCodec.splitTrader(id, rec)
     local ca = type(rec.ca) == "table" and rec.ca or {}
     local restock = type(ca.restock) == "table" and ca.restock or {}
-    local restockItems = {}
-    if type(restock.items) == "table" then
-        for i = 1, #restock.items do
-            local it = restock.items[i]
-            if type(it) == "table" and type(it.fullType) == "string" and it.fullType ~= "" then
-                local catId = WorldCatalog.getId(WorldCatalog.DOMAINS.ITEMS, it.fullType, true)
-                restockItems[#restockItems + 1] = {
-                    catId = catId, fullType = catId and nil or it.fullType,
-                    quantity = tonumber(it.quantity) or 1,
-                }
-            end
-        end
-    end
     local coldCA, hotCA = {}, {}
     copyKeys(ca, coldCA, COLD_CA)
     coldCA.schemaVersion = coldCA.schemaVersion or 1

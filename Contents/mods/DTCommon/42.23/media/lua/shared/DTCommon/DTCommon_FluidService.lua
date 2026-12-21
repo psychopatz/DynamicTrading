@@ -1,42 +1,23 @@
 -- Server-authoritative primitive fluid commerce layer.
+-- Metadata is driven by canonical common/ FluidCommerceRegistry (modder-extensible).
 -- Reusable by traders now and settlement depots / generator refueling later.
--- Decoupled from UI and world-interaction AI.
 
 DTCommon = DTCommon or {}
 DTCommon.FluidService = DTCommon.FluidService or {}
 
 local FluidService = DTCommon.FluidService
 
-FluidService.VERSION = 1
+FluidService.VERSION = 2
 FluidService.DEFAULT_BASE_RATE_PER_LITER = 25
 FluidService.NO_ARBITRAGE_RATIO = 0.92
 
-local DEFAULT_BASE_RATES = {
-    Petrol = 40,
-    Gasoline = 40,
-    Fuel = 40,
-    Water = 12,
-    TaintedWater = 2,
-    Milk = 18,
-    Bleach = 20,
-    Alcohol = 35,
-    Whiskey = 55,
-    Beer = 22,
-    Wine = 38,
-}
-
-local FLUID_SELECTORS = {
-    Petrol = "sub:Liquid.Fuel",
-    Gasoline = "sub:Liquid.Fuel",
-    Fuel = "sub:Liquid.Fuel",
-    Water = "sub:Beverage.Water",
-}
-
-local FLUID_REFERENCE_ITEMS = {
-    Petrol = "Base.PetrolCan",
-    Gasoline = "Base.PetrolCan",
-    Water = "Base.WaterBottle",
-}
+local function fluidRegistry()
+    local reg = rawget(DTCommon, "FluidCommerceRegistry")
+    if reg then return reg end
+    local ok, loaded = pcall(require, "DTCommon/Registries/FluidCommerceRegistry")
+    if ok and type(loaded) == "table" then return loaded end
+    return nil
+end
 
 local function safeCall(obj, method, ...)
     if obj == nil then return nil end
@@ -63,8 +44,10 @@ end
 
 local function resolveBaseRatePerLiter(fluidType)
     local key = normalizeFluidType(fluidType)
+    local reg = fluidRegistry()
+    local refItem = reg and reg.GetReferenceItem and reg.GetReferenceItem(key) or nil
+    local defCap = reg and reg.GetCapacity and reg.GetCapacity(key) or 1
     local ms = rawget(_G, "MarketSense")
-    local refItem = FLUID_REFERENCE_ITEMS[key]
     if ms and refItem and type(ms.GetPriceDetails) == "function" then
         local ok, details = pcall(ms.GetPriceDetails, refItem, false)
         if ok and type(details) == "table" and tonumber(details.price) then
@@ -72,23 +55,25 @@ local function resolveBaseRatePerLiter(fluidType)
             local vesselFloor = tonumber(details.vesselFloor)
                 or (type(details.vesselPricing) == "table" and tonumber(details.vesselPricing.value))
                 or 0
-            local cap = tonumber(details.fluidCapacity)
-                or (key == "Petrol" and 10)
-                or (key == "Water" and 1)
-                or 1
+            local cap = tonumber(details.fluidCapacity) or defCap
             local contentValue = math.max(1, fullPrice - vesselFloor)
             if cap > 0 then
                 return math.max(1, contentValue / cap)
             end
         end
     end
-    return DEFAULT_BASE_RATES[key] or FluidService.DEFAULT_BASE_RATE_PER_LITER
+    if reg and type(reg.GetBaseRate) == "function" then
+        return reg.GetBaseRate(key)
+    end
+    return FluidService.DEFAULT_BASE_RATE_PER_LITER
 end
 
 local function resolveSelectorMultiplier(fluidType, pricingContext)
-    if type(pricingContext) ~= "table" then return 1.0, 0, 1.0 end
     local key = normalizeFluidType(fluidType)
-    local selector = FLUID_SELECTORS[key] or "cat:Liquid"
+    local reg = fluidRegistry()
+    local selector = reg and reg.GetSelector and reg.GetSelector(key) or "cat:Liquid"
+    local catName = reg and reg.GetCategory and reg.GetCategory(key) or "Liquid"
+    if type(pricingContext) ~= "table" then return 1.0, 0, 1.0, selector end
     local marketMod = 0
     local eventMult = 1.0
 
@@ -100,6 +85,8 @@ local function resolveSelectorMultiplier(fluidType, pricingContext)
             if tag == selector
                 or (selector == "sub:Liquid.Fuel" and (tag == "cat:Liquid" or tag == "Liquid"))
                 or (selector == "sub:Beverage.Water" and (tag == "cat:Beverage" or tag == "Beverage"))
+                or tag == ("cat:" .. catName)
+                or tag == catName
             then
                 eventMult = eventMult * (tonumber(m.priceMultiplier) or 1.0)
             end
@@ -107,7 +94,6 @@ local function resolveSelectorMultiplier(fluidType, pricingContext)
     end
     eventMult = math.max(0.25, math.min(4.0, eventMult))
 
-    local catName = (selector == "sub:Beverage.Water") and "Beverage" or "Liquid"
     local catState = pricingContext.categories and pricingContext.categories[catName] or nil
     if type(catState) == "table" then
         local supply = tonumber(catState.supply) or 0.5
@@ -115,7 +101,7 @@ local function resolveSelectorMultiplier(fluidType, pricingContext)
         local pressure = demand - supply
         marketMod = math.max(-0.35, math.min(0.55, pressure * 0.55))
     end
-    return 1.0 + marketMod, marketMod, eventMult
+    return 1.0 + marketMod, marketMod, eventMult, selector
 end
 
 function FluidService.ValidateContainer(fluidContainer, expectedFluidType, options)
@@ -179,7 +165,7 @@ function FluidService.QuoteTransfer(fluidType, liters, operation, pricingContext
     end
 
     local baseRate = resolveBaseRatePerLiter(key)
-    local marketFactor, marketMod, eventMult = resolveSelectorMultiplier(key, pricingContext)
+    local marketFactor, marketMod, eventMult, selector = resolveSelectorMultiplier(key, pricingContext)
     local relMod = type(pricingContext) == "table" and tonumber(pricingContext.relationshipModifier) or 0
     relMod = math.max(-0.25, math.min(0.25, relMod or 0))
 
@@ -201,7 +187,7 @@ function FluidService.QuoteTransfer(fluidType, liters, operation, pricingContext
         marketModifier = marketMod,
         eventPriceMultiplier = eventMult,
         totalPrice = total,
-        selector = FLUID_SELECTORS[key] or "cat:Liquid",
+        selector = selector,
     }
 end
 
@@ -213,7 +199,6 @@ local function ensureReserveMap(traderRecord)
     return traderRecord.fluidReserves
 end
 
--- Transfer `liters` FROM trader reserve TO target PZ FluidContainer (atomic).
 function FluidService.TransferFromReserve(traderRecord, targetFluidContainer, fluidType, liters, options)
     local key = normalizeFluidType(fluidType)
     local qty = finitePositive(liters)
@@ -249,7 +234,6 @@ function FluidService.TransferFromReserve(traderRecord, targetFluidContainer, fl
     }
 end
 
--- Transfer `liters` FROM source PZ FluidContainer TO trader reserve (atomic).
 function FluidService.TransferToReserve(traderRecord, sourceFluidContainer, fluidType, liters, options)
     local key = normalizeFluidType(fluidType)
     local qty = finitePositive(liters)

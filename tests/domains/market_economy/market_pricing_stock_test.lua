@@ -2888,9 +2888,9 @@ T.suite("market_economy.market_pricing_stock", function()
         T.truthy(shifted, "settlement market shifted to trigger native producer")
         local producerResult = DTCommon.MarketEventProducer.Evaluate("comm_rosewood", { now = 70 })
         T.truthy(producerResult and producerResult.changed,
-            "DT MarketEventProducer generated dt-market-condition: event")
-        T.equal(string.sub(producerResult.eventID, 1, 20), "dt-market-condition:",
-            "native event uses dt-market-condition: prefix")
+            "DT MarketEventProducer generated canonical dt-market: event")
+        T.equal(string.sub(producerResult.eventID, 1, 10), "dt-market:",
+            "native event uses canonical dt-market: prefix")
 
         local coreCountAfter = ScopedWorldEvents.GetStats().activeCount
         T.equal(coreCountAfter, coreCountBefore,

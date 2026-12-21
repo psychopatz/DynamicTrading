@@ -446,14 +446,10 @@ function Registry.ApplyTradeFlow(settlementID, buyRows, sellRows, options)
         itemFlows = nextFlows,
         wantedTags = current.wantedTags,
     }
-    -- Preserve itemFlows on raw store even while Schema v1 is upgraded in DT-E3
     local data = marketData()
     if data and data.markets and data.markets[id] then
         local committed, reason = Registry.Commit(id, candidate, current.revision)
         if not committed then return nil, reason end
-        if type(data.markets[id]) == "table" and data.markets[id].itemFlows == nil then
-            data.markets[id].itemFlows = nextFlows
-        end
         return committed, true, touchedItems
     end
     return nil, "market_not_found"
@@ -469,7 +465,8 @@ function Registry.List(limit)
     for key, _ in pairs(data.markets or {}) do
         if type(key) == "string" then keys[#keys + 1] = key end
     end
-    table.sort(keys, _sortAsc)
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    if type(sorter) == "function" then sorter(keys, _sortAsc) else table.sort(keys, _sortAsc) end
     for index = 1, math.min(#keys, limit) do
         local market = copyMarket(data.markets[keys[index]], keys[index])
         if market then output[#output + 1] = market end

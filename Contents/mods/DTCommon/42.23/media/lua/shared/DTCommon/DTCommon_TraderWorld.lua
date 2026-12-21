@@ -868,6 +868,33 @@ function World.Tick(force, now)
             summary.arrived = summary.arrived + 1
         end
     end
+    -- Bounded lazy economy heartbeat (S5): recover <= 2 stale settlements/tick,
+    -- evaluate registry-driven market events, and keep Wanted tags fresh.
+    local mSvc = rawget(DTCommon, "SettlementMarket")
+    local producer = rawget(DTCommon, "MarketEventProducer")
+    local wanted = rawget(DTCommon, "WantedOrders")
+    if mSvc and type(mSvc.List) == "function" and type(mSvc.Recover) == "function" then
+        local recoveredCount = 0
+        local markets = mSvc.List() or {}
+        for i = 1, #markets do
+            if recoveredCount >= 2 then break end
+            local m = markets[i]
+            local sid = m and m.settlementID
+            local lastAt = tonumber(m and m.lastUpdateAt) or 0
+            local elapsed = now - lastAt
+            if sid and elapsed >= 6 then
+                local _, changed = mSvc.Recover(sid, elapsed, { now = now })
+                if producer and type(producer.EvaluateSettlement) == "function" then
+                    pcall(producer.EvaluateSettlement, sid, { now = now })
+                end
+                if changed and wanted and type(wanted.GenerateForSettlement) == "function" then
+                    pcall(wanted.GenerateForSettlement, sid, { now = now, commit = true })
+                end
+                recoveredCount = recoveredCount + 1
+            end
+        end
+        summary.marketsRecovered = recoveredCount
+    end
     World.LastTickSummary = summary
     return summary
 end

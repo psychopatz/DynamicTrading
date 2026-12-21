@@ -36,6 +36,14 @@ function S.markTraderDirty(traderId, tier)
     d.meta = true
 end
 
+local function onUnmount()
+    S.resetDirty()
+    local storage = DTCommon and DTCommon.Storage or nil
+    if storage and type(storage.ResetSession) == "function" then
+        storage.ResetSession()
+    end
+end
+
 function S.resetRegistration() reg = false; S.resetDirty() end
 
 function S.ensureRegistered()
@@ -55,7 +63,7 @@ function S.ensureRegistered()
         if not SM.getStore(defs[i].storeId) then SM.registerStore(defs[i]) end
     end
     if type(SM.registerUnmountCallback) == "function" then
-        SM.registerUnmountCallback("trading.storage", S.resetDirty)
+        SM.registerUnmountCallback("trading.storage", onUnmount)
     end
 end
 

@@ -158,10 +158,14 @@ function Restock.Run(record, stock, options)
         end
     end
 
-    -- 3. Reconcile trader cash <-> settlement treasury
+    -- 3. Reconcile trader cash <-> settlement treasury and refresh WantedOrders
     local cashDelta = 0
     if settlementID then
         cashDelta = Restock.ReconcileCash(record, settlementID, { now = now })
+        local wanted = rawget(DTCommon, "WantedOrders")
+        if wanted and type(wanted.GenerateForSettlement) == "function" then
+            pcall(wanted.GenerateForSettlement, settlementID, { now = now, commit = true })
+        end
     end
 
     record.ca = record.ca or {}

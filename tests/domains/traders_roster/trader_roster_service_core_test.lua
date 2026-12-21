@@ -761,8 +761,8 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "unknown Core trader does not leak canonical displayName")
         T.equal(spec.context.factionName, nil,
             "unknown Core trader does not leak canonical factionName")
-        T.equal(#landing.choices, 8,
-            "Core radio trader conversation hides DT.trade while exposing ask-name, ask-occupation, and stock_query")
+        T.equal(#landing.choices, 9,
+            "Core radio trader conversation hides DT.trade while exposing ask-name, ask-occupation, stock_query, and market_rumors")
         T.truthy(choiceByID("core.question.identity_occupation"),
             "unknown Core trader exposes ask-occupation choice")
         T.falsy(choiceByID("DT.trade"),
@@ -1549,6 +1549,12 @@ T.suite("traders_roster.trader_roster_service_core", function()
             self.records[#self.records + 1] = item
             return true
         end
+        DTCommon.StockGenerator = {
+            GenerateCandidates = function()
+                return { { fullType = "Base.Bandage", quantity = 3 } }
+            end,
+        }
+        DTCommon.TraderRestock = T.load("DTCommon", "shared", "DTCommon/DTCommon_TraderRestock.lua")
         local restocked, restockReason = Policy.Restock(record, stock, {
             authority = "server",
             atSettlement = true,
@@ -1557,7 +1563,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
             now = 24,
         })
         T.truthy(restocked, restockReason)
-        T.equal(restocked.added, 3, "earned restock adds policy stock")
+        T.equal(restocked.added, 3, "living restock adds StockGenerator stock")
         T.equal(#stock.records, 1, "restock uses DT stock only")
         T.equal(record.ca.restock.nextAt, 48, "restock cooldown persists")
         local notDue, notDueReason = Policy.Restock(record, stock, {
@@ -1629,7 +1635,13 @@ T.suite("traders_roster.trader_roster_service_core", function()
             TraderSupport = {},
             TraderService = {},
             DEFAULT_STOCK = {},
+            StockGenerator = {
+                GenerateCandidates = function()
+                    return { { fullType = "Base.Bandage", quantity = 2 } }
+                end,
+            },
         }
+        DTCommon.TraderRestock = T.load("DTCommon", "shared", "DTCommon/DTCommon_TraderRestock.lua")
         DTCommon.TraderSupport.Bounded = function(value, maximum)
             value = tostring(value or "")
             return #value > maximum and string.sub(value, 1, maximum) or value

@@ -575,11 +575,11 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         end
         DTCommon.MarketSchema = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_MarketSchema.lua")
-        DTCommon.MarketProfiles = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
         DTCommon.Storage = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         require = savedRequire
+        DTCommon.MarketProfiles = loadSource(
+            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
 
         DTCommon.TraderSupport = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua")
@@ -830,11 +830,11 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         end
         DTCommon.MarketSchema = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_MarketSchema.lua")
-        DTCommon.MarketProfiles = T.load(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
         DTCommon.Storage = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         require = savedRequire
+        DTCommon.MarketProfiles = T.load(
+            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
         DTCommon.Storage.GetData().t["trader:m9b"] = modData[traderKey].t["trader:m9b"]
 
         DTCommon.TraderSupport = {
@@ -987,11 +987,11 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         end
         DTCommon.MarketSchema = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_MarketSchema.lua")
-        DTCommon.MarketProfiles = T.load(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
         DTCommon.Storage = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         require = savedRequire
+        DTCommon.MarketProfiles = T.load(
+            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
         DTCommon.Storage.GetData().t["trader:m9c"] = modData[traderKey].t["trader:m9c"]
 
         DTCommon.MarketEvents = T.load(
@@ -1090,8 +1090,8 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         local eventID = producer.EventID(settlementID)
         local shortage, shortageReason = events.Get(eventID)
         T.truthy(shortage, shortageReason)
-        T.equal(shortage.type, "food_shortage",
-            "ordinary visit runtime registers the generic shortage definition")
+        T.equal(shortage.type, "category_shortage",
+            "ordinary visit runtime registers the canonical category_shortage definition")
         T.equal(shortage.startsAt, 10, "producer event starts at the visit time")
         T.equal(shortage.endsAt, 22, "producer event has a bounded duration")
 
@@ -1104,7 +1104,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         })
         local quote = Pricing.GetItemContext("Base.CannedBeans", context)
         T.equal(quote.eventCount, 1, "quote sees the production event modifier")
-        T.equal(quote.eventPriceMultiplier, 1.2,
+        T.equal(quote.eventPriceMultiplier, 1.25,
             "quote price presentation reacts to the shortage event")
         T.equal(quote.availabilityMultiplier, 0.65,
             "quote availability reacts to the shortage event")
@@ -1113,7 +1113,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             settlementID, record, { now = 10 })
         T.equal(presentation.activeEventCount, 1,
             "shared event presentation exposes the production event")
-        T.equal(presentation.events[1].eventType, "food_shortage",
+        T.equal(presentation.events[1].eventType, "category_shortage",
             "presentation carries the data-driven event type")
 
         local revisionBeforeReplay = DTCommon.Storage.GetEventData().revision
@@ -1479,11 +1479,11 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         end
         DTCommon.MarketSchema = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_MarketSchema.lua")
-        DTCommon.MarketProfiles = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
         DTCommon.Storage = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         require = savedRequire
+        DTCommon.MarketProfiles = loadSource(
+            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
 
         DTCommon.TraderSupport = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua")
@@ -1662,11 +1662,11 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             "exchange acquires a MarketSense-backed food item")
 
         local producer = DTCommon.MarketEventProducer
-        local eventID = producer.EventID(community.id)
+        local eventID = producer.EventID(community.id, "category_surplus", "Food")
         local firstEvent, firstEventReason = DTCommon.MarketEvents.Get(eventID)
         T.truthy(firstEvent, firstEventReason)
-        T.equal(firstEvent.type, "agricultural_surplus",
-            "arrival conditions trigger a data-driven production event")
+        T.equal(firstEvent.type, "category_surplus",
+            "arrival conditions trigger a canonical category_surplus event")
         T.equal(firstEvent.startsAt, 10,
             "production event starts from the authoritative arrival time")
         T.equal(firstEvent.endsAt, 22,
@@ -1681,7 +1681,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             "Base.CannedBeans", firstContext)
         T.equal(firstQuote.eventCount, 1,
             "quote reacts immediately to the production event")
-        T.equal(firstQuote.eventPriceMultiplier, 0.85,
+        T.equal(firstQuote.eventPriceMultiplier, 0.80,
             "surplus event changes the commercial quote")
         T.equal(firstQuote.availabilityMultiplier, 1.35,
             "surplus event changes bounded availability")
@@ -1739,9 +1739,10 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         local thirdArrival, thirdArrivalReason = MobileSettlement.OnSettlementArrival(
             sourceFaction, target, thirdTravel, currentTime, group, {})
         T.truthy(thirdArrival, thirdArrivalReason)
-        local shortage, shortageReason = DTCommon.MarketEvents.Get(eventID)
+        local shortageEventID = producer.EventID(community.id, "category_shortage", "Food")
+        local shortage, shortageReason = DTCommon.MarketEvents.Get(shortageEventID)
         T.truthy(shortage, shortageReason)
-        T.equal(shortage.type, "food_shortage",
+        T.equal(shortage.type, "category_shortage",
             "normal Hoomans arrival registers the later shortage event")
         T.equal(shortage.startsAt, 37,
             "shortage starts through production runtime rather than test registration")
@@ -1766,7 +1767,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         })
         local shortageQuote = DTCommon.MarketPricing.GetItemContext(
             "Base.CannedBeans", shortageContext)
-        T.equal(shortageQuote.eventPriceMultiplier, 1.2,
+        T.equal(shortageQuote.eventPriceMultiplier, 1.25,
             "later shortage immediately changes the quote presentation")
         T.equal(shortageQuote.availabilityMultiplier, 0.65,
             "later shortage immediately changes availability presentation")
@@ -1774,7 +1775,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             community.id, record, { now = currentTime })
         T.equal(shortagePresentation.activeEventCount, 1,
             "later shortage is visible in the common event presentation")
-        T.equal(shortagePresentation.events[1].eventType, "food_shortage",
+        T.equal(shortagePresentation.events[1].eventType, "category_shortage",
             "common presentation exposes the later typed event")
 
         -- Exercise the existing WorldKnowledge adapter with a deterministic Core
@@ -1825,7 +1826,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         T.equal(#radioRows.contacts, 1,
             "physical radio lists the bound Hoomans trader")
         T.equal(radioRows.contacts[1].marketEvents[1].eventType,
-            "food_shortage",
+            "category_shortage",
             "physical radio presents the active production event")
 
         -- Reload the authoritative DT persistence readers over ModStorage binary shards
@@ -1851,12 +1852,12 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         DTCommon.MarketEventPresentation = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_MarketEventPresentation.lua")
         local reloadedMarket = DTCommon.SettlementMarket.Get(community.id)
-        local reloadedEvent, reloadedEventReason = DTCommon.MarketEvents.Get(eventID)
+        local reloadedEvent, reloadedEventReason = DTCommon.MarketEvents.Get(shortageEventID)
         T.truthy(reloadedMarket, "reloaded market remains persisted")
         T.truthy(reloadedEvent, reloadedEventReason)
         T.equal(reloadedMarket.profileID, "farm",
             "reloaded market preserves its bounded profile")
-        T.equal(reloadedEvent.type, "food_shortage",
+        T.equal(reloadedEvent.type, "category_shortage",
             "reloaded event preserves its typed definition")
         T.equal(reloadedEvent.startsAt, shortage.startsAt,
             "reloaded event preserves its timing")
@@ -2068,11 +2069,11 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         end
         DTCommon.MarketSchema = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_MarketSchema.lua")
-        DTCommon.MarketProfiles = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
         DTCommon.Storage = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         require = savedRequire
+        DTCommon.MarketProfiles = loadSource(
+            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
 
         DTCommon.TraderSupport = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua")
@@ -2891,11 +2892,11 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         end
         DTCommon.MarketSchema = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_MarketSchema.lua")
-        DTCommon.MarketProfiles = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
         local Storage = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         require = savedRequire
+        DTCommon.MarketProfiles = loadSource(
+            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
         DTCommon.Storage = Storage
         Storage.GetData().t[traderID] = record
 

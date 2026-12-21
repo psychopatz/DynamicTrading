@@ -119,10 +119,38 @@ Presentations.Register("DTCommon", {
             actorID = pending.actorID,
             provider = pending.provider,
         })
+        local function quoteRowTotal(side, row, quantity, endpoint)
+            local qty = math.max(0, math.floor(tonumber(quantity) or 0))
+            if qty <= 0 or type(row) ~= "table" then return 0 end
+            local unit = math.max(0, math.floor(tonumber(row.unitPrice) or 0))
+            local stockMod = rawget(DTCommon, "TraderStock")
+            local snap = endpoint and endpoint.snapshot or snapshot
+            local pricingCtx = type(snap) == "table" and snap.pricingContext or nil
+            if stockMod and type(stockMod.QuoteBatch) == "function" and pricingCtx then
+                local op = (side == "sell") and (DTCommon.OP_SELL or "SELL") or (DTCommon.OP_BUY or "BUY")
+                local q = stockMod.QuoteBatch(row.fullType, op, qty, nil, pricingCtx)
+                if type(q) == "table" and q.ok and tonumber(q.totalPrice) then
+                    return math.max(0, math.floor(tonumber(q.totalPrice)))
+                end
+            end
+            return qty * unit
+        end
+
+        local function decorateRow(side, row)
+            if type(row) ~= "table" then return end
+            local tags = Helpers.FormatPriceTags(row)
+            if #tags > 0 then
+                row.priceTagText = table.concat(tags, ", ")
+                row.priceTooltip = Helpers.FormatBreakdown(row)
+            end
+        end
+
         local window = api.Open(traderID, snapshot, {
             npcID = npcID,
             titleName = titleName,
             titleResolver = resolvePublicTitle,
+            quoteRowTotal = quoteRowTotal,
+            decorateRow = decorateRow,
             requestSnapshot = function()
                 return client.RequestSnapshot(traderID, {
                     accessMode = pending.accessMode,

@@ -24,6 +24,7 @@
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
@@ -96,6 +97,19 @@
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
+    "CategoryShortage": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+    ],
+    "CategorySurplus": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+    ],
+    "CoreFluids": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
+      "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
+    ],
+    "CoreProfiles": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+    ],
     "DTAbstract": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua",
@@ -127,6 +141,7 @@
     "DTCommon_Config": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
@@ -137,46 +152,57 @@
       "tests/domains/market_economy/gameloop_presentation_test.lua"
     ],
     "DTCommon_FluidService": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
     ],
     "DTCommon_ItemFlow": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
     ],
     "DTCommon_MarketCodec": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
-      "tests/domains/market_economy/gameloop_presentation_test.lua"
+      "tests/domains/market_economy/gameloop_presentation_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "DTCommon_MarketEventDefinitions": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
-      "tests/domains/market_economy/gameloop_presentation_test.lua"
+      "tests/domains/market_economy/gameloop_presentation_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "DTCommon_MarketEventPresentation": [
-      "tests/domains/market_economy/gameloop_presentation_test.lua"
+      "tests/domains/market_economy/gameloop_presentation_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "DTCommon_MarketEventProducer": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
-      "tests/domains/market_economy/gameloop_presentation_test.lua"
+      "tests/domains/market_economy/gameloop_presentation_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "DTCommon_MarketEvents": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
-      "tests/domains/market_economy/gameloop_presentation_test.lua"
+      "tests/domains/market_economy/gameloop_presentation_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "DTCommon_MarketPricing": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
     ],
     "DTCommon_MarketProfiles": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
-      "tests/domains/market_economy/gameloop_presentation_test.lua"
+      "tests/domains/market_economy/gameloop_presentation_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "DTCommon_MarketSchema": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
-      "tests/domains/market_economy/gameloop_presentation_test.lua"
+      "tests/domains/market_economy/gameloop_presentation_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "DTCommon_MarketSenseGateway": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
@@ -191,16 +217,22 @@
     ],
     "DTCommon_SettlementMarket": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
-      "tests/domains/market_economy/gameloop_presentation_test.lua"
+      "tests/domains/market_economy/gameloop_presentation_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "DTCommon_StockGenerator": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
     "DTCommon_Storage": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
-      "tests/domains/market_economy/gameloop_presentation_test.lua"
+      "tests/domains/market_economy/gameloop_presentation_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+    ],
+    "DTCommon_StorageIO": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "DTCommon_StorageSync": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
@@ -236,10 +268,12 @@
     "DTCommon_TraderSpecialties": [
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
     "DTCommon_TraderStock": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
     ],
     "DTCommon_TraderWorld": [
@@ -249,7 +283,8 @@
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
     "DTCommon_WantedOrders": [
-      "tests/domains/market_economy/gameloop_presentation_test.lua"
+      "tests/domains/market_economy/gameloop_presentation_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "DTHoomans": [
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
@@ -275,6 +310,13 @@
     "DialogueState": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
+    "FluidCommerceRegistry": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
+      "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
+    ],
+    "GearSpecialties": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+    ],
     "Get(": [
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
@@ -282,8 +324,20 @@
     "GetRecord(": [
       "tests/domains/debug_config/common_debug_runtime_test.lua"
     ],
+    "ItemGlut": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+    ],
+    "ItemShortage": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+    ],
+    "MarketEventRegistry": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+    ],
     "MarketEvents = loadSource(\n            ": [
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "MarketProfileRegistry": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "PC_Players": [
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
@@ -363,7 +417,8 @@
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
     "PsychopatzStoreManager": [
-      "tests/domains/debug_config/common_debug_runtime_test.lua"
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "PsychopatzSurvivorWorld": [
       "tests/domains/debug_config/common_debug_runtime_test.lua",
@@ -380,6 +435,9 @@
     ],
     "PsychopatzSurvivorWorldFactionProfiles": [
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "PsychopatzTradeEndpoint": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "PsychopatzTravel": [
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua"
@@ -398,6 +456,18 @@
     ],
     "SettlementMarket = nil\n        local reloadedMarket = loadSource(\n            ": [
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "SpecialtyRegistry": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+    ],
+    "SurvivalSpecialties": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+    ],
+    "TradeSpecialties": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+    ],
+    "TradeWindfall": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "actorID, actorID,\n            ": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
@@ -436,6 +506,7 @@
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua",
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
@@ -466,6 +537,7 @@
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua",
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
@@ -718,8 +790,8 @@
     "degraded_and_partial_record_factor_scales_resale": [
       {
         "file": "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
-        "start": 159,
-        "end": 172
+        "start": 167,
+        "end": 180
       }
     ],
     "dialogue_lines_tones_pools_and_ascii_safety": [
@@ -746,15 +818,15 @@
     "exponential_decay_tick_independent": [
       {
         "file": "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
-        "start": 112,
-        "end": 126
+        "start": 120,
+        "end": 134
       }
     ],
     "fluid_service_purity_vessel_strip_and_atomic_transfer": [
       {
         "file": "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
-        "start": 202,
-        "end": 247
+        "start": 210,
+        "end": 255
       }
     ],
     "format_public_label_strictly_gates_name_and_role": [
@@ -900,8 +972,8 @@
     "marginal_batch_slippage_1x100_equals_10x10": [
       {
         "file": "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
-        "start": 78,
-        "end": 110
+        "start": 86,
+        "end": 118
       }
     ],
     "market_event_proof": [
@@ -960,6 +1032,13 @@
         "end": 2044
       }
     ],
+    "modder_guide_and_tl_convo_ship_inside_common": [
+      {
+        "file": "tests/domains/market_economy/modular_registry_wiring_test.lua",
+        "start": 307,
+        "end": 317
+      }
+    ],
     "modstorage_sharding_and_sync": [
       {
         "file": "tests/domains/debug_config/common_debug_runtime_test.lua",
@@ -977,29 +1056,29 @@
     "no_arbitrage_under_max_trust_and_wanted": [
       {
         "file": "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
-        "start": 128,
-        "end": 157
+        "start": 136,
+        "end": 165
       }
     ],
     "npc_foundation_policy": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
         "start": 1438,
-        "end": 1584
+        "end": 1590
       }
     ],
     "npc_foundation_service": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-        "start": 1586,
-        "end": 1748
+        "start": 1592,
+        "end": 1760
       }
     ],
     "npc_provider_adapter": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-        "start": 1750,
-        "end": 1865
+        "start": 1762,
+        "end": 1877
       }
     ],
     "place_presentation": [
@@ -1026,8 +1105,8 @@
     "power_and_water_shutoff_selectors_match_fuel_and_water": [
       {
         "file": "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
-        "start": 174,
-        "end": 200
+        "start": 182,
+        "end": 208
       }
     ],
     "provider_hotswap_persistence": [
@@ -1131,15 +1210,15 @@
     "shared_trader_conversation_parity": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-        "start": 1867,
-        "end": 1966
+        "start": 1879,
+        "end": 1978
       }
     ],
     "shared_trader_manager": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-        "start": 1968,
-        "end": 2064
+        "start": 1980,
+        "end": 2076
       }
     ],
     "shared_trader_notification_parity": [
@@ -1163,11 +1242,18 @@
         "end": 332
       }
     ],
+    "specialty_context_hydration_and_trade_ui_quote_parity": [
+      {
+        "file": "tests/domains/market_economy/modular_registry_wiring_test.lua",
+        "start": 234,
+        "end": 272
+      }
+    ],
     "survivor_scrap_barter_profile_stays_out_of_merchant_pool": [
       {
         "file": "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
         "start": 210,
-        "end": 230
+        "end": 231
       }
     ],
     "survivor_world_identity_parity": [
@@ -1175,6 +1261,13 @@
         "file": "tests/domains/debug_config/common_debug_runtime_test.lua",
         "start": 618,
         "end": 781
+      }
+    ],
+    "third_party_addon_event_fluid_profile_and_convo_without_dt_edits": [
+      {
+        "file": "tests/domains/market_economy/modular_registry_wiring_test.lua",
+        "start": 126,
+        "end": 196
       }
     ],
     "trade_access_security": [
@@ -1203,6 +1296,13 @@
         "file": "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
         "start": 578,
         "end": 619
+      }
+    ],
+    "trade_windfall_and_zero_double_stacking": [
+      {
+        "file": "tests/domains/market_economy/modular_registry_wiring_test.lua",
+        "start": 198,
+        "end": 232
       }
     ],
     "trader_commercial_presentation": [
@@ -1343,6 +1443,13 @@
         "file": "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
         "start": 621,
         "end": 952
+      }
+    ],
+    "unmount_resets_session_and_wanted_orders_autocommit": [
+      {
+        "file": "tests/domains/market_economy/modular_registry_wiring_test.lua",
+        "start": 274,
+        "end": 305
       }
     ],
     "wanted_orders_and_parameterized_event_presentation": [

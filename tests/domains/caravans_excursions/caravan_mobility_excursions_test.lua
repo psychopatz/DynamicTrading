@@ -777,11 +777,11 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         end
         DTCommon.MarketSchema = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_MarketSchema.lua")
-        DTCommon.MarketProfiles = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
         DTCommon.Storage = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         require = savedRequire
+        DTCommon.MarketProfiles = loadSource(
+            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
         DTCommon.TraderSupport = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua")
         DTCommon.CoreActorPolicy = loadSource(
@@ -1627,11 +1627,11 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         end
         DTCommon.MarketSchema = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_MarketSchema.lua")
-        DTCommon.MarketProfiles = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
         DTCommon.Storage = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         require = savedRequire
+        DTCommon.MarketProfiles = loadSource(
+            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
         DTCommon.TraderSupport = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua")
         DTCommon.CoreActorPolicy = loadSource(

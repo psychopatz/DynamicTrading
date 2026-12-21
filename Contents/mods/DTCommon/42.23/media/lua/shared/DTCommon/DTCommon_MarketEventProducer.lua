@@ -1,41 +1,26 @@
--- Parameterized settlement market event producer.
--- Preserves legacy Evaluate() for food_shortage / agricultural_surplus while
--- adding EvaluateSettlement() with compound IDs (max 4 concurrent native
--- events/settlement) for item_glut, item_shortage, category_shortage,
--- category_surplus, and trade_windfall. Strict dt-market:* loop guard.
+-- Single, 100% registry-driven market event producer.
+-- Iterates MarketEventRegistry.List() using declarative trigger specs:
+--   item_flow | category_pressure | opportunity | custom
+-- Zero hardcoded event-type branches, strict dt-market:* loop guard, and
+-- automatic WantedOrders refresh when settlement events change.
 
 DTCommon = DTCommon or {}
 
 local Producer = DTCommon.MarketEventProducer or {}
 DTCommon.MarketEventProducer = Producer
 
-local Market = DTCommon.SettlementMarket
-local Events = DTCommon.MarketEvents
-local Definitions = DTCommon.MarketEventDefinitions
 local MAX_ID_LENGTH = 192
 local MAX_TIMESTAMP = 2147483647
 
-Producer.VERSION = 2
+Producer.VERSION = 3
 Producer.NATIVE_PREFIX = "dt-market:"
 Producer.LEGACY_PREFIX = "dt-market-condition:"
 Producer.MAX_ACTIVE_PER_SETTLEMENT = 4
 Producer.DURATION_HOURS = 12
 Producer.ITEM_DURATION_HOURS = 24
 Producer.COOLDOWN_HOURS = 12
-Producer.ITEM_GLUT_ENTER = 3.0
-Producer.ITEM_GLUT_CLEAR = 1.2
-Producer.ITEM_SHORTAGE_ENTER = -2.5
-Producer.ITEM_SHORTAGE_CLEAR = -1.0
-Producer.SHORTAGE_ENTER_SUPPLY = 0.25
-Producer.SHORTAGE_ENTER_DEMAND = 0.70
-Producer.SHORTAGE_CLEAR_SUPPLY = 0.45
-Producer.SHORTAGE_CLEAR_DEMAND = 0.55
-Producer.SURPLUS_ENTER_SUPPLY = 0.75
-Producer.SURPLUS_ENTER_DEMAND = 0.35
-Producer.SURPLUS_CLEAR_SUPPLY = 0.60
-Producer.SURPLUS_CLEAR_DEMAND = 0.45
 
-local function _sortAsc(a, b) return a < b end
+local function _sortAsc(a, b) return tostring(a) < tostring(b) end
 
 local function sortList(list)
     local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
@@ -66,17 +51,13 @@ local function bounded(value, maximum)
     return #value > maximum and string.sub(value, 1, maximum) or value
 end
 
-local function hash(value)
+local function hashInt(value)
     local result = 17
-    for index = 1, #value do
-        result = (result * 31 + string.byte(value, index)) % MAX_TIMESTAMP
+    local text = tostring(value or "")
+    for index = 1, #text do
+        result = (result * 31 + string.byte(text, index)) % MAX_TIMESTAMP
     end
-    return tostring(result)
-end
-
-local function legacyEventID(settlementID)
-    local id = bounded(settlementID)
-    return bounded(Producer.LEGACY_PREFIX .. hash(id) .. ":" .. bounded(id, 96))
+    return math.abs(result)
 end
 
 local function compoundEventID(archetype, targetKey, settlementID)
@@ -84,7 +65,7 @@ local function compoundEventID(archetype, targetKey, settlementID)
         .. tostring(targetKey) .. ":" .. tostring(settlementID)
     if #base <= MAX_ID_LENGTH then return base end
     return bounded(Producer.NATIVE_PREFIX .. tostring(archetype) .. ":"
-        .. hash(targetKey .. "|" .. settlementID) .. ":" .. bounded(settlementID, 64))
+        .. tostring(hashInt(targetKey .. "|" .. settlementID)) .. ":" .. bounded(settlementID, 64))
 end
 
 local function worldAge()
@@ -107,14 +88,6 @@ local function resolveNow(options, market)
     return math.max(now, number(market and market.lastUpdateAt, 0))
 end
 
-local function isActive(event, now)
-    if type(event) ~= "table" then return false end
-    local startsAt = number(event.startsAt, 0)
-    local endsAt = number(event.endsAt, nil)
-    if now < startsAt then return false end
-    return endsAt == nil or now < endsAt
-end
-
 local function shouldBroadcastActor(options)
     local cfg = rawget(DTCommon, "Config")
     if cfg and type(cfg.ShouldBroadcastPlayerNamesInMarketNews) == "function" then
@@ -123,41 +96,9 @@ local function shouldBroadcastActor(options)
     return type(options) == "table" and options.broadcastActorNames == true
 end
 
-local function legacyDefinitionFor(eventType)
-    local defs = Definitions or rawget(DTCommon, "MarketEventDefinitions")
-    if not defs then return nil end
-    if eventType == "food_shortage" then return defs.FOOD_SHORTAGE end
-    if eventType == "agricultural_surplus" then return defs.AGRICULTURAL_SURPLUS end
-    return nil
-end
-
-local function conditionForFood(food)
-    local supply = number(food and food.supply, 0.5)
-    local demand = number(food and food.demand, 0.5)
-    if supply <= Producer.SHORTAGE_ENTER_SUPPLY and demand >= Producer.SHORTAGE_ENTER_DEMAND then
-        return "food_shortage"
-    end
-    if supply >= Producer.SURPLUS_ENTER_SUPPLY and demand <= Producer.SURPLUS_ENTER_DEMAND then
-        return "agricultural_surplus"
-    end
-    return nil
-end
-
-local function clearFoodCondition(eventType, food)
-    local supply = number(food and food.supply, 0.5)
-    local demand = number(food and food.demand, 0.5)
-    if eventType == "food_shortage" then
-        return supply >= Producer.SHORTAGE_CLEAR_SUPPLY or demand <= Producer.SHORTAGE_CLEAR_DEMAND
-    end
-    if eventType == "agricultural_surplus" then
-        return supply <= Producer.SURPLUS_CLEAR_SUPPLY or demand >= Producer.SURPLUS_CLEAR_DEMAND
-    end
-    return true
-end
-
-local function marketSvc() return Market or rawget(DTCommon, "SettlementMarket") end
-local function eventsSvc() return Events or rawget(DTCommon, "MarketEvents") end
-local function defsSvc() return Definitions or rawget(DTCommon, "MarketEventDefinitions") end
+local function marketSvc() return rawget(DTCommon, "SettlementMarket") end
+local function eventsSvc() return rawget(DTCommon, "MarketEvents") end
+local function registrySvc() return rawget(DTCommon, "MarketEventRegistry") end
 
 function Producer.EventID(settlementID, archetype, targetKey)
     local id = bounded(settlementID)
@@ -165,7 +106,7 @@ function Producer.EventID(settlementID, archetype, targetKey)
     if archetype and targetKey then
         return compoundEventID(archetype, targetKey, id)
     end
-    return legacyEventID(id)
+    return compoundEventID("category_shortage", "Food", id)
 end
 
 function Producer.IsNativeEventID(eventID)
@@ -192,216 +133,229 @@ local function clearByID(eid, ev, now)
     return evReg.Remove(eid)
 end
 
-local function onCooldown(eid, now)
+local function onCooldown(eid, now, cooldownHours)
     local evReg = eventsSvc()
     if not evReg then return false end
     local cd = type(evReg.GetCooldown) == "function" and evReg.GetCooldown(eid) or nil
-    if cd and number(cd.endsAt, nil) and now < number(cd.endsAt, 0) + Producer.COOLDOWN_HOURS then
+    local dur = tonumber(cooldownHours) or Producer.COOLDOWN_HOURS
+    if cd and number(cd.endsAt, nil) and now < number(cd.endsAt, 0) + dur then
         return true
     end
     return false
 end
 
-local function countNativeForSettlement(settlementID, now)
-    local evReg = eventsSvc()
-    if not evReg or type(evReg.ListActive) ~= "function" then return 0, {} end
-    local list = evReg.ListActive(settlementID, nil, { now = now }) or {}
-    local native = {}
-    for i = 1, #list do
-        local ev = list[i]
-        if ev and Producer.IsNativeEventID(ev.eventID) then
-            native[#native + 1] = ev
-        end
+local function shouldClearTrigger(arch, ev, market, flows, ctx)
+    local trig = type(arch and arch.trigger) == "table" and arch.trigger or nil
+    if not trig then return false end
+    local targetKey = ev.params and ev.params.targetKey or nil
+    if trig.kind == "item_flow" and targetKey then
+        local f = tonumber(flows[targetKey]) or 0
+        if trig.clearMax ~= nil and f <= trig.clearMax then return true end
+        if trig.clearMin ~= nil and f >= trig.clearMin then return true end
+    elseif trig.kind == "category_pressure" and targetKey then
+        local cat = market.categories and market.categories[targetKey] or nil
+        local sup = number(cat and cat.supply, 0.5)
+        local dem = number(cat and cat.demand, 0.5)
+        if trig.clearSupplyMin ~= nil and sup >= trig.clearSupplyMin then return true end
+        if trig.clearDemandMax ~= nil and dem <= trig.clearDemandMax then return true end
+        if trig.clearSupplyMax ~= nil and sup <= trig.clearSupplyMax then return true end
+        if trig.clearDemandMin ~= nil and dem >= trig.clearDemandMin then return true end
+    elseif trig.kind == "custom" and type(trig.shouldClear) == "function" then
+        local ok, result = pcall(trig.shouldClear, ev, market, ctx)
+        if ok and result == true then return true end
     end
-    return #native, native
+    return false
 end
 
--- Legacy single-event Food evaluator (preserves existing unit test contract).
-function Producer.Evaluate(settlementID, options)
-    local id = bounded(settlementID)
-    local mSvc = marketSvc()
-    local evReg = eventsSvc()
-    local defs = defsSvc()
-    if not authority() then return nil, "server_authority_required" end
-    if id == "" then return nil, "settlement_id_required" end
-    if not mSvc or type(mSvc.Get) ~= "function" then return nil, "market_service_unavailable" end
-    if not evReg or type(evReg.Get) ~= "function" or type(evReg.Register) ~= "function" then
-        return nil, "market_event_registry_unavailable"
-    end
-    local market, reason = mSvc.Get(id)
-    if not market then return nil, reason end
-    local food = market.categories and market.categories.Food or nil
-    local now = resolveNow(options, market)
-    local currentType = conditionForFood(food)
-    local eid = legacyEventID(id)
-    local previous, previousReason = evReg.Get(eid)
-    if not previous and previousReason ~= "event_not_found" then return nil, previousReason end
-    if previous and not legacyDefinitionFor(previous.type) then
-        return nil, "producer_event_identity_conflict"
-    end
-    local prevActive = isActive(previous, now)
-    if prevActive and not clearFoodCondition(previous.type, food) then
-        return { settlementID = id, eventID = eid, now = now, state = previous.type,
-            event = previous, changed = false, reason = "condition_sustained" }
-    end
-    if prevActive then
-        local cleared, clearErr = clearByID(eid, previous, now)
-        if not cleared then return nil, clearErr end
-        return { settlementID = id, eventID = eid, now = now, state = "cleared",
-            event = cleared, changed = true, reason = "condition_cleared" }
-    end
-    if currentType then
-        local cd = type(evReg.GetCooldown) == "function" and evReg.GetCooldown(eid) or nil
-        local prevEnds = previous and number(previous.endsAt, nil) or nil
-        local cdEnds = cd and number(cd.endsAt, nil) or nil
-        local cooldownUntil = (prevEnds and cdEnds) and math.max(prevEnds, cdEnds) or (cdEnds or prevEnds)
-        if cooldownUntil and now < cooldownUntil + Producer.COOLDOWN_HOURS then
-            return { settlementID = id, eventID = eid, now = now, state = "cooldown",
-                event = previous or cd, changed = false, reason = "producer_cooldown" }
-        end
-        local def = legacyDefinitionFor(currentType)
-        if not def or not defs or type(defs.Instantiate) ~= "function" then
-            return nil, "market_event_definition_unavailable"
-        end
-        local endsAt = math.min(MAX_TIMESTAMP, now + Producer.DURATION_HOURS)
-        local inst = defs.Instantiate(def, eid, { kind = "settlement", id = id }, now, endsAt)
-        local started, regErr = evReg.Register(eid, inst)
-        if not started then return nil, regErr end
-        return { settlementID = id, eventID = eid, now = now, state = currentType,
-            event = started, changed = true, reason = "condition_entered" }
-    end
-    return { settlementID = id, eventID = eid, now = now, state = "neutral",
-        event = previous, changed = false, reason = "no_condition" }
+local function matchItemFlowTrigger(trig, fVal)
+    if trig.enterMin ~= nil and fVal >= trig.enterMin then return true end
+    if trig.enterMax ~= nil and fVal <= trig.enterMax then return true end
+    return false
 end
 
--- Parameterized multi-event evaluator: induces up to MAX_ACTIVE_PER_SETTLEMENT
--- concurrent compound events from itemFlows (glut/shortage) and all 13 categories.
+local function matchCategoryTrigger(trig, sup, dem)
+    local ok = true
+    local hasBound = false
+    if trig.enterSupplyMax ~= nil then hasBound = true; if sup > trig.enterSupplyMax then ok = false end end
+    if trig.enterDemandMin ~= nil then hasBound = true; if dem < trig.enterDemandMin then ok = false end end
+    if trig.enterSupplyMin ~= nil then hasBound = true; if sup < trig.enterSupplyMin then ok = false end end
+    if trig.enterDemandMax ~= nil then hasBound = true; if dem > trig.enterDemandMax then ok = false end end
+    return hasBound and ok
+end
+
+local function matchOpportunityTrigger(trig, settlementID, market, now, options)
+    if trig.minWealth ~= nil and number(market.wealth, 0.5) < trig.minWealth then
+        return false
+    end
+    local bucketHours = math.max(1, math.floor(tonumber(trig.bucketHours) or 72))
+    local bucket = math.floor(now / bucketHours)
+    local seed = tostring(options.worldSeed or "") .. "|" .. tostring(settlementID) .. "|" .. tostring(bucket)
+    local chance = math.max(0, math.min(100, tonumber(trig.chancePercent) or 20))
+    return (hashInt(seed) % 100) < chance
+end
+
+local function tryRegister(evReg, reg, arch, targetKey, id, now, activeByID, created, extra)
+    local trig = type(arch.trigger) == "table" and arch.trigger or {}
+    local eid = compoundEventID(arch.id, targetKey, id)
+    if activeByID[eid] or onCooldown(eid, now, trig.cooldownHours) then
+        return false
+    end
+    local dur = tonumber(trig.durationHours) or Producer.DURATION_HOURS
+    local endsAt = math.min(MAX_TIMESTAMP, now + dur)
+    local ev = reg.BuildEvent(arch.id, targetKey, eid, { kind = "settlement", id = id }, now, endsAt, extra)
+    if ev and evReg.Register(eid, ev) then
+        activeByID[eid] = ev
+        created[#created + 1] = eid
+        return true
+    end
+    return false
+end
+
+-- Single canonical registry-driven evaluator (S1).
 function Producer.EvaluateSettlement(settlementID, options)
     local id = bounded(settlementID)
     local mSvc = marketSvc()
     local evReg = eventsSvc()
-    local defs = defsSvc()
+    local reg = registrySvc()
     if not authority() then return nil, "server_authority_required" end
     if id == "" then return nil, "settlement_id_required" end
     if not mSvc or type(mSvc.Get) ~= "function" then return nil, "market_service_unavailable" end
     if not evReg or type(evReg.Register) ~= "function" then return nil, "market_event_registry_unavailable" end
-    if not defs or type(defs.BuildArchetypeEvent) ~= "function" then return nil, "market_event_definition_unavailable" end
+    if not reg or type(reg.List) ~= "function" then return nil, "market_event_definition_unavailable" end
 
     options = type(options) == "table" and options or {}
     local market, reason = mSvc.Get(id)
     if not market then return nil, reason end
     local now = resolveNow(options, market)
     local flows = type(market.itemFlows) == "table" and market.itemFlows or {}
-    local activeCount, nativeList = countNativeForSettlement(id, now)
+    local activeList = (type(evReg.ListActive) == "function" and evReg.ListActive(id, nil, { now = now })) or {}
+    local activeByID = {}
+    local nativeList = {}
+    for i = 1, #activeList do
+        local ev = activeList[i]
+        if ev and Producer.IsNativeEventID(ev.eventID) then
+            nativeList[#nativeList + 1] = ev
+            activeByID[ev.eventID] = ev
+        end
+    end
+    local activeCount = #nativeList
     local created = {}
     local cleared = {}
-    local activeByID = {}
+    local ctx = { settlementID = id, now = now, options = options, flows = flows }
 
-    -- 1. Hysteresis clearing of existing compound item_glut / item_shortage / category events
+    -- 1. Hysteresis clearing across all registered archetypes
     for i = 1, #nativeList do
         local ev = nativeList[i]
-        local eid = ev.eventID
-        activeByID[eid] = ev
-        if string.sub(eid, 1, #Producer.NATIVE_PREFIX) == Producer.NATIVE_PREFIX then
-            local targetKey = ev.params and ev.params.targetKey or nil
-            if ev.type == "item_glut" and targetKey then
-                local f = tonumber(flows[targetKey]) or 0
-                if f <= Producer.ITEM_GLUT_CLEAR then
-                    clearByID(eid, ev, now)
-                    cleared[#cleared + 1] = eid
-                    activeByID[eid] = nil
-                    activeCount = activeCount - 1
-                end
-            elseif ev.type == "item_shortage" and targetKey then
-                local f = tonumber(flows[targetKey]) or 0
-                if f >= Producer.ITEM_SHORTAGE_CLEAR then
-                    clearByID(eid, ev, now)
-                    cleared[#cleared + 1] = eid
-                    activeByID[eid] = nil
-                    activeCount = activeCount - 1
-                end
-            elseif (ev.type == "category_shortage" or ev.type == "category_surplus") and targetKey then
-                local cat = market.categories and market.categories[targetKey] or nil
-                local sup = number(cat and cat.supply, 0.5)
-                local dem = number(cat and cat.demand, 0.5)
-                local shouldClear = (ev.type == "category_shortage" and (sup >= Producer.SHORTAGE_CLEAR_SUPPLY or dem <= Producer.SHORTAGE_CLEAR_DEMAND))
-                    or (ev.type == "category_surplus" and (sup <= Producer.SURPLUS_CLEAR_SUPPLY or dem >= Producer.SURPLUS_CLEAR_DEMAND))
-                if shouldClear then
-                    clearByID(eid, ev, now)
-                    cleared[#cleared + 1] = eid
-                    activeByID[eid] = nil
-                    activeCount = activeCount - 1
-                end
-            end
+        local arch = reg.Get(ev.type)
+        if arch and shouldClearTrigger(arch, ev, market, flows, ctx) then
+            clearByID(ev.eventID, ev, now)
+            cleared[#cleared + 1] = ev.eventID
+            activeByID[ev.eventID] = nil
+            activeCount = activeCount - 1
         end
     end
 
     local actorHint = shouldBroadcastActor(options) and options.actorHint or nil
     local gateway = rawget(DTCommon, "MarketSenseGateway")
-
-    -- 2. Induce item_glut / item_shortage from sparse itemFlows (highest priority)
+    local archetypes = reg.List()
     local flowKeys = {}
     for k in pairs(flows) do flowKeys[#flowKeys + 1] = k end
     sortList(flowKeys)
-    for i = 1, #flowKeys do
+    local catKeys = {}
+    for k in pairs(market.categories or {}) do catKeys[#catKeys + 1] = k end
+    sortList(catKeys)
+
+    -- 2. Evaluate item_flow triggers first (highest specificity)
+    for ai = 1, #archetypes do
         if activeCount >= Producer.MAX_ACTIVE_PER_SETTLEMENT then break end
-        local ft = flowKeys[i]
-        local fVal = tonumber(flows[ft]) or 0
-        local arch = (fVal >= Producer.ITEM_GLUT_ENTER and "item_glut")
-            or (fVal <= Producer.ITEM_SHORTAGE_ENTER and "item_shortage")
-            or nil
-        if arch then
-            local eid = compoundEventID(arch, ft, id)
-            if not activeByID[eid] and not onCooldown(eid, now) then
-                local meta = gateway and type(gateway.GetItemMeta) == "function" and gateway.GetItemMeta(ft) or nil
-                local label = (meta and meta.displayName)
-                    or (gateway and type(gateway.GetDisplayName) == "function" and gateway.GetDisplayName(ft))
-                    or nil
-                local subKey = (meta and meta.category and meta.subcategory)
-                    and (meta.category .. "." .. meta.subcategory) or nil
-                local endsAt = math.min(MAX_TIMESTAMP, now + Producer.ITEM_DURATION_HOURS)
-                local ev = defs.BuildArchetypeEvent(arch, ft, eid, { kind = "settlement", id = id }, now, endsAt, {
-                    targetLabel = label,
-                    subcategory = subKey,
-                    cause = (arch == "item_glut") and "player_dump" or "player_buyout",
+        local arch = archetypes[ai]
+        local trig = type(arch.trigger) == "table" and arch.trigger or nil
+        if trig and trig.kind == "item_flow" then
+            for fi = 1, #flowKeys do
+                if activeCount >= Producer.MAX_ACTIVE_PER_SETTLEMENT then break end
+                local ft = flowKeys[fi]
+                local fVal = tonumber(flows[ft]) or 0
+                if matchItemFlowTrigger(trig, fVal) then
+                    local meta = gateway and type(gateway.GetItemMeta) == "function" and gateway.GetItemMeta(ft) or nil
+                    local label = (meta and meta.displayName)
+                        or (gateway and type(gateway.GetDisplayName) == "function" and gateway.GetDisplayName(ft))
+                        or nil
+                    local subKey = (meta and meta.category and meta.subcategory)
+                        and (meta.category .. "." .. meta.subcategory) or nil
+                    local cause = (trig.enterMin ~= nil) and "player_dump" or "player_buyout"
+                    if tryRegister(evReg, reg, arch, ft, id, now, activeByID, created, {
+                        targetLabel = label,
+                        subcategory = subKey,
+                        cause = cause,
+                        actorHint = actorHint,
+                    }) then
+                        activeCount = activeCount + 1
+                    end
+                end
+            end
+        end
+    end
+
+    -- 3. Evaluate custom & opportunity triggers
+    for ai = 1, #archetypes do
+        if activeCount >= Producer.MAX_ACTIVE_PER_SETTLEMENT then break end
+        local arch = archetypes[ai]
+        local trig = type(arch.trigger) == "table" and arch.trigger or nil
+        if trig and trig.kind == "custom" and type(trig.evaluate) == "function" then
+            local ok, matched, customTarget, customLabel = pcall(trig.evaluate, market, ctx)
+            if ok and matched == true then
+                local tk = tostring(customTarget or trig.targetKey or arch.id)
+                local tl = customLabel or trig.targetLabel or tk
+                if tryRegister(evReg, reg, arch, tk, id, now, activeByID, created, {
+                    targetLabel = tl,
+                    cause = arch.defaultCause,
                     actorHint = actorHint,
-                })
-                if ev and evReg.Register(eid, ev) then
-                    activeByID[eid] = ev
-                    created[#created + 1] = eid
+                }) then
+                    activeCount = activeCount + 1
+                end
+            end
+        elseif trig and trig.kind == "opportunity" then
+            if matchOpportunityTrigger(trig, id, market, now, options) then
+                local tk = tostring(trig.targetKey or arch.id)
+                if tryRegister(evReg, reg, arch, tk, id, now, activeByID, created, {
+                    targetLabel = trig.targetLabel or tk,
+                    cause = arch.defaultCause,
+                }) then
                     activeCount = activeCount + 1
                 end
             end
         end
     end
 
-    -- 3. Induce category_shortage / category_surplus across all 13 categories
-    local catKeys = {}
-    for k in pairs(market.categories or {}) do catKeys[#catKeys + 1] = k end
-    sortList(catKeys)
-    for i = 1, #catKeys do
+    -- 4. Evaluate category_pressure triggers across all 13 categories
+    for ai = 1, #archetypes do
         if activeCount >= Producer.MAX_ACTIVE_PER_SETTLEMENT then break end
-        local catName = catKeys[i]
-        local cat = market.categories[catName]
-        local sup = number(cat and cat.supply, 0.5)
-        local dem = number(cat and cat.demand, 0.5)
-        local arch = (sup <= Producer.SHORTAGE_ENTER_SUPPLY and dem >= Producer.SHORTAGE_ENTER_DEMAND and "category_shortage")
-            or (sup >= Producer.SURPLUS_ENTER_SUPPLY and dem <= Producer.SURPLUS_ENTER_DEMAND and "category_surplus")
-            or nil
-        if arch then
-            local eid = compoundEventID(arch, catName, id)
-            if not activeByID[eid] and not onCooldown(eid, now) then
-                local endsAt = math.min(MAX_TIMESTAMP, now + Producer.DURATION_HOURS)
-                local ev = defs.BuildArchetypeEvent(arch, catName, eid, { kind = "settlement", id = id }, now, endsAt, {
-                    targetLabel = catName,
-                    cause = arch,
-                })
-                if ev and evReg.Register(eid, ev) then
-                    activeByID[eid] = ev
-                    created[#created + 1] = eid
-                    activeCount = activeCount + 1
+        local arch = archetypes[ai]
+        local trig = type(arch.trigger) == "table" and arch.trigger or nil
+        if trig and trig.kind == "category_pressure" then
+            for ci = 1, #catKeys do
+                if activeCount >= Producer.MAX_ACTIVE_PER_SETTLEMENT then break end
+                local catName = catKeys[ci]
+                local cat = market.categories[catName]
+                local sup = number(cat and cat.supply, 0.5)
+                local dem = number(cat and cat.demand, 0.5)
+                if matchCategoryTrigger(trig, sup, dem) then
+                    if tryRegister(evReg, reg, arch, catName, id, now, activeByID, created, {
+                        targetLabel = catName,
+                        cause = arch.defaultCause,
+                    }) then
+                        activeCount = activeCount + 1
+                    end
                 end
             end
+        end
+    end
+
+    -- 5. Auto-commit WantedOrders when settlement events change (S6/S8)
+    if (#created > 0 or #cleared > 0) then
+        local wanted = rawget(DTCommon, "WantedOrders")
+        if wanted and type(wanted.GenerateForSettlement) == "function" then
+            pcall(wanted.GenerateForSettlement, id, { now = now, commit = true })
         end
     end
 
@@ -411,7 +365,20 @@ function Producer.EvaluateSettlement(settlementID, options)
         activeCount = activeCount,
         created = created,
         cleared = cleared,
+        changed = (#created > 0 or #cleared > 0),
     }
+end
+
+-- Legacy alias delegates to EvaluateSettlement so zero duplicate events can stack (S1).
+function Producer.Evaluate(settlementID, options)
+    local res, err = Producer.EvaluateSettlement(settlementID, options)
+    if not res then return nil, err end
+    res.eventID = res.created[1] or res.cleared[1] or Producer.EventID(settlementID)
+    res.state = (res.created[1] and "condition_entered")
+        or (res.cleared[1] and "cleared")
+        or (res.activeCount > 0 and "active")
+        or "neutral"
+    return res
 end
 
 return Producer

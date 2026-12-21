@@ -208,6 +208,7 @@ T.suite("conversation_radio_ui.trader_dialogue_referral", function()
     end)
 
     T.test("survivor_scrap_barter_profile_stays_out_of_merchant_pool", function()
+        T.addPackagePaths()
         local Lines = loadModulesWithKnowledgeStub()
         local Specialties = require "DTCommon/DTCommon_TraderSpecialties"
         local scrap = Specialties.Get("survivor_junk")

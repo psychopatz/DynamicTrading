@@ -1,0 +1,129 @@
+# DynamicTrading — Modding & Addon Guide
+
+This guide ships directly inside `DTCommon/common/media/lua/shared/DTCommon/Definitions/` so you can extend DynamicTrading's economy without editing any core DynamicTrading files.
+
+All public registration helpers live on `DTCommon` and are safe to call from your mod's `shared/` Lua files (just list `DTCommon` in your `mod.info` `require=`).
+
+---
+
+## 1. Register a Custom Market Event
+
+```lua
+DTCommon.RegisterMarketEvent("coffee_craze", {
+    type = "coffee_craze",
+    convoTopic = "coffee_craze", -- matches dialogue dt.trader.market_rumors
+    importance = 2,
+    headlineKey = "MyMod_CoffeeCraze_Headline",
+    headlineFallback = "{target} craze in {settlement}",
+    descriptionKey = "MyMod_CoffeeCraze_Description",
+    defaultCause = "rumor",
+
+    -- Trigger kinds: "item_flow", "category_pressure", "opportunity", or "custom"
+    trigger = {
+        kind = "custom",
+        targetKey = "Base.Coffee2",
+        targetLabel = "Coffee",
+        durationHours = 18,
+        cooldownHours = 36,
+        evaluate = function(market, ctx)
+            -- Return true to activate, or false to skip
+            return (market.wealth or 0.5) >= 0.55
+        end,
+        shouldClear = function(event, market, ctx)
+            return false -- let durationHours expire naturally
+        end,
+    },
+
+    buildModifiers = function(targetKey, extra)
+        return {
+            {
+                marketTag = "item:" .. tostring(targetKey),
+                supplyDelta = -0.25,
+                demandDelta = 0.35,
+                availabilityMultiplier = 0.65,
+                priceMultiplier = 1.45,
+            },
+        }
+    end,
+})
+```
+
+### Supported Modifier Selectors
+- `item:<fullType>` (e.g., `item:Base.Cabbage` or `item:Brita.AR15`)
+- `sub:<Category.Subcategory>` (e.g., `sub:Liquid.Fuel`, `sub:Beverage.Water`)
+- `tag:<ExpandedTag>` (e.g., `tag:Rarity.Rare`, `tag:Theme.Winter`)
+- `cat:<Category>` or bare `<Category>` (e.g., `cat:Medical`)
+
+### Built-in Trigger Kinds
+- `item_flow`: `{ enterMin?, clearMax?, enterMax?, clearMin?, durationHours, cooldownHours }`
+- `category_pressure`: `{ enterSupplyMax?, enterDemandMin?, enterSupplyMin?, enterDemandMax?, clearSupplyMin?, clearDemandMax?, clearSupplyMax?, clearDemandMin?, durationHours, cooldownHours }`
+- `opportunity`: `{ bucketHours, chancePercent, minWealth?, targetKey, targetLabel, durationHours, cooldownHours }`
+- `custom`: `{ targetKey, targetLabel, durationHours, cooldownHours, evaluate(market, ctx), shouldClear(event, market, ctx) }`
+
+---
+
+## 2. Register a Custom Trader Specialty
+
+```lua
+DTCommon.RegisterTraderSpecialty({
+    id = "apothecary",
+    label = "Apothecary",
+    categories = { "Medical", "Beverage" },
+    subcategories = { "Beverage.Water" },
+    budgetMultiplier = 1.15,
+    buySpread = 1.03,
+    affinityBuyback = 0.74,
+    quantityScale = 1.1,
+    quantityRange = { 1, 4 },
+    profileBias = { commercial = 4, military = 2, default = 2 },
+})
+```
+
+---
+
+## 3. Register a Custom Settlement Market Profile
+
+```lua
+DTCommon.RegisterMarketProfile("harbor", {
+    wealth = 0.68,
+    categories = {
+        Food = { supply = 0.72, demand = 0.40 },
+        Liquid = { supply = 0.78, demand = 0.48 },
+        Container = { supply = 0.80, demand = 0.35 },
+        Tool = { supply = 0.65, demand = 0.50 },
+    },
+})
+```
+
+---
+
+## 4. Register a Custom B42 Fluid
+
+```lua
+DTCommon.RegisterFluidCommerce("Biodiesel", {
+    baseRatePerLiter = 36,
+    selector = "sub:Liquid.Fuel",
+    referenceItem = "MyMod.BiodieselCan", -- optional MarketSense item to strip vessel value from
+    fluidCapacity = 10,
+    category = "Liquid",
+})
+```
+
+---
+
+## 5. Extend Trader Market Rumor Dialogue (`.convo`)
+
+1. Register your mod ID as a `ConvoDSL` source:
+   ```lua
+   DTCommon.RegisterEventAddon("MyModID")
+   ```
+2. Add `Contents/mods/MyMod/common/media/translation/EN/ConvoBlocks/social/my_rumors.convo`:
+   ```text
+   language EN
+   namespace dtcommon
+
+   extend dialogue dt.trader.market_rumors
+     say [topic=coffee_craze] as coffee_craze:
+       "Everyone in {market.settlement} is tearing the town apart for {market.target_label}."
+   ```
+   Available tokens: `{market.settlement}`, `{market.event_type}`, `{market.target_label}`, `{market.cause}`, `{market.actor}`, `{market.wanted_label}`.
