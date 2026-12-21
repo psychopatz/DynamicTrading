@@ -620,6 +620,11 @@ function Stock.SnapshotSellRows(physical, pricingContext, itemFilter)
     local audit = tradeAudit()
     local auditEnabled = auditIsEnabled(audit)
     local hasFilter = type(itemFilter) == "function"
+    local appetite = rawget(DTCommon, "TraderAppetite")
+    local traderRecord = type(pricingContext) == "table" and pricingContext.traderRecord or nil
+    local traderStore = type(pricingContext) == "table" and pricingContext.traderStore or nil
+    local useAppetite = appetite ~= nil and type(appetite.Evaluate) == "function"
+        and (traderRecord ~= nil or (type(pricingContext) == "table" and pricingContext.enforceAppetite == true))
     local scanned = 0
     local eligible = 0
     local accepted = 0
@@ -650,16 +655,56 @@ function Stock.SnapshotSellRows(physical, pricingContext, itemFilter)
             local tItem0 = clockMs()
             local quote = Stock.Quote(fullType, DTCommon.OP_SELL, item,
                 pricingContext)
+            local verdict = nil
+            if useAppetite then
+                verdict = appetite.Evaluate(traderRecord, traderStore, fullType, item, pricingContext, {
+                    wantedMatch = quote.wantedMatch == true,
+                    itemFlow = quote.itemFlow,
+                    eventPriceMultiplier = quote.eventPriceMultiplier,
+                })
+            end
             local dtItem = math.max(0, clockMs() - tItem0)
             if dtItem > slowMs then
                 slowMs = dtItem
                 slowItem = fullType
             end
-            if quote.ok then
+            local quantity = math.max(1, math.floor(
+                tonumber(itemValue(item, "getCount", 1)) or 1))
+            if verdict and verdict.refused == true then
+                local rKey = fullType .. "\031REFUSED\031" .. tostring(verdict.reason or "Refused")
+                local row = byKey[rKey]
+                if not row then
+                    row = {
+                        fullType = fullType,
+                        itemIDs = {},
+                        itemIDQuantities = {},
+                        quantity = 0,
+                        unitPrice = 0,
+                        refused = true,
+                        refusedReason = tostring(verdict.reason or "Refused"),
+                        refusedCode = verdict.reasonCode,
+                        appetiteTier = "REFUSED",
+                        maxAcceptQty = 0,
+                    }
+                    byKey[rKey] = row
+                    rows[#rows + 1] = row
+                end
+                row.itemIDs[#row.itemIDs + 1] = itemID
+                row.itemIDQuantities[#row.itemIDQuantities + 1] = quantity
+                row.quantity = row.quantity + quantity
+            elseif quote.ok then
+                local unitPrice = quote.unitPrice
+                if verdict and verdict.buybackMult and quote.intrinsicPrice then
+                    local adjusted = math.max(1, math.floor(quote.intrinsicPrice * verdict.buybackMult + 0.5))
+                    local buyQ = Stock.Quote(fullType, DTCommon.OP_BUY, item, pricingContext)
+                    if buyQ and buyQ.ok and buyQ.unitPrice then
+                        unitPrice = appetite.ClampNoArbitrage(adjusted, buyQ.unitPrice)
+                    else
+                        unitPrice = adjusted
+                    end
+                end
                 accepted = accepted + 1
-                local quantity = math.max(1, math.floor(
-                    tonumber(itemValue(item, "getCount", 1)) or 1))
-                local key = fullType .. "\031" .. tostring(quote.unitPrice)
+                local key = fullType .. "\031" .. tostring(unitPrice)
                 local row = byKey[key]
                 if not row then
                     row = {
@@ -667,7 +712,7 @@ function Stock.SnapshotSellRows(physical, pricingContext, itemFilter)
                         itemIDs = {},
                         itemIDQuantities = {},
                         quantity = 0,
-                        unitPrice = quote.unitPrice,
+                        unitPrice = unitPrice,
                         availabilityMultiplier = quote.availabilityMultiplier,
                         marketModifier = quote.marketModifier,
                         eventPriceMultiplier = quote.eventPriceMultiplier,
@@ -676,7 +721,9 @@ function Stock.SnapshotSellRows(physical, pricingContext, itemFilter)
                         itemFlowMultiplier = quote.itemFlowMultiplier,
                         quoteBaseUnit = quote.baseWithoutFlow,
                         pairedBuyBaseUnit = quote.buyBaseWithoutFlow,
-                        wantedMatch = quote.wantedMatch == true,
+                        wantedMatch = quote.wantedMatch == true or (verdict ~= nil and verdict.tier == "WANTED"),
+                        appetiteTier = verdict and verdict.tier or nil,
+                        maxAcceptQty = verdict and verdict.maxAcceptQty or nil,
                     }
                     if auditEnabled then
                         row.explanation = quote.explanation

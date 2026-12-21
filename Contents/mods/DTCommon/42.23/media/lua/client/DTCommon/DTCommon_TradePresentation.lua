@@ -18,8 +18,12 @@ function Helpers.FormatPriceTags(row)
     local function tr(key, fb)
         return type(tFn) == "function" and tFn(key, fb) or fb
     end
-    if row.wantedMatch == true then
+    if row.wantedMatch == true or row.appetiteTier == "WANTED" then
         tags[#tags + 1] = tr("UI_DTCommon_PriceTag_Wanted", "Wanted")
+    elseif row.appetiteTier == "PREFERRED" then
+        tags[#tags + 1] = tr("UI_DTCommon_PriceTag_Specialty", "Specialty")
+    elseif row.appetiteTier == "RELUCTANT" then
+        tags[#tags + 1] = tr("UI_DTCommon_PriceTag_LowInterest", "Low Interest")
     end
     local flowMult = tonumber(row.itemFlowMultiplier) or 1.0
     if flowMult <= 0.78 then
@@ -99,6 +103,21 @@ function Helpers.DecorateRow(side, row, endpoint, fallbackSnapshot)
     if type(row) ~= "table" then return row end
     local snap = (type(endpoint) == "table" and endpoint.snapshot) or fallbackSnapshot
     local metaRow = findSnapshotRow(snap, side, row) or row
+    if side == "sell" and metaRow then
+        if metaRow.refused == true then
+            row.refused = true
+            row.refusedReason = metaRow.refusedReason or "Refused"
+            row.maxAcceptQty = 0
+            row.appetiteTier = "REFUSED"
+            return row
+        end
+        if metaRow.maxAcceptQty ~= nil then
+            row.maxAcceptQty = metaRow.maxAcceptQty
+        end
+        if metaRow.appetiteTier ~= nil then
+            row.appetiteTier = metaRow.appetiteTier
+        end
+    end
     local tags = Helpers.FormatPriceTags(metaRow)
     if #tags > 0 then
         row.priceTagText = table.concat(tags, ", ")

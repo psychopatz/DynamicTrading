@@ -433,6 +433,12 @@ local function prepareSellRows(physical, player, rows, pricingContext)
     local selections = {}
     local seenIDs = {}
     local flowOffsets = {}
+    local acceptedCounts = {}
+    local appetite = rawget(DTCommon, "TraderAppetite")
+    local traderRecord = type(pricingContext) == "table" and pricingContext.traderRecord or nil
+    local traderStore = type(pricingContext) == "table" and pricingContext.traderStore or nil
+    local useAppetite = appetite ~= nil and type(appetite.Evaluate) == "function"
+        and (traderRecord ~= nil or (type(pricingContext) == "table" and pricingContext.enforceAppetite == true))
     local total = 0
     local prevOffset = type(pricingContext) == "table" and pricingContext._flowOffset or nil
     for rowIndex = 1, #rows do
@@ -487,16 +493,43 @@ local function prepareSellRows(physical, player, rows, pricingContext)
                 if type(pricingContext) == "table" then pricingContext._flowOffset = prevOffset end
                 return nil, nil, quote.reason
             end
+            local unitPrice = quote.unitPrice
+            if useAppetite then
+                local verdict = appetite.Evaluate(traderRecord, traderStore, row.fullType, item, pricingContext, {
+                    wantedMatch = quote.wantedMatch == true,
+                    itemFlow = quote.itemFlow,
+                    eventPriceMultiplier = quote.eventPriceMultiplier,
+                })
+                if verdict and verdict.refused == true then
+                    if type(pricingContext) == "table" then pricingContext._flowOffset = prevOffset end
+                    return nil, nil, verdict.reasonCode or "appetite_refused"
+                end
+                local already = acceptedCounts[row.fullType] or 0
+                if verdict and verdict.maxAcceptQty ~= nil and (already + 1) > verdict.maxAcceptQty then
+                    if type(pricingContext) == "table" then pricingContext._flowOffset = prevOffset end
+                    return nil, nil, "appetite_overstocked"
+                end
+                acceptedCounts[row.fullType] = already + 1
+                if verdict and verdict.buybackMult and quote.intrinsicPrice then
+                    local adjusted = math.max(1, math.floor(quote.intrinsicPrice * verdict.buybackMult + 0.5))
+                    local buyQ = Stock.Quote(row.fullType, DTCommon.OP_BUY, item, pricingContext)
+                    if buyQ and buyQ.ok and buyQ.unitPrice then
+                        unitPrice = appetite.ClampNoArbitrage(adjusted, buyQ.unitPrice)
+                    else
+                        unitPrice = adjusted
+                    end
+                end
+            end
             local norm = math.max(1, tonumber(quote.itemFlowNorm) or 4)
             flowOffsets[row.fullType] = (flowOffsets[row.fullType] or 0) + (1 / norm)
             selections[#selections + 1] = {
                 item = item,
                 itemID = wantedID,
                 fullType = row.fullType,
-                unitPrice = quote.unitPrice,
+                unitPrice = unitPrice,
                 rowIndex = rowIndex,
             }
-            total = total + quote.unitPrice
+            total = total + unitPrice
         end
     end
     if type(pricingContext) == "table" then pricingContext._flowOffset = prevOffset end
@@ -698,6 +731,8 @@ function Service.Snapshot(traderID, player, accessOptions)
     if not store then return nil, loadReason end
     local tLoad = nowMs()
     pricingContext = buildPricingContext(record, player)
+    pricingContext.traderRecord = record
+    pricingContext.traderStore = store
     local tCtx = nowMs()
     items, reason = Stock.SnapshotItems(record, store, pricingContext)
     if reason then return nil, reason end
@@ -1069,6 +1104,8 @@ function Service.ExecuteTradeBasket(player, request)
     stock, reason = Storage.LoadInventory(record)
     if not stock then return failure(traderID, "BASKET", reason) end
     applyCaravanCapacity(record, stock)
+    pricingContext.traderRecord = record
+    pricingContext.traderStore = stock
     if not player or type(player.getInventory) ~= "function" then
         return failure(traderID, "BASKET", "player_inventory_unavailable")
     end
