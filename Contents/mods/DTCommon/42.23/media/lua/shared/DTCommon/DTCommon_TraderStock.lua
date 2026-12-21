@@ -295,7 +295,21 @@ function Stock.Quote(fullType, operation, inventoryItem, pricingContext)
     if itemFlowMultiplier ~= itemFlowMultiplier or itemFlowMultiplier <= 0 then
         itemFlowMultiplier = 1
     end
-    local baseFactorWithoutFlow = (1 + marketModifier) * eventPriceMultiplier
+    local traitMultiplier = 1
+    if pricing and type(pricing.ComputeTraitPriceMultiplier) == "function"
+        and type(pricingContext) == "table"
+        and (pricingContext.traderTraits ~= nil or pricingContext.playerTraits ~= nil)
+    then
+        local side = (operation == DTCommon.OP_SELL) and "sell" or "buy"
+        traitMultiplier = tonumber(pricing.ComputeTraitPriceMultiplier(
+            pricingContext.traderTraits,
+            pricingContext.playerTraits,
+            side,
+            itemContext.isRare == true,
+            itemContext.isUtility == true
+        )) or 1
+    end
+    local baseFactorWithoutFlow = (1 + marketModifier) * eventPriceMultiplier * traitMultiplier
     local baseWithoutFlow = commercialBase * baseFactorWithoutFlow * relationshipFactor
     local buyBaseWithoutFlow = price.intrinsicPrice * pairedBuyMargin * baseFactorWithoutFlow * (1 - modifier)
     local combinedFactor = baseFactorWithoutFlow * itemFlowMultiplier

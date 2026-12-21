@@ -6,10 +6,12 @@ namespace dtcommon
 dialogue dt.trader.market_rumors
   say [topic=item_glut] as item_glut:
     "Market's drowned in {market.target_label} right now. You can barely give 'em away over in {market.settlement}."
-    "Too much {market.target_label} hitting the table lately — prices hit the floor."
+    "Too much {market.target_label} hitting the table lately - prices hit the floor."
+    "Don't bother hauling {market.target_label} to {market.settlement} - the whole market crashed."
   say [topic=item_shortage] as item_shortage:
     "Folks over in {market.settlement} are desperate for {market.target_label}. Paying good money if you've got any."
     "Haven't seen decent {market.target_label} in days. Bring some in and you'll make a fair haul."
+    "{market.target_label} prices shot through the roof in {market.settlement} lately."
   say [topic=category_shortage] as category_shortage:
     "Word is {market.target_label} supplies are running thin around {market.settlement}."
   say [topic=category_surplus] as category_surplus:

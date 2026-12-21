@@ -7,9 +7,11 @@ dialogue dt.trader.market_rumors
   say [topic=item_glut] as item_glut:
     "Sobrang dami ng {market.target_label} sa {market.settlement} ngayon. Bagsak na ang presyo."
     "Halos ipamigay na lang ang {market.target_label} sa dami ng nagbebenta."
+    "Huwag ka nang magdala ng {market.target_label} sa {market.settlement} - bumagsak na ang merkado."
   say [topic=item_shortage] as item_shortage:
     "Hirap makahanap ng {market.target_label} sa {market.settlement}. Malaki ang bayad kung meron ka."
     "Ilang araw nang walang maayos na {market.target_label}. Maganda ang kita kung magdadala ka."
+    "Tumaas nang husto ang presyo ng {market.target_label} sa {market.settlement} nitong huli."
   say [topic=category_shortage] as category_shortage:
     "Nauubos na ang supply ng {market.target_label} malapit sa {market.settlement}."
   say [topic=category_surplus] as category_surplus:

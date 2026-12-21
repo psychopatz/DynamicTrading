@@ -363,6 +363,55 @@ function Choices.BuildLandingChoices(liveCtx, params)
             response = function() return Topics.BuyingPolicyResponse(traderID) end,
             order = 66,
         }
+        -- Gamified haggle choices: hovering highlights live green acceptance
+        -- zones on Core's unified 2D Relationship Graph.
+        local haggleSvc = rawget(DTCommon, "Haggle")
+        if not haggleSvc then
+            local okH, loadedH = pcall(require, "DTCommon/DTCommon_HaggleService")
+            if okH and type(loadedH) == "table" then haggleSvc = loadedH end
+        end
+        if mode ~= "radio" and haggleSvc and type(haggleSvc.Attempt) == "function" then
+            local traderTraits = (liveRec and (liveRec.traits or (liveRec.ca and liveRec.ca.traits))) or nil
+            local haggleOptions = {
+                { id = "dt.haggle.fair", text = "Ask for a small discount (-8%)", discount = 0.08, order = 67 },
+                { id = "dt.haggle.bold", text = "Push for a better deal (-20%)", discount = 0.20, order = 68 },
+                { id = "dt.haggle.greedy", text = "Demand a steep cut (-35%)", discount = 0.35, order = 69 },
+            }
+            for hi = 1, #haggleOptions do
+                local opt = haggleOptions[hi]
+                local reqID, reqCtx = haggleSvc.BuildGraphContext(opt.discount, traderTraits, nil, nil)
+                choices[#choices + 1] = {
+                    id = opt.id,
+                    text = opt.text,
+                    requirement = reqID,
+                    requirementContext = reqCtx,
+                    response = function()
+                        local res = haggleSvc.Attempt({
+                            traderID = traderID,
+                            playerKey = "player:local",
+                            requestedDiscount = opt.discount,
+                            traderTraits = traderTraits,
+                            relationship = relationship,
+                            settlementID = liveRec and liveRec.ca and liveRec.ca.currentSettlementID or nil,
+                        })
+                        if not res then return "Not interested right now." end
+                        if res.outcome == "accepted" then
+                            return string.format("Deal - I'll knock %d%% off. (Patience %d/%d)",
+                                math.floor(res.discount * 100), res.patience, res.maxPatience)
+                        elseif res.outcome == "counter" then
+                            return string.format("Too steep. Best I can do is %d%% off. (Patience %d/%d)",
+                                math.floor(res.counterDiscount * 100), res.patience, res.maxPatience)
+                        elseif res.outcome == "walked_away" then
+                            return "Enough. We're done haggling for now."
+                        elseif res.outcome == "locked" then
+                            return "I already told you - price is final today."
+                        end
+                        return string.format("No chance. (Patience %d/%d)", res.patience, res.maxPatience)
+                    end,
+                    order = opt.order,
+                }
+            end
+        end
     end
 
     choices[#choices + 1] = {
