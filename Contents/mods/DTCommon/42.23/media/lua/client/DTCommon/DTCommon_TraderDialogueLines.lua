@@ -204,55 +204,165 @@ function Lines.TradeReply(role, mode, relationship, personality, seed)
         or "Sure, take a look at what I've got."
 end
 
-function Lines.OccupationReply(role, relationship, seed)
+local OCCUPATION_REPLY_RADIO = {
+    guard = {
+        friendly = "Copy - I'm on radio watch for the caravan. Keeping an eye on the road.",
+        neutral = "Guard on watch. Handling the radio while we're moving.",
+        cautious = "Watch duty. You're on a guard's channel - state your business.",
+        hostile = "You're talking to the gun on watch. Keep the frequency clear.",
+    },
+    merchant = {
+        friendly = "This is the merchant on the line. Always glad to hear a friendly signal.",
+        neutral = "Merchant speaking. I handle the trades when we meet up.",
+        cautious = "I run the trades for this caravan. Keep it brief on the air.",
+        hostile = "Merchant here. Say what you want before I switch channels.",
+    },
+    survivor = {
+        friendly = "Just a crew surviving out here - we've got spare scrap if we ever cross paths.",
+        neutral = "Not a real trader, just monitoring the band with my group. Got a bit of junk to swap.",
+        cautious = "Just scraping by on the road. Don't have much worth hauling.",
+        hostile = "Not a shopkeeper. Quit clogging the band unless you're serious.",
+    },
+}
+
+local GUARD_WATCH_NEARBY = {
+    friendly = {
+        "Road's been mostly quiet on our side. Watch the corners near town.",
+        "Calm enough right now - still keeping one hand on the strap.",
+    },
+    neutral = {
+        "Nothing I can't handle so far. Stay sharp out there.",
+        "Quiet stretch, mostly stragglers drifting off the highway.",
+    },
+    cautious = {
+        "Wouldn't drop my guard around here. Move carefully.",
+    },
+    hostile = {
+        "Clear enough if you keep moving.",
+    },
+}
+
+local GUARD_WATCH_RADIO = {
+    friendly = {
+        "Copy - our perimeter's clear for now. Watch the highways if you're moving.",
+        "Quiet on our side of the band. Keep your eyes open out there.",
+    },
+    neutral = {
+        "Quiet stretch on this end. Staying on watch in case anything rolls in.",
+        "Clear enough for now - static's worse than the road today.",
+    },
+    cautious = {
+        "Holding the channel, nothing to report to strangers. Stay sharp.",
+    },
+    hostile = {
+        "None of your concern. Keep the channel clear.",
+    },
+}
+
+local GUARD_TO_MERCHANT_RADIO_NAMED = {
+    friendly = {
+        "Copy - I'm just on watch. %s runs our trades - I can pass the radio over.",
+        "Not my department on the air. %s is our merchant - hang on, I'll hand over the mic.",
+    },
+    neutral = {
+        "Guard on watch here. %s handles our trading - let me pass the mic.",
+        "I only keep watch. Talk to %s if you want to deal - I'll put them on.",
+    },
+}
+
+local GUARD_TO_MERCHANT_RADIO_ANON = {
+    cautious = {
+        "I just monitor the channel. Hold on, I'll see if our merchant wants to talk.",
+    },
+    hostile = {
+        "Wrong person on the mic. Wait if you want the merchant.",
+    },
+}
+
+local MERCHANT_TO_GUARD_RADIO_NAMED = {
+    friendly = {
+        "That's %s - keeping watch and monitoring the band for me.",
+    },
+    neutral = {
+        "%s handles security and takes the radio when I'm busy.",
+    },
+}
+
+local MERCHANT_TO_GUARD_RADIO_ANON = {
+    cautious = {
+        "One of my guards watches the perimeter and covers the radio.",
+    },
+    hostile = {
+        "My guard covers the channel when I'm busy. Stick to business.",
+    },
+}
+
+function Lines.OccupationReply(role, relationship, seed, mode)
     local p = Lines._provider
     if p and type(p.OccupationReply) == "function" then
-        local ok, text = pcall(p.OccupationReply, role, relationship, seed)
+        local ok, text = pcall(p.OccupationReply, role, relationship, seed, mode)
         if ok and type(text) == "string" and text ~= "" then return text end
     end
     local tone = Lines.ClassifyTone(relationship)
     local r = string.lower(tostring(role or ""))
-    local bucket = (r == "guard" or r == "caravan_guard") and OCCUPATION_REPLY.guard
-        or (r == "merchant" or r == "trader" or r == "merchant_trader") and OCCUPATION_REPLY.merchant
-        or (r == "survivor") and OCCUPATION_REPLY.survivor
+    local tableSet = (tostring(mode or "") == "radio") and OCCUPATION_REPLY_RADIO or OCCUPATION_REPLY
+    local bucket = (r == "guard" or r == "caravan_guard") and tableSet.guard
+        or (r == "merchant" or r == "trader" or r == "merchant_trader") and tableSet.merchant
+        or (r == "survivor") and tableSet.survivor
         or nil
     if bucket then
         return bucket[tone] or bucket.neutral
     end
-    return "Just pulling my weight out here, same as everyone else."
+    return tostring(mode or "") == "radio"
+        and "Just pulling watch on the channel, same as everyone else."
+        or "Just pulling my weight out here, same as everyone else."
 end
 
-function Lines.GuardToMerchantReferral(relationship, merchantName, revealName, seed)
+function Lines.GuardWatchReply(relationship, seed, mode)
+    local tone = Lines.ClassifyTone(relationship)
+    local pool = (tostring(mode or "") == "radio") and GUARD_WATCH_RADIO or GUARD_WATCH_NEARBY
+    return hashPick(pool[tone] or pool.neutral, seed)
+        or (tostring(mode or "") == "radio" and "Quiet on this end." or "Quiet stretch so far.")
+end
+
+function Lines.GuardToMerchantReferral(relationship, merchantName, revealName, seed, mode)
     local p = Lines._provider
     if p and type(p.GuardToMerchantReferral) == "function" then
-        local ok, text = pcall(p.GuardToMerchantReferral, relationship, merchantName, revealName, seed)
+        local ok, text = pcall(p.GuardToMerchantReferral, relationship, merchantName, revealName, seed, mode)
         if ok and type(text) == "string" and text ~= "" then return text end
     end
     local tone = Lines.ClassifyTone(relationship)
+    local isRadio = tostring(mode or "") == "radio"
     if revealName and type(merchantName) == "string" and merchantName ~= "" then
-        local template = hashPick(GUARD_TO_MERCHANT_NAMED[tone] or GUARD_TO_MERCHANT_NAMED.neutral, seed)
+        local set = isRadio and GUARD_TO_MERCHANT_RADIO_NAMED or GUARD_TO_MERCHANT_NAMED
+        local template = hashPick(set[tone] or set.neutral, seed)
         if string.find(template, "%%s.-%%s") then
             return string.format(template, merchantName, merchantName)
         end
         return string.format(template, merchantName)
     end
-    return hashPick(GUARD_TO_MERCHANT_ANON[tone] or GUARD_TO_MERCHANT_ANON.cautious, seed)
-        or "I'm just a guard. Talk to the merchant over there if you want to deal."
+    local anon = isRadio and GUARD_TO_MERCHANT_RADIO_ANON or GUARD_TO_MERCHANT_ANON
+    return hashPick(anon[tone] or anon.cautious, seed)
+        or (isRadio and "I just monitor the radio. I'll get the merchant."
+            or "I'm just a guard. Talk to the merchant over there if you want to deal.")
 end
 
-function Lines.MerchantToGuardReferral(relationship, guardName, revealName, seed)
+function Lines.MerchantToGuardReferral(relationship, guardName, revealName, seed, mode)
     local p = Lines._provider
     if p and type(p.MerchantToGuardReferral) == "function" then
-        local ok, text = pcall(p.MerchantToGuardReferral, relationship, guardName, revealName, seed)
+        local ok, text = pcall(p.MerchantToGuardReferral, relationship, guardName, revealName, seed, mode)
         if ok and type(text) == "string" and text ~= "" then return text end
     end
     local tone = Lines.ClassifyTone(relationship)
+    local isRadio = tostring(mode or "") == "radio"
     if revealName and type(guardName) == "string" and guardName ~= "" then
-        local template = hashPick(MERCHANT_TO_GUARD_NAMED[tone] or MERCHANT_TO_GUARD_NAMED.neutral, seed)
+        local set = isRadio and MERCHANT_TO_GUARD_RADIO_NAMED or MERCHANT_TO_GUARD_NAMED
+        local template = hashPick(set[tone] or set.neutral, seed)
         return string.format(template, guardName)
     end
-    return hashPick(MERCHANT_TO_GUARD_ANON[tone] or MERCHANT_TO_GUARD_ANON.cautious, seed)
-        or "One of my guards handles security."
+    local anon = isRadio and MERCHANT_TO_GUARD_RADIO_ANON or MERCHANT_TO_GUARD_ANON
+    return hashPick(anon[tone] or anon.cautious, seed)
+        or (isRadio and "One of my guards handles the channel." or "One of my guards handles security.")
 end
 
 function Lines.HandoffChoiceLabel(targetName, nameKnown, roleKnown, roleID)

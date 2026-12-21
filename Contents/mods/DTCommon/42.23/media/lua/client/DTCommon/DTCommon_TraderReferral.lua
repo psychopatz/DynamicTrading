@@ -223,7 +223,8 @@ function Referral.PerformGuardToMerchantReferral(context, record, activeActorID,
         relationship,
         merchantName,
         revealName,
-        tostring(activeActorID or "") .. ":ref_merchant"
+        tostring(activeActorID or "") .. ":ref_merchant",
+        options.mode or (context and context.mode)
     )
     return {
         text = text,
@@ -278,7 +279,8 @@ function Referral.PerformMerchantToGuardReferral(context, record, activeActorID,
             relationship,
             guardName,
             revealName,
-            tostring(activeActorID or "") .. ":ref_guard"
+            tostring(activeActorID or "") .. ":ref_guard",
+            options.mode or (context and context.mode)
         ),
         referredActorID = guardID,
         referredName = revealName and guardName or nil,
@@ -327,9 +329,21 @@ function Referral.PickRadioGuardPickup(traderID, leaderID, roster, options)
     if options.forceGuardPickup == true then
         return guardID
     end
-    local bucket = options.timeBucket ~= nil and tostring(options.timeBucket) or tostring(worldHourBucket())
-    local roll = deterministicHash(tostring(traderID or "") .. ":radio_pickup:" .. bucket) % 100
-    if roll < 35 then
+    local roll
+    if options.roll ~= nil then
+        roll = tonumber(options.roll) or 99
+    elseif options.timeBucket ~= nil then
+        -- Deterministic override strictly for unit tests / reproducible scenarios.
+        roll = deterministicHash(tostring(traderID or "") .. ":radio_pickup:" .. tostring(options.timeBucket)) % 100
+    elseif type(ZombRand) == "function" then
+        roll = ZombRand(100)
+    elseif math and type(math.random) == "function" then
+        roll = math.random(0, 99)
+    else
+        roll = deterministicHash(tostring(traderID or "") .. ":radio_pickup:" .. tostring(worldHourBucket())) % 100
+    end
+    local chance = tonumber(options.guardPickupChance) or 35
+    if roll < chance then
         return guardID
     end
     return nil

@@ -1048,11 +1048,11 @@ local function discloseIdentityFacet(
     elseif subject == "IDENTITY_OCCUPATION" then
         local roleID = context and context.traderRole or "merchant"
         if knowledge.roleKnown == true and knowledge.knownRoleLabel then
-            return DialogueLines.OccupationReply(roleID, context and context.relationship, context and context.actorID)
+            return DialogueLines.OccupationReply(roleID, context and context.relationship, context and context.actorID, context and context.mode)
         end
         TraderReferral.DiscloseOwnRole(context, knowledge, roleID)
         publishKnowledgeSnapshot(context, knowledge)
-        return DialogueLines.OccupationReply(roleID, context and context.relationship, context and context.actorID)
+        return DialogueLines.OccupationReply(roleID, context and context.relationship, context and context.actorID, context and context.mode)
     end
     return identityResponse(knowledge, canonicalName)
 end
@@ -2597,7 +2597,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
                     id = "guard_watch_status",
                     text = "How's the road looking?",
                     response = function()
-                        return DialogueLines.OccupationReply("guard", relationship, actorID)
+                        return DialogueLines.GuardWatchReply(relationship, actorID, semanticOptions.mode)
                     end,
                     order = 50,
                 }
@@ -2787,21 +2787,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
         channelFreqKhz = resolvedFreqKhz,
         radioCallsign = DialogueLines.FormatRadioCallsign(resolvedFreqKhz),
         signalInfo = signalInfo,
-        onTransmit = semanticOptions.mode == "radio" and function()
-            local radioOS = PsychopatzCore and PsychopatzCore.RadioOS or nil
-            local signals = radioOS and radioOS.Signals or nil
-            local win = radioOS and type(radioOS.GetOpenWindow) == "function"
-                and radioOS.GetOpenWindow(0) or nil
-            local ctx = win and win.context or nil
-            if ctx and signals then
-                if type(signals.EmitRadioNoise) == "function" then
-                    signals.EmitRadioNoise(ctx, "transmit")
-                end
-                if type(signals.DrainBattery) == "function" then
-                    signals.DrainBattery(ctx, 0.004)
-                end
-            end
-        end or nil,
+        onTransmit = nil, -- Handled agnostically by PsychopatzCore.Conversation.Inline for all radio mods.
         onExpandFullView = (semanticOptions.mode ~= "radio") and function()
             local expandOpts = copyOptions(options)
             expandOpts.fullView = true

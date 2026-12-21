@@ -241,6 +241,31 @@ T.suite("conversation_radio_ui.trader_dialogue_referral", function()
             "survivor occupation mentions junk/scrap barter")
         assertAsciiSafe(reply, "survivor_occupation")
     end)
+
+    T.test("radio_guard_pickup_roll_and_mode_dialogue_variants", function()
+        local Lines, Referral = loadModulesWithKnowledgeStub()
+        local picked = Referral.PickRadioGuardPickup("tr_test_1", "n_lead", { "n_lead", "n_guard" }, {
+            mode = "radio", roll = 10,
+        })
+        local skipped = Referral.PickRadioGuardPickup("tr_test_1", "n_lead", { "n_lead", "n_guard" }, {
+            mode = "radio", roll = 80,
+        })
+        assert(picked == "n_guard", "low roll selects guard pickup")
+        assert(skipped == nil, "high roll routes directly to merchant")
+
+        local occRadio = Lines.OccupationReply("guard", { approval = 0 }, "g1", "radio")
+        local occNearby = Lines.OccupationReply("guard", { approval = 0 }, "g1", "nearby")
+        assert(occRadio ~= occNearby, "guard occupation differentiates radio vs nearby")
+        local watchRadio = Lines.GuardWatchReply({ approval = 0 }, "g1", "radio")
+        local watchNearby = Lines.GuardWatchReply({ approval = 0 }, "g1", "nearby")
+        assert(watchRadio ~= watchNearby, "guard watch reply differentiates radio vs nearby")
+        local refRadio = Lines.GuardToMerchantReferral({ approval = 0 }, "Charles", true, "g1", "radio")
+        local refNearby = Lines.GuardToMerchantReferral({ approval = 0 }, "Charles", true, "g1", "nearby")
+        assert(refRadio ~= refNearby, "guard referral differentiates radio vs nearby")
+        assertAsciiSafe(occRadio, "occ_radio")
+        assertAsciiSafe(watchRadio, "watch_radio")
+        assertAsciiSafe(refRadio, "ref_radio")
+    end)
 end)
 
 return T.finish("conversation_radio_ui.trader_dialogue_referral")
