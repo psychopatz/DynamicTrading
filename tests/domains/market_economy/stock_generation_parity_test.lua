@@ -79,10 +79,10 @@ T.suite("market_economy.stock_generation_parity", function()
         package.loaded["DTCommon/Definitions/TraderArchetypes/FuelMechanic"] = nil
         package.loaded["DTCommon/Definitions/TraderArchetypes/Builder"] = nil
         package.loaded["DTCommon/Definitions/TraderArchetypes/Outfitter"] = nil
-        package.loaded["DTCommon/Definitions/TraderArchetypes/TechSalvager"] = nil
+        package.loaded["DTCommon/Definitions/TraderArchetypes/Tech"] = nil
         package.loaded["DTCommon/Definitions/TraderArchetypes/Scavenger"] = nil
         package.loaded["DTCommon/Definitions/TraderArchetypes/GeneralMerchant"] = nil
-        package.loaded["DTCommon/Definitions/TraderArchetypes/SurvivorBarter"] = nil
+        package.loaded["DTCommon/Definitions/TraderArchetypes/Drifter"] = nil
         package.loaded["DTCommon/DTCommon_StockGenerator"] = nil
         local Config = require("DTCommon/DTCommon_Config")
         local Gateway = require("DTCommon/DTCommon_MarketSenseGateway")
@@ -91,13 +91,13 @@ T.suite("market_economy.stock_generation_parity", function()
         require("DTCommon/Definitions/TraderArchetypes/Provisioner")
         require("DTCommon/Definitions/TraderArchetypes/ArmsDealer")
         require("DTCommon/Definitions/TraderArchetypes/Quartermaster")
-        require("DTCommon/Definitions/TraderArchetypes/FuelMechanic")
+        require("DTCommon/Definitions/TraderArchetypes/Mechanic")
         require("DTCommon/Definitions/TraderArchetypes/Builder")
         require("DTCommon/Definitions/TraderArchetypes/Outfitter")
-        require("DTCommon/Definitions/TraderArchetypes/TechSalvager")
+        require("DTCommon/Definitions/TraderArchetypes/Tech")
         require("DTCommon/Definitions/TraderArchetypes/Scavenger")
         require("DTCommon/Definitions/TraderArchetypes/GeneralMerchant")
-        require("DTCommon/Definitions/TraderArchetypes/SurvivorBarter")
+        require("DTCommon/Definitions/TraderArchetypes/Drifter")
         local Generator = require("DTCommon/DTCommon_StockGenerator")
         return Config, Gateway, Specialties, Generator
     end
@@ -118,9 +118,9 @@ T.suite("market_economy.stock_generation_parity", function()
         for _, cat in ipairs(categories) do
             assert(seenCats[cat] == true, "missing specialty coverage for category: " .. cat)
         end
-        local scrap = Specialties.Get("survivor_junk")
-        assert(scrap ~= nil and scrap.maxBasePrice == 60, "survivor_junk preserves maxBasePrice")
-        assert(scrap.categories[1] == "Misc", "survivor_junk uses Misc instead of Junk")
+        local scrap = Specialties.Get("drifter")
+        assert(scrap ~= nil and scrap.maxBasePrice == 60, "drifter preserves maxBasePrice")
+        assert(scrap.categories[1] == "Misc", "drifter uses Misc instead of Junk")
     end)
 
     T.test("az_vanilla_and_modded_parity_across_50_traders", function()
@@ -184,7 +184,7 @@ T.suite("market_economy.stock_generation_parity", function()
         end
 
         -- Scrap trader must enforce maxBasePrice = 60 reading intrinsicPrice
-        local scrapSpec = Specialties.Get("survivor_junk")
+        local scrapSpec = Specialties.Get("drifter")
         local scrapCandidates = Generator.GenerateCandidates({
             seed = "scrap-cap-test",
             specialty = scrapSpec,

@@ -65,12 +65,28 @@ function Provider.GetActorRegistry()
     return registry()
 end
 
+local function generateTraderID(seed, serial, factionHint)
+    local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+    local gen = sw and sw.Generation or nil
+    if not gen then
+        local ok, loaded = pcall(require,
+            "PsychopatzCore/World/SurvivorWorld/Generation/PsychopatzSurvivorWorldGenerationCore")
+        if ok then gen = loaded end
+    end
+    if gen and type(gen.EntityID) == "function" then
+        return gen.EntityID("trader", seed, "dt", serial, factionHint)
+    end
+    return "tr_gen_" .. tostring(serial or 1)
+end
+
 local function nextSequence()
     local count = 0
     if Service and type(Service.ForEach) == "function" then
         Service.ForEach(function(id)
-            if string.sub(tostring(id), 1, 16) == "trader:abstract:"
-                or string.sub(tostring(id), 1, 13) == "trader:world:"
+            local text = tostring(id)
+            if string.sub(text, 1, 3) == "tr_"
+                or string.sub(text, 1, 16) == "trader:abstract:"
+                or string.sub(text, 1, 13) == "trader:world:"
             then
                 count = count + 1
             end
@@ -315,8 +331,15 @@ function Provider.spawnTrader(spec)
         return nil, reason or "lease_acquire_failed"
     end
 
+    local factionObj = candidate.factionID and Runtime.GetRegistry()
+        and Runtime.GetRegistry().GetFaction
+        and Runtime.GetRegistry():GetFaction(candidate.factionID) or nil
     local traderID = spec.traderID
-        or ("trader:world:" .. tostring(sequence))
+        or generateTraderID(
+            spec.seed or candidate.actorID or sequence,
+            sequence,
+            (factionObj and factionObj.name) or candidate.archetype or "trader"
+        )
     local actorName = resolveActorDisplayName(actor)
     local createdID, record = Service.Create({
         traderID = traderID,
@@ -325,7 +348,7 @@ function Provider.spawnTrader(spec)
             or DTCommon.DEFAULT_TRADER_NAME,
         traderRole = spec.traderRole,
         budget = spec.budget,
-        specialty = spec.specialty or candidate.archetype,
+        archetype = spec.archetype or candidate.archetype,
         settlementProfileID = settlement and settlement.profileID or nil,
         abstractAccessEnabled = true,
         actorID = candidate.actorID,
@@ -733,9 +756,14 @@ function Provider.BindActorGroupForTalk(actorID, spec)
     if not committed then return nil, nil, reason or "lease_acquire_failed" end
 
     local isProper = candidate.isProperTrader == true
-    local traderID = isProper
-        and ("trader:group:" .. tostring(candidate.groupID or candidate.actorID))
-        or ("barter:group:" .. tostring(candidate.groupID or candidate.actorID))
+    local factionObj = candidate.factionID and Runtime.GetRegistry()
+        and Runtime.GetRegistry().GetFaction
+        and Runtime.GetRegistry():GetFaction(candidate.factionID) or nil
+    local traderID = generateTraderID(
+        candidate.groupID or candidate.actorID,
+        nextSequence(),
+        (factionObj and factionObj.name) or (isProper and candidate.archetype or "drifter")
+    )
     local actorName = resolveActorDisplayName(actor)
     local settlementID = candidate.communityID
     local settlement = settlementID and Directory and Directory.Get
@@ -745,7 +773,7 @@ function Provider.BindActorGroupForTalk(actorID, spec)
         traderID = traderID,
         displayName = actorName or DTCommon.DEFAULT_TRADER_NAME,
         traderRole = isProper and nil or "survivor",
-        specialty = isProper and nil or "survivor_junk",
+        archetype = isProper and candidate.archetype or "drifter",
         stockItemCount = isProper and nil or 4,
         settlementProfileID = settlement and settlement.profileID or nil,
         abstractAccessEnabled = true,

@@ -127,7 +127,20 @@ function Provider.spawnTrader(spec)
 
     local sequence = tonumber(spec.sequence) or 1
     local traderID = spec.traderID
-        or ("trader:world:" .. tostring(sequence))
+    if not traderID then
+        local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+        local gen = sw and sw.Generation or nil
+        if not gen then
+            local ok, loaded = pcall(require,
+                "PsychopatzCore/World/SurvivorWorld/Generation/PsychopatzSurvivorWorldGenerationCore")
+            if ok then gen = loaded end
+        end
+        if gen and type(gen.EntityID) == "function" then
+            traderID = gen.EntityID("trader", spec.seed or sequence, "dt", sequence, spec.archetype or "trader")
+        else
+            traderID = "tr_gen_" .. tostring(sequence)
+        end
+    end
     local x, y, z = placementFor(player, sequence)
     if position
         and tonumber(position.x) ~= nil

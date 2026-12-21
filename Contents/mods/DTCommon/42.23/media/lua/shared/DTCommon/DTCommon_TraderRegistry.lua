@@ -72,21 +72,15 @@ function Service.Create(definition)
     local existing = Service.GetRecord(traderID)
     if existing then return traderID, existing end
 
-    local specialty = definition.archetype or definition.specialty
+    local specialty = definition.archetype
     local Archetypes = DTCommon and DTCommon.TraderArchetypes or nil
-    if not specialty and Archetypes and definition.worldManaged == true then
-        if definition.actorOccupation and type(Archetypes.PickForOccupation) == "function" then
-            specialty = Archetypes.PickForOccupation(
-                definition.actorOccupation,
-                definition.actorID or traderID,
-                definition.settlementProfileID
-            )
-        elseif type(Archetypes.PickForSeed) == "function" then
-            specialty = Archetypes.PickForSeed(
-                definition.actorID or traderID,
-                definition.settlementProfileID
-            )
-        end
+    if not specialty and Archetypes and definition.worldManaged == true
+        and type(Archetypes.PickForSeed) == "function"
+    then
+        specialty = Archetypes.PickForSeed(
+            definition.actorID or traderID,
+            definition.settlementProfileID
+        )
     elseif type(specialty) == "string" and Archetypes and type(Archetypes.Get) == "function" then
         specialty = Archetypes.Get(specialty)
     end

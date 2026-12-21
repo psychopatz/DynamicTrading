@@ -1,12 +1,15 @@
--- Canonical, build-agnostic self-registering trader archetype registry (common/).
--- Single source of truth for trader identity, guaranteedStock, stockPolicy,
--- buyPolicy, occupationHints, fluidReserves, and visual appearance.
+-- Thin commerce-domain view over PsychopatzCore.Actors.Archetypes filtered
+-- by the "dt.trade" extension namespace. Base actor identity, appearance,
+-- skills, and loadout live in PsychopatzCore; commerce policies live in
+-- self-registering Definitions/TraderArchetypes/*.lua files calling
+-- Actors.Archetypes:Extend(id, { extensions = { ["dt.trade"] = { ... } } }).
 -- Kahlua2-safe: zero inline sort closures, zero bare table.sort.
 
 DTCommon = DTCommon or {}
 DTCommon.TraderArchetypes = DTCommon.TraderArchetypes or {}
 
 local Archetypes = DTCommon.TraderArchetypes
+local EXT_KEY = "dt.trade"
 
 Archetypes.ALL_CATEGORIES = {
     "Food", "Beverage", "Liquid", "Medical", "Tool", "Weapon",
@@ -14,28 +17,8 @@ Archetypes.ALL_CATEGORIES = {
     "Resource", "Misc",
 }
 
-local registry = {}
-local orderedIDs = {}
-
 local function _sortAsc(a, b)
     return tostring(a) < tostring(b)
-end
-
-local function safeSortStrings(list)
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    if type(sorter) == "function" then
-        sorter(list, _sortAsc)
-        return
-    end
-    for i = 2, #list do
-        local key = list[i]
-        local j = i - 1
-        while j >= 1 and _sortAsc(key, list[j]) do
-            list[j + 1] = list[j]
-            j = j - 1
-        end
-        list[j + 1] = key
-    end
 end
 
 local function hashSeed(value)
@@ -64,6 +47,15 @@ local function copyMap(tbl)
         out[k] = v
     end
     return out
+end
+
+local function coreRegistry()
+    local actors = PsychopatzCore and PsychopatzCore.Actors or nil
+    if not actors then
+        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzActors")
+        if ok then actors = loaded end
+    end
+    return actors and actors.Archetypes or nil
 end
 
 local function normalizeGuaranteedStock(list)
@@ -138,23 +130,49 @@ local function normalizeBuyPolicy(raw, definition)
     }
 end
 
-local function normalizeVisual(raw)
-    if type(raw) ~= "table" then return nil end
-    local clothing = {}
-    if type(raw.clothing) == "table" then
-        for i = 1, #raw.clothing do
-            local piece = raw.clothing[i]
-            if type(piece) == "table" and piece.type and tostring(piece.type) ~= "" then
-                clothing[#clothing + 1] = {
-                    type = tostring(piece.type),
-                    wornSlot = piece.wornSlot and tostring(piece.wornSlot) or nil,
-                }
-            end
-        end
-    end
+local function normalizeExtension(ext)
+    local stockPolicy = normalizeStockPolicy(ext.stockPolicy, ext)
+    local buyPolicy = normalizeBuyPolicy(ext.buyPolicy, ext)
     return {
-        visualProfile = raw.visualProfile and tostring(raw.visualProfile) or nil,
-        clothing = #clothing > 0 and clothing or nil,
+        tier = tostring(ext.tier or "merchant"),
+        excludeFromMerchantPool = ext.excludeFromMerchantPool == true,
+        profileBias = type(ext.profileBias) == "table" and copyMap(ext.profileBias) or nil,
+        guaranteedStock = normalizeGuaranteedStock(ext.guaranteedStock),
+        stockPolicy = stockPolicy,
+        buyPolicy = buyPolicy,
+        budgetMultiplier = tonumber(ext.budgetMultiplier) or 1.0,
+        capacityMultiplier = tonumber(ext.capacityMultiplier) or 1.0,
+        fluidReserves = type(ext.fluidReserves) == "table" and copyMap(ext.fluidReserves) or nil,
+    }
+end
+
+local function projectCoreDefinition(coreDef)
+    if type(coreDef) ~= "table" then return nil end
+    local ext = type(coreDef.extensions) == "table" and coreDef.extensions[EXT_KEY] or nil
+    if type(ext) ~= "table" then return nil end
+    local norm = normalizeExtension(ext)
+    return {
+        id = coreDef.id,
+        label = tostring(coreDef.label or coreDef.id),
+        tier = norm.tier,
+        excludeFromMerchantPool = norm.excludeFromMerchantPool,
+        profileBias = norm.profileBias,
+        guaranteedStock = norm.guaranteedStock,
+        stockPolicy = norm.stockPolicy,
+        buyPolicy = norm.buyPolicy,
+        -- Convenience mirrors so callers can read either policy or top-level fields.
+        categories = norm.stockPolicy.categories,
+        subcategories = norm.stockPolicy.subcategories,
+        buySpread = norm.buyPolicy.buySpread,
+        affinityBuyback = norm.buyPolicy.affinityBuyback,
+        quantityScale = norm.stockPolicy.quantityScale,
+        quantityRange = norm.stockPolicy.quantityRange,
+        itemCount = norm.stockPolicy.itemCount,
+        maxBasePrice = norm.stockPolicy.maxBasePrice,
+        budgetMultiplier = norm.budgetMultiplier,
+        capacityMultiplier = norm.capacityMultiplier,
+        fluidReserves = norm.fluidReserves,
+        visualProfile = coreDef.visualProfile,
     }
 end
 
@@ -168,63 +186,50 @@ function Archetypes.Register(idOrDef, maybeDef)
         id = definition.id
     end
     if type(definition) ~= "table" then return false, "archetype_invalid" end
-    id = tostring(id or "")
+    id = string.lower(tostring(id or ""))
     if id == "" then return false, "archetype_id_required" end
 
-    local stockPolicy = normalizeStockPolicy(definition.stockPolicy, definition)
-    local buyPolicy = normalizeBuyPolicy(definition.buyPolicy, definition)
-    local occupationHints = copyStrings(definition.occupationHints)
-    local occupationLookup = {}
-    for i = 1, #occupationHints do
-        occupationLookup[string.lower(occupationHints[i])] = true
+    local reg = coreRegistry()
+    if not reg or type(reg.Extend) ~= "function" then
+        return false, "core_archetype_registry_unavailable"
     end
-    local tier = tostring(definition.tier or "merchant")
-    local isNew = registry[id] == nil
-
-    registry[id] = {
-        id = id,
-        label = tostring(definition.label or id),
-        tier = tier,
-        excludeFromMerchantPool = definition.excludeFromMerchantPool == true,
-        profileBias = type(definition.profileBias) == "table"
-            and copyMap(definition.profileBias) or nil,
-        occupationHints = occupationHints,
-        occupationLookup = occupationLookup,
-        guaranteedStock = normalizeGuaranteedStock(definition.guaranteedStock),
-        stockPolicy = stockPolicy,
-        buyPolicy = buyPolicy,
-        -- Convenience mirrors so callers can read either policy or top-level fields.
-        categories = stockPolicy.categories,
-        subcategories = stockPolicy.subcategories,
-        buySpread = buyPolicy.buySpread,
-        affinityBuyback = buyPolicy.affinityBuyback,
-        quantityScale = stockPolicy.quantityScale,
-        quantityRange = stockPolicy.quantityRange,
-        itemCount = stockPolicy.itemCount,
-        maxBasePrice = stockPolicy.maxBasePrice,
-        budgetMultiplier = tonumber(definition.budgetMultiplier) or 1.0,
-        capacityMultiplier = tonumber(definition.capacityMultiplier) or 1.0,
-        fluidReserves = type(definition.fluidReserves) == "table"
-            and copyMap(definition.fluidReserves) or nil,
-        visual = normalizeVisual(definition.visual),
-    }
-
-    if isNew then
-        orderedIDs[#orderedIDs + 1] = id
-        safeSortStrings(orderedIDs)
+    local ext = normalizeExtension(definition)
+    if not reg:Get(id) then
+        local okReg, regErr = reg:Register({
+            id = id,
+            label = tostring(definition.label or id),
+            sourceMod = tostring(definition.sourceMod or "DynamicTrading"),
+            tags = copyStrings(definition.tags),
+            extensions = { [EXT_KEY] = ext },
+        })
+        if not okReg then return false, regErr end
+        return true, id
     end
+    local okExt, extErr = reg:Extend(id, {
+        extensions = { [EXT_KEY] = ext },
+    })
+    if not okExt then return false, extErr end
     return true, id
 end
 
 function Archetypes.Get(id)
-    local key = tostring(id or "")
-    return key ~= "" and registry[key] or nil
+    local key = string.lower(tostring(id or ""))
+    if key == "" then return nil end
+    local reg = coreRegistry()
+    if not reg or type(reg.Get) ~= "function" then return nil end
+    return projectCoreDefinition(reg:Get(key))
 end
 
 function Archetypes.List()
+    local reg = coreRegistry()
+    if not reg or type(reg.ListByExtension) ~= "function" then return {} end
+    local defs = reg:ListByExtension(EXT_KEY)
     local out = {}
-    for i = 1, #orderedIDs do
-        out[#out + 1] = registry[orderedIDs[i]]
+    for i = 1, #defs do
+        local projected = projectCoreDefinition(defs[i])
+        if projected then
+            out[#out + 1] = projected
+        end
     end
     return out
 end
@@ -255,37 +260,6 @@ function Archetypes.PickForSeed(seed, settlementProfileID)
     if #weighted == 0 then return list[1] end
     local idx = (hashSeed(seed) % #weighted) + 1
     return weighted[idx]
-end
-
-function Archetypes.PickForOccupation(occupation, seed, settlementProfileID)
-    local needle = string.lower(tostring(occupation or ""))
-    if needle ~= "" then
-        local matches = {}
-        for i = 1, #orderedIDs do
-            local arch = registry[orderedIDs[i]]
-            if arch and arch.excludeFromMerchantPool ~= true then
-                local matched = arch.occupationLookup and arch.occupationLookup[needle] == true
-                if not matched and type(arch.occupationHints) == "table" then
-                    for j = 1, #arch.occupationHints do
-                        local hint = string.lower(arch.occupationHints[j])
-                        if hint ~= "" and (string.find(needle, hint, 1, true)
-                            or string.find(hint, needle, 1, true))
-                        then
-                            matched = true
-                            break
-                        end
-                    end
-                end
-                if matched then matches[#matches + 1] = arch end
-            end
-        end
-        if #matches == 1 then return matches[1] end
-        if #matches > 1 then
-            local idx = (hashSeed(tostring(seed or "") .. "|occ|" .. needle) % #matches) + 1
-            return matches[idx]
-        end
-    end
-    return Archetypes.PickForSeed(seed, settlementProfileID)
 end
 
 function Archetypes.ResolvePriceScale(options)

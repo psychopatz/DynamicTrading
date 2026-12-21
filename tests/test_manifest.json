@@ -253,6 +253,7 @@
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
     "DTCommon_Storage": [
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua"
@@ -290,10 +291,14 @@
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
     "DTCommon_TraderProviderRegistry": [
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
     "DTCommon_TraderReferral": [
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua"
+    ],
+    "DTCommon_TraderRegistry": [
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua"
     ],
     "DTCommon_TraderRestock": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
@@ -307,7 +312,11 @@
       "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
     ],
+    "DTCommon_TraderSupport": [
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua"
+    ],
     "DTCommon_TraderWorld": [
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
@@ -343,6 +352,9 @@
     "DialogueState": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
+    "Drifter": [
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua"
+    ],
     "FieldMedic": [
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
@@ -352,7 +364,6 @@
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
     ],
     "FuelMechanic": [
-      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
@@ -379,7 +390,9 @@
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
-      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_core_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
     "MarketEventRegistry": [
       "tests/domains/debug_config/common_debug_runtime_test.lua",
@@ -393,6 +406,9 @@
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "Mechanic": [
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua"
     ],
     "Outfitter": [
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
@@ -536,12 +552,13 @@
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
     ],
     "SurvivorBarter": [
-      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
+    "Tech": [
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua"
+    ],
     "TechSalvager": [
-      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
@@ -768,7 +785,7 @@
         "end": 359
       }
     ],
-    "archetypes_self_register_and_map_occupations": [
+    "archetypes_self_register_on_core_extension": [
       {
         "file": "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
         "start": 125,
@@ -863,7 +880,7 @@
       {
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
         "start": 536,
-        "end": 619
+        "end": 618
       }
     ],
     "core_map_host_combined": [
@@ -883,8 +900,8 @@
     "core_trader_conversation": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-        "start": 621,
-        "end": 856
+        "start": 620,
+        "end": 855
       }
     ],
     "core_vanilla_world_event_projection": [
@@ -904,8 +921,8 @@
     "debug_trader_teleport": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-        "start": 858,
-        "end": 1059
+        "start": 857,
+        "end": 1058
       }
     ],
     "degraded_and_partial_record_factor_scales_resale": [
@@ -974,22 +991,22 @@
     "guard_conversation": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-        "start": 1061,
-        "end": 1142
+        "start": 1060,
+        "end": 1141
       }
     ],
     "guard_referral_client": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-        "start": 1144,
-        "end": 1279
+        "start": 1143,
+        "end": 1278
       }
     ],
     "guard_referral_server": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-        "start": 1281,
-        "end": 1438
+        "start": 1280,
+        "end": 1437
       }
     ],
     "hoomans_canonical_settlement_routing": [
@@ -1198,22 +1215,22 @@
     "npc_foundation_policy": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-        "start": 1440,
-        "end": 1592
+        "start": 1439,
+        "end": 1591
       }
     ],
     "npc_foundation_service": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-        "start": 1594,
-        "end": 1762
+        "start": 1593,
+        "end": 1761
       }
     ],
     "npc_provider_adapter": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-        "start": 1764,
-        "end": 1879
+        "start": 1763,
+        "end": 1878
       }
     ],
     "place_presentation": [
@@ -1242,6 +1259,13 @@
         "file": "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
         "start": 200,
         "end": 226
+      }
+    ],
+    "provider_hotswap_and_outfit_archetype_parity": [
+      {
+        "file": "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
+        "start": 580,
+        "end": 670
       }
     ],
     "provider_hotswap_persistence": [
@@ -1352,15 +1376,15 @@
     "shared_trader_conversation_parity": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-        "start": 1881,
-        "end": 1980
+        "start": 1880,
+        "end": 1979
       }
     ],
     "shared_trader_manager": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-        "start": 1982,
-        "end": 2078
+        "start": 1981,
+        "end": 2077
       }
     ],
     "shared_trader_notification_parity": [
@@ -1479,63 +1503,63 @@
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
         "start": 529,
-        "end": 772
+        "end": 770
       }
     ],
     "trader_preset_parity": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 774,
-        "end": 859
+        "start": 772,
+        "end": 855
       }
     ],
     "trader_representation_runtime": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 861,
-        "end": 985
+        "start": 857,
+        "end": 981
       }
     ],
     "trader_roster_conversation": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 987,
-        "end": 1117
+        "start": 983,
+        "end": 1113
       }
     ],
     "trader_semantic_service": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 1119,
-        "end": 1239
+        "start": 1115,
+        "end": 1235
       }
     ],
     "trader_world_bounds": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 1241,
-        "end": 1305
+        "start": 1237,
+        "end": 1301
       }
     ],
     "trader_world_common": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 1307,
-        "end": 1551
+        "start": 1303,
+        "end": 1547
       }
     ],
     "trader_world_persistence_performance": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 1553,
-        "end": 1734
+        "start": 1549,
+        "end": 1730
       }
     ],
     "trader_world_runtime_startup": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 1736,
-        "end": 1852
+        "start": 1732,
+        "end": 1848
       }
     ],
     "trading_basket": [

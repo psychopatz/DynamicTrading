@@ -67,58 +67,62 @@ Registry.Register("coffee_craze", {
 
 ---
 
-## 2. Register a Custom Trader Archetype
+## 2. Register or Extend a Trader Archetype
 
-Drop one file per archetype under your mod's `common/media/lua/shared/` directory:
+Base actor archetypes (label, outfits, skills, starter loadout) live in
+`PsychopatzCore` under `common/media/lua/shared/PsychopatzCore/Definitions/Archetypes/`.
+Drop one file per archetype extension under your mod's `common/media/lua/shared/` directory
+and attach commerce metadata under the `dt.trade` extension namespace:
 
 ```lua
 -- File: Contents/mods/MyMod/common/media/lua/shared/MyMod_ApothecaryArchetype.lua
-local Archetypes = require "DTCommon/Registries/TraderArchetypeRegistry"
+local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+if not Actors.Archetypes:Get("medic") then
+    require "PsychopatzCore/Definitions/Archetypes/LoadBuiltins"
+end
 
-Archetypes.Register("apothecary", {
-    label = "Apothecary",
-    tier = "merchant",                    -- "merchant" | "scrap"
-    excludeFromMerchantPool = false,
-    profileBias = { commercial = 4, military = 2, default = 2 },
-    occupationHints = { "Doctor", "Nurse", "Herbalist" },
+-- Register a new base archetype in Core first if it does not already exist,
+-- or call Extend directly for built-in IDs (general, medic, mechanic,
+-- provisioner, builder, scavenger, arms, quartermaster, outfitter, tech, drifter):
+Actors.Archetypes:Extend("medic", {
+    extensions = {
+        ["dt.trade"] = {
+            tier = "merchant",                    -- "merchant" | "scrap"
+            excludeFromMerchantPool = false,
+            profileBias = { commercial = 4, military = 2, default = 2 },
 
-    -- Shelf 0: Guaranteed / Fixed Sellable Stock (exact fullTypes and/or MarketSense selectors)
-    guaranteedStock = {
-        { fullType = "Base.Bandage", minQty = 3, maxQty = 8, chance = 1.0, restock = true },
-        { tag = "FirstAid", count = 2, minQty = 1, maxQty = 4, preferModded = true, restock = true },
-    },
+            -- Shelf 0: Guaranteed / Fixed Sellable Stock (exact fullTypes and/or MarketSense selectors)
+            guaranteedStock = {
+                { fullType = "Base.Bandage", minQty = 3, maxQty = 8, chance = 1.0, restock = true },
+                { tag = "FirstAid", count = 2, minQty = 1, maxQty = 4, preferModded = true, restock = true },
+            },
 
-    -- Shelves 1-4: Curated Dynamic Stock Policy
-    stockPolicy = {
-        categories = { "Medical", "Beverage" },
-        subcategories = { "Beverage.Water", "Liquid.Medical" },
-        includeSurvivalStaples = true,
-        allowFreshPerishables = false,
-        allowNoveltyJunk = false,
-        quantityScale = 1.1,
-        quantityRange = { 1, 4 },
-    },
+            -- Shelves 1-4: Curated Dynamic Stock Policy
+            stockPolicy = {
+                categories = { "Medical", "Beverage" },
+                subcategories = { "Beverage.Water", "Liquid.Medical" },
+                includeSurvivalStaples = true,
+                allowFreshPerishables = false,
+                allowNoveltyJunk = false,
+                quantityScale = 1.1,
+                quantityRange = { 1, 4 },
+            },
 
-    -- Server-Authoritative Trader Appetite (Wants & Refusals)
-    buyPolicy = {
-        prefers = { "cat:Medical", "tag:FirstAid", "tag:LiquidMedical" },
-        accepts = { "cat:Food", "cat:Container", "tag:BeverageWater" },
-        refuses = { "tag:Quality.Waste", "tag:GardeningCompost", "tag:LiquidHairDye", "tag:Smoking" },
-        acceptOffTrade = false,
-        salvageBroken = false,
-        maxHoldMultiplier = 1.0,
-        buySpread = 1.03,
-        affinityBuyback = 0.74,
-    },
+            -- Server-Authoritative Trader Appetite (Wants & Refusals)
+            buyPolicy = {
+                prefers = { "cat:Medical", "tag:FirstAid", "tag:LiquidMedical" },
+                accepts = { "cat:Food", "cat:Container", "tag:BeverageWater" },
+                refuses = { "tag:Quality.Waste", "tag:GardeningCompost", "tag:LiquidHairDye", "tag:Smoking" },
+                acceptOffTrade = false,
+                salvageBroken = false,
+                maxHoldMultiplier = 1.0,
+                buySpread = 1.03,
+                affinityBuyback = 0.74,
+            },
 
-    budgetMultiplier = 1.15,
-    capacityMultiplier = 1.00,
-    fluidReserves = { Water = 25.0 },
-    visual = {
-        visualProfile = "dt_trader_medic",
-        clothing = {
-            { type = "Base.JacketLong_Doctor", wornSlot = "Jacket" },
-            { type = "Base.Bag_DuffelBag", wornSlot = "Back" },
+            budgetMultiplier = 1.15,
+            capacityMultiplier = 1.00,
+            fluidReserves = { Water = 25.0 },
         },
     },
 })

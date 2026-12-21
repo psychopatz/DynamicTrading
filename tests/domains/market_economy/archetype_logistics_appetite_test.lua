@@ -122,24 +122,24 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         }
     end
 
-    T.test("archetypes_self_register_and_map_occupations", function()
+    T.test("archetypes_self_register_on_core_extension", function()
         T.addPackagePaths()
         resetCommonModules()
         installCatalogMock({}, 100)
         local Builtins = require("DTCommon/Registries/LoadBuiltins")
         local Arch = Builtins.TraderArchetypes
         local list = Arch.List()
-        T.equal(#list, 11, "all 11 archetypes self-registered")
-        T.equal(Arch.PickForOccupation("Doctor", "s1", "default").id, "medic", "Doctor -> medic")
-        T.equal(Arch.PickForOccupation("Mechanic", "s2", "default").id, "mechanic_fuel", "Mechanic -> mechanic_fuel")
-        T.equal(Arch.PickForOccupation("Veteran", "s3", "default").id, "arms", "Veteran -> arms")
-        T.equal(Arch.PickForOccupation("Carpenter", "s4", "default").id, "builder", "Carpenter -> builder")
-        T.equal(Arch.PickForOccupation("Electrician", "s5", "default").id, "tech_salvager", "Electrician -> tech_salvager")
-        local scrap = Arch.Get("survivor_junk")
-        T.truthy(scrap and scrap.excludeFromMerchantPool == true, "survivor_junk excluded from pool")
+        T.equal(#list, 11, "all 11 dt.trade extensions self-registered")
+        T.truthy(Arch.Get("medic"), "medic registered")
+        T.truthy(Arch.Get("mechanic"), "mechanic registered")
+        T.truthy(Arch.Get("arms"), "arms registered")
+        T.truthy(Arch.Get("builder"), "builder registered")
+        T.truthy(Arch.Get("tech"), "tech registered")
+        local scrap = Arch.Get("drifter")
+        T.truthy(scrap and scrap.excludeFromMerchantPool == true, "drifter excluded from pool")
         for i = 1, 20 do
             local p = Arch.PickForSeed("merchant_" .. i, "default")
-            T.truthy(p and p.id ~= "survivor_junk", "merchant pool never picks survivor_junk")
+            T.truthy(p and p.id ~= "drifter", "merchant pool never picks drifter")
         end
     end)
 
@@ -179,7 +179,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         local Cap = require("DTCommon/DTCommon_TraderCapacity")
         local store = { _w = 24.5, getWeight = function(self) return self._w end }
 
-        local scrapMax = Cap.ResolveMaxWeight({ id = "t:scrap", sp = "survivor_junk" }, store)
+        local scrapMax = Cap.ResolveMaxWeight({ id = "t:scrap", sp = "drifter" }, store)
         local roamMax = Cap.ResolveMaxWeight({ id = "t:roam", sp = "medic" }, store)
         local resMax = Cap.ResolveMaxWeight({ id = "t:res", sp = "general", ca = { worldRole = "resident" } }, store, { wealth = 0.5 })
         T.truthy(scrapMax >= 20 and scrapMax <= 45, "scrap maxWeight in tier: " .. tostring(scrapMax))
@@ -294,7 +294,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         local medic = { id = "t:medic", sp = "medic", ca = { quirk = "none" } }
         local smokerMedic = { id = "t:medic:s", sp = "medic", ca = { quirk = "smoker" } }
         local starvingArms = { id = "t:arms", sp = "arms", ca = { quirk = "none", urgentFood = true } }
-        local salvageMech = { id = "t:mech", sp = "mechanic_fuel", ca = { quirk = "none" } }
+        local salvageMech = { id = "t:mech", sp = "mechanic", ca = { quirk = "none" } }
         local emptyStore = { count = function() return 0 end }
         local fullAppleStore = { count = function(_, ft) return ft == "Base.Apple" and 99 or 0 end }
         local almostFullAppleStore = { count = function(_, ft) return ft == "Base.Apple" and 2 or 0 end }
@@ -347,15 +347,20 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         })
         T.truthy(built and built.memberSpecs and #built.memberSpecs == 2, "BuildMembers succeeded")
         local merchant = built.memberSpecs[1]
-        T.equal(merchant.visualProfile, "dt_trader_medic", "medic visualProfile applied to caravan merchant")
-        T.equal(merchant.traderArchetypeID, "medic", "traderArchetypeID attached")
-        local hasDoctorCoat = false
-        for i = 1, #(merchant.startingItems or {}) do
-            if merchant.startingItems[i].fullType == "Base.JacketLong_Doctor" then
-                hasDoctorCoat = true
+        T.equal(merchant.visualProfile, "core_medic", "medic visualProfile comes from Core")
+        T.equal(merchant.archetypeID, "medic", "canonical archetypeID attached")
+        local hasMedicalGarb = false
+        local items = (merchant.appearance and merchant.appearance.resolved and merchant.appearance.resolved.outfitItemSpecs) or {}
+        for i = 1, #items do
+            local itemType = type(items[i]) == "table" and (items[i].type or items[i].fullType) or tostring(items[i])
+            if itemType == "Base.JacketLong_Doctor"
+                or itemType == "Base.Shirt_Scrubs"
+                or itemType == "Base.Tshirt_Scrubs"
+            then
+                hasMedicalGarb = true
             end
         end
-        T.truthy(hasDoctorCoat, "medic doctor coat applied to caravan merchant items")
+        T.truthy(hasMedicalGarb, "medic clothing applied from Core appearance variants")
     end)
 
     T.test("regression_fixes_slippage_forwarding_fields_runtime_config_init", function()
@@ -652,20 +657,20 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         T.equal(summaryLoaded.rebound, 0, "no rebind when DTHoomans is loaded")
         T.equal(fakeRecord.ca.provider, "DTHoomans", "DTHoomans retains ownership when loaded")
 
-        -- 3. Presets.BuildMembers forwards settlementProfileID & produces matching traderArchetypeID
+        -- 3. Presets.BuildMembers forwards settlementProfileID & produces matching Core archetypeID
         local Presets = require("DTCommon/DTCommon_TraderPresets")
         local built = Presets.BuildMembers({
             seed = "parity-seed-1",
             memberCount = 2,
             settlementProfileID = "military",
         })
-        T.truthy(built and built.memberSpecs[1] and built.memberSpecs[1].traderArchetypeID ~= nil,
-            "BuildMembers resolves traderArchetypeID")
-        local expectedArch = DTCommon.TraderArchetypes.Get(built.memberSpecs[1].traderArchetypeID)
+        T.truthy(built and built.memberSpecs[1] and built.memberSpecs[1].archetypeID ~= nil,
+            "BuildMembers resolves canonical archetypeID")
+        local expectedArch = DTCommon.TraderArchetypes.Get(built.memberSpecs[1].archetypeID)
         T.truthy(expectedArch ~= nil, "resolved archetype exists in registry")
-        if expectedArch.visual and expectedArch.visual.visualProfile then
-            T.equal(built.memberSpecs[1].visualProfile, expectedArch.visual.visualProfile,
-                "visualProfile matches resolved archetype")
+        if expectedArch.visualProfile then
+            T.equal(built.memberSpecs[1].visualProfile, expectedArch.visualProfile,
+                "visualProfile matches resolved Core archetype")
         end
     end)
 end)

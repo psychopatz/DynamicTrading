@@ -543,38 +543,37 @@ T.suite("traders_roster.trader_roster_service_core", function()
         PsychopatzCore = PsychopatzCore or {}
         PsychopatzCore.Actors = Actors
 
+        require "DTCommon/Registries/LoadBuiltins"
         local Presets = T.load(
             "DTCommon", "common", "DTCommon/DTCommon_TraderPresets.lua")
-        T.truthy(Presets.RegisterCoreArchetypes,
-            "DT Core archetype registration API")
 
-        local trader = Actors.Archetypes:Get("dt.trader.caravan")
-        local guard = Actors.Archetypes:Get("dt.guard.shotgun")
+        local trader = Actors.Archetypes:Get("general")
+        local guard = Actors.Archetypes:Get("guard.shotgun")
         T.truthy(trader, "Core trader archetype registered")
         T.truthy(guard, "Core guard archetype registered")
-        T.equal(trader.role, "trader", "trader role preserved")
         T.equal(guard.role, "guard", "guard role preserved")
-        T.equal(guard.inventory.items[5].fullType, "Base.DoubleBarrelShotgun",
+        T.equal(guard.inventory.items[1].fullType, "Base.DoubleBarrelShotgun",
             "guard weapon uses shared item contract")
-        T.equal(guard.inventory.items[6].quantity, 12,
+        T.equal(guard.inventory.items[2].quantity, 12,
             "guard ammunition uses shared quantity contract")
-        T.equal(Actors.Archetypes:Get("dt.guard.shotgun").id,
-            "DT.dt.guard.shotgun", "DT canonical archetype ID")
+        T.equal(Actors.Archetypes:Get("guard.shotgun").id,
+            "guard.shotgun", "canonical Core guard archetype ID")
 
         local plan = Presets.BuildMembers({
             seed = "dt-core-archetype-adapter",
             actorPrefix = "dt:core:archetype",
+            archetype = "general",
             memberCount = 2,
             providerID = "DTAbstract",
             presenceMode = "abstract",
         })
         T.truthy(plan, "DT member plan still builds")
-        T.equal(plan.memberSpecs[1].presetID, "dt.trader.caravan",
-            "DT generation still selects trader preset")
-        T.equal(plan.memberSpecs[2].presetID, "dt.guard.shotgun",
-            "DT generation still selects guard preset")
+        T.equal(plan.memberSpecs[1].archetypeID, "general",
+            "DT generation selects canonical trader archetype")
+        T.equal(plan.memberSpecs[2].archetypeID, "guard.shotgun",
+            "DT generation selects canonical guard archetype")
         T.equal(plan.memberSpecs[1].coreArchetypeID,
-            "DT.dt.trader.caravan",
+            "general",
             "DT member carries the canonical Core archetype ID")
         T.equal(plan.memberSpecs[2].appearance.resolved.outfitItemSpecs[1].type,
             "Base.Hat_BalaclavaFace",

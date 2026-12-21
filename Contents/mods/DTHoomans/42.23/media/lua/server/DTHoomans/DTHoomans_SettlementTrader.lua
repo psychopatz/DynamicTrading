@@ -319,7 +319,11 @@ function Settlement.EnsureTraderForFaction(factionID)
     end
     local npcRec = PNC and PNC.Registry and type(PNC.Registry.Get) == "function"
         and PNC.Registry.Get(npcID) or nil
-    local actorOccupation = npcRec and (npcRec.occupation or npcRec.profession or npcRec.job) or nil
+    local actorArchetype = npcRec and npcRec.archetypeID or nil
+    local dtArch = DTCommon and rawget(DTCommon, "TraderArchetypes") or nil
+    if actorArchetype and (not dtArch or not dtArch.Get(actorArchetype)) then
+        actorArchetype = nil
+    end
     local settlementProfileID = residentCommunity
         and (residentCommunity.profileID or residentCommunity.archetypeID) or "default"
     record, reason = Service.Create({
@@ -330,7 +334,7 @@ function Settlement.EnsureTraderForFaction(factionID)
         worldManaged = true,
         worldRole = "resident",
         settlementProfileID = settlementProfileID,
-        actorOccupation = actorOccupation,
+        archetype = actorArchetype,
         -- The DT record's binding label: a settlement rather than a caravan.
         caravanID = SETTLEMENT_BINDING_PREFIX .. tostring(factionID),
         -- A settlement trader is met in person. The radio shortcut stays a

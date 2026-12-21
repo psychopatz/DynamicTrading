@@ -132,7 +132,21 @@ function Finalize.Commit(pendingSpawns, state, generated)
     end
 
     local faction = PNC.Factions.Get(state.faction.id) or state.faction
-    local traderID = state.traderID or ("dt_" .. tostring(faction.id))
+    local traderID = state.traderID
+    if not traderID then
+        local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+        local gen = sw and sw.Generation or nil
+        if not gen then
+            local ok, loaded = pcall(require,
+                "PsychopatzCore/World/SurvivorWorld/Generation/PsychopatzSurvivorWorldGenerationCore")
+            if ok then gen = loaded end
+        end
+        if gen and type(gen.EntityID) == "function" then
+            traderID = gen.EntityID("trader", faction.id, "dt", 1, faction.name or "trader")
+        else
+            traderID = "tr_gen_" .. tostring(faction.id)
+        end
+    end
     if not Service or type(Service.Create) ~= "function"
         or type(Service.BindFaction) ~= "function"
     then

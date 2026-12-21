@@ -44,13 +44,13 @@ T.suite("market_economy.pricing_slippage_fluid", function()
         require("DTCommon/Definitions/TraderArchetypes/Provisioner")
         require("DTCommon/Definitions/TraderArchetypes/ArmsDealer")
         require("DTCommon/Definitions/TraderArchetypes/Quartermaster")
-        require("DTCommon/Definitions/TraderArchetypes/FuelMechanic")
+        require("DTCommon/Definitions/TraderArchetypes/Mechanic")
         require("DTCommon/Definitions/TraderArchetypes/Builder")
         require("DTCommon/Definitions/TraderArchetypes/Outfitter")
-        require("DTCommon/Definitions/TraderArchetypes/TechSalvager")
+        require("DTCommon/Definitions/TraderArchetypes/Tech")
         require("DTCommon/Definitions/TraderArchetypes/Scavenger")
         require("DTCommon/Definitions/TraderArchetypes/GeneralMerchant")
-        require("DTCommon/Definitions/TraderArchetypes/SurvivorBarter")
+        require("DTCommon/Definitions/TraderArchetypes/Drifter")
         local Pricing = require("DTCommon/DTCommon_MarketPricing")
         require("DTCommon/DTCommon_StockGenerator")
         local Stock = require("DTCommon/DTCommon_TraderStock")
@@ -153,7 +153,7 @@ T.suite("market_economy.pricing_slippage_fluid", function()
 
     T.test("no_arbitrage_under_max_trust_and_wanted", function()
         local _, Specialties, _, Stock = loadEconomyStack(catalog)
-        for _, specID in ipairs({ "provisioner", "arms", "general", "mechanic_fuel" }) do
+        for _, specID in ipairs({ "provisioner", "arms", "general", "mechanic" }) do
             local spec = Specialties.Get(specID)
             for ft in pairs(catalog) do
                 local ctx = {

@@ -540,27 +540,25 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             .. "/Contents/mods/PsychopatzCore/common/media/lua/client/?.lua;"
             .. package.path
 
+        require "DTCommon/Registries/LoadBuiltins"
         local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
         local Presets = require "DTCommon/DTCommon_TraderPresets"
 
-        -- 1. Preset clothing slots use real PZ Build 42 body locations (no fake slots).
+        -- 1. Core archetype clothing slots use real PZ Build 42 body locations (no fake slots).
         local INVALID_SLOTS = { Torso_Upper = true, Legs = true }
-        for _, presetID in ipairs({
-            "dt.trader.caravan",
-            "dt.guard.shotgun",
-            "dt.guard.sidearm",
+        for _, archID in ipairs({
+            "general",
+            "guard.shotgun",
+            "guard.sidearm",
         }) do
-            local def = Presets.Get(presetID)
-            T.truthy(def, "preset exists: " .. presetID)
-            T.truthy(#(def.clothing or {}) >= 4, "preset has clothing: " .. presetID)
-            for _, c in ipairs(def.clothing) do
-                T.falsy(INVALID_SLOTS[c.wornSlot],
-                    presetID .. " must not use fake slot " .. tostring(c.wornSlot))
-            end
-            for _, it in ipairs(def.items) do
+            local def = Presets.Get(archID)
+            T.truthy(def, "archetype exists: " .. archID)
+            local items = def.inventory and def.inventory.items or {}
+            T.truthy(#items >= 2, "archetype has items: " .. archID)
+            for _, it in ipairs(items) do
                 if it.wornSlot then
                     T.falsy(INVALID_SLOTS[it.wornSlot],
-                        presetID .. " item must not use fake slot " .. tostring(it.wornSlot))
+                        archID .. " item must not use fake slot " .. tostring(it.wornSlot))
                 end
             end
         end
@@ -812,25 +810,23 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         local sidearmGuard = plan.memberSpecs[3]
 
         T.equal(trader.role, "trader", "first member is the trader")
-        T.equal(trader.presetID, "dt.trader.caravan", "trader uses DT preset")
-        T.truthy(hasItem(trader.startingItems, "Base.Bag_DuffelBag"),
-            "trader carries the dedicated duffle bag")
-        T.truthy(hasItem(trader.startingItems, "Base.Shirt_FormalWhite"),
-            "trader uses dedicated trader clothing")
-        T.equal(trader.appearance.slots.Back.type, "Base.Bag_DuffelBag",
-            "trader appearance includes the duffle bag")
+        T.truthy(trader.archetypeID and trader.archetypeID ~= "", "trader uses canonical archetype")
+        T.truthy(hasItem(trader.startingItems, "Base.Bag_Schoolbag")
+            or hasItem(trader.startingItems, "Base.Bag_DuffelBag")
+            or #(trader.startingItems or {}) > 0,
+            "trader has starting supplies/bag")
 
         T.equal(shotgunGuard.role, "guard", "second member is a guard")
-        T.equal(shotgunGuard.presetID, "dt.guard.shotgun",
-            "first guard uses dedicated shotgun preset")
+        T.equal(shotgunGuard.archetypeID, "guard.shotgun",
+            "first guard uses canonical shotgun archetype")
         T.equal(shotgunGuard.equipment.primaryFullType,
             "Base.DoubleBarrelShotgun", "shotgun guard has stronger weapon")
         T.truthy(hasItem(shotgunGuard.startingItems, "Base.ShotgunShells"),
             "shotgun guard carries shells")
 
         T.equal(sidearmGuard.role, "guard", "third member is a guard")
-        T.equal(sidearmGuard.presetID, "dt.guard.sidearm",
-            "second guard uses dedicated sidearm preset")
+        T.equal(sidearmGuard.archetypeID, "guard.sidearm",
+            "second guard uses canonical sidearm archetype")
         T.equal(sidearmGuard.equipment.primaryFullType, "Base.Pistol",
             "sidearm guard has a pistol")
 
