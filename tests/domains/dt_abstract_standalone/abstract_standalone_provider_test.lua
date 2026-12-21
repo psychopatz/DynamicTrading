@@ -988,7 +988,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
             end,
             RequestActorsIfDue = function(interval)
                 actorRequests = actorRequests + 1
-                T.equal(interval, 1000,
+                T.equal(interval, 5000,
                     "nearby actor refresh cadence changed")
                 return true
             end,

@@ -19,7 +19,7 @@ local Notification = DTCommon.TraderNotification
 Discovery.DETECTION_RADIUS = 60
 Discovery.EXIT_RADIUS = 75
 Discovery.COOLDOWN_SECONDS = 300
-Discovery.CHECK_INTERVAL_SECONDS = 2
+Discovery.CHECK_INTERVAL_SECONDS = 5
 Discovery.CONTACT_PHASE = 3
 
 local traderStates = {}
@@ -148,7 +148,7 @@ function Discovery.CheckNearbyTraders(player, now)
     local detectedCount = 0
 
     if CoreClient and CoreClient.RequestActorsIfDue then
-        CoreClient.RequestActorsIfDue(1000)
+        CoreClient.RequestActorsIfDue(5000)
     end
 
     for _, row in ipairs(

@@ -1294,7 +1294,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             "actor projection entry bound changed")
         T.equal(Projection.MAX_SNAPSHOT_BYTES, 256 * 1024,
             "actor projection byte bound changed")
-        T.equal(Nearby.CHECK_INTERVAL_SECONDS, 2,
+        T.equal(Nearby.CHECK_INTERVAL_SECONDS, 5,
             "nearby discovery cadence changed")
         T.equal(Representation.CHECK_INTERVAL_MS, 2000,
             "common representation handoff cadence changed")

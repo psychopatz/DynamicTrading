@@ -448,7 +448,7 @@ local function listUnifiedTraderSignals()
         return traderSignalCache.list
     end
     if CoreClient and type(CoreClient.RequestActorsIfDue) == "function" then
-        pcall(CoreClient.RequestActorsIfDue, 1500)
+        pcall(CoreClient.RequestActorsIfDue, 5000)
     end
 
     local readyStatus = tostring(DTCommon.STATUS_READY or "READY")

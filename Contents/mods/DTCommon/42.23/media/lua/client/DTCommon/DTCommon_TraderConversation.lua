@@ -2592,22 +2592,49 @@ function Conversation.BuildSpec(traderID, actorID, options)
                     }
                 end
             end
-            choices[#choices + 1] = {
-                id = "stock_query",
-                text = "What do you got?",
-                response = function(input)
-                    return summarizeTraderStock(traderID, input)
-                end,
-                order = 50,
-            }
-            if tostring(options and options.mode or "") == "radio" then
+            if isGuardSpeaker then
                 choices[#choices + 1] = {
-                    id = "summon_trader",
-                    text = "Can you head my way?",
+                    id = "guard_watch_status",
+                    text = "How's the road looking?",
                     response = function()
-                        return requestRouteToPlayer(traderID)
+                        return DialogueLines.OccupationReply("guard", relationship, actorID)
                     end,
-                    order = 55,
+                    order = 50,
+                }
+            else
+                choices[#choices + 1] = {
+                    id = "stock_query",
+                    text = "What do you got?",
+                    response = function(input)
+                        return summarizeTraderStock(traderID, input)
+                    end,
+                    order = 50,
+                }
+                if tostring(options and options.mode or "") == "radio" then
+                    choices[#choices + 1] = {
+                        id = "summon_trader",
+                        text = "Can you head my way?",
+                        response = function()
+                            return requestRouteToPlayer(traderID)
+                        end,
+                        order = 55,
+                    }
+                end
+                choices[#choices + 1] = {
+                    id = "core.small_talk.market_rumors",
+                    text = "How's the market looking?",
+                    response = function()
+                        return marketRumorResponse(traderID)
+                    end,
+                    order = 65,
+                }
+                choices[#choices + 1] = {
+                    id = "dt.trader.buying_policy",
+                    text = "What are you buying?",
+                    response = function()
+                        return buyingPolicyResponse(traderID)
+                    end,
+                    order = 66,
                 }
             end
             choices[#choices + 1] = {
@@ -2617,22 +2644,6 @@ function Conversation.BuildSpec(traderID, actorID, options)
                     return weatherResponse()
                 end,
                 order = 60,
-            }
-            choices[#choices + 1] = {
-                id = "core.small_talk.market_rumors",
-                text = "How's the market looking?",
-                response = function()
-                    return marketRumorResponse(traderID)
-                end,
-                order = 65,
-            }
-            choices[#choices + 1] = {
-                id = "dt.trader.buying_policy",
-                text = "What are you buying?",
-                response = function()
-                    return buyingPolicyResponse(traderID)
-                end,
-                order = 66,
             }
             choices[#choices + 1] = {
                     id = "destination",
@@ -2755,11 +2766,23 @@ function Conversation.BuildSpec(traderID, actorID, options)
             and DTCommon.RadioOS.GetFrequencyKhz(traderID))
         or nil
 
+    local publicSpeakerLabel = nil
+    local presMod = presentationModule()
+    if presMod and type(presMod.ResolvePublicName) == "function" then
+        publicSpeakerLabel = presMod.ResolvePublicName(
+            traderID, actorID, record, {
+                fallback = "Stranger",
+                includeRole = true,
+                provider = semanticOptions.provider,
+            }
+        )
+    end
     local spec = {
         namespace = DTCommon.TRADER_NAMESPACE or "DT.trader",
         npcID = actorID,
         sourceActorID = sourceActorID,
         npcName = name,
+        publicName = publicSpeakerLabel,
         mode = semanticOptions.mode,
         channelFreqKhz = resolvedFreqKhz,
         radioCallsign = DialogueLines.FormatRadioCallsign(resolvedFreqKhz),
@@ -2779,11 +2802,11 @@ function Conversation.BuildSpec(traderID, actorID, options)
                 end
             end
         end or nil,
-        onExpandFullView = function()
+        onExpandFullView = (semanticOptions.mode ~= "radio") and function()
             local expandOpts = copyOptions(options)
             expandOpts.fullView = true
             return Conversation.Open(traderID, actorID, expandOpts)
-        end,
+        end or nil,
         persistHistory = true,
         animateOpening = true,
         portrait = portrait,
@@ -2864,7 +2887,10 @@ function Conversation.BuildSpec(traderID, actorID, options)
                 )
             end
             local sceneTitle = "ENCOUNTER"
-            if type(faction.factionName) == "string" and faction.factionName ~= "" then
+            if knowledge.factionKnown == true
+                and type(faction.factionName) == "string"
+                and faction.factionName ~= ""
+            then
                 sceneTitle = string.upper(faction.factionName)
             elseif leaderKnown and leaderName and leaderName ~= "" then
                 sceneTitle = string.upper(leaderName) .. " - CARAVAN"
