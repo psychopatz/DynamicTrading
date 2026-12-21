@@ -435,9 +435,18 @@ local function resolveUnifiedTraderCoords(record)
     return nil, nil
 end
 
+local traderSignalCache = { at = 0, list = nil }
+local TRADER_SIGNAL_CACHE_MS = 1500
+
 local function listUnifiedTraderSignals()
     local service = DTCommon and DTCommon.TraderService or nil
     if not service or type(service.ForEach) ~= "function" then return {} end
+    local now = getTimeInMillis and tonumber(getTimeInMillis()) or 0
+    if now > 0 and traderSignalCache.list
+        and (now - (traderSignalCache.at or 0)) < TRADER_SIGNAL_CACHE_MS
+    then
+        return traderSignalCache.list
+    end
     if CoreClient and type(CoreClient.RequestActorsIfDue) == "function" then
         pcall(CoreClient.RequestActorsIfDue, 1500)
     end
@@ -545,6 +554,8 @@ local function listUnifiedTraderSignals()
             }
         end
     end
+    traderSignalCache.at = now
+    traderSignalCache.list = signals
     return signals
 end
 
