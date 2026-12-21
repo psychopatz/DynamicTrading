@@ -94,11 +94,22 @@ function Bridge.Install()
             local tid, rec = findTraderForActor(actorID)
             if not tid or not rec then return nil end
             local ca = type(rec.ca) == "table" and rec.ca or {}
+            local portraitSpec = nil
+            local coreClient = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
+            if not coreClient then
+                local ok, loaded = pcall(require, "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient")
+                if ok then coreClient = loaded end
+            end
+            if coreClient and type(coreClient.GetActor) == "function" and type(coreClient.GetPortraitSpec) == "function" then
+                local proj = coreClient.GetActor(actorID)
+                if proj then portraitSpec = coreClient.GetPortraitSpec(proj) end
+            end
             return {
                 displayName = tostring(rec.n or rec.displayName or tid),
                 role = tostring(rec.role or ca.worldRole or "trader"),
                 provider = tostring(ca.provider or "DTAbstract"),
                 presenceState = tostring(ca.providerState or "abstract"),
+                portraitSpec = portraitSpec,
                 extraInfoRows = traderInfoRows(tid, rec),
             }
         end)

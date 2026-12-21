@@ -389,6 +389,8 @@ function Conversation.BuildSpec(traderID, actorID, options)
                         displayName = member and member.displayName or nil,
                         role = member and member.role or nil,
                         provider = semanticOptions.provider,
+                        portraitSpec = member and member.portraitSpec or portrait,
+                        character = member and member.character or nil,
                     })
                     return true
                 end
