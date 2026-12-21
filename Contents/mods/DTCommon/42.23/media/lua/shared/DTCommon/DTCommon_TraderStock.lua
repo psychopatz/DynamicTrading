@@ -289,20 +289,23 @@ function Stock.Quote(fullType, operation, inventoryItem, pricingContext)
     if itemFlowMultiplier ~= itemFlowMultiplier or itemFlowMultiplier <= 0 then
         itemFlowMultiplier = 1
     end
-    local combinedFactor = (1 + marketModifier) * eventPriceMultiplier * itemFlowMultiplier
+    local baseFactorWithoutFlow = (1 + marketModifier) * eventPriceMultiplier
+    local baseWithoutFlow = commercialBase * baseFactorWithoutFlow * relationshipFactor
+    local buyBaseWithoutFlow = price.intrinsicPrice * pairedBuyMargin * baseFactorWithoutFlow * (1 - modifier)
+    local combinedFactor = baseFactorWithoutFlow * itemFlowMultiplier
     priceBeforeRounding = commercialBase * combinedFactor * relationshipFactor
     unitPrice = math.max(1, math.floor(priceBeforeRounding + 0.5))
     -- Hard same-trader no-arbitrage invariant: sell <= floor(buy * 0.92)
     local allowArbitrage = type(pricingContext) == "table" and pricingContext.allowArbitrage == true
     if operation == DTCommon.OP_SELL and not allowArbitrage then
-        local pairedBuy = math.max(1, math.floor(
-            (price.intrinsicPrice * pairedBuyMargin * combinedFactor * (1 - modifier)) + 0.5
-        ))
+        local pairedBuy = math.max(1, math.floor((buyBaseWithoutFlow * itemFlowMultiplier) + 0.5))
         local cap = math.max(1, math.floor(pairedBuy * NO_ARBITRAGE_RATIO))
         if unitPrice > cap then unitPrice = cap end
     end
     price.operation = operation
     price.unitPrice = math.max(1, unitPrice)
+    price.baseWithoutFlow = baseWithoutFlow
+    price.buyBaseWithoutFlow = buyBaseWithoutFlow
     price.relationshipModifier = modifier
     price.commercialMargin = commercialMargin
     price.pairedBuyMargin = pairedBuyMargin
@@ -381,12 +384,14 @@ function Stock.QuoteBatch(fullType, operation, quantity, inventoryItem, pricingC
     local baseFlow = tonumber(first.itemFlow) or 0
     local norm = flowMod.ComputeNorm(first.itemFlowNorm)
     local step = ((op == DTCommon.OP_SELL) and 1 or -1) / norm
-    local baseWithoutFlow = (first.intrinsicPrice * first.commercialMargin)
-        * (1 + first.marketModifier) * first.eventPriceMultiplier
-        * (op == DTCommon.OP_BUY and (1 - first.relationshipModifier) or (1 + first.relationshipModifier))
-    local buyBaseWithoutFlow = (first.intrinsicPrice * (first.pairedBuyMargin or 1.0))
-        * (1 + first.marketModifier) * first.eventPriceMultiplier
-        * (1 - first.relationshipModifier)
+    local baseWithoutFlow = tonumber(first.baseWithoutFlow)
+        or ((first.intrinsicPrice * first.commercialMargin)
+            * (1 + first.marketModifier) * first.eventPriceMultiplier
+            * (op == DTCommon.OP_BUY and (1 - first.relationshipModifier) or (1 + first.relationshipModifier)))
+    local buyBaseWithoutFlow = tonumber(first.buyBaseWithoutFlow)
+        or ((first.intrinsicPrice * (first.pairedBuyMargin or 1.0))
+            * (1 + first.marketModifier) * first.eventPriceMultiplier
+            * (1 - first.relationshipModifier))
     local allowArbitrage = type(pricingContext) == "table" and pricingContext.allowArbitrage == true
     local total = 0
     local f = baseFlow
@@ -406,6 +411,44 @@ function Stock.QuoteBatch(fullType, operation, quantity, inventoryItem, pricingC
     first.unitPrice = math.max(1, math.floor((total / qty) + 0.5))
     first.endItemFlow = f
     return first
+end
+
+-- Client-safe marginal batch total estimator over compact snapshot row fields.
+-- Matches server ExecuteTradeBasket / QuoteBatch to the exact dollar in SP & MP
+-- without transmitting server-only pricingContext over the wire.
+function Stock.EstimateBatchTotalFromSnapshotRow(metaRow, side, quantity)
+    local qty = math.max(0, math.floor(tonumber(quantity) or 0))
+    if qty <= 0 or type(metaRow) ~= "table" then return 0 end
+    local unit = math.max(0, math.floor(tonumber(metaRow.unitPrice) or 0))
+    if qty == 1 then return unit end
+    local flowMod = rawget(DTCommon, "ItemFlow")
+    local baseWithoutFlow = tonumber(metaRow.quoteBaseUnit)
+    if not flowMod or type(flowMod.Multiplier) ~= "function" or not baseWithoutFlow or baseWithoutFlow <= 0 then
+        return qty * unit
+    end
+    local isSell = string.lower(tostring(side or "buy")) == "sell"
+    local baseFlow = tonumber(metaRow.itemFlow) or 0
+    local norm = flowMod.ComputeNorm(metaRow.itemFlowNorm)
+    local step = (isSell and 1 or -1) / norm
+    local buyBase = tonumber(metaRow.pairedBuyBaseUnit)
+    local total = 0
+    local f = baseFlow
+    for _ = 1, qty do
+        local fm = flowMod.Multiplier(f)
+        local u = math.max(1, math.floor((baseWithoutFlow * fm) + 0.5))
+        if isSell and buyBase and buyBase > 0 then
+            local pb = math.max(1, math.floor((buyBase * fm) + 0.5))
+            local cap = math.max(1, math.floor(pb * NO_ARBITRAGE_RATIO))
+            if u > cap then u = cap end
+        end
+        total = total + u
+        f = f + step
+    end
+    local rf = tonumber(metaRow.recordFactor)
+    if not isSell and rf and rf ~= 1.0 then
+        total = math.max(qty, math.floor((total * rf) + 0.5))
+    end
+    return total
 end
 
 -- Compatibility helper for the old stock callers.  It deliberately returns
@@ -535,7 +578,10 @@ function Stock.SnapshotItems(record, existingStore, pricingContext)
                             availabilityMultiplier = buyQuote.availabilityMultiplier,
                             marketModifier = buyQuote.marketModifier,
                             eventPriceMultiplier = buyQuote.eventPriceMultiplier,
+                            itemFlow = buyQuote.itemFlow,
+                            itemFlowNorm = buyQuote.itemFlowNorm,
                             itemFlowMultiplier = buyQuote.itemFlowMultiplier,
+                            quoteBaseUnit = buyQuote.baseWithoutFlow,
                             wantedMatch = buyQuote.wantedMatch == true,
                             recordFactor = recordFactor ~= 1.0 and recordFactor or nil,
                             buyExplanation = buyQuote.explanation,
@@ -552,7 +598,10 @@ function Stock.SnapshotItems(record, existingStore, pricingContext)
                         availabilityMultiplier = buyQuote.availabilityMultiplier,
                         marketModifier = buyQuote.marketModifier,
                         eventPriceMultiplier = buyQuote.eventPriceMultiplier,
+                        itemFlow = buyQuote.itemFlow,
+                        itemFlowNorm = buyQuote.itemFlowNorm,
                         itemFlowMultiplier = buyQuote.itemFlowMultiplier,
+                        quoteBaseUnit = buyQuote.baseWithoutFlow,
                         wantedMatch = buyQuote.wantedMatch == true,
                         recordFactor = recordFactor ~= 1.0 and recordFactor or nil,
                     }
@@ -625,6 +674,14 @@ function Stock.SnapshotSellRows(physical, pricingContext, itemFilter)
                         quantity = 0,
                         unitPrice = quote.unitPrice,
                         availabilityMultiplier = quote.availabilityMultiplier,
+                        marketModifier = quote.marketModifier,
+                        eventPriceMultiplier = quote.eventPriceMultiplier,
+                        itemFlow = quote.itemFlow,
+                        itemFlowNorm = quote.itemFlowNorm,
+                        itemFlowMultiplier = quote.itemFlowMultiplier,
+                        quoteBaseUnit = quote.baseWithoutFlow,
+                        pairedBuyBaseUnit = quote.buyBaseWithoutFlow,
+                        wantedMatch = quote.wantedMatch == true,
                     }
                     if auditEnabled then
                         row.explanation = quote.explanation

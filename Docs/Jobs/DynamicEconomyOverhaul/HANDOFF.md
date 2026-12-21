@@ -7,7 +7,7 @@
   - `DT-E2` (Two-Tier Market Math, Player-Driven Inflation, Slippage & Fluid Primitive): `DONE` (`DynamicTrading@5e2fc246`)
   - `DT-E3` (Market Lifecycle, Treasuries, Living Rotation, Parameterized Event Builder & PZS1 v2 Storage): `DONE` (`DynamicTrading@34061d42`)
   - `DT-E4` (WantedOrders, `.convo` Market Rumors, Radio OS & Trade Presentation Helpers): `DONE` (`DynamicTrading@8db068c9`)
-  - `DT-E5` (Modular `common/` Registries, Split-System Consolidation `S1`–`S10`, Co-Located Modder Guide & Live Gameloop Wiring): `DONE` (`psychopatzCore@59a167f3`, `DynamicTrading@4fa28081`)
+  - `DT-E5` (Modular `common/` Registries, Split-System Consolidation `S1`–`S10`, Co-Located Modder Guide & Live Gameloop Wiring + Post-Audit Live-Wiring Fixup): `DONE` (`psychopatzCore@59a167f3`, `DynamicTrading@4fa28081` + live-wiring fixup commit)
 - **Overall Status:** `READY FOR USER LIVE TEST`
 
 ## Final Verified Repository State
@@ -15,7 +15,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **MarketSense** | `/home/psychopatz/Zomboid/Workshop/MarketSense` | `main` | `026739c` | `PASS 18/18 lua \| tier0=15/15` (pre-existing `marketsense_tool_smoke.py:373` on `afaad88`) |
 | **psychopatzCore** | `/home/psychopatz/Zomboid/Workshop/psychopatzCore` | `main` | `59a167f3` | `PASS 27/27 lua \| py=3/3 \| tier0=15/15` |
-| **DynamicTrading** | `/home/psychopatz/Zomboid/Workshop/DynamicTrading` | `main` | `4fa28081` (+ this docs commit) | `PASS 17/17 lua \| tier0=15/15` (`--suite all`, `dt_standalone`, `dt_expanded`, `--tier 0`) |
+| **DynamicTrading** | `/home/psychopatz/Zomboid/Workshop/DynamicTrading` | `main` | `DT-E5 live-wiring fixup` | `PASS 17/17 lua \| tier0=15/15` (`--suite all`, `dt_standalone`, `dt_expanded`, `--tier 0`) |
 
 ## Key Invariants Verified
 1. **Strict Ownership:** `MarketSense` = immutable intrinsic prices + read-only `SampleItems`; `psychopatzCore` = generic Trade UI hooks (`quoteRowTotal`, `priceTagText`/`priceTooltip`) with zero DT pricing policy; `DynamicTrading` = all economy rules, registries, and commerce state.

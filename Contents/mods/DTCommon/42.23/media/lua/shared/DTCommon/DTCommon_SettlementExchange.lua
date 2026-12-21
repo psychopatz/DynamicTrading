@@ -182,9 +182,38 @@ function Exchange.Execute(traderID, settlementID, options)
         if not rolledBack then return nil, "exchange_rollback_failed" end
         return nil, marketReason or "exchange_market_failed"
     end
-    -- Route caravan deliveries through ApplyTradeFlow so itemFlows respond identically to player trades (S4).
-    if type(Market.ApplyTradeFlow) == "function" and (#added > 0 or #removed > 0) then
-        pcall(Market.ApplyTradeFlow, settlementID, added, removed, { now = options.now })
+    -- Route caravan deliveries & acquisitions through ApplyTradeFlow so itemFlows
+    -- respond identically to player trades (S4).
+    if type(Market.ApplyTradeFlow) == "function" and #(plan.operations or {}) > 0 then
+        local flowAcquire = {}
+        local flowDispose = {}
+        for index = 1, #plan.operations do
+            local op = plan.operations[index]
+            if type(op) == "table" and op.fullType and (tonumber(op.quantity) or 0) > 0 then
+                local entry = {
+                    fullType = op.fullType,
+                    quantity = op.quantity,
+                    category = op.category,
+                }
+                if op.direction == "dispose" then
+                    flowDispose[#flowDispose + 1] = entry
+                else
+                    flowAcquire[#flowAcquire + 1] = entry
+                end
+            end
+        end
+        if #flowAcquire > 0 or #flowDispose > 0 then
+            local okFlow, flowedMarket = pcall(
+                Market.ApplyTradeFlow,
+                settlementID,
+                flowAcquire,
+                flowDispose,
+                { now = options.now }
+            )
+            if okFlow and type(flowedMarket) == "table" and flowedMarket.revision then
+                marketResult = flowedMarket
+            end
+        end
     end
     if Stock and type(Stock.SaveAndTransmit) == "function" then
         Stock.SaveAndTransmit()

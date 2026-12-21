@@ -50,6 +50,63 @@ function Helpers.FormatBreakdown(row)
     return table.concat(tags, " | ")
 end
 
+local function findSnapshotRow(snap, side, row)
+    if type(snap) ~= "table" or type(row) ~= "table" then return nil end
+    local ft = tostring(row.fullType or "")
+    if ft == "" then return nil end
+    local unit = tonumber(row.unitPrice)
+    local list = (side == "sell") and snap.sellRows or snap.items
+    if type(list) ~= "table" then return nil end
+    local firstTypeMatch = nil
+    for i = 1, #list do
+        local entry = list[i]
+        if type(entry) == "table" and tostring(entry.fullType or "") == ft then
+            if unit ~= nil and tonumber(entry.unitPrice) == unit then
+                return entry
+            end
+            if firstTypeMatch == nil then
+                firstTypeMatch = entry
+            end
+        end
+    end
+    return firstTypeMatch
+end
+
+function Helpers.QuoteRowTotal(side, row, quantity, endpoint, fallbackSnapshot)
+    local qty = math.max(0, math.floor(tonumber(quantity) or 0))
+    if qty <= 0 or type(row) ~= "table" then return 0 end
+    local unit = math.max(0, math.floor(tonumber(row.unitPrice) or 0))
+    local stockMod = rawget(DTCommon, "TraderStock")
+    local snap = (type(endpoint) == "table" and endpoint.snapshot) or fallbackSnapshot
+    local metaRow = findSnapshotRow(snap, side, row)
+    if stockMod and type(stockMod.EstimateBatchTotalFromSnapshotRow) == "function"
+        and metaRow and tonumber(metaRow.quoteBaseUnit)
+    then
+        return stockMod.EstimateBatchTotalFromSnapshotRow(metaRow, side, qty)
+    end
+    local pricingCtx = type(snap) == "table" and snap.pricingContext or nil
+    if stockMod and type(stockMod.QuoteBatch) == "function" and pricingCtx then
+        local op = (side == "sell") and (DTCommon.OP_SELL or "SELL") or (DTCommon.OP_BUY or "BUY")
+        local q = stockMod.QuoteBatch(row.fullType, op, qty, nil, pricingCtx)
+        if type(q) == "table" and q.ok and tonumber(q.totalPrice) then
+            return math.max(0, math.floor(tonumber(q.totalPrice)))
+        end
+    end
+    return qty * unit
+end
+
+function Helpers.DecorateRow(side, row, endpoint, fallbackSnapshot)
+    if type(row) ~= "table" then return row end
+    local snap = (type(endpoint) == "table" and endpoint.snapshot) or fallbackSnapshot
+    local metaRow = findSnapshotRow(snap, side, row) or row
+    local tags = Helpers.FormatPriceTags(metaRow)
+    if #tags > 0 then
+        row.priceTagText = table.concat(tags, ", ")
+        row.priceTooltip = Helpers.FormatBreakdown(metaRow)
+    end
+    return row
+end
+
 local function tradeWindowAPI()
     local core = PsychopatzCore
     local ui = core and core.UI
@@ -120,29 +177,11 @@ Presentations.Register("DTCommon", {
             provider = pending.provider,
         })
         local function quoteRowTotal(side, row, quantity, endpoint)
-            local qty = math.max(0, math.floor(tonumber(quantity) or 0))
-            if qty <= 0 or type(row) ~= "table" then return 0 end
-            local unit = math.max(0, math.floor(tonumber(row.unitPrice) or 0))
-            local stockMod = rawget(DTCommon, "TraderStock")
-            local snap = endpoint and endpoint.snapshot or snapshot
-            local pricingCtx = type(snap) == "table" and snap.pricingContext or nil
-            if stockMod and type(stockMod.QuoteBatch) == "function" and pricingCtx then
-                local op = (side == "sell") and (DTCommon.OP_SELL or "SELL") or (DTCommon.OP_BUY or "BUY")
-                local q = stockMod.QuoteBatch(row.fullType, op, qty, nil, pricingCtx)
-                if type(q) == "table" and q.ok and tonumber(q.totalPrice) then
-                    return math.max(0, math.floor(tonumber(q.totalPrice)))
-                end
-            end
-            return qty * unit
+            return Helpers.QuoteRowTotal(side, row, quantity, endpoint, snapshot)
         end
 
-        local function decorateRow(side, row)
-            if type(row) ~= "table" then return end
-            local tags = Helpers.FormatPriceTags(row)
-            if #tags > 0 then
-                row.priceTagText = table.concat(tags, ", ")
-                row.priceTooltip = Helpers.FormatBreakdown(row)
-            end
+        local function decorateRow(side, row, endpoint)
+            return Helpers.DecorateRow(side, row, endpoint, snapshot)
         end
 
         local window = api.Open(traderID, snapshot, {

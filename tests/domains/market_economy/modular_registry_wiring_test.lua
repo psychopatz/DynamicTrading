@@ -315,6 +315,200 @@ T.suite("market_economy.modular_registry_wiring", function()
             fh:close()
         end
     end)
+
+    T.test("live_snapshot_quote_parity_price_tags_caravan_disposal_and_resident_restock", function()
+        local env = loadStack()
+        -- Ensure settlement has high Food demand + Cabbage wanted tag
+        local m = env.Market.GetOrCreate("live_town", "farm")
+        m.categories.Food = { supply = 0.15, demand = 0.90 }
+        m.wantedTags = { "item:Base.Cabbage" }
+        env.Market.Commit("live_town", m, m.revision)
+
+        local traderRec = {
+            id = "live_trader",
+            sp = "provisioner",
+            tb = 1200,
+            b = 1200,
+            ca = { currentSettlementID = "live_town", homeSettlementID = "live_town", specialtyID = "provisioner" },
+        }
+        local ctx = env.Pricing.BuildContext(traderRec, nil, { settlementID = "live_town" })
+        assert(ctx.settlementID == "live_town" and ctx.marketAvailable == true, "pricing context bound to live_town")
+
+        -- 1. Build real SnapshotItems & SnapshotSellRows with ZERO pricingContext attached to snapshot
+        local fakeStore = {
+            iterate = function()
+                local done = false
+                return function()
+                    if done then return nil end
+                    done = true
+                    return { "Base.Cabbage", 5, 0, nil, nil }
+                end
+            end,
+        }
+        local fakePhysical = {
+            iterate = function()
+                local idx = 0
+                return function()
+                    idx = idx + 1
+                    if idx > 50 then return nil end
+                    return {
+                        getFullType = function() return "Base.Cabbage" end,
+                        getID = function() return "cab_" .. tostring(idx) end,
+                        getCount = function() return 1 end,
+                    }
+                end
+            end,
+        }
+        local Inventory = require("PsychopatzCore/Inventory/PsychopatzInventory")
+        local origGetFt = Inventory.getItemFullType
+        Inventory.getItemFullType = function(v) return tostring(v) end
+        local snapItems = env.Stock.SnapshotItems(traderRec, fakeStore, ctx)
+        Inventory.getItemFullType = origGetFt
+        local snapSellRows = env.Stock.SnapshotSellRows(fakePhysical, ctx)
+        assert(#snapItems == 1 and tonumber(snapItems[1].quoteBaseUnit) ~= nil, "SnapshotItems emits quoteBaseUnit")
+        assert(#snapSellRows == 1 and tonumber(snapSellRows[1].quoteBaseUnit) ~= nil and snapSellRows[1].wantedMatch == true,
+            "SnapshotSellRows emits quoteBaseUnit and wantedMatch")
+
+        -- 2. Wire real DTCommon_TradePresentation Helpers onto Core PsychopatzTradeEndpoint
+        package.loaded["DTCommon/DTCommon_TradePresentation"] = nil
+        package.preload["DTCommon/DTCommon_TradePresentationRegistry"] = function()
+            return { Register = function() end }
+        end
+        package.preload["DTCommon/DTCommon_TraderDialogueLines"] = function()
+            return { PostTradeReaction = function() return "" end }
+        end
+        require("DTCommon/DTCommon_TradePresentation")
+        local Helpers = DTCommon.TradePresentationHelpers
+        assert(type(Helpers.QuoteRowTotal) == "function" and type(Helpers.DecorateRow) == "function",
+            "TradePresentationHelpers exposes QuoteRowTotal and DecorateRow")
+
+        local coreRepo = os.getenv("PZ_TEST_CORE_REPOSITORY") or "../psychopatzCore"
+        package.path = coreRepo .. "/Contents/mods/PsychopatzCore/" .. T.runtime("DTCommon") .. "/media/lua/client/?.lua;"
+            .. package.path
+        package.preload["PsychopatzCore/UI/Inventory/PsychopatzInventoryModel"] = function()
+            return { BuildTradeStockRows = function(items) return items or {} end }
+        end
+        local Endpoint = require("PsychopatzCore/UI/Inventory/PsychopatzTradeEndpoint")
+        local wireSnapshot = { items = snapItems, sellRows = snapSellRows } -- NO pricingContext (matches real SP/MP wire)
+        local ep = Endpoint.New("live_trader", {
+            snapshot = wireSnapshot,
+            quoteRowTotal = function(side, row, qty, selfEp)
+                return Helpers.QuoteRowTotal(side, row, qty, selfEp, wireSnapshot)
+            end,
+            decorateRow = function(side, row, selfEp)
+                return Helpers.DecorateRow(side, row, selfEp, wireSnapshot)
+            end,
+        })
+
+        -- Exact client/server slippage parity without snapshot.pricingContext
+        local serverSell50 = env.Stock.QuoteBatch("Base.Cabbage", "SELL", 50, nil, ctx)
+        local uiSellRow = { fullType = "Base.Cabbage", unitPrice = snapSellRows[1].unitPrice }
+        local clientSell50 = ep:quoteRowTotal("sell", uiSellRow, 50)
+        assert(clientSell50 == serverSell50.totalPrice,
+            "live wire client sell batch matches server exactly: " .. tostring(clientSell50) .. " vs " .. tostring(serverSell50.totalPrice))
+
+        -- Live priceTagText renders on stripped UI rows via snapshot lookup (both buy and sell)
+        local uiBuyRow = { fullType = "Base.Cabbage", unitPrice = snapItems[1].unitPrice }
+        ep:decorateRow("buy", uiBuyRow)
+        ep:decorateRow("sell", uiSellRow)
+        assert(uiBuyRow.priceTagText and string.find(uiBuyRow.priceTagText, "Wanted", 1, true),
+            "buy row receives Wanted tag from snapshot metadata")
+        assert(uiSellRow.catalogCells and string.find(uiSellRow.catalogCells.unitPrice, "[Wanted", 1, true),
+            "sell row displays Wanted tag pill on unitPrice cell")
+
+        -- 3. Bug #1: Caravan SettlementExchange disposal records into itemFlows
+        package.loaded["DTCommon/DTCommon_SettlementExchange"] = nil
+        package.loaded["DTCommon/DTCommon_SettlementExchangePlan"] = nil
+        package.loaded["DTCommon/DTCommon_SettlementExchangeCandidates"] = nil
+        local Exchange = require("DTCommon/DTCommon_SettlementExchange")
+        local traderStore = {
+            remove = function(_, ft, qty) return true, { { ft, qty } } end,
+            add = function() return true end,
+            iterate = function()
+                local done = false
+                return function()
+                    if done then return nil end
+                    done = true
+                    return { "Base.Cabbage", 3 }
+                end
+            end,
+            count = function(_, ft) return ft == "Base.Cabbage" and 3 or 0 end,
+        }
+        DTCommon.TraderService = {
+            GetRecord = function(id) return id == "live_trader" and traderRec or nil end,
+        }
+        traderRec.v = 1
+        local origLoadInv = env.Storage.LoadInventory
+        local origSaveInv = env.Storage.SaveInventory
+        env.Storage.LoadInventory = function() return traderStore end
+        env.Storage.SaveInventory = function() return true end
+        local origGetFt2 = Inventory.getItemFullType
+        Inventory.getItemFullType = function(v) return tostring(v) end
+        local origPlan = Exchange.Plan
+        Exchange.Plan = function()
+            local curM = env.Market.Get("live_town")
+            return {
+                traderID = "live_trader",
+                settlementID = "live_town",
+                stockVersion = traderRec.v,
+                marketRevision = curM.revision,
+                eventRevision = 0,
+                quoteContextRevision = "0",
+                pricingContext = nil,
+                budgetBefore = traderRec.b,
+                budgetAfter = traderRec.b + 40,
+                saleTotal = 40,
+                purchaseTotal = 0,
+                operations = {
+                    { direction = "dispose", category = "Food", fullType = "Base.Cabbage", quantity = 3, unitPrice = 14 },
+                },
+                deltas = { Food = { supplyDelta = 0.05, demandDelta = -0.02 } },
+            }
+        end
+        local exRes, exErr = Exchange.Execute("live_trader", "live_town", { now = 50 })
+        Exchange.Plan = origPlan
+        Inventory.getItemFullType = origGetFt2
+        env.Storage.LoadInventory = origLoadInv
+        env.Storage.SaveInventory = origSaveInv
+        assert(exRes and exRes.changed == true, "SettlementExchange executed: " .. tostring(exErr))
+        local postExMarket = env.Market.Get("live_town")
+        assert((tonumber(postExMarket.itemFlows and postExMarket.itemFlows["Base.Cabbage"]) or 0) > 0,
+            "Bug #1: caravan disposal recorded positive Base.Cabbage itemFlow")
+        assert(exRes.marketRevision == postExMarket.revision,
+            "SettlementExchange returns final post-ApplyTradeFlow marketRevision")
+
+        -- 4. Bug #4: TraderWorld.Tick lazily auto-restocks due resident traders
+        package.loaded["DTCommon/DTCommon_CoreActorPolicy"] = nil
+        package.loaded["DTCommon/DTCommon_TraderRestock"] = nil
+        package.loaded["DTCommon/DTCommon_TraderWorld"] = nil
+        require("DTCommon/DTCommon_CoreActorPolicy")
+        require("DTCommon/DTCommon_TraderRestock")
+        local restockCalled = 0
+        DTCommon.TraderService = {
+            ForEach = function(fn) fn("res_1", {
+                id = "res_1", sp = "provisioner", tb = 1000, b = 100,
+                ca = {
+                    worldManaged = true,
+                    worldRole = "resident",
+                    lifecycleState = "idle",
+                    homeSettlementID = "live_town",
+                    currentSettlementID = "live_town",
+                    restock = { intervalHours = 48, nextAt = 10, count = 0 },
+                },
+            }) end,
+            Restock = function(id, opts)
+                if id == "res_1" and opts and opts.atSettlement == true and opts.settlementID == "live_town" then
+                    restockCalled = restockCalled + 1
+                    return { added = 5, count = 1 }
+                end
+                return nil, "unexpected"
+            end,
+        }
+        local World = require("DTCommon/DTCommon_TraderWorld")
+        local tickSummary = World.Tick(false, 60)
+        assert(restockCalled == 1 and (tickSummary.residentsRestocked or 0) == 1,
+            "Bug #4: TraderWorld.Tick auto-restocked due resident trader")
+    end)
 end)
 
 T.finish("market_economy.modular_registry_wiring")

@@ -149,6 +149,19 @@ function World.AdoptTrader(traderID, spec)
     return record
 end
 
+local function _sortByTraderID(left, right)
+    return tostring(left.traderID) < tostring(right.traderID)
+end
+
+local function sortByTraderID(output)
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    if type(sorter) == "function" then
+        sorter(output, _sortByTraderID)
+    else
+        table.sort(output, _sortByTraderID)
+    end
+end
+
 function World.ListManaged(role)
     local output = {}
     if not Service or type(Service.ForEach) ~= "function" then return output end
@@ -169,11 +182,7 @@ function World.ListManaged(role)
             end
         end
     end)
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    local cmp = function(left, right)
-        return tostring(left.traderID) < tostring(right.traderID)
-    end
-    if type(sorter) == "function" then sorter(output, cmp) else table.sort(output, cmp) end
+    sortByTraderID(output)
     return output
 end
 
@@ -199,11 +208,7 @@ function World.ListByProvider(providerID)
             }
         end
     end)
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    local cmp = function(left, right)
-        return tostring(left.traderID) < tostring(right.traderID)
-    end
-    if type(sorter) == "function" then sorter(output, cmp) else table.sort(output, cmp) end
+    sortByTraderID(output)
     return output
 end
 
@@ -894,6 +899,35 @@ function World.Tick(force, now)
             end
         end
         summary.marketsRecovered = recoveredCount
+    end
+    -- Bounded lazy resident trader restock (S5): rotate stock & reconcile cash
+    -- for up to 2 due resident traders per tick.
+    if Service and type(Service.Restock) == "function" then
+        local restockedCount = 0
+        local residents = World.ListManaged("resident")
+        for i = 1, #residents do
+            if restockedCount >= 2 then break end
+            local entry = residents[i]
+            local pol = entry and entry.policy or nil
+            local sid = pol and (pol.currentSettlementID or pol.homeSettlementID) or nil
+            local restockMeta = pol and type(pol.restock) == "table" and pol.restock or nil
+            local nextAt = restockMeta and tonumber(restockMeta.nextAt) or 0
+            if sid and sid ~= "" and pol.lifecycleState ~= "traveling" and pol.lifecycleState ~= "retired"
+                and now >= nextAt
+            then
+                local okRestock, res = pcall(Service.Restock, entry.traderID, {
+                    authority = "server",
+                    atSettlement = true,
+                    settlementID = sid,
+                    earned = true,
+                    now = now,
+                })
+                if okRestock and type(res) == "table" then
+                    restockedCount = restockedCount + 1
+                end
+            end
+        end
+        summary.residentsRestocked = restockedCount
     end
     World.LastTickSummary = summary
     return summary
