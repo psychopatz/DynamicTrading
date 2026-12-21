@@ -65,10 +65,24 @@ function Manager.ListTraders(force, now)
     for _, row in ipairs(rows or {}) do
         output[#output + 1] = normalizedRow(row)
     end
-    table.sort(output, function(left, right)
+    local cmp = function(left, right)
         return tostring(left.traderID or "")
             < tostring(right.traderID or "")
-    end)
+    end
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    if type(sorter) == "function" then
+        sorter(output, cmp)
+    else
+        for i = 2, #output do
+            local item = output[i]
+            local j = i - 1
+            while j >= 1 and cmp(item, output[j]) do
+                output[j + 1] = output[j]
+                j = j - 1
+            end
+            output[j + 1] = item
+        end
+    end
     return output
 end
 
@@ -270,6 +284,21 @@ local function ensureWindowType()
             if not ok then Manager.SetNotice(reason) end
             return ok
         end
+        if id == "CHAR_VIEW" or id == "REL_INSPECT" then
+            local bridge = DTCommon.CoreActorUIBridge
+                or require "DTCommon/DTCommon_CoreActorUIBridge"
+            local aid = button and button.actorID or nil
+            if not aid or tostring(aid) == "" then
+                Manager.SetNotice("actor_id_unavailable")
+                return false
+            end
+            if id == "CHAR_VIEW" then
+                bridge.OpenCharacter(aid)
+            else
+                bridge.OpenRelationships(aid)
+            end
+            return true
+        end
         local ok, reason = Manager.Action(
             id:lower(),
             button and button.traderID,
@@ -295,17 +324,19 @@ local function ensureWindowType()
             local item = self.traders[index]
             local y = 76 + (index - 1) * 40
             local row = self.rows[index] or {}
-            local x = self.width - 420
+            local x = self.width - 548
             if not row.locate then
                 row.locate = addButton(self, "LOCATE", "Map", x, y, 52)
                 row.talk = addButton(self, "TALK", "Talk", x + 56, y, 52)
                 row.trade = addButton(self, "TRADE", "Trade", x + 112, y, 58)
+                row.charView = addButton(self, "CHAR_VIEW", "Info", x + 174, y, 52)
+                row.relInspect = addButton(self, "REL_INSPECT", "Rel", x + 230, y, 48)
                 row.arrive = addButton(
-                    self, "FORCE_ARRIVAL", "Arrive", x + 174, y, 60)
+                    self, "FORCE_ARRIVAL", "Arrive", x + 282, y, 60)
                 row.remove = addButton(
-                    self, "REMOVE", "Remove", x + 238, y, 62)
+                    self, "REMOVE", "Remove", x + 346, y, 62)
                 row.seen = addButton(
-                    self, "MARK_SEEN", "Seen", x + 304, y, 55)
+                    self, "MARK_SEEN", "Seen", x + 412, y, 55)
             end
             for _, button in pairs(row) do
                 button.traderID = item.traderID
@@ -357,6 +388,7 @@ local function ensureWindowType()
             self:drawText(
                 "journey=" .. tostring(item.journey and item.journey.state
                     or item.journeyState or "idle")
+                    .. " kind=" .. tostring(item.journeyKind or "-")
                     .. " progress=" .. tostring(math.floor(
                         (tonumber(item.journey
                             and item.journey.progress
@@ -434,5 +466,7 @@ then
         action = Manager.Open,
     })
 end
+
+pcall(require, "DTCommon/DTCommon_CoreActorUIBridge")
 
 return Manager

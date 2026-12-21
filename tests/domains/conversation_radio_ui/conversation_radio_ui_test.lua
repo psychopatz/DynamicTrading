@@ -976,6 +976,84 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         PsychopatzCore.Conversation.GetActiveHost = prevGetActive
         _G.PNC = prevPNC
     end)
+
+    T.test("dt_standalone_core_actor_ui_bridge_exposes_trader_rows_and_disclaimer_tabs", function()
+        T.addPackagePaths({
+            { "DTCommon", "client" },
+            { "DTCommon", "shared" },
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
+        })
+        local prevPNC = _G.PNC
+        _G.PNC = nil
+
+        local record = {
+            id = "trader:hattie",
+            n = "Hattie",
+            role = "trader",
+            ca = {
+                actorID = "actor:hattie",
+                provider = "DTAbstract",
+                providerState = "abstract",
+                worldRole = "roaming",
+                lifecycleState = "traveling",
+                journeyKind = "settlement",
+                destinationSettlementID = "town:westpoint",
+                recentSettlements = { "town:muldraugh", "town:rosewood" },
+            },
+            socialFeedback = {
+                ["player:local"] = { approval = -20, respect = -5, hostilityCount = 2, priceModifier = 1.25 },
+            },
+        }
+        DTCommon = DTCommon or {}
+        DTCommon.TraderService = {
+            GetRecord = function(id) return id == "trader:hattie" and record or nil end,
+            ForEach = function(fn) fn("trader:hattie", record) end,
+        }
+
+        local CW = require("PsychopatzCore/UI/CharacterWindow/PsychopatzCharacterWindow")
+        local RUI = require("PsychopatzCore/UI/Relationships/PsychopatzRelationshipDebugWindow")
+        local DebugClient = require("PsychopatzCore/Actors/PsychopatzActorDebugClient")
+        local Bridge = require("DTCommon/DTCommon_CoreActorUIBridge")
+        Bridge._installed = false
+        Bridge.Install()
+
+        -- Standalone still shows PH disclaimer tabs cleanly
+        T.equal(CW.GetTab("Skills").isPlaceholder, true, "Skills shows PH disclaimer in DT_STANDALONE")
+        T.equal(CW.GetTab("Health").isPlaceholder, true, "Health shows PH disclaimer in DT_STANDALONE")
+
+        -- CharacterWindow context enriched by DT provider
+        local ctx = CW.BuildContext("actor:hattie")
+        T.equal(ctx.displayName, "Hattie", "CharacterWindow resolves DT trader displayName")
+        T.equal(ctx.provider, "DTAbstract", "CharacterWindow resolves DTAbstract provider")
+
+        -- RelationshipDebugUI includes DT section rows (Trader ID, Journey Kind, Price Mod)
+        local relRows = RUI.BuildRows({
+            authorized = true,
+            actorID = "actor:hattie",
+            actorName = "Hattie",
+            targetKey = "player:local",
+            relationship = { approval = -20, respect = -5, state = "enemy", hostilityCount = 2 },
+        })
+        local flat = {}
+        for i = 1, #relRows do flat[#flat + 1] = relRows[i].label .. "=" .. relRows[i].value end
+        local joined = table.concat(flat, " | ")
+        T.contains(joined, "Trader ID=trader:hattie", "DT section exposes Trader ID")
+        T.contains(joined, "Journey Kind=settlement", "DT section exposes Journey Kind")
+        T.contains(joined, "Price Mod=1.25x", "DT section exposes Price Modifier")
+        T.contains(joined, "Recent Towns=town:muldraugh, town:rosewood", "DT section exposes recent towns")
+
+        -- ActorDebugClient roster includes DT traders even in standalone
+        local roster = DebugClient.GetRoster()
+        local found = false
+        for i = 1, #roster do
+            if roster[i].id == "actor:hattie" then found = true break end
+        end
+        T.truthy(found, "ActorDebugClient roster includes Hattie in DT_STANDALONE")
+
+        _G.PNC = prevPNC
+    end)
 end)
 
 return T.finish("conversation_radio_ui.conversation_radio_ui")
