@@ -813,6 +813,9 @@ function World.EnsurePopulation(now, spawnBudget, precomputedManaged)
         })
         if not result then
             summary.skipped = reason or "spawn_failed"
+            print("[DT][WARN] ensure_population_spawn_failed provider="
+                .. tostring(provider.id) .. " seq=" .. tostring(#managed + index)
+                .. " reason=" .. tostring(summary.skipped))
             break
         end
         summary.spawned = summary.spawned + 1

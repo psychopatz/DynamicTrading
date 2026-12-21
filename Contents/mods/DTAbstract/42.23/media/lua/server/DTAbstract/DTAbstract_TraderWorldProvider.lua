@@ -210,6 +210,36 @@ local function resolveActorDisplayName(actor)
     return nil
 end
 
+local function resolveSpawnPosition(spec, sequence)
+    if type(spec) == "table" and type(spec.position) == "table"
+        and tonumber(spec.position.x) ~= nil
+        and tonumber(spec.position.y) ~= nil
+    then
+        return {
+            x = tonumber(spec.position.x),
+            y = tonumber(spec.position.y),
+            z = tonumber(spec.position.z) or 0,
+        }
+    end
+    local world = Runtime.GetRegistry()
+    if world and type(world.ListCommunities) == "function" then
+        local communities = world:ListCommunities() or {}
+        if #communities > 0 then
+            local idx = ((math.max(1, math.floor(tonumber(sequence) or 1)) - 1) % #communities) + 1
+            local chosen = communities[idx]
+            local home = chosen and chosen.home or nil
+            if type(home) == "table" and tonumber(home.x) ~= nil and tonumber(home.y) ~= nil then
+                return {
+                    x = tonumber(home.x),
+                    y = tonumber(home.y),
+                    z = tonumber(home.z) or 0,
+                }
+            end
+        end
+    end
+    return Runtime.ResolveAnchor(spec)
+end
+
 function Provider.spawnTrader(spec)
     if not authority() then return nil, "server_authority_required" end
     spec = type(spec) == "table" and spec or {}
@@ -233,12 +263,16 @@ function Provider.spawnTrader(spec)
             anchor = spec.position,
             actorRegistry = registry(),
         })
+        local spawnPosition = resolveSpawnPosition(spec, sequence)
+        if not spawnPosition then
+            return nil, "spawn_position_unavailable"
+        end
         candidate, reason = TraderGeneration.GenerateForFaction({
             provider = Provider.ID,
             presenceMode = "abstract",
             registry = Runtime.GetRegistry(),
             actorRegistry = registry(),
-            position = spec.position,
+            position = spawnPosition,
             memberCount = spec.memberCount,
             createdAt = spec.now,
             pool = separatePool and "dynamic_trading" or nil,
