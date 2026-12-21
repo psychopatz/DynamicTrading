@@ -370,6 +370,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
                 talkOpts.mode = "in_person"
                 talkOpts.allowRadioPickup = false
                 talkOpts.radioGuardPickup = false
+                talkOpts.animateOpening = true
                 talkOpts.roster = roster
                 talkOpts.role = (leaderID ~= "" and targetID == leaderID) and "merchant" or "guard"
                 return Conversation.Open(traderID, targetID, talkOpts)
