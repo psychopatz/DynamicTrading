@@ -204,6 +204,14 @@ local function tryRegister(evReg, reg, arch, targetKey, id, now, activeByID, cre
     if ev and evReg.Register(eid, ev) then
         activeByID[eid] = ev
         created[#created + 1] = eid
+        local dtGossip = rawget(DTCommon, "Gossip")
+        if not dtGossip then
+            local okG, loadedG = pcall(require, "DTCommon/DTCommon_GossipDefinitions")
+            if okG and type(loadedG) == "table" then dtGossip = loadedG end
+        end
+        if dtGossip and type(dtGossip.EmitMarketEvent) == "function" then
+            pcall(dtGossip.EmitMarketEvent, ev, id, extra, now)
+        end
         return true
     end
     return false

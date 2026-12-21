@@ -119,7 +119,19 @@ local function traderPlayerInfoRows(rec)
     return rows
 end
 
-local function normalizeTraits(raw)
+local function normalizeTraits(raw, seed)
+    local coreTraits = PsychopatzCore and PsychopatzCore.ActorTraits or nil
+    if not coreTraits then
+        local okT, loadedT = pcall(require, "PsychopatzCore/Actors/PsychopatzActorTraits")
+        if okT and type(loadedT) == "table" then coreTraits = loadedT end
+    end
+    if type(raw) ~= "table" and coreTraits and type(coreTraits.Generate) == "function" and seed and seed ~= "" then
+        -- Deterministically unfold traits for older saved abstract traders.
+        raw = coreTraits.Generate(seed, { groups = { "trade_style", "trade_temperament", "trade_focus" } })
+    end
+    if coreTraits and type(coreTraits.ResolvePresentationList) == "function" and type(raw) == "table" then
+        return coreTraits.ResolvePresentationList(raw)
+    end
     if type(raw) ~= "table" then return nil end
     local out = {}
     for i = 1, #raw do
@@ -141,6 +153,33 @@ local function normalizeTraits(raw)
         end
     end
     return out
+end
+
+local function buildMarketGossipSections(rec)
+    local dtGossip = DTCommon and DTCommon.Gossip or nil
+    if not dtGossip then
+        local okG, loadedG = pcall(require, "DTCommon/DTCommon_GossipDefinitions")
+        if okG and type(loadedG) == "table" then dtGossip = loadedG end
+    end
+    if not dtGossip or type(dtGossip.GetRecentMarketRumors) ~= "function" then return nil end
+    local ca = type(rec) == "table" and type(rec.ca) == "table" and rec.ca or {}
+    local settlementID = ca.currentSettlementID or ca.destinationSettlementID or nil
+    local rumors = dtGossip.GetRecentMarketRumors(settlementID, 4)
+    if #rumors == 0 then
+        rumors = dtGossip.GetRecentMarketRumors(nil, 3)
+    end
+    if #rumors == 0 then return nil end
+    local rows = {}
+    for i = 1, #rumors do
+        local r = rumors[i]
+        if r and r.text and r.text ~= "" then
+            local label = (r.event == "dt.market.item_crash" or r.event == "dt.market.category_crash")
+                and "Crash" or "Spike"
+            rows[#rows + 1] = { label = label, value = tostring(r.text) }
+        end
+    end
+    if #rows == 0 then return nil end
+    return { { title = "MARKET RUMORS", rows = rows } }
 end
 
 function Bridge.OpenCharacter(actorID, seedContext)
@@ -195,7 +234,8 @@ function Bridge.Install()
             local roleRaw = rec.role or ca.worldRole or rec.archetype or "Trader"
             local statusRaw = ca.lifecycleState or "Idle"
             local factionName = rec.factionName or rec.faction or ca.factionName or nil
-            local traits = normalizeTraits(rec.traits or ca.traits)
+            local traits = normalizeTraits(rec.traits or ca.traits, actorID)
+            local gossipSections = buildMarketGossipSections(rec)
             return {
                 displayName = tostring(rec.n or rec.displayName or "Trader"),
                 archetype = humanize(roleRaw, "Trader"),
@@ -204,6 +244,7 @@ function Bridge.Install()
                 presenceState = tostring(ca.providerState or "abstract"),
                 factionName = (factionName and tostring(factionName) ~= "") and tostring(factionName) or nil,
                 traits = traits,
+                dossierSections = gossipSections,
                 statusLabel = humanize(statusRaw, "Idle"),
                 portraitSpec = portraitSpec,
                 extraInfoRows = traderPlayerInfoRows(rec),

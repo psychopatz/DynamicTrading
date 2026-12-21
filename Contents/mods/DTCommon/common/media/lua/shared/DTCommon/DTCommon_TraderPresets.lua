@@ -201,6 +201,17 @@ function Presets.Resolve(archetypeID, memberIndex, identitySeed, actorID, archet
     local coreDef = corePlan.definition or {}
     local role = (memberIndex == 1) and "trader" or (coreDef.role or "guard")
     local identity = corePlan.identity or {}
+    local rolledTraits = nil
+    local coreTraits = PsychopatzCore and PsychopatzCore.ActorTraits or nil
+    if not coreTraits then
+        local okT, loadedT = pcall(require, "PsychopatzCore/Actors/PsychopatzActorTraits")
+        if okT and type(loadedT) == "table" then coreTraits = loadedT end
+    end
+    if coreTraits and type(coreTraits.Generate) == "function" then
+        rolledTraits = coreTraits.Generate(identitySeed, {
+            groups = { "trade_style", "trade_temperament", "trade_focus" },
+        })
+    end
     return {
         schemaVersion = Presets.SCHEMA_VERSION,
         role = role,
@@ -213,6 +224,7 @@ function Presets.Resolve(archetypeID, memberIndex, identitySeed, actorID, archet
         tacticalClass = "neutral",
         visualProfile = coreDef.visualProfile,
         appearance = corePlan.appearance,
+        traits = rolledTraits,
         startingItems = corePlan.starterItems,
         inventoryAuthority = "canonical",
         equipment = corePlan.equipment,
