@@ -369,6 +369,8 @@ function Conversation.BuildSpec(traderID, actorID, options)
                 talkOpts.fullView = false
                 talkOpts.inline = false
                 talkOpts.mode = "in_person"
+                talkOpts.allowRadioPickup = false
+                talkOpts.radioGuardPickup = false
                 talkOpts.roster = roster
                 talkOpts.role = (leaderID ~= "" and targetID == leaderID) and "merchant" or "guard"
                 return Conversation.Open(traderID, targetID, talkOpts)
@@ -407,6 +409,8 @@ function Conversation.BuildSpec(traderID, actorID, options)
         refreshOpts.roster = roster
         refreshOpts.rosterIndex = rosterIndex
         refreshOpts.skipKnowledgeRequest = true
+        refreshOpts.radioGuardPickup = false
+        refreshOpts.allowRadioPickup = false
         refreshOpts.role = (leaderID ~= "" and currentID == leaderID) and "merchant" or "guard"
         return Conversation.BuildSpec(traderID, currentID, refreshOpts)
     end
