@@ -77,9 +77,23 @@ function Provider.List()
             output[#output + 1] = item
         end
     end
-    table.sort(output, function(left, right)
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    local cmp = function(left, right)
         return left.settlementID < right.settlementID
-    end)
+    end
+    if type(sorter) == "function" then
+        sorter(output, cmp)
+    else
+        for i = 2, #output do
+            local item = output[i]
+            local j = i - 1
+            while j >= 1 and cmp(item, output[j]) do
+                output[j + 1] = output[j]
+                j = j - 1
+            end
+            output[j + 1] = item
+        end
+    end
     return output
 end
 

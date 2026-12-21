@@ -2112,6 +2112,114 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
         T.truthy(accepted, "existing abstract trade remains available")
         T.equal(opened.id, "trader:remote", "trade keeps trader identity")
     end)
+
+    T.test("unified_commercial_routing_and_rendezvous_arrival", function()
+        T.addPackagePaths({
+            { "DTCommon", "shared" },
+            { "DTAbstract", "server" },
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+        })
+        DTCommon = DTCommon or {}
+        DTCommon.Storage = {
+            IsAuthority = function() return true end,
+            Touch = function() end,
+            Transmit = function() end,
+        }
+        local markets = {
+            ["town:high"] = {
+                categories = {
+                    Food = { demand = 0.95, supply = 0.1 },
+                    Medical = { demand = 0.9, supply = 0.2 },
+                },
+            },
+            ["town:low"] = {
+                categories = {
+                    Food = { demand = 0.1, supply = 0.9 },
+                    Medical = { demand = 0.2, supply = 0.8 },
+                },
+            },
+        }
+        DTCommon.SettlementMarket = { Get = function(id) return markets[id] end }
+        local Routing = require("DTCommon/DTCommon_CommercialRouting")
+        local highScore = Routing.ScoreDestination("tr:1", { ca = { worldRole = "roaming" } }, {
+            settlementID = "town:high", position = { x = 100, y = 100 },
+        }, { originX = 100, originY = 100 })
+        local lowScore = Routing.ScoreDestination("tr:1", { ca = { worldRole = "roaming" } }, {
+            settlementID = "town:low", position = { x = 100, y = 100 },
+        }, { originX = 100, originY = 100 })
+        T.truthy(highScore > lowScore, "high-demand settlement outscores oversupplied settlement")
+
+        -- Revisit cooldown penalty prevents A<->B ping-pong
+        local penalized = Routing.ScoreDestination("tr:1", {
+            ca = { worldRole = "roaming", recentSettlements = { "town:high" } },
+        }, {
+            settlementID = "town:high", position = { x = 100, y = 100 },
+        }, { originX = 100, originY = 100 })
+        T.truthy(penalized < highScore, "recently visited settlement receives revisit cooldown penalty")
+
+        -- Custom factor extension works cleanly
+        Routing.RegisterFactor("test_bonus", function(ctx)
+            return ctx.settlementID == "town:low" and 5 or 0
+        end)
+        local boosted = Routing.ScoreDestination("tr:1", { ca = { worldRole = "roaming" } }, {
+            settlementID = "town:low", position = { x = 100, y = 100 },
+        }, { originX = 100, originY = 100 })
+        Routing.UnregisterFactor("test_bonus")
+        T.truthy(boosted > lowScore, "custom RegisterFactor adjusts destination score")
+
+        -- PushRecentSettlement stays bounded to 3 unique IDs
+        local ring = Routing.PushRecentSettlement(nil, "a")
+        ring = Routing.PushRecentSettlement(ring, "b")
+        ring = Routing.PushRecentSettlement(ring, "c")
+        ring = Routing.PushRecentSettlement(ring, "d")
+        ring = Routing.PushRecentSettlement(ring, "b")
+        T.equal(#ring, 3, "recentSettlements ring bounded to max 3")
+        T.equal(ring[1], "b", "most recent settlement is first")
+
+        -- Rendezvous arrival clears route and transitions cleanly to idle (no settlement_required error)
+        local rec = {
+            id = "tr:rz",
+            s = "READY",
+            ca = { actorID = "actor:rz", provider = "test_rz", worldManaged = true, worldRole = "roaming" },
+        }
+        DTCommon.TraderService = {
+            GetRecord = function(id) return id == "tr:rz" and rec or nil end,
+            ForEach = function(fn) fn("tr:rz", rec) end,
+            MarkSettlementVisit = function() return { ok = true } end,
+        }
+        local arrivedFlag = false
+        local emittedEvents = {}
+        local Providers = require("DTCommon/DTCommon_TraderProviderRegistry")
+        Providers.Register("test_rz", {
+            getPosition = function() return { x = 0, y = 0, z = 0 } end,
+            startMovement = function(_, _, req)
+                return { status = "en_route", journeyID = req.journeyID, kind = "RENDEZVOUS" }
+            end,
+            pollMovement = function()
+                if arrivedFlag then return { status = "arrived", kind = "RENDEZVOUS" } end
+                return { status = "en_route" }
+            end,
+        })
+        local World = require("DTCommon/DTCommon_TraderWorld")
+        local unsub = World.SubscribeJourneyEvents(function(kind, payload)
+            emittedEvents[#emittedEvents + 1] = { kind = kind, traderID = payload and payload.traderID }
+        end)
+        local routed, routeErr = World.RouteToPosition("tr:rz", { x = 120, y = 0, z = 0 }, { now = 10 })
+        T.truthy(routed and not routeErr, "RouteToPosition starts rendezvous journey")
+        T.equal(rec.ca.journeyKind, "rendezvous", "journeyKind marked as rendezvous")
+        T.equal(rec.ca.route.active, true, "route.active set while en route")
+
+        arrivedFlag = true
+        local advStatus, advReason = World.AdvanceTrader("tr:rz", 12)
+        unsub()
+        T.equal(advStatus, "arrived", "rendezvous arrival completes cleanly")
+        T.equal(advReason, "rendezvous_arrived", "returns rendezvous_arrived reason")
+        T.equal(rec.ca.lifecycleState, "idle", "rendezvous arrival resets lifecycleState to idle")
+        T.equal(rec.ca.route, nil, "rendezvous arrival clears active route")
+        T.equal(rec.ca.journeyKind, nil, "rendezvous arrival clears journeyKind")
+        T.equal(emittedEvents[#emittedEvents].kind, "arrived_rendezvous", "emits arrived_rendezvous event")
+    end)
 end)
 
 return T.finish("dt_abstract_standalone.abstract_standalone_provider")

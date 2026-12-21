@@ -451,7 +451,7 @@ function Provider.startMovement(traderID, record, request)
         z = destinationPosition.z or 0,
     }
     local updated
-    updated, reason = Travel.Registry.Start(world, group.id, {
+    local routeSpec = {
         journeyID = request and request.journeyID,
         ownerMod = "DynamicTrading",
         ownerRef = traderID,
@@ -463,7 +463,18 @@ function Provider.startMovement(traderID, record, request)
         destinationAnchorID = request.destinationSettlementID,
         speed = Provider.DEFAULT_SPEED,
         startAt = now,
-    }, now)
+    }
+    -- Attach corridor route legs when SurvivorWorld.CorridorGraph/RoutePlanner is present
+    local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+    if target.kind == "SETTLEMENT" and sw and sw.RoutePlanner
+        and type(sw.RoutePlanner.Plan) == "function" and origin
+    then
+        local okPlan, plan = pcall(sw.RoutePlanner.Plan, world, origin, target)
+        if okPlan and type(plan) == "table" then
+            routeSpec.route = plan
+        end
+    end
+    updated, reason = Travel.Registry.Start(world, group.id, routeSpec, now)
     if not updated then return nil, reason end
     local dirty, dirtyReason = Runtime.MarkDirty(
         "dtabstract_group_journey_started")
@@ -475,6 +486,7 @@ function Provider.startMovement(traderID, record, request)
         journeyID = updated.journey
             and updated.journey.journeyID
             or request.journeyID,
+        kind = target.kind,
         groupID = updated.id,
     }
 end
@@ -507,10 +519,13 @@ function Provider.pollMovement(_, record, request)
     if journey and journey.state == "arrived" then
         local destSettlement = ca.destinationSettlementID
             or request.destinationSettlementID
+        local destKind = journey.destination and journey.destination.kind
+            or (destSettlement and "SETTLEMENT" or "RENDEZVOUS")
         return {
             status = "arrived",
             journeyID = journey.journeyID,
             settlementID = destSettlement,
+            kind = destKind,
             exchange = destSettlement ~= nil,
             groupID = group.id,
         }
@@ -804,6 +819,17 @@ function Provider.BindActorGroupForTalk(actorID, spec)
     return createdID, record
 end
 
+function Provider.scoreDestination(traderID, record, settlement, now)
+    local routing = (DTCommon and DTCommon.CommercialRouting)
+        or require "DTCommon/DTCommon_CommercialRouting"
+    if not routing or type(routing.ScoreDestination) ~= "function" then
+        return 0
+    end
+    return tonumber(routing.ScoreDestination(traderID, record, settlement, {
+        at = worldAge(now),
+    })) or 0
+end
+
 if Providers then
     Providers.Register(Provider.ID, {
         kind = "abstract",
@@ -813,6 +839,7 @@ if Providers then
         ownsRecord = Provider.ownsRecord,
         spawnTrader = Provider.spawnTrader,
         canTravelTo = Provider.canTravelTo,
+        scoreDestination = Provider.scoreDestination,
         startMovement = Provider.startMovement,
         pollMovement = Provider.pollMovement,
         reconcileRecord = Provider.reconcileRecord,

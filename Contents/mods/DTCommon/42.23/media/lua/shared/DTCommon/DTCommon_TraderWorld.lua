@@ -15,6 +15,33 @@ local Directory = DTCommon.SettlementDirectory
 local Storage = DTCommon.Storage
 
 local Config = DTCommon.Config or require "DTCommon/DTCommon_Config"
+local CommercialRouting = DTCommon.CommercialRouting
+    or require "DTCommon/DTCommon_CommercialRouting"
+
+World._journeyListeners = World._journeyListeners or {}
+
+function World.SubscribeJourneyEvents(listener)
+    if type(listener) ~= "function" then return function() end end
+    World._journeyListeners[#World._journeyListeners + 1] = listener
+    return function()
+        for i = #World._journeyListeners, 1, -1 do
+            if World._journeyListeners[i] == listener then
+                table.remove(World._journeyListeners, i)
+            end
+        end
+    end
+end
+
+function World.EmitJourneyEvent(eventKind, payload)
+    local listeners = World._journeyListeners
+    if type(listeners) ~= "table" then return end
+    for i = 1, #listeners do
+        local fn = listeners[i]
+        if type(fn) == "function" then
+            pcall(fn, eventKind, payload)
+        end
+    end
+end
 
 World.MAX_ROAMING_TRADERS = Config.GetMaxRoamingTraders()
 World.INTERVAL_HOURS = 1
@@ -158,7 +185,15 @@ local function sortByTraderID(output)
     if type(sorter) == "function" then
         sorter(output, _sortByTraderID)
     else
-        table.sort(output, _sortByTraderID)
+        for i = 2, #output do
+            local item = output[i]
+            local j = i - 1
+            while j >= 1 and _sortByTraderID(item, output[j]) do
+                output[j + 1] = output[j]
+                j = j - 1
+            end
+            output[j + 1] = item
+        end
     end
 end
 
@@ -302,6 +337,11 @@ function World.SelectDestination(traderID, currentSettlementID, now, options)
                         provider.scoreDestination,
                         traderID, record, settlement, now)
                     if ok then score = tonumber(value) or 0 end
+                elseif CommercialRouting and type(CommercialRouting.ScoreDestination) == "function" then
+                    local ok, value = pcall(
+                        CommercialRouting.ScoreDestination,
+                        traderID, record, settlement, { at = now })
+                    if ok then score = tonumber(value) or 0 end
                 end
                 candidates[#candidates + 1] = {
                     settlement = settlement,
@@ -311,11 +351,25 @@ function World.SelectDestination(traderID, currentSettlementID, now, options)
         end
     end
     if #candidates == 0 then return nil, "no_destination" end
-    table.sort(candidates, function(left, right)
+    local cmp = function(left, right)
         if left.score ~= right.score then return left.score > right.score end
         return tostring(left.settlement.settlementID)
             < tostring(right.settlement.settlementID)
-    end)
+    end
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    if type(sorter) == "function" then
+        sorter(candidates, cmp)
+    else
+        for i = 2, #candidates do
+            local item = candidates[i]
+            local j = i - 1
+            while j >= 1 and cmp(item, candidates[j]) do
+                candidates[j + 1] = candidates[j]
+                j = j - 1
+            end
+            candidates[j + 1] = item
+        end
+    end
     local bestScore = candidates[1].score
     local minimumScore = tonumber(options.minScore)
     if minimumScore ~= nil and bestScore < minimumScore then
@@ -392,9 +446,19 @@ function World.BeginJourney(traderID, destinationSettlementID, spec)
     policy.destinationSettlementID = tostring(destinationSettlementID)
     policy.lifecycleState = "traveling"
     policy.journeyID = journeyID
+    policy.journeyKind = tostring(spec.journeyKind or "settlement")
     policy.journeyState = "en_route"
+    policy.route = nil
     policy.cooldownUntil = 0
     savePolicy(record, policy)
+    World.EmitJourneyEvent("departed", {
+        traderID = traderID,
+        provider = providerID,
+        journeyID = journeyID,
+        journeyKind = policy.journeyKind,
+        originSettlementID = origin,
+        destinationSettlementID = tostring(destinationSettlementID),
+    })
 
     return {
         traderID = traderID,
@@ -577,10 +641,23 @@ function World.Arrive(traderID, settlementID, spec)
     policy.destinationSettlementID = nil
     policy.lifecycleState = "cooldown"
     policy.journeyID = journeyID
+    policy.journeyKind = "settlement"
     policy.journeyState = "arrived"
+    policy.route = nil
+    if CommercialRouting and type(CommercialRouting.PushRecentSettlement) == "function" then
+        policy.recentSettlements = CommercialRouting.PushRecentSettlement(
+            policy.recentSettlements, settlementID, CommercialRouting.MAX_RECENT_SETTLEMENTS)
+    end
     policy.cooldownUntil = now + math.max(0,
         tonumber(spec.cooldownHours) or World.COOLDOWN_HOURS)
     savePolicy(record, policy)
+    World.EmitJourneyEvent("arrived_settlement", {
+        traderID = traderID,
+        settlementID = settlementID,
+        visitID = visitID,
+        journeyID = journeyID,
+        duplicate = duplicate,
+    })
 
     return {
         traderID = traderID,
@@ -668,20 +745,35 @@ function World.RouteToPosition(traderID, position, spec)
     policy.worldManaged = true
     policy.lifecycleState = "traveling"
     policy.journeyID = type(moved) == "table" and moved.journeyID or journeyID
+    policy.journeyKind = "rendezvous"
     policy.journeyState = type(moved) == "table" and moved.status or "en_route"
     policy.destinationSettlementID = nil
     policy.cooldownUntil = 0
-    savePolicy(record, policy)
-    World.MarkProjectionDirty()
-
     local speed = tonumber(provider.DEFAULT_SPEED) or 60
     local etaHours = dist > 0 and (dist / math.max(1, speed)) or 0
+    policy.route = {
+        active = true,
+        kind = "rendezvous",
+        journeyID = policy.journeyID,
+        destination = destPos,
+        etaHours = math.floor(etaHours * 10 + 0.5) / 10,
+    }
+    savePolicy(record, policy)
+    World.MarkProjectionDirty()
+    World.EmitJourneyEvent("departed", {
+        traderID = traderID,
+        provider = providerID,
+        journeyID = policy.journeyID,
+        journeyKind = "rendezvous",
+        destination = destPos,
+    })
+
     return {
         traderID = traderID,
         journeyID = policy.journeyID,
         status = policy.journeyState,
         distance = math.floor(dist + 0.5),
-        etaHours = math.floor(etaHours * 10 + 0.5) / 10,
+        etaHours = policy.route.etaHours,
     }
 end
 
@@ -715,6 +807,23 @@ function World.AdvanceTrader(traderID, now)
         if status == "arrived" then
             local destination = type(result) == "table"
                 and result.settlementID or policy.destinationSettlementID
+            local isRendezvous = (policy.journeyKind == "rendezvous")
+                or (type(result) == "table" and tostring(result.kind or "") == "RENDEZVOUS")
+                or (destination == nil and policy.route and policy.route.active == true)
+            if isRendezvous and not destination then
+                policy.lifecycleState = "idle"
+                policy.journeyState = "arrived"
+                policy.journeyKind = nil
+                policy.destinationSettlementID = nil
+                policy.route = nil
+                savePolicy(record, policy)
+                World.MarkProjectionDirty()
+                World.EmitJourneyEvent("arrived_rendezvous", {
+                    traderID = traderID,
+                    journeyID = type(result) == "table" and result.journeyID or policy.journeyID,
+                })
+                return "arrived", "rendezvous_arrived"
+            end
             local arrived, arriveReason = World.Arrive(
                 traderID, destination, {
                     now = now,

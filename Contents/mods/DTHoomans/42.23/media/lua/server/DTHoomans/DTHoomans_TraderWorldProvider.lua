@@ -232,6 +232,54 @@ function Provider.startMovement(traderID, record, request)
     if not authority() then return nil, "server_authority_required" end
     local faction = factionFor(record)
     if not faction then return nil, "faction_not_found" end
+
+    -- Support player rendezvous (coordinate-only destination) identically to DTAbstract.
+    if type(request) == "table"
+        and not request.destinationSettlementID
+        and type(request.destinationPosition) == "table"
+        and tonumber(request.destinationPosition.x) ~= nil
+        and tonumber(request.destinationPosition.y) ~= nil
+    then
+        local pos = {
+            x = tonumber(request.destinationPosition.x),
+            y = tonumber(request.destinationPosition.y),
+            z = tonumber(request.destinationPosition.z) or 0,
+        }
+        local mobility = PNC and PNC.CommercialMobilityService or nil
+        if mobility and type(mobility.StartPositionTravel) == "function" then
+            local started, startReason = mobility.StartPositionTravel(
+                faction, pos, worldAge(request.now), {
+                    managedBy = "DynamicTrading",
+                    traderID = traderID,
+                    journeyID = request.journeyID,
+                    kind = request.destinationKind or "RENDEZVOUS",
+                })
+            if not started then return nil, startReason end
+            return {
+                status = "en_route",
+                journeyID = request.journeyID,
+                kind = request.destinationKind or "RENDEZVOUS",
+            }
+        end
+        local factions = PNC and PNC.Factions or nil
+        if factions and type(factions.UpdateMobileGroup) == "function" then
+            local ok, updated = pcall(factions.UpdateMobileGroup, faction.id, {
+                travelState = "en_route",
+                destination = pos,
+                destinationKind = request.destinationKind or "RENDEZVOUS",
+                journeyID = request.journeyID,
+            }, "dt_rendezvous_route")
+            if ok and updated ~= false then
+                return {
+                    status = "en_route",
+                    journeyID = request.journeyID,
+                    kind = request.destinationKind or "RENDEZVOUS",
+                }
+            end
+        end
+        return nil, "rendezvous_position_unavailable"
+    end
+
     local target, reason = targetFor(
         record, request and request.destinationSettlementID)
     if not target then return nil, reason end
@@ -254,6 +302,7 @@ function Provider.startMovement(traderID, record, request)
     return {
         status = "en_route",
         journeyID = request and request.journeyID,
+        kind = "SETTLEMENT",
         target = target,
     }
 end
