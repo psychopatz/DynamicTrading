@@ -120,6 +120,7 @@ local function traderPlayerInfoRows(rec)
 end
 
 local function normalizeTraits(raw, seed)
+    pcall(require, "DTCommon/DTCommon_TradeTraits")
     local coreTraits = PsychopatzCore and PsychopatzCore.ActorTraits or nil
     if not coreTraits then
         local okT, loadedT = pcall(require, "PsychopatzCore/Actors/PsychopatzActorTraits")

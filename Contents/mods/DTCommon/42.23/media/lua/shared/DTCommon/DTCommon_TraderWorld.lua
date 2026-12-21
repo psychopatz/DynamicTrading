@@ -651,6 +651,16 @@ function World.Arrive(traderID, settlementID, spec)
     policy.cooldownUntil = now + math.max(0,
         tonumber(spec.cooldownHours) or World.COOLDOWN_HOURS)
     savePolicy(record, policy)
+    if not duplicate then
+        local dtGossip = rawget(DTCommon, "Gossip")
+        if not dtGossip then
+            local okG, loadedG = pcall(require, "DTCommon/DTCommon_GossipDefinitions")
+            if okG and type(loadedG) == "table" then dtGossip = loadedG end
+        end
+        if dtGossip and type(dtGossip.SpreadOnArrival) == "function" then
+            pcall(dtGossip.SpreadOnArrival, traderID, settlementID, now, record)
+        end
+    end
     World.EmitJourneyEvent("arrived_settlement", {
         traderID = traderID,
         settlementID = settlementID,

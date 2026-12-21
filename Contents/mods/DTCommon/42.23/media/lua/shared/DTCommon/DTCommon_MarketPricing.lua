@@ -519,4 +519,36 @@ function Pricing.GetItemContext(fullType, context)
     }
 end
 
+-- Compute combined NPC + Player trade trait price multiplier (safe clamped 0.75..1.35).
+-- side: "buy" (player buying from trader) or "sell" (player selling to trader).
+function Pricing.ComputeTraitPriceMultiplier(traderTraits, playerTraits, side, isRare, isUtility)
+    local tradeTraits = rawget(DTCommon, "TradeTraits")
+    if not tradeTraits then
+        local ok, loaded = pcall(require, "DTCommon/DTCommon_TradeTraits")
+        if ok and type(loaded) == "table" then tradeTraits = loaded end
+    end
+    if not tradeTraits or type(tradeTraits.GetCommerceModifiers) ~= "function" then
+        return 1.0
+    end
+    local mult = 1.0
+    local tm = tradeTraits.GetCommerceModifiers(traderTraits)
+    local pm = tradeTraits.GetCommerceModifiers(playerTraits)
+    if side == "sell" then
+        -- Player selling TO trader: trader buyPriceMult & player playerSellMult
+        mult = mult * (tonumber(tm.buyPriceMult) or 1.0)
+        mult = mult * (tonumber(pm.playerSellMult) or 1.0)
+    else
+        -- Player buying FROM trader: trader sellPriceMult & player playerBuyMult
+        mult = mult * (tonumber(tm.sellPriceMult) or 1.0)
+        mult = mult * (tonumber(pm.playerBuyMult) or 1.0)
+    end
+    if isRare then
+        mult = mult * (tonumber(tm.rareValueMult) or 1.0)
+    end
+    if isUtility then
+        mult = mult * (tonumber(tm.utilityValueMult) or 1.0)
+    end
+    return clamp(mult, 0.75, 1.35, 1.0)
+end
+
 return Pricing

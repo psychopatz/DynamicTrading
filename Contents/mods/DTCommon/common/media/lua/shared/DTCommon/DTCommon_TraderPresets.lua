@@ -202,6 +202,7 @@ function Presets.Resolve(archetypeID, memberIndex, identitySeed, actorID, archet
     local role = (memberIndex == 1) and "trader" or (coreDef.role or "guard")
     local identity = corePlan.identity or {}
     local rolledTraits = nil
+    pcall(require, "DTCommon/DTCommon_TradeTraits")
     local coreTraits = PsychopatzCore and PsychopatzCore.ActorTraits or nil
     if not coreTraits then
         local okT, loadedT = pcall(require, "PsychopatzCore/Actors/PsychopatzActorTraits")
