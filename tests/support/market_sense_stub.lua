@@ -101,6 +101,86 @@ function Stub.New(rows, options)
         }
     end
 
+    function api.GetStockRange(fullType)
+        local row = normalized[tostring(fullType or "")]
+        if row and type(row.stock) == "table" then
+            return {
+                min = math.max(0, math.floor(tonumber(row.stock.min) or 0)),
+                max = math.max(0, math.floor(tonumber(row.stock.max) or 0)),
+            }
+        end
+        return nil
+    end
+
+    function api.SampleItems(query)
+        api._queryCalls = api._queryCalls + 1
+        query = type(query) == "table" and query or {}
+        local keys = {}
+        local wantSub = query.subcategory and tostring(query.subcategory) or nil
+        if wantSub and query.category and not string.find(wantSub, ".", 1, true) then
+            wantSub = tostring(query.category) .. "." .. wantSub
+        end
+        local wantRarity = query.rarity and tostring(query.rarity) or nil
+        local wantTag = query.tag and tostring(query.tag) or nil
+        local minPrice = tonumber(query.minPrice)
+        local maxPrice = tonumber(query.maxPrice)
+        local obtainableOnly = query.obtainableOnly == nil and true or (query.obtainableOnly == true)
+        for fullType, row in pairs(normalized) do
+            local ok = row.policyBlocked ~= true
+            if ok and query.category and tostring(row.category) ~= tostring(query.category) then ok = false end
+            if ok and wantSub then
+                local rSub = tostring(row.subcategory or "")
+                local rKey = string.find(rSub, ".", 1, true) and rSub or (tostring(row.category or "") .. "." .. rSub)
+                if rKey ~= wantSub then ok = false end
+            end
+            if ok and obtainableOnly and not (row.availability and row.availability.obtainable == true) then ok = false end
+            if ok and query.moddedOnly and tostring(row.sourceModId or "") == "Vanilla" then ok = false end
+            if ok and query.vanillaOnly and tostring(row.sourceModId or "") ~= "Vanilla" then ok = false end
+            if ok and wantTag then
+                local found = false
+                for _, t in ipairs(row.expandedTags or row.tags or {}) do
+                    if t == wantTag then found = true break end
+                end
+                if not found then ok = false end
+            end
+            if ok and wantRarity then
+                local found = tostring(row.rarity or "") == wantRarity
+                if not found then
+                    local needle = string.find(wantRarity, ".", 1, true) and wantRarity or ("Rarity." .. wantRarity)
+                    for _, t in ipairs(row.expandedTags or row.tags or {}) do
+                        if t == needle then found = true break end
+                    end
+                end
+                if not found then ok = false end
+            end
+            if ok and (minPrice or maxPrice) then
+                local p = tonumber(row.price)
+                if not p or (minPrice and p < minPrice) or (maxPrice and p > maxPrice) then ok = false end
+            end
+            if ok then keys[#keys + 1] = fullType end
+        end
+        table.sort(keys, function(a, b) return a < b end)
+        local limit = math.max(1, math.floor(tonumber(query.limit) or 16))
+        local n = #keys
+        if n == 0 then
+            return {}, nil, { revision = api._catalogRevision, total = 0, sampled = 0 }
+        end
+        local seed = 5381
+        local s = tostring(query.seed or "stub")
+        for i = 1, #s do seed = (seed * 33 + string.byte(s, i)) % 2147483647 end
+        local step = math.max(1, math.floor(n * 0.61803398875))
+        local function gcd(a, b) while b ~= 0 do a, b = b, a % b end return a end
+        while gcd(step, n) ~= 1 do step = (step % n) + 1 end
+        local cursor = (seed % n) + 1
+        local output = {}
+        local count = math.min(n, limit)
+        for _ = 1, count do
+            output[#output + 1] = copy(normalized[keys[cursor]])
+            cursor = ((cursor - 1 + step) % n) + 1
+        end
+        return output, nil, { revision = api._catalogRevision, total = n, sampled = #output }
+    end
+
     function api.GetPriceDetails(fullType, ...)
         if type(options.getPriceDetails) == "function" then
             return options.getPriceDetails(fullType, ...)

@@ -2,7 +2,8 @@
 
 ## Durable-policy & ownership rules
 - Keep `AGENTS.md` small and durable; put goal state, phases, Next Chunks, and progress in `Docs/` job docs (keep `/goal` prompts conversational).
-- DynamicTrading owns merchant/trader stock, budgets, quotes, and trade authority. Never merge merchant stock/budget into PsychopatzCore actor personal inventory; reuse public Core/Hoomans contracts instead of duplicating state.
+- **Ownership boundary:** `MarketSense` owns immutable intrinsic prices, taxonomy, availability, and read-only catalog queries/sampling (`DTCommon.MarketSenseGateway`). `DynamicTrading` owns stock generation/rotation, budgets/treasuries, price regulation, scarcity/event-driven inflation, market events, fluid commerce primitives, and trade authority. Never merge merchant stock/budget into PsychopatzCore actor personal inventory or push DT gameplay policy into MarketSense.
+- **Storage & MP hygiene:** Persist compact typed PZS1 shards via `PsychopatzCore.Storage.StoreManager` (`DTCommon_StorageIO` / `DTCommon_MarketCodec` / `DTCommon_TraderCodec`), reset in-memory stores on unmount / `OnMainMenuEnter`, and cache MP projections in `DTCommon_StorageSync` without leaking server-only state.
 
 ## Unified SP/MP & Kahlua2 rules
 - **Dual-mode isolation:** `DTCommon` + `DTAbstract` must run cleanly standalone (`PNC == nil`) in SP and Dedicated MP; `DTHoomans` attaches as an optional expansion listening to `PNC.WorldPopulation.Events.WorldSeedCommitted` and Core readiness.

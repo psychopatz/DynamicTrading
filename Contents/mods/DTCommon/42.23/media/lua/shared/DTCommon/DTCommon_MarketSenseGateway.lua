@@ -44,6 +44,23 @@ local function isCurrency(fullType)
         or fullType == "Base.MoneyBundle"
 end
 
+local function extractRarity(row)
+    if type(row) ~= "table" then return nil end
+    if row.rarity and tostring(row.rarity) ~= "" then
+        return tostring(row.rarity)
+    end
+    local expanded = row.expandedTags or row.tags
+    if type(expanded) == "table" then
+        for i = 1, #expanded do
+            local tag = tostring(expanded[i] or "")
+            if string.sub(tag, 1, 7) == "Rarity." then
+                return string.sub(tag, 8)
+            end
+        end
+    end
+    return nil
+end
+
 local function factFrom(row)
     if type(row) ~= "table" then return nil end
     local fullType = text(row.fullType, 192)
@@ -51,19 +68,35 @@ local function factFrom(row)
     if not fullType or not category then return nil end
     local availability = type(row.availability) == "table"
         and row.availability or nil
+    local srcMod = text(row.sourceModId, 96)
+    local stock = nil
+    if type(row.stock) == "table" then
+        stock = {
+            min = math.max(0, math.floor(tonumber(row.stock.min) or 0)),
+            max = math.max(0, math.floor(tonumber(row.stock.max) or 0)),
+        }
+    end
     return {
         fullType = fullType,
         displayName = text(row.displayName or row.name, 128),
         category = category,
+        subcategory = text(row.subcategory, 96),
+        leaf = text(row.leaf, 96),
         primary = text(row.primary, 96),
         tags = type(row.tags) == "table" and row.tags or nil,
+        expandedTags = type(row.expandedTags) == "table" and row.expandedTags or nil,
+        rarity = extractRarity(row),
+        price = tonumber(row.price),
+        stock = stock,
+        vesselFloor = tonumber(row.vesselFloor) or 0,
         availabilityStatus = availability
             and text(availability.status, 48) or nil,
         obtainable = availability
             and availability.obtainable == true or false,
         tradeable = not isCurrency(fullType),
-        sourceModId = text(row.sourceModId, 96),
+        sourceModId = srcMod,
         moduleName = text(row.moduleName, 96),
+        workshop = srcMod ~= nil and srcMod ~= "Vanilla" and srcMod ~= "",
     }
 end
 
@@ -258,12 +291,114 @@ function Gateway.GetStockSeedCandidates(options)
     return output
 end
 
+function Gateway.GetItemMeta(fullType)
+    local marketSense, reason = unavailable()
+    local key = text(fullType, 192)
+    if not key then return nil, "item_required" end
+    if not marketSense then return nil, reason end
+
+    local ok, row, rowReason = pcall(marketSense.GetCatalogItem, key, { includeTags = true })
+    if not ok then
+        return nil, "marketsense_query_failed"
+    end
+    if type(row) ~= "table" then
+        return nil, rowReason or "market_item_unavailable"
+    end
+    local fact = factFrom(row)
+    if not fact then return nil, "market_category_unavailable" end
+    if type(marketSense.GetTags) == "function" then
+        local okTags, tagInfo = pcall(marketSense.GetTags, key)
+        if okTags and type(tagInfo) == "table" then
+            if not fact.tags and type(tagInfo.tags) == "table" then
+                fact.tags = tagInfo.tags
+            end
+            if not fact.expandedTags and type(tagInfo.expandedTags) == "table" then
+                fact.expandedTags = tagInfo.expandedTags
+            end
+            if not fact.rarity then
+                fact.rarity = extractRarity(tagInfo)
+            end
+        end
+    end
+    if not fact.stock then
+        local sr = Gateway.GetStockRange(key)
+        if sr then fact.stock = sr end
+    end
+    return fact
+end
+
+function Gateway.GetStockRange(fullType)
+    local marketSense = api()
+    local key = text(fullType, 192)
+    if not marketSense or not key then return nil end
+    if type(marketSense.GetStockRange) == "function" then
+        local ok, range = pcall(marketSense.GetStockRange, key)
+        if ok and type(range) == "table" then
+            local lo = math.max(0, math.floor(tonumber(range.min) or 0))
+            local hi = math.max(lo, math.floor(tonumber(range.max) or lo))
+            if hi > 0 then return { min = lo, max = hi } end
+        end
+    end
+    if type(marketSense.GetCatalogItem) == "function" then
+        local ok, row = pcall(marketSense.GetCatalogItem, key)
+        if ok and type(row) == "table" and type(row.stock) == "table" then
+            local lo = math.max(0, math.floor(tonumber(row.stock.min) or 0))
+            local hi = math.max(lo, math.floor(tonumber(row.stock.max) or lo))
+            if hi > 0 then return { min = lo, max = hi } end
+        end
+    end
+    return nil
+end
+
+function Gateway.Sample(options)
+    local marketSense, reason = unavailable()
+    local output = {}
+    if not marketSense then return output, reason end
+    options = type(options) == "table" and options or {}
+    local limit = math.max(1, math.min(
+        Gateway.MAX_QUERY_RESULTS,
+        math.floor(tonumber(options.limit) or 16)
+    ))
+    local req = {
+        category = options.category and text(options.category, 96) or nil,
+        subcategory = options.subcategory and text(options.subcategory, 96) or nil,
+        tag = options.tag and text(options.tag, 96) or nil,
+        rarity = options.rarity and text(options.rarity, 48) or nil,
+        obtainableOnly = options.obtainableOnly == nil and true or (options.obtainableOnly == true),
+        moddedOnly = options.moddedOnly == true,
+        vanillaOnly = options.vanillaOnly == true,
+        minPrice = tonumber(options.minPrice),
+        maxPrice = tonumber(options.maxPrice),
+        seed = options.seed,
+        limit = limit,
+        includeTags = options.includeTags == true,
+    }
+    local ok, rows, sampleReason, meta
+    if type(marketSense.SampleItems) == "function" then
+        ok, rows, sampleReason, meta = pcall(marketSense.SampleItems, req)
+    else
+        ok, rows, sampleReason, meta = pcall(marketSense.QueryItems, req)
+    end
+    if not ok or type(rows) ~= "table" then
+        return output, sampleReason or "marketsense_sample_failed"
+    end
+    for i = 1, #rows do
+        local fact = factFrom(rows[i])
+        if fact and fact.tradeable and (req.obtainableOnly ~= true or fact.obtainable) then
+            output[#output + 1] = fact
+        end
+    end
+    return output, nil, meta
+end
+
 function Gateway.Diagnostics()
+    local ms = api()
     return {
         version = Gateway.VERSION,
         ready = Gateway.IsReady(),
         catalogRevision = Gateway.GetCatalogRevision(),
         pricingRevision = Gateway.GetPricingRevision(),
+        sampleSupported = ms ~= nil and type(ms.SampleItems) == "function",
         persistentUniverseState = false,
     }
 end

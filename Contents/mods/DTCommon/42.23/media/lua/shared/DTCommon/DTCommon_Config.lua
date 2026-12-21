@@ -10,7 +10,8 @@ Config.DEFAULTS = {
     MaxRoamingTraders = 8,
     InitialSettlementCount = 6,
     SeparateTraderPool = true,
-    StockItemsPerTrader = 8,
+    StockItemsPerTrader = 10,
+    ModdedItemMixPercent = 30,
     BaseBudgetMin = 600,
     BaseBudgetMax = 2400,
 }
@@ -58,6 +59,10 @@ end
 
 function Config.GetStockItemsPerTrader()
     return readInt("StockItemsPerTrader", 3, 24, Config.DEFAULTS.StockItemsPerTrader)
+end
+
+function Config.GetModdedItemMixPercent()
+    return readInt("ModdedItemMixPercent", 0, 80, Config.DEFAULTS.ModdedItemMixPercent)
 end
 
 function Config.GetBudgetRange()

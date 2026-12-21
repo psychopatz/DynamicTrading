@@ -7,8 +7,6 @@ local Storage = DTCommon.Storage
 local Support = DTCommon.TraderSupport
 local MarketGateway = DTCommon.MarketSenseGateway
     or require "DTCommon/DTCommon_MarketSenseGateway"
-local INITIAL_STOCK_LIMIT = 8
-local STOCK_SEED_CANDIDATE_LIMIT = 32
 
 local function tradeAudit()
     local audit = rawget(DTCommon, "TradeAudit")
@@ -283,145 +281,12 @@ local function seedQuantity(value)
     return math.min(1000, math.floor(value))
 end
 
-local function hashToken(value)
-    local h = 2166136261
-    local text = tostring(value or "")
-    for i = 1, #text do
-        h = ((h * 16777619) + string.byte(text, i)) % 2147483647
-    end
-    return math.abs(h)
-end
-
-local function targetItemLimit(spec)
-    local requested = type(spec) == "table" and tonumber(spec.itemCount) or nil
-    if requested and requested >= 1 then
-        return math.min(24, math.floor(requested))
-    end
-    local specialty = type(spec) == "table" and spec.specialty or nil
-    if type(specialty) == "string" and DTCommon.TraderSpecialties and type(DTCommon.TraderSpecialties.Get) == "function" then
-        specialty = DTCommon.TraderSpecialties.Get(specialty)
-    end
-    if type(specialty) == "table" and tonumber(specialty.itemCount) and tonumber(specialty.itemCount) >= 1 then
-        return math.min(24, math.floor(tonumber(specialty.itemCount)))
-    end
-    local cfg = DTCommon and DTCommon.Config or nil
-    if cfg and type(cfg.GetStockItemsPerTrader) == "function" then
-        return cfg.GetStockItemsPerTrader()
-    end
-    return INITIAL_STOCK_LIMIT
-end
-
 local function seedCandidates(spec)
-    if not MarketGateway
-        or type(MarketGateway.GetStockSeedCandidates) ~= "function"
-    then
-        return {}
+    local generator = rawget(DTCommon, "StockGenerator")
+    if generator and type(generator.GenerateCandidates) == "function" then
+        return generator.GenerateCandidates(spec, Stock.Price)
     end
-
-    spec = type(spec) == "table" and spec or {}
-    local limit = targetItemLimit(spec)
-    local seedStr = tostring(spec.seed or "")
-    local specialty = type(spec.specialty) == "table" and spec.specialty or nil
-    if not specialty and type(spec.specialty) == "string"
-        and DTCommon.TraderSpecialties
-        and type(DTCommon.TraderSpecialties.Get) == "function"
-    then
-        specialty = DTCommon.TraderSpecialties.Get(spec.specialty)
-    end
-
-    local candidates = {}
-    local seen = {}
-
-    local maxBasePrice = specialty and tonumber(specialty.maxBasePrice) or nil
-    local function tryAdd(fullType, quantity, workshop, fixture, ignoreMaxPrice)
-        if #candidates >= limit then return end
-        fullType = tostring(fullType or "")
-        if fullType == "" or seen[fullType] or isCurrency(fullType) then return end
-        local detailsQuote = Stock.Price(fullType)
-        if detailsQuote.ok then
-            if maxBasePrice and not ignoreMaxPrice then
-                local bp = tonumber(detailsQuote.basePrice or detailsQuote.price)
-                if bp and bp > maxBasePrice then return end
-            end
-            seen[fullType] = true
-            candidates[#candidates + 1] = {
-                fullType = fullType,
-                quantity = seedQuantity(quantity),
-                workshop = workshop == true,
-                fixture = fixture == true,
-            }
-        end
-    end
-
-    -- 1. Specialty + settlement-weighted MarketSense category candidates (seeded per trader)
-    if seedStr ~= "" and specialty and type(MarketGateway.GetCandidates) == "function" then
-        local categories = specialty.categories or {}
-        local qMin = specialty.quantityRange and specialty.quantityRange[1] or 1
-        local qMax = specialty.quantityRange and specialty.quantityRange[2] or 4
-        local qSpan = math.max(1, qMax - qMin + 1)
-
-        local rankedPool = {}
-        for catIndex = 1, #categories do
-            local cat = categories[catIndex]
-            local items = MarketGateway.GetCandidates(cat, { limit = 32 })
-            for i = 1, #(items or {}) do
-                local ft = items[i]
-                if ft and not isCurrency(ft) then
-                    -- Primary categories get a deterministic score bonus so specialty leads stock
-                    local score = (hashToken(seedStr .. "|" .. cat .. "|" .. ft) % 10000)
-                        - (catIndex == 1 and 3500 or 0)
-                    rankedPool[#rankedPool + 1] = {
-                        fullType = ft,
-                        score = score,
-                        qty = qMin + (hashToken(seedStr .. "|qty|" .. ft) % qSpan),
-                    }
-                end
-            end
-        end
-        table.sort(rankedPool, function(a, b)
-            if a.score ~= b.score then return a.score < b.score end
-            return a.fullType < b.fullType
-        end)
-        for i = 1, #rankedPool do
-            if #candidates >= limit then break end
-            tryAdd(rankedPool[i].fullType, rankedPool[i].qty, false, false)
-        end
-    end
-
-    -- 2. General MarketSense fill (skip expensive fallback for scrap-tier barterers
-    --    once they have at least 2 cheap items).
-    local skipGeneralFill = specialty and specialty.tier == "scrap" and #candidates >= 2
-    if #candidates < limit and not skipGeneralFill then
-        local pool = MarketGateway.GetStockSeedCandidates({
-            defaults = (seedStr == "" or #candidates == 0)
-                and (DTCommon.DEFAULT_STOCK or {}) or {},
-            limit = math.max(STOCK_SEED_CANDIDATE_LIMIT, limit * 3),
-        })
-        if seedStr ~= "" and type(pool) == "table" and #pool > 1 then
-            local shuffled = {}
-            for i = 1, #pool do
-                shuffled[i] = {
-                    item = pool[i],
-                    rank = hashToken(seedStr .. "|fill|" .. tostring(pool[i].fullType or i)),
-                }
-            end
-            table.sort(shuffled, function(a, b) return a.rank < b.rank end)
-            for i = 1, #shuffled do
-                if #candidates >= limit then break end
-                local c = shuffled[i].item
-                local qty = c.fixture and c.quantity
-                    or (1 + (hashToken(seedStr .. "|fq|" .. tostring(c.fullType)) % 4))
-                tryAdd(c.fullType, qty, c.workshop, c.fixture)
-            end
-        else
-            for _, candidate in ipairs(pool or {}) do
-                if #candidates >= limit then break end
-                tryAdd(candidate.fullType, candidate.quantity, candidate.workshop, candidate.fixture)
-            end
-        end
-    end
-
-    return candidates
+    return {}
 end
 
 function Stock.New(spec)
