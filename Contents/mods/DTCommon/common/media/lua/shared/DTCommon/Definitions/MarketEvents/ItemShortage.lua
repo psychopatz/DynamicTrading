@@ -5,6 +5,8 @@ Registry.Register("item_shortage", {
     type = "item_shortage",
     convoTopic = "item_shortage",
     importance = 3,
+    wanted = true,
+    wantedBonus = 1.15,
     headlineKey = "DTCommon_MarketEvent_ItemShortage_Headline",
     headlineFallback = "{target} shortage in {settlement}",
     descriptionKey = "DTCommon_MarketEvent_ItemShortage_Description",

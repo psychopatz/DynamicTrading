@@ -5,6 +5,8 @@ Registry.Register("category_shortage", {
     type = "category_shortage",
     convoTopic = "category_shortage",
     importance = 2,
+    wanted = true,
+    wantedBonus = 1.00,
     headlineKey = "DTCommon_MarketEvent_CategoryShortage_Headline",
     headlineFallback = "{target} running scarce",
     descriptionKey = "DTCommon_MarketEvent_CategoryShortage_Description",

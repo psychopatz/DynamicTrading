@@ -20,7 +20,6 @@ T.suite("market_economy.pricing_slippage_fluid", function()
         package.loaded["DTCommon/Definitions/Specialties/GearSpecialties"] = nil
         package.loaded["DTCommon/Definitions/Specialties/TradeSpecialties"] = nil
         package.loaded["DTCommon/DTCommon_MarketSenseGateway"] = nil
-        package.loaded["DTCommon/DTCommon_TraderSpecialties"] = nil
         package.loaded["DTCommon/DTCommon_ItemFlow"] = nil
         package.loaded["DTCommon/DTCommon_MarketPricing"] = nil
         package.loaded["DTCommon/DTCommon_StockGenerator"] = nil
@@ -32,7 +31,10 @@ T.suite("market_economy.pricing_slippage_fluid", function()
         require("DTCommon/Registries/FluidCommerceRegistry")
         require("DTCommon/Definitions/Fluids/CoreFluids")
         require("DTCommon/DTCommon_MarketSenseGateway")
-        local Specialties = require("DTCommon/DTCommon_TraderSpecialties")
+        local Specialties = require("DTCommon/Registries/SpecialtyRegistry")
+        require("DTCommon/Definitions/Specialties/SurvivalSpecialties")
+        require("DTCommon/Definitions/Specialties/GearSpecialties")
+        require("DTCommon/Definitions/Specialties/TradeSpecialties")
         local Pricing = require("DTCommon/DTCommon_MarketPricing")
         require("DTCommon/DTCommon_StockGenerator")
         local Stock = require("DTCommon/DTCommon_TraderStock")

@@ -85,7 +85,21 @@ T.suite("market_economy.market_pricing_stock", function()
 
         T.load("DTCommon", "shared", "DTCommon/DTCommon_Constants.lua")
         DTCommon.MarketSchema = T.load("DTCommon", "shared", "DTCommon/DTCommon_MarketSchema.lua")
-        DTCommon.MarketProfiles = T.load("DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
+        T.addPackagePaths()
+        for _, m in ipairs({
+            "DTCommon/Registries/LoadBuiltins",
+            "DTCommon/Registries/MarketProfileRegistry",
+            "DTCommon/Definitions/MarketProfiles/CoreProfiles",
+            "DTCommon/Registries/MarketEventRegistry",
+            "DTCommon/Definitions/MarketEvents/ItemGlut",
+            "DTCommon/Definitions/MarketEvents/ItemShortage",
+            "DTCommon/Definitions/MarketEvents/CategoryShortage",
+            "DTCommon/Definitions/MarketEvents/CategorySurplus",
+            "DTCommon/Definitions/MarketEvents/TradeWindfall",
+        }) do
+            package.loaded[m] = nil
+        end
+        require("DTCommon/Registries/LoadBuiltins")
         DTCommon.Storage = T.load("DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         local settlements = {
             comm_rosewood = {
@@ -111,7 +125,6 @@ T.suite("market_economy.market_pricing_stock", function()
         }
         DTCommon.CoreActorPolicy = T.load("DTCommon", "shared", "DTCommon/DTCommon_CoreActorPolicy.lua")
         DTCommon.MarketEvents = T.load("DTCommon", "shared", "DTCommon/DTCommon_MarketEvents.lua")
-        DTCommon.MarketEventDefinitions = T.load("DTCommon", "shared", "DTCommon/DTCommon_MarketEventDefinitions.lua")
         DTCommon.MarketEventPresentation = T.load("DTCommon", "shared", "DTCommon/DTCommon_MarketEventPresentation.lua")
         DTCommon.SettlementMarket = T.load("DTCommon", "shared", "DTCommon/DTCommon_SettlementMarket.lua")
         DTCommon.MarketEventProducer = T.load("DTCommon", "shared", "DTCommon/DTCommon_MarketEventProducer.lua")
@@ -250,8 +263,8 @@ T.suite("market_economy.market_pricing_stock", function()
         DTCommon.SettlementMarket.ApplyDelta("comm_rosewood", {
             categories = { Food = { supplyDelta = -0.35, demandDelta = 0.35 } },
         }, { now = mockHours })
-        local prod = DTCommon.MarketEventProducer.Evaluate("comm_rosewood", { now = mockHours })
-        T.truthy(prod and prod.changed, "DT MarketEventProducer emits native dt-market-condition event")
+        local prod = DTCommon.MarketEventProducer.EvaluateSettlement("comm_rosewood", { now = mockHours })
+        T.truthy(prod and prod.changed, "DT MarketEventProducer emits native dt-market event")
         T.equal(ScopedEvents.GetStats().activeCount, coreActiveBeforeDT,
             "DT market-native event NEVER recurses back into Core ScopedWorldEvents")
 
@@ -316,8 +329,13 @@ T.suite("market_economy.market_pricing_stock", function()
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         local Events = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_MarketEvents.lua")
-        local Definitions = T.load(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketEventDefinitions.lua")
+        T.addPackagePaths()
+        package.loaded["DTCommon/Registries/MarketEventRegistry"] = nil
+        package.loaded["DTCommon/Definitions/MarketEvents/CategoryShortage"] = nil
+        package.loaded["DTCommon/Definitions/MarketEvents/CategorySurplus"] = nil
+        local EventRegistry = require("DTCommon/Registries/MarketEventRegistry")
+        require("DTCommon/Definitions/MarketEvents/CategoryShortage")
+        require("DTCommon/Definitions/MarketEvents/CategorySurplus")
         local Policy = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_CoreActorPolicy.lua")
 
@@ -370,12 +388,14 @@ T.suite("market_economy.market_pricing_stock", function()
             ca = Policy.New({ lastSettlementID = "settlement-proof" }),
             stockSentinel = "unchanged",
         }
-        local shortage = Definitions.Instantiate(
-            Definitions.FOOD_SHORTAGE,
-            "proof:food-shortage",
+        local shortage = EventRegistry.BuildEvent(
+            "category_shortage",
+            "Food",
+            "dt-market:category_shortage:Food:settlement-proof",
             { kind = "settlement", id = "settlement-proof" },
             10,
-            20
+            20,
+            { targetLabel = "Food" }
         )
         local registeredShortage, shortageReason = Events.Register(
             shortage.eventID, shortage)
@@ -386,10 +406,10 @@ T.suite("market_economy.market_pricing_stock", function()
             "Base.CannedBeans", DTCommon.OP_BUY, nil, shortageContext)
         T.equal(shortageQuote.intrinsicPrice, 100,
             "shortage proof keeps MarketSense intrinsic value")
-        T.equal(shortageQuote.unitPrice, 150,
-            "food shortage raises price through generic event modifiers")
+        T.equal(shortageQuote.unitPrice, 156,
+            "category shortage raises price through generic event modifiers")
         T.equal(shortageQuote.availabilityMultiplier, 0.65,
-            "food shortage lowers generic availability")
+            "category shortage lowers generic availability")
 
         local function newAcquisitionPlan()
             return {
@@ -419,14 +439,16 @@ T.suite("market_economy.market_pricing_stock", function()
             "planning an event never mutates trader stock")
 
         local removedShortage, removeShortageReason = Events.Remove(
-            "proof:food-shortage")
+            "dt-market:category_shortage:Food:settlement-proof")
         T.truthy(removedShortage, removeShortageReason)
-        local surplus = Definitions.Instantiate(
-            Definitions.AGRICULTURAL_SURPLUS,
-            "proof:agricultural-surplus",
+        local surplus = EventRegistry.BuildEvent(
+            "category_surplus",
+            "Food",
+            "dt-market:category_surplus:Food:settlement-proof",
             { kind = "settlement", id = "settlement-proof" },
             10,
-            20
+            20,
+            { targetLabel = "Food" }
         )
         local registeredSurplus, surplusReason = Events.Register(
             surplus.eventID, surplus)
@@ -437,10 +459,10 @@ T.suite("market_economy.market_pricing_stock", function()
             "Base.CannedBeans", DTCommon.OP_BUY, nil, surplusContext)
         T.equal(surplusQuote.intrinsicPrice, 100,
             "surplus proof keeps the same intrinsic item value")
-        T.equal(surplusQuote.unitPrice, 64,
-            "agricultural surplus lowers price through the same pipeline")
+        T.equal(surplusQuote.unitPrice, 60,
+            "category surplus lowers price through the same pipeline")
         T.equal(surplusQuote.availabilityMultiplier, 1.35,
-            "agricultural surplus raises generic availability")
+            "category surplus raises generic availability")
 
         local surplusPlan = newAcquisitionPlan()
         Candidates.PlanAcquisitions(surplusPlan, surplusContext)
@@ -760,8 +782,11 @@ T.suite("market_economy.market_pricing_stock", function()
         local Storage = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         DTCommon.Storage = Storage
-        DTCommon.MarketProfiles = T.load(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
+        T.addPackagePaths()
+        package.loaded["DTCommon/Registries/MarketProfileRegistry"] = nil
+        package.loaded["DTCommon/Definitions/MarketProfiles/CoreProfiles"] = nil
+        DTCommon.MarketProfiles = require("DTCommon/Registries/MarketProfileRegistry")
+        require("DTCommon/Definitions/MarketProfiles/CoreProfiles")
         local Market = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_SettlementMarket.lua")
         DTCommon.SettlementMarket = Market
@@ -2465,10 +2490,6 @@ T.suite("market_economy.market_pricing_stock", function()
             OP_BUY = "BUY",
             OP_SELL = "SELL",
             MONEY_FULL_TYPE = "Base.Money",
-            DEFAULT_STOCK = {
-                { fullType = "Base.Bandage", quantity = 5 },
-                { fullType = "Base.CannedBeans", quantity = 5 },
-            },
             Storage = {},
             TraderSupport = {
                 PositiveInteger = function(value, minimum, maximum)
@@ -2545,15 +2566,21 @@ T.suite("market_economy.market_pricing_stock", function()
         local seeded = Stock.New()
         T.equal(seeded, store, "stock seed uses one Core virtual inventory")
         T.equal(#store.records, 3,
-            "seed is bounded and includes configured plus Workshop candidates")
-        T.equal(store.records[1].fullType, "Base.Bandage",
-            "valid configured fixture is seeded first")
-        T.equal(store.records[2].fullType, "Base.CannedBeans",
-            "second valid configured fixture is seeded")
-        T.equal(store.records[3].fullType, "WorkshopMod.RareThing",
+            "seed is bounded and includes eligible vanilla plus Workshop candidates")
+        local seededByType = {}
+        for _, rec in ipairs(store.records) do
+            seededByType[rec.fullType] = rec.quantity
+        end
+        T.truthy(seededByType["Base.Bandage"] ~= nil,
+            "eligible vanilla medical item seeded from MarketSense")
+        T.truthy(seededByType["Base.CannedBeans"] ~= nil,
+            "eligible vanilla food item seeded from MarketSense")
+        T.equal(seededByType["WorkshopMod.RareThing"], 1,
             "eligible Workshop item is seeded without DT registration")
-        T.equal(store.records[3].quantity, 1,
-            "non-fixture seed quantity is deterministic")
+        T.equal(seededByType["WorkshopMod.Unavailable"], nil,
+            "unobtainable Workshop item excluded")
+        T.equal(seededByType["Base.Money"], nil,
+            "currency excluded from seeded stock")
         T.equal(definitionRequests, 3,
             "only eligible non-currency candidates are valued")
     end)
@@ -2625,8 +2652,20 @@ T.suite("market_economy.market_pricing_stock", function()
         T.load("DTCommon", "shared", "DTCommon/DTCommon_Constants.lua")
         DTCommon.MarketSchema = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_MarketSchema.lua")
-        DTCommon.MarketProfiles = T.load(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
+        for _, m in ipairs({
+            "DTCommon/Registries/LoadBuiltins",
+            "DTCommon/Registries/MarketProfileRegistry",
+            "DTCommon/Definitions/MarketProfiles/CoreProfiles",
+            "DTCommon/Registries/MarketEventRegistry",
+            "DTCommon/Definitions/MarketEvents/ItemGlut",
+            "DTCommon/Definitions/MarketEvents/ItemShortage",
+            "DTCommon/Definitions/MarketEvents/CategoryShortage",
+            "DTCommon/Definitions/MarketEvents/CategorySurplus",
+            "DTCommon/Definitions/MarketEvents/TradeWindfall",
+        }) do
+            package.loaded[m] = nil
+        end
+        require("DTCommon/Registries/LoadBuiltins")
         DTCommon.Storage = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         DTCommon.SettlementDirectory = T.load(
@@ -2636,8 +2675,6 @@ T.suite("market_economy.market_pricing_stock", function()
             "DTCommon", "shared", "DTCommon/DTCommon_CoreActorPolicy.lua")
         DTCommon.MarketEvents = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_MarketEvents.lua")
-        DTCommon.MarketEventDefinitions = T.load(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketEventDefinitions.lua")
         DTCommon.SettlementMarket = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_SettlementMarket.lua")
         DTCommon.MarketEventProducer = T.load(
@@ -2878,7 +2915,7 @@ T.suite("market_economy.market_pricing_stock", function()
         T.equal(postExpiryScore, baselineMobilityScore,
             "CommercialMobility.OpportunityScore recovers cleanly after event expiry")
 
-        -- 6. DT market-native dt-market-condition: events do NOT feed back recursively
+        -- 6. DT market-native dt-market: events do NOT feed back recursively
         local coreCountBefore = ScopedWorldEvents.GetStats().activeCount
         local shifted = DTCommon.SettlementMarket.ApplyDelta("comm_rosewood", {
             categories = {
@@ -2886,32 +2923,32 @@ T.suite("market_economy.market_pricing_stock", function()
             },
         }, { now = 70 })
         T.truthy(shifted, "settlement market shifted to trigger native producer")
-        local producerResult = DTCommon.MarketEventProducer.Evaluate("comm_rosewood", { now = 70 })
-        T.truthy(producerResult and producerResult.changed,
+        local producerResult = DTCommon.MarketEventProducer.EvaluateSettlement("comm_rosewood", { now = 70 })
+        T.truthy(producerResult and producerResult.changed and producerResult.created[1],
             "DT MarketEventProducer generated canonical dt-market: event")
-        T.equal(string.sub(producerResult.eventID, 1, 10), "dt-market:",
+        T.equal(string.sub(producerResult.created[1], 1, 10), "dt-market:",
             "native event uses canonical dt-market: prefix")
 
         local coreCountAfter = ScopedWorldEvents.GetStats().activeCount
         T.equal(coreCountAfter, coreCountBefore,
             "DT market-native event NEVER registers back into ScopedWorldEvents")
 
-        -- Even if an external caller registers a dt-market-condition event in Core,
+        -- Even if an external caller registers a dt-market: event in Core,
         -- projection ignores it cleanly.
         assert(ScopedWorldEvents.Register({
-            eventID = "dt-market-condition:loopback_guard",
-            eventType = "food_shortage",
+            eventID = "dt-market:loopback_guard",
+            eventType = "category_shortage",
             scope = "settlement",
             scopeID = "comm_rosewood",
             startsAt = 70,
             endsAt = 80,
-            source = "dt-market-condition",
+            source = "dt-market",
             effects = { foodAvailabilityPressure = 0.5 },
         }))
         local loopProjected = DTCommon.MarketEvents.Get(
-            "hoomans-world-event:dt-market-condition:loopback_guard")
+            "hoomans-world-event:dt-market:loopback_guard")
         T.falsy(loopProjected,
-            "projection ignores dt-market-condition source and prefix")
+            "projection ignores dt-market source and prefix")
 
         Projection.Unsubscribe()
     end)

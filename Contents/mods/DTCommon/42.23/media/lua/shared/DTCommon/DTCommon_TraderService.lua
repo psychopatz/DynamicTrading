@@ -944,13 +944,8 @@ function Service.MarkSettlementVisit(traderID, options)
     Storage.Transmit()
     local producer = DTCommon and DTCommon.MarketEventProducer
     local sid = options and (options.settlementID or options.communityID)
-    if producer and sid then
-        -- Single registry-driven event pipeline (S1); failure never rolls back visit.
-        local evalFn = type(producer.EvaluateSettlement) == "function"
-            and producer.EvaluateSettlement or producer.Evaluate
-        if type(evalFn) == "function" then
-            pcall(evalFn, sid, options)
-        end
+    if producer and sid and type(producer.EvaluateSettlement) == "function" then
+        pcall(producer.EvaluateSettlement, sid, options)
     end
     return {
         traderID = traderID,

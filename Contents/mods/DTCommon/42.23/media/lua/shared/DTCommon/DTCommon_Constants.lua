@@ -28,9 +28,5 @@ DTCommon.OP_BUY = "BUY"
 DTCommon.OP_SELL = "SELL"
 DTCommon.STATUS_READY = "READY"
 DTCommon.STATUS_AWAY = "AWAY"
-DTCommon.DEFAULT_STOCK = {
-    { fullType = "Base.Bandage", quantity = 5 },
-    { fullType = "Base.CannedBeans", quantity = 5 },
-}
 
 return DTCommon

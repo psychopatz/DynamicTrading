@@ -60,30 +60,15 @@ end
 
 function Policy.New(spec)
     spec = type(spec) == "table" and spec or {}
-    local restockItems = {}
     local recentVisitIDs = {}
-    local configuredItems = spec.restockItems
-        or (spec.restock and spec.restock.items) or {}
     local configuredVisitIDs = type(spec.recentVisitIDs) == "table"
         and spec.recentVisitIDs or {}
-    for index = 1, math.min(32, #configuredItems) do
-        local item = configuredItems[index]
-        if type(item) == "table" and text(item.fullType, nil) then
-            restockItems[#restockItems + 1] = {
-                fullType = text(item.fullType, ""),
-                quantity = math.max(1, math.floor(number(item.quantity, 1))),
-            }
-        end
-    end
     for index = 1, math.min(Policy.MAX_RECENT_VISIT_IDS,
         #configuredVisitIDs) do
         local visitID = text(configuredVisitIDs[index], nil)
         if visitID then recentVisitIDs[#recentVisitIDs + 1] = visitID end
     end
-    local legacyVisitID = text(spec.lastVisitID, nil)
-    if legacyVisitID and #recentVisitIDs == 0 then
-        recentVisitIDs[1] = legacyVisitID
-    end
+    local lastVisitID = text(spec.lastVisitID, nil)
     local providerLease = type(spec.providerLease) == "table"
         and spec.providerLease or {}
     return {
@@ -106,17 +91,16 @@ function Policy.New(spec)
             Policy.MAX_PRICE_MODIFIER),
         restock = {
             intervalHours = math.max(0, number(spec.restockIntervalHours,
-                number(spec.restock and spec.restock.intervalHours, 24))),
+                number(spec.restock and spec.restock.intervalHours, 48))),
             nextAt = number(spec.restockNextAt,
                 number(spec.restock and spec.restock.nextAt, 0)),
             earnedOnly = spec.restockEarnedOnly ~= false,
-            items = restockItems,
             lastAt = number(spec.restockLastAt, 0),
             count = math.max(0, math.floor(number(spec.restockCount, 0))),
         },
         visitCount = math.max(0, math.floor(number(spec.visitCount, 0))),
         lastVisitAt = number(spec.lastVisitAt, 0),
-        lastVisitID = legacyVisitID,
+        lastVisitID = lastVisitID,
         recentVisitIDs = recentVisitIDs,
         -- Hoomans community identity for a resident trader. This is distinct
         -- from lastSettlementID, which records the last actual commercial

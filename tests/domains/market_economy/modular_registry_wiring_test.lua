@@ -46,6 +46,7 @@ T.suite("market_economy.modular_registry_wiring", function()
         }
         for _, m in ipairs({
             "DTCommon/DTCommon_Config",
+            "DTCommon/Registries/LoadBuiltins",
             "DTCommon/Registries/MarketProfileRegistry",
             "DTCommon/Definitions/MarketProfiles/CoreProfiles",
             "DTCommon/Registries/SpecialtyRegistry",
@@ -66,9 +67,6 @@ T.suite("market_economy.modular_registry_wiring", function()
             "DTCommon/DTCommon_StorageSync",
             "DTCommon/DTCommon_Storage",
             "DTCommon/DTCommon_MarketSenseGateway",
-            "DTCommon/DTCommon_MarketProfiles",
-            "DTCommon/DTCommon_TraderSpecialties",
-            "DTCommon/DTCommon_MarketEventDefinitions",
             "DTCommon/DTCommon_ItemFlow",
             "DTCommon/DTCommon_SettlementMarket",
             "DTCommon/DTCommon_MarketEvents",
@@ -83,28 +81,16 @@ T.suite("market_economy.modular_registry_wiring", function()
             package.loaded[m] = nil
         end
         require("DTCommon/DTCommon_Config")
-        local ProfileReg = require("DTCommon/Registries/MarketProfileRegistry")
-        require("DTCommon/Definitions/MarketProfiles/CoreProfiles")
-        local SpecReg = require("DTCommon/Registries/SpecialtyRegistry")
-        require("DTCommon/Definitions/Specialties/SurvivalSpecialties")
-        require("DTCommon/Definitions/Specialties/GearSpecialties")
-        require("DTCommon/Definitions/Specialties/TradeSpecialties")
-        local EventReg = require("DTCommon/Registries/MarketEventRegistry")
-        require("DTCommon/Definitions/MarketEvents/ItemGlut")
-        require("DTCommon/Definitions/MarketEvents/ItemShortage")
-        require("DTCommon/Definitions/MarketEvents/CategoryShortage")
-        require("DTCommon/Definitions/MarketEvents/CategorySurplus")
-        require("DTCommon/Definitions/MarketEvents/TradeWindfall")
-        local FluidReg = require("DTCommon/Registries/FluidCommerceRegistry")
-        require("DTCommon/Definitions/Fluids/CoreFluids")
+        local Builtins = require("DTCommon/Registries/LoadBuiltins")
+        local ProfileReg = Builtins.MarketProfiles
+        local SpecReg = Builtins.TraderSpecialties
+        local EventReg = Builtins.MarketEventRegistry
+        local FluidReg = Builtins.FluidCommerceRegistry
 
         require("DTCommon/DTCommon_MarketSchema")
         require("DTCommon/DTCommon_MarketCodec")
         local Storage = require("DTCommon/DTCommon_Storage")
         require("DTCommon/DTCommon_MarketSenseGateway")
-        require("DTCommon/DTCommon_MarketProfiles")
-        require("DTCommon/DTCommon_TraderSpecialties")
-        require("DTCommon/DTCommon_MarketEventDefinitions")
         require("DTCommon/DTCommon_ItemFlow")
         local Market = require("DTCommon/DTCommon_SettlementMarket")
         local Events = require("DTCommon/DTCommon_MarketEvents")
@@ -189,6 +175,11 @@ T.suite("market_economy.modular_registry_wiring", function()
         assert(top.convoTopic == "coffee_craze_topic", "convoTopic preserved from registry")
         assert(top.displayHeadline == "Coffee craze in port_ky", "registry headline template interpolated")
 
+        -- Modded shortage event automatically surfaces as a WantedOrder without hardcoding its type
+        local wantedOrders = env.Wanted.GenerateForSettlement("port_ky", { now = 10 })
+        assert(#wantedOrders >= 1 and wantedOrders[1].selector == "item:Base.Coffee2",
+            "modded shortage event automatically generates WantedOrder")
+
         -- Clear via custom shouldClear hook
         crazeActive = false
         local clearedRes = env.Producer.EvaluateSettlement("port_ky", { now = 12 })
@@ -201,8 +192,9 @@ T.suite("market_economy.modular_registry_wiring", function()
         m.categories.Food = { supply = 0.15, demand = 0.90 }
         env.Market.Commit("rich_town", m, m.revision)
 
-        -- S1: Legacy Evaluate and EvaluateSettlement share one registry pipeline (no dt-market-condition:* dupes)
-        env.Producer.Evaluate("rich_town", { now = 10, worldSeed = "seed-windfall" })
+        -- S1: Repeated EvaluateSettlement calls stay idempotent on canonical dt-market:* prefix
+        assert(env.Producer.Evaluate == nil, "legacy Producer.Evaluate alias removed")
+        env.Producer.EvaluateSettlement("rich_town", { now = 10, worldSeed = "seed-windfall" })
         env.Producer.EvaluateSettlement("rich_town", { now = 10, worldSeed = "seed-windfall" })
         local active = env.Events.ListActive("rich_town", nil, { now = 10 }) or {}
         local foodCount = 0
@@ -213,6 +205,12 @@ T.suite("market_economy.modular_registry_wiring", function()
             end
         end
         assert(foodCount == 1, "zero double-stacking of Food shortage")
+
+        -- L1: CoreWorldEventProjection ignores canonical dt-market: prefix and dt-market source
+        package.loaded["DTCommon/DTCommon_CoreWorldEventProjection"] = nil
+        local CoreProj = require("DTCommon/DTCommon_CoreWorldEventProjection")
+        assert(CoreProj.DT_NATIVE_PREFIX == "dt-market:", "CoreWorldEventProjection guards dt-market: prefix")
+        assert(CoreProj.EXCLUDE_SOURCE == "dt-market", "CoreWorldEventProjection guards dt-market source")
 
         -- Verify trade_windfall fires deterministically for at least one world seed
         local windfallFired = false

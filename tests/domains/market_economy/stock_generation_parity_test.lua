@@ -71,11 +71,17 @@ T.suite("market_economy.stock_generation_parity", function()
         _G.DTCommon = nil
         package.loaded["DTCommon/DTCommon_Config"] = nil
         package.loaded["DTCommon/DTCommon_MarketSenseGateway"] = nil
-        package.loaded["DTCommon/DTCommon_TraderSpecialties"] = nil
+        package.loaded["DTCommon/Registries/SpecialtyRegistry"] = nil
+        package.loaded["DTCommon/Definitions/Specialties/SurvivalSpecialties"] = nil
+        package.loaded["DTCommon/Definitions/Specialties/GearSpecialties"] = nil
+        package.loaded["DTCommon/Definitions/Specialties/TradeSpecialties"] = nil
         package.loaded["DTCommon/DTCommon_StockGenerator"] = nil
         local Config = require("DTCommon/DTCommon_Config")
         local Gateway = require("DTCommon/DTCommon_MarketSenseGateway")
-        local Specialties = require("DTCommon/DTCommon_TraderSpecialties")
+        local Specialties = require("DTCommon/Registries/SpecialtyRegistry")
+        require("DTCommon/Definitions/Specialties/SurvivalSpecialties")
+        require("DTCommon/Definitions/Specialties/GearSpecialties")
+        require("DTCommon/Definitions/Specialties/TradeSpecialties")
         local Generator = require("DTCommon/DTCommon_StockGenerator")
         return Config, Gateway, Specialties, Generator
     end

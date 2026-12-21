@@ -451,16 +451,6 @@ function Stock.EstimateBatchTotalFromSnapshotRow(metaRow, side, quantity)
     return total
 end
 
--- Compatibility helper for the old stock callers.  It deliberately returns
--- nil on an unavailable price; callers must carry the reason instead of
--- inventing a generic fallback amount.
-function Stock.MarketPrice(fullType, inventoryItem, pricingContext)
-    local quote = Stock.Quote(fullType, DTCommon.OP_BUY, inventoryItem,
-        pricingContext)
-    if not quote.ok then return nil, quote.reason end
-    return quote.unitPrice
-end
-
 function Stock.EncodeItem(fullType, quantity)
     local item
     if InventoryItemFactory

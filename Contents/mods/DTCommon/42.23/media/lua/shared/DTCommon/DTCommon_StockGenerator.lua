@@ -10,7 +10,7 @@ local Config = DTCommon.Config or require "DTCommon/DTCommon_Config"
 local MarketGateway = DTCommon.MarketSenseGateway
     or require "DTCommon/DTCommon_MarketSenseGateway"
 local Specialties = DTCommon.TraderSpecialties
-    or require "DTCommon/DTCommon_TraderSpecialties"
+    or require "DTCommon/Registries/SpecialtyRegistry"
 
 local ALL_CATEGORIES = Specialties.ALL_CATEGORIES or {
     "Food", "Beverage", "Liquid", "Medical", "Tool", "Weapon",
@@ -235,10 +235,10 @@ function Generator.GenerateCandidates(spec, priceCheckFn)
         end
     end
 
-    -- Unseeded fixture-only mode (no seed and no specialty): keep query count
-    -- strictly <= 3 while still sampling modded items from the full catalog.
+    -- Unseeded mode (no seed and no specialty): keep query count strictly <= 3
+    -- while sampling directly from MarketSense's full obtainable catalog.
     if not spec.seed and not specialty then
-        local defaults = type(spec.defaults) == "table" and spec.defaults or (DTCommon.DEFAULT_STOCK or {})
+        local defaults = type(spec.defaults) == "table" and spec.defaults or {}
         for i = 1, #defaults do
             if #candidates >= limit then break end
             local def = defaults[i]
@@ -377,16 +377,6 @@ function Generator.GenerateCandidates(spec, priceCheckFn)
         for i = 1, #fill do
             if #candidates >= limit then break end
             tryAdd(fill[i], "wildcard")
-        end
-    end
-
-    -- Optional fixture defaults only when catalog yielded zero items
-    if #candidates == 0 and DTCommon.DEFAULT_STOCK then
-        for _, def in ipairs(DTCommon.DEFAULT_STOCK) do
-            if #candidates >= limit then break end
-            if type(def) == "table" and def.fullType then
-                tryAdd({ fullType = def.fullType, fixture = true }, "staples", def.quantity)
-            end
         end
     end
 

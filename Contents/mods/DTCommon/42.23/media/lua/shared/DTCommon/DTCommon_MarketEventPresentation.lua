@@ -172,16 +172,14 @@ function Presentation.FactSpecification(summary)
         provenance = "public",
         confidence = 1,
         shareable = true,
+        -- Keep payload strictly <= PsychopatzWorldFact.MAX_PAYLOAD_KEYS (12);
+        -- startsAt/endsAt already live on occurredAt/expiresAt top-level fields.
         payload = {
             eventID = summary.eventID,
             eventType = summary.eventType,
-            scopeKind = summary.scope and summary.scope.kind or nil,
             scopeID = summary.scope and summary.scope.id or nil,
             settlementID = settlementID,
-            startsAt = summary.startsAt,
-            endsAt = summary.endsAt,
             headlineKey = summary.headlineKey,
-            descriptionKey = summary.descriptionKey,
             displayHeadline = summary.displayHeadline,
             targetKey = summary.targetKey,
             targetLabel = summary.targetLabel,

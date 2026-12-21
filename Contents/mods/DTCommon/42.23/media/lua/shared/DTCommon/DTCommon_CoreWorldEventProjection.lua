@@ -10,9 +10,9 @@ local Projection = DTCommon.CoreWorldEventProjection
 
 Projection.VERSION = 1
 Projection.EVENT_PREFIX = "core-world-event:"
-Projection.DT_NATIVE_PREFIX = "dt-market-condition:"
+Projection.DT_NATIVE_PREFIX = "dt-market:"
 Projection.HOOMANS_PREFIX = "hoomans-world-event:"
-Projection.EXCLUDE_SOURCE = "dt-market-condition"
+Projection.EXCLUDE_SOURCE = "dt-market"
 Projection.LISTENER_ID = "dt_common_core_world_event_projection"
 Projection.LISTENER_OWNER = "DTCommon"
 Projection.MAX_AFFECTED_SETTLEMENTS = 32

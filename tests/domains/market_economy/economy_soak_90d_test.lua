@@ -132,13 +132,25 @@ T.suite("market_economy.economy_soak_90d", function()
             "DTCommon/DTCommon_StorageSync",
             "DTCommon/DTCommon_Storage",
             "DTCommon/DTCommon_MarketSenseGateway",
-            "DTCommon/DTCommon_MarketProfiles",
+            "DTCommon/Registries/LoadBuiltins",
+            "DTCommon/Registries/MarketProfileRegistry",
+            "DTCommon/Definitions/MarketProfiles/CoreProfiles",
+            "DTCommon/Registries/SpecialtyRegistry",
+            "DTCommon/Definitions/Specialties/SurvivalSpecialties",
+            "DTCommon/Definitions/Specialties/GearSpecialties",
+            "DTCommon/Definitions/Specialties/TradeSpecialties",
+            "DTCommon/Registries/MarketEventRegistry",
+            "DTCommon/Definitions/MarketEvents/ItemGlut",
+            "DTCommon/Definitions/MarketEvents/ItemShortage",
+            "DTCommon/Definitions/MarketEvents/CategoryShortage",
+            "DTCommon/Definitions/MarketEvents/CategorySurplus",
+            "DTCommon/Definitions/MarketEvents/TradeWindfall",
+            "DTCommon/Registries/FluidCommerceRegistry",
+            "DTCommon/Definitions/Fluids/CoreFluids",
             "DTCommon/DTCommon_ItemFlow",
             "DTCommon/DTCommon_SettlementMarket",
             "DTCommon/DTCommon_MarketEvents",
-            "DTCommon/DTCommon_MarketEventDefinitions",
             "DTCommon/DTCommon_MarketEventProducer",
-            "DTCommon/DTCommon_TraderSpecialties",
             "DTCommon/DTCommon_StockGenerator",
             "DTCommon/DTCommon_TraderRestock",
         }) do
@@ -150,13 +162,13 @@ T.suite("market_economy.economy_soak_90d", function()
         local Sync = require("DTCommon/DTCommon_StorageSync")
         local Storage = require("DTCommon/DTCommon_Storage")
         require("DTCommon/DTCommon_MarketSenseGateway")
-        local Profiles = require("DTCommon/DTCommon_MarketProfiles")
+        local Builtins = require("DTCommon/Registries/LoadBuiltins")
+        local Profiles = Builtins.MarketProfiles
         local ItemFlow = require("DTCommon/DTCommon_ItemFlow")
         local Market = require("DTCommon/DTCommon_SettlementMarket")
         local Events = require("DTCommon/DTCommon_MarketEvents")
-        local Defs = require("DTCommon/DTCommon_MarketEventDefinitions")
+        local Defs = Builtins.MarketEventRegistry
         local Producer = require("DTCommon/DTCommon_MarketEventProducer")
-        require("DTCommon/DTCommon_TraderSpecialties")
         require("DTCommon/DTCommon_StockGenerator")
         local Restock = require("DTCommon/DTCommon_TraderRestock")
         return {
@@ -166,7 +178,7 @@ T.suite("market_economy.economy_soak_90d", function()
         }
     end
 
-    T.test("pzs1_v2_round_trip_and_v1_upgrade", function()
+    T.test("pzs1_v2_round_trip", function()
         local env = loadEconomyStack()
         local rawMarkets = {
             schemaVersion = 2,
@@ -229,24 +241,6 @@ T.suite("market_economy.economy_soak_90d", function()
         assert(rev and rev.params and rev.params.targetLabel == "Cabbage", "event params round-trip")
         assert(rev.modifiers[1].priceMultiplier == 0.55, "event modifiers round-trip")
         assert(decodedE.conditionCooldowns["dt-market:item_shortage:Base.Antibiotics:rosewood"] ~= nil, "cooldown round-trip")
-
-        -- V1 -> V2 legacy reader upgrade path
-        local v1w = makeMemoryWriter()
-        v1w:writeU16(1)
-        v1w:writeU32(5)
-        v1w:writeU16(1)
-        v1w:writeString("muldraugh")
-        v1w:writeInterned("default")
-        v1w:writeU32(2)
-        v1w:writeF64(50)
-        v1w:writeScaledU16(0.5, 10000)
-        v1w:writeU8(1)
-        v1w:writeInterned("Food")
-        v1w:writeScaledU16(0.5, 10000)
-        v1w:writeScaledU16(0.5, 10000)
-        local upgraded = env.Codec.readMarkets(makeMemoryReader(v1w))
-        assert(upgraded.markets.muldraugh.treasury == 4000, "v1 save upgrades treasury cleanly")
-        assert(type(upgraded.markets.muldraugh.itemFlows) == "table", "v1 save initializes itemFlows")
     end)
 
     T.test("bob_cabbage_crash_and_antibiotics_shortage_concurrent", function()

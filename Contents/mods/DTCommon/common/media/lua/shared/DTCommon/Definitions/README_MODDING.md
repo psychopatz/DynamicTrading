@@ -1,18 +1,23 @@
 # DynamicTrading — Modding & Addon Guide
 
-This guide ships directly inside `DTCommon/common/media/lua/shared/DTCommon/Definitions/` so you can extend DynamicTrading's economy without editing any core DynamicTrading files.
+This guide ships directly inside `DTCommon/common/media/lua/shared/DTCommon/Definitions/` so you can extend DynamicTrading's economy without editing any core DynamicTrading files or maintaining shims.
 
-All public registration helpers live on `DTCommon` and are safe to call from your mod's `shared/` Lua files (just list `DTCommon` in your `mod.info` `require=`).
+Every definition file is **self-registering**: drop a `.lua` file anywhere in your mod's `common/media/lua/shared/` directory, `require` the canonical registry under `DTCommon/Registries/`, and call `Register(...)` (or call the `DTCommon.Register*` helper directly). Project Zomboid automatically loads every file in `shared/`, and `require` guarantees the registry loads first regardless of mod or folder order. Just list `DTCommon` in your `mod.info` `require=`.
 
 ---
 
 ## 1. Register a Custom Market Event
 
 ```lua
-DTCommon.RegisterMarketEvent("coffee_craze", {
+-- File: Contents/mods/MyMod/common/media/lua/shared/MyMod_CoffeeEvent.lua
+local Registry = require "DTCommon/Registries/MarketEventRegistry"
+
+Registry.Register("coffee_craze", {
     type = "coffee_craze",
     convoTopic = "coffee_craze", -- matches dialogue dt.trader.market_rumors
     importance = 2,
+    wanted = true,               -- optional: auto-generates a Wanted Order while active
+    wantedBonus = 1.10,          -- optional: buyback target (capped by no-arbitrage)
     headlineKey = "MyMod_CoffeeCraze_Headline",
     headlineFallback = "{target} craze in {settlement}",
     descriptionKey = "MyMod_CoffeeCraze_Description",

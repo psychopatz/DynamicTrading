@@ -151,7 +151,6 @@ function Registry.RegisterAddon(modID)
 end
 
 DTCommon.RegisterMarketEvent = Registry.Register
-DTCommon.RegisterMarketEventArchetype = Registry.Register
 DTCommon.RegisterEventAddon = Registry.RegisterAddon
 
 return Registry

@@ -57,20 +57,31 @@ function Wanted.GenerateForSettlement(settlementID, options)
         }
     end
 
-    -- 1. Active shortage events take top Wanted priority
+    -- 1. Active shortage / wanted events take top Wanted priority (100% registry + modifier driven)
     local evReg = rawget(DTCommon, "MarketEvents")
+    local defReg = rawget(DTCommon, "MarketEventRegistry")
     if evReg and type(evReg.ListActive) == "function" then
         local active = evReg.ListActive(id, nil, options) or {}
         for i = 1, #active do
             local ev = active[i]
-            if type(ev) == "table" and (ev.type == "item_shortage" or ev.type == "category_shortage" or ev.type == "food_shortage") then
-                local p = type(ev.params) == "table" and ev.params or {}
+            if type(ev) == "table" then
+                local arch = defReg and type(defReg.Get) == "function" and defReg.Get(ev.type) or nil
                 local mod = type(ev.modifiers) == "table" and ev.modifiers[1] or nil
-                local sel = mod and mod.marketTag or (ev.type == "food_shortage" and "cat:Food" or nil)
-                if sel then
-                    pushOrder(sel, p.targetLabel, 100 + (ev.type == "item_shortage" and 30 or 10),
-                        ev.type == "item_shortage" and 1.15 or 1.00,
-                        ev.type)
+                local modIsShortage = type(mod) == "table"
+                    and (tonumber(mod.supplyDelta) or 0) < 0
+                    and (tonumber(mod.priceMultiplier) or 1) > 1.0
+                if (arch and arch.wanted == true) or modIsShortage then
+                    local p = type(ev.params) == "table" and ev.params or {}
+                    local sel = mod and mod.marketTag or nil
+                    if sel then
+                        local isItemSel = string.sub(tostring(sel), 1, 5) == "item:"
+                        local bonus = (arch and tonumber(arch.wantedBonus))
+                            or (isItemSel and 1.15 or 1.00)
+                        local imp = tonumber(arch and arch.importance)
+                            or tonumber(ev.presentation and ev.presentation.importance) or 2
+                        pushOrder(sel, p.targetLabel, 100 + imp * 10 + (isItemSel and 20 or 0),
+                            bonus, tostring(ev.type or "shortage"))
+                    end
                 end
             end
         end

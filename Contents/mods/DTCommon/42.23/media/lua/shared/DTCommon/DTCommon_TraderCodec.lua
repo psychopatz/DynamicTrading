@@ -1,12 +1,11 @@
 -- Binary shard codec and hot/cold splitter for DynamicTrading traders.
--- Uses PsychopatzInventoryBinaryCodec + WorldCatalog (ITEMS) and caps retired traders.
+-- Uses PsychopatzInventoryBinaryCodec and caps retired traders.
 
 DTCommon = DTCommon or {}
 local TraderCodec = DTCommon.TraderCodec or {}
 DTCommon.TraderCodec = TraderCodec
 
 local InvBinary = require "PsychopatzCore/Storage/PsychopatzInventoryBinaryCodec"
-local WorldCatalog = require "PsychopatzCore/Storage/PsychopatzWorldCatalog"
 local P = require "PsychopatzCore/Storage/PsychopatzBinaryPrimitives"
 
 TraderCodec.TRADER_BUCKETS = 8
@@ -102,21 +101,12 @@ end
 function TraderCodec.mergeTrader(cold, hot)
     local cca = type(cold.ca) == "table" and cold.ca or {}
     local hca = type(hot and hot.ca) == "table" and hot.ca or {}
-    local items = {}
-    if type(cca.restockItems) == "table" then
-        for i = 1, #cca.restockItems do
-            local it = cca.restockItems[i]
-            local ft = it.catId and WorldCatalog.getValue(WorldCatalog.DOMAINS.ITEMS, it.catId) or it.fullType
-            if ft then items[#items + 1] = { fullType = ft, quantity = it.quantity or 1 } end
-        end
-    end
     local ca = { schemaVersion = cca.schemaVersion or 1 }
     copyKeys(cca, ca, COLD_CA)
     copyKeys(hca, ca, HOT_CA)
     ca.restock = {
         intervalHours = cca.restockIntervalHours or 48,
         earnedOnly = cca.restockEarnedOnly ~= false,
-        items = items,
         nextAt = hca.restockNextAt or 0, lastAt = hca.restockLastAt or 0,
         count = hca.restockCount or 0,
     }

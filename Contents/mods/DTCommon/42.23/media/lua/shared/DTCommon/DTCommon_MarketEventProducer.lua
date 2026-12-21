@@ -14,7 +14,6 @@ local MAX_TIMESTAMP = 2147483647
 
 Producer.VERSION = 3
 Producer.NATIVE_PREFIX = "dt-market:"
-Producer.LEGACY_PREFIX = "dt-market-condition:"
 Producer.MAX_ACTIVE_PER_SETTLEMENT = 4
 Producer.DURATION_HOURS = 12
 Producer.ITEM_DURATION_HOURS = 24
@@ -112,7 +111,6 @@ end
 function Producer.IsNativeEventID(eventID)
     local text = tostring(eventID or "")
     return string.sub(text, 1, #Producer.NATIVE_PREFIX) == Producer.NATIVE_PREFIX
-        or string.sub(text, 1, #Producer.LEGACY_PREFIX) == Producer.LEGACY_PREFIX
 end
 
 local function clearByID(eid, ev, now)
@@ -367,18 +365,6 @@ function Producer.EvaluateSettlement(settlementID, options)
         cleared = cleared,
         changed = (#created > 0 or #cleared > 0),
     }
-end
-
--- Legacy alias delegates to EvaluateSettlement so zero duplicate events can stack (S1).
-function Producer.Evaluate(settlementID, options)
-    local res, err = Producer.EvaluateSettlement(settlementID, options)
-    if not res then return nil, err end
-    res.eventID = res.created[1] or res.cleared[1] or Producer.EventID(settlementID)
-    res.state = (res.created[1] and "condition_entered")
-        or (res.cleared[1] and "cleared")
-        or (res.activeCount > 0 and "active")
-        or "neutral"
-    return res
 end
 
 return Producer

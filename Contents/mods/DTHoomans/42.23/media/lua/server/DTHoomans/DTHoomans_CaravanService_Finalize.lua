@@ -134,7 +134,7 @@ function Finalize.Commit(pendingSpawns, state, generated)
     local faction = PNC.Factions.Get(state.faction.id) or state.faction
     local traderID = state.traderID or ("dt_" .. tostring(faction.id))
     if not Service or type(Service.Create) ~= "function"
-        or type(Service.BindCaravan) ~= "function"
+        or type(Service.BindFaction) ~= "function"
     then
         cleanupCanonical(generated)
         Spec.CleanupFaction(state.faction.id, npcIDs, state.at, "trader_service_unavailable")
@@ -162,7 +162,7 @@ function Finalize.Commit(pendingSpawns, state, generated)
     end
 
     local bound
-    bound, reason = Service.BindCaravan(traderID, faction.id, merchantID, npcIDs)
+    bound, reason = Service.BindFaction(traderID, faction.id, merchantID, npcIDs)
     if not bound then
         if type(Service.Remove) == "function" then Service.Remove(traderID) end
         cleanupCanonical(generated)

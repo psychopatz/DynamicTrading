@@ -3,6 +3,36 @@
 local T = require("tools.test_kernel.lua.kernel").forMod("DTCommon")
 
 T.suite("settlement_logistics.settlement_markets_recovery", function()
+    local function loadMarketProfiles()
+        T.addPackagePaths()
+        package.loaded["DTCommon/Registries/MarketProfileRegistry"] = nil
+        package.loaded["DTCommon/Definitions/MarketProfiles/CoreProfiles"] = nil
+        local Profiles = require("DTCommon/Registries/MarketProfileRegistry")
+        require("DTCommon/Definitions/MarketProfiles/CoreProfiles")
+        return Profiles
+    end
+
+    local function loadMarketEventRegistry()
+        T.addPackagePaths()
+        for _, m in ipairs({
+            "DTCommon/Registries/MarketEventRegistry",
+            "DTCommon/Definitions/MarketEvents/ItemGlut",
+            "DTCommon/Definitions/MarketEvents/ItemShortage",
+            "DTCommon/Definitions/MarketEvents/CategoryShortage",
+            "DTCommon/Definitions/MarketEvents/CategorySurplus",
+            "DTCommon/Definitions/MarketEvents/TradeWindfall",
+        }) do
+            package.loaded[m] = nil
+        end
+        local Reg = require("DTCommon/Registries/MarketEventRegistry")
+        require("DTCommon/Definitions/MarketEvents/ItemGlut")
+        require("DTCommon/Definitions/MarketEvents/ItemShortage")
+        require("DTCommon/Definitions/MarketEvents/CategoryShortage")
+        require("DTCommon/Definitions/MarketEvents/CategorySurplus")
+        require("DTCommon/Definitions/MarketEvents/TradeWindfall")
+        return Reg
+    end
+
     T.test("abstract_settlement_directory", function()
         -- uses shared kernel T
         T.addPackagePaths()
@@ -578,8 +608,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         DTCommon.Storage = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         require = savedRequire
-        DTCommon.MarketProfiles = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
+        DTCommon.MarketProfiles = loadMarketProfiles()
 
         DTCommon.TraderSupport = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua")
@@ -833,8 +862,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         DTCommon.Storage = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         require = savedRequire
-        DTCommon.MarketProfiles = T.load(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
+        DTCommon.MarketProfiles = loadMarketProfiles()
         DTCommon.Storage.GetData().t["trader:m9b"] = modData[traderKey].t["trader:m9b"]
 
         DTCommon.TraderSupport = {
@@ -990,14 +1018,12 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         DTCommon.Storage = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         require = savedRequire
-        DTCommon.MarketProfiles = T.load(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
+        DTCommon.MarketProfiles = loadMarketProfiles()
         DTCommon.Storage.GetData().t["trader:m9c"] = modData[traderKey].t["trader:m9c"]
 
         DTCommon.MarketEvents = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_MarketEvents.lua")
-        DTCommon.MarketEventDefinitions = T.load(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketEventDefinitions.lua")
+        DTCommon.MarketEventRegistry = loadMarketEventRegistry()
         DTCommon.SettlementMarket = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_SettlementMarket.lua")
         DTCommon.MarketEventProducer = T.load(
@@ -1482,8 +1508,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         DTCommon.Storage = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         require = savedRequire
-        DTCommon.MarketProfiles = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
+        DTCommon.MarketProfiles = loadMarketProfiles()
 
         DTCommon.TraderSupport = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua")
@@ -1495,8 +1520,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             "DTCommon", "shared", "DTCommon/DTCommon_SettlementMarket.lua")
         DTCommon.MarketEvents = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_MarketEvents.lua")
-        DTCommon.MarketEventDefinitions = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketEventDefinitions.lua")
+        DTCommon.MarketEventRegistry = loadMarketEventRegistry()
         DTCommon.MarketEventProducer = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_MarketEventProducer.lua")
         DTCommon.MarketEventPresentation = loadSource(
@@ -2072,8 +2096,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         DTCommon.Storage = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         require = savedRequire
-        DTCommon.MarketProfiles = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
+        DTCommon.MarketProfiles = loadMarketProfiles()
 
         DTCommon.TraderSupport = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua")
@@ -2895,8 +2918,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         local Storage = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         require = savedRequire
-        DTCommon.MarketProfiles = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
+        DTCommon.MarketProfiles = loadMarketProfiles()
         DTCommon.Storage = Storage
         Storage.GetData().t[traderID] = record
 
@@ -3202,8 +3224,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             MarketSchema = T.load(
                 "DTCommon", "shared", "DTCommon/DTCommon_MarketSchema.lua"),
         }
-        DTCommon.MarketProfiles = T.load(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
+        DTCommon.MarketProfiles = loadMarketProfiles()
         PsychopatzCore = {
             RuntimeRole = { AllowsServerCode = function() return authority end },
         }
@@ -3834,8 +3855,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             MONEY_FULL_TYPE = "Base.Money",
             MarketSchema = loadSource(
                 "DTCommon", "shared", "DTCommon/DTCommon_MarketSchema.lua"),
-            MarketProfiles = loadSource(
-                "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua"),
+            MarketProfiles = loadMarketProfiles(),
         }
         PsychopatzCore = {
             RuntimeRole = { AllowsServerCode = function() return authority end },

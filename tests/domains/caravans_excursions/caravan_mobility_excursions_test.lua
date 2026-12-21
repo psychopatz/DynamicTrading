@@ -780,8 +780,11 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         DTCommon.Storage = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         require = savedRequire
-        DTCommon.MarketProfiles = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
+        T.addPackagePaths()
+        package.loaded["DTCommon/Registries/MarketProfileRegistry"] = nil
+        package.loaded["DTCommon/Definitions/MarketProfiles/CoreProfiles"] = nil
+        DTCommon.MarketProfiles = require("DTCommon/Registries/MarketProfileRegistry")
+        require("DTCommon/Definitions/MarketProfiles/CoreProfiles")
         DTCommon.TraderSupport = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua")
         DTCommon.CoreActorPolicy = loadSource(
@@ -1630,8 +1633,11 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         DTCommon.Storage = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         require = savedRequire
-        DTCommon.MarketProfiles = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketProfiles.lua")
+        T.addPackagePaths()
+        package.loaded["DTCommon/Registries/MarketProfileRegistry"] = nil
+        package.loaded["DTCommon/Definitions/MarketProfiles/CoreProfiles"] = nil
+        DTCommon.MarketProfiles = require("DTCommon/Registries/MarketProfileRegistry")
+        require("DTCommon/Definitions/MarketProfiles/CoreProfiles")
         DTCommon.TraderSupport = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua")
         DTCommon.CoreActorPolicy = loadSource(

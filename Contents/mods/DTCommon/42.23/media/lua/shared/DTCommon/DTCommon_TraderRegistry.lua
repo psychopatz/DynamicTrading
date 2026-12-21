@@ -314,7 +314,4 @@ function Service.SetOriginSettlement(traderID, settlementID)
     return true, "origin_context_updated", record
 end
 
--- Compatibility alias: the caravan path binds a faction too.
-Service.BindCaravan = Service.BindFaction
-
 return Service

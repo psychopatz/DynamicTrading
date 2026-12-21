@@ -9,8 +9,8 @@ local Projection = DTHoomans.WorldEventProjection
 
 Projection.VERSION = 1
 Projection.EVENT_PREFIX = "hoomans-world-event:"
-Projection.DT_NATIVE_PREFIX = "dt-market-condition:"
-Projection.EXCLUDE_SOURCE = "dt-market-condition"
+Projection.DT_NATIVE_PREFIX = "dt-market:"
+Projection.EXCLUDE_SOURCE = "dt-market"
 Projection.LISTENER_ID = "dt_hoomans_world_event_projection"
 Projection.LISTENER_OWNER = "DTHoomans"
 Projection.MAX_AFFECTED_SETTLEMENTS = 32

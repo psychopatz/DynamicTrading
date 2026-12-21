@@ -40,11 +40,18 @@ T.suite("market_economy.gameloop_presentation", function()
             "DTCommon/DTCommon_StorageSync",
             "DTCommon/DTCommon_Storage",
             "DTCommon/DTCommon_MarketSenseGateway",
-            "DTCommon/DTCommon_MarketProfiles",
+            "DTCommon/Registries/LoadBuiltins",
+            "DTCommon/Registries/MarketProfileRegistry",
+            "DTCommon/Definitions/MarketProfiles/CoreProfiles",
+            "DTCommon/Registries/MarketEventRegistry",
+            "DTCommon/Definitions/MarketEvents/ItemGlut",
+            "DTCommon/Definitions/MarketEvents/ItemShortage",
+            "DTCommon/Definitions/MarketEvents/CategoryShortage",
+            "DTCommon/Definitions/MarketEvents/CategorySurplus",
+            "DTCommon/Definitions/MarketEvents/TradeWindfall",
             "DTCommon/DTCommon_ItemFlow",
             "DTCommon/DTCommon_SettlementMarket",
             "DTCommon/DTCommon_MarketEvents",
-            "DTCommon/DTCommon_MarketEventDefinitions",
             "DTCommon/DTCommon_MarketEventProducer",
             "DTCommon/DTCommon_MarketEventPresentation",
             "DTCommon/DTCommon_WantedOrders",
@@ -56,11 +63,10 @@ T.suite("market_economy.gameloop_presentation", function()
         require("DTCommon/DTCommon_MarketCodec")
         require("DTCommon/DTCommon_Storage")
         require("DTCommon/DTCommon_MarketSenseGateway")
-        require("DTCommon/DTCommon_MarketProfiles")
+        require("DTCommon/Registries/LoadBuiltins")
         require("DTCommon/DTCommon_ItemFlow")
         local Market = require("DTCommon/DTCommon_SettlementMarket")
         local Events = require("DTCommon/DTCommon_MarketEvents")
-        require("DTCommon/DTCommon_MarketEventDefinitions")
         local Producer = require("DTCommon/DTCommon_MarketEventProducer")
         local Presentation = require("DTCommon/DTCommon_MarketEventPresentation")
         local Wanted = require("DTCommon/DTCommon_WantedOrders")

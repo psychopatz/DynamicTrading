@@ -1,11 +1,11 @@
 # Progress — Dynamic Economy Overhaul
 
 - **Parent Goal Status:** `READY FOR USER LIVE TEST`
-- **Current Phase:** `DT-E1`–`DT-E5` complete and committed locally; awaiting user native SP/MP smoke test
+- **Current Phase:** `DT-E1`–`DT-E6` complete and committed locally; awaiting user native SP/MP smoke test
 - **Last Verified Date:** 2026-12-21
   - `MarketSense`: `main` @ `026739c` (`PASS 18/18 lua | tier0=15/15`; pre-existing unrelated `marketsense_tool_smoke.py:373` assertion on `afaad88`)
   - `psychopatzCore`: `main` @ `59a167f3` (`PASS 27/27 lua | py=3/3 | tier0=15/15`)
-  - `DynamicTrading`: `main` @ `4fa28081` (`PASS 17/17 lua | tier0=15/15` across `--suite all`, `--profile dt_standalone`, `--profile dt_expanded`, and `--tier 0`; `git diff --check` clean)
+  - `DynamicTrading`: `main` @ `DT-E6` (`PASS 17/17 lua | tier0=15/15` across `--suite all`, `--profile dt_standalone`, `--profile dt_expanded`, and `--tier 0`; `pz_kahlua_lint --severity ERROR` clean; 0 legacy residue matches; `git diff --check` clean)
 
 ## Completed
 - Live multi-repo audit across `DynamicTrading`, `MarketSense`, and `psychopatzCore` (`AUDIT.md` Sections 1–5).
@@ -25,7 +25,15 @@
   - Fixed caravan disposal `itemFlows` (`DTCommon_SettlementExchange.lua` now builds `{ fullType, quantity, category }` arrays from `plan.operations` instead of passing raw `PsychopatzInventory` record tables to `Market.ApplyTradeFlow`, and returns final post-flow `marketRevision`).
   - Fixed live client marginal batch slippage & price tag pills over real SP/MP wire snapshots (`DTCommon_TraderStock.lua` emits compact `quoteBaseUnit`, `pairedBuyBaseUnit`, `itemFlow`, `itemFlowNorm`, `itemFlowMultiplier`, `marketModifier`, `eventPriceMultiplier`, and `wantedMatch` on both `SnapshotItems` and `SnapshotSellRows`, plus `Stock.EstimateBatchTotalFromSnapshotRow`; `DTCommon_TradePresentation.lua` adds `Helpers.QuoteRowTotal` & `Helpers.DecorateRow` resolving metadata from `endpoint.snapshot`).
   - Wired bounded lazy resident trader auto-restock (`<= 2` due `worldRole == "resident"` traders/tick) and static `_sortByTraderID` comparator in `DTCommon_TraderWorld.lua`.
-  - Extended `tests/domains/market_economy/modular_registry_wiring_test.lua` with non-bypassed end-to-end assertions covering real wire snapshots (zero `pricingContext`), caravan disposal `itemFlows`, and resident auto-restock.
+  - Extended `tests/domains/market_economy/modular_registry_wiring_test.lua` with non-bypassed end-to-end assertions covering real wire snapshots (zero `pricingContext`), caravan disposal `itemFlows`, and resident auto-restock (`DynamicTrading@2b832145`).
+- **`DT-E6` (Self-Registering `common/` Registries & Pre-Publication Legacy Purge):**
+  - Deleted all 3 redundant `42.23/` registry wrappers (`DTCommon_MarketEventDefinitions.lua`, `DTCommon_TraderSpecialties.lua`, `DTCommon_MarketProfiles.lua`) and added idempotent `DTCommon/common/media/lua/shared/DTCommon/Registries/LoadBuiltins.lua`.
+  - Updated `00_DTCommon_Init.lua`, `DTCommon_StockGenerator.lua`, and `Definitions/README_MODDING.md` to document pure self-registering `common/` definitions (`require "DTCommon/Registries/..."` + `Register(...)`).
+  - Purged `DTCommon.DEFAULT_STOCK`, `Producer.LEGACY_PREFIX` (`dt-market-condition:`), `Producer.Evaluate()` alias, duplicate `DTCommon.RegisterMarketEventArchetype`, PZS1 v1 read-upgrade branches (`DTCommon_MarketCodec.lua`), dead `restockItems`/`legacyVisitID` plumbing (`DTCommon_TraderCodec.lua`, `DTCommon_CoreActorPolicy.lua`), unused `Stock.MarketPrice` (`DTCommon_TraderStock.lua`), and migrated `Service.BindCaravan` → `Service.BindFaction` (`DTCommon_TraderRegistry.lua`, `DTHoomans_CaravanService_Finalize.lua`).
+  - Fixed `"dt-market:"` / `"dt-market"` loop guards in `DTCommon_CoreWorldEventProjection.lua` and `DTHoomans_WorldEventProjection.lua`.
+  - Made `DTCommon_WantedOrders.lua` 100% registry + modifier driven (`wanted = true` / `wantedBonus` or shortage modifier polarity; removed hardcoded `"food_shortage"`).
+  - Fixed live `WorldKnowledge` payload-key overflow in `DTCommon_MarketEventPresentation.lua` (`FactSpecification` payload trimmed from 14–15 keys to <= 11 keys within `PsychopatzWorldFact.MAX_PAYLOAD_KEYS = 12`).
+  - Migrated all 10 affected domain test suites, rebuilt `tests/test_manifest.json`, and verified `17/17 lua | tier0=15/15` across `--suite all`, `dt_standalone`, `dt_expanded`, `--tier 0`, and `pz_kahlua_lint --severity ERROR` (0 errors).
 
 ## Next Step
 - User runs native Project Zomboid SP/MP live smoke checklist from `HANDOFF.md`. Do not push, publish Workshop content, or launch native Project Zomboid without explicit authorization.

@@ -889,7 +889,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
                     savedTraders[spec.traderID] = spec
                     return spec.traderID, spec
                 end,
-                BindCaravan = function(traderID, factionID, merchantID, npcIDs)
+                BindFaction = function(traderID, factionID, merchantID, npcIDs)
                     savedTraders[traderID].g = factionID
                     savedTraders[traderID].p = merchantID
                     savedTraders[traderID].m = npcIDs

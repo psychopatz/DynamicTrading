@@ -1,6 +1,6 @@
 -- Binary PZS1 v2 shard codec for DynamicTrading settlement markets and events.
 -- Persists treasuries, all 13 categories, interned itemFlows, wantedTags, and
--- typed interned events (with params). Includes clean v1 -> v2 reader upgrade.
+-- typed interned events (with params).
 
 DTCommon = DTCommon or {}
 local MarketCodec = DTCommon.MarketCodec or {}
@@ -116,7 +116,6 @@ function MarketCodec.readMarkets(r)
     local revision = r:readU32()
     local count = r:readU16()
     local markets = {}
-    local isV2 = schemaVersion >= 2
     local wc = worldCatalog()
     for _ = 1, count do
         local sid = r:readString()
@@ -124,8 +123,7 @@ function MarketCodec.readMarkets(r)
         local mRev = r:readU32()
         local lastAt = r:readF64()
         local wealth = r:readScaledU16(MarketCodec.SCALE_UNIT)
-        local treasury = isV2 and r:readU32()
-            or math.max(500, math.floor((wealth or 0.5) * 8000 + 0.5))
+        local treasury = r:readU32()
         local cCount = r:readU8()
         local cats = {}
         for _ = 1, cCount do
@@ -135,32 +133,30 @@ function MarketCodec.readMarkets(r)
             if ck then cats[ck] = { supply = sup, demand = dem } end
         end
         local itemFlows = {}
-        local wantedTags = {}
-        if isV2 then
-            local fCount = r:readU8()
-            for _ = 1, fCount do
-                local tag = r:readU8()
-                local fk
-                if tag == 1 then
-                    local catId = r:readU32()
-                    fk = wc and type(wc.getValue) == "function"
-                        and wc.DOMAINS and wc.getValue(wc.DOMAINS.ITEMS, catId) or nil
-                else
-                    fk = r:readInterned()
-                end
-                local fVal = r:readF64()
-                if fk and fk ~= "" and math.abs(fVal) >= 0.05 then
-                    itemFlows[fk] = fVal
-                end
+        local fCount = r:readU8()
+        for _ = 1, fCount do
+            local tag = r:readU8()
+            local fk
+            if tag == 1 then
+                local catId = r:readU32()
+                fk = wc and type(wc.getValue) == "function"
+                    and wc.DOMAINS and wc.getValue(wc.DOMAINS.ITEMS, catId) or nil
+            else
+                fk = r:readInterned()
             end
-            local wCount = r:readU8()
-            for _ = 1, wCount do
-                local sel = r:readInterned()
-                if sel and sel ~= "" then wantedTags[#wantedTags + 1] = sel end
+            local fVal = r:readF64()
+            if fk and fk ~= "" and math.abs(fVal) >= 0.05 then
+                itemFlows[fk] = fVal
             end
         end
+        local wantedTags = {}
+        local wCount = r:readU8()
+        for _ = 1, wCount do
+            local sel = r:readInterned()
+            if sel and sel ~= "" then wantedTags[#wantedTags + 1] = sel end
+        end
         markets[sid] = {
-            schemaVersion = 2,
+            schemaVersion = schemaVersion,
             settlementID = sid,
             profileID = profileID,
             revision = mRev,
@@ -172,7 +168,7 @@ function MarketCodec.readMarkets(r)
             wantedTags = wantedTags,
         }
     end
-    return { schemaVersion = 2, revision = revision, markets = markets }
+    return { schemaVersion = schemaVersion, revision = revision, markets = markets }
 end
 
 function MarketCodec.writeEvents(w, data)
@@ -248,14 +244,6 @@ end
 function MarketCodec.readEvents(r)
     local schemaVersion = r:readU16()
     local revision = r:readU32()
-    if schemaVersion < 2 then
-        return {
-            schemaVersion = 2,
-            revision = revision,
-            events = r:readValue() or {},
-            conditionCooldowns = r:readValue() or {},
-        }
-    end
     local eCount = r:readU16()
     local events = {}
     for _ = 1, eCount do

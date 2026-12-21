@@ -210,7 +210,10 @@ T.suite("conversation_radio_ui.trader_dialogue_referral", function()
     T.test("survivor_scrap_barter_profile_stays_out_of_merchant_pool", function()
         T.addPackagePaths()
         local Lines = loadModulesWithKnowledgeStub()
-        local Specialties = require "DTCommon/DTCommon_TraderSpecialties"
+        local Specialties = require "DTCommon/Registries/SpecialtyRegistry"
+        require "DTCommon/Definitions/Specialties/SurvivalSpecialties"
+        require "DTCommon/Definitions/Specialties/GearSpecialties"
+        require "DTCommon/Definitions/Specialties/TradeSpecialties"
         local scrap = Specialties.Get("survivor_junk")
         assert(type(scrap) == "table", "survivor_junk specialty registered")
         assert(scrap.excludeFromMerchantPool == true, "scrap excluded from merchant pool")

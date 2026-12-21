@@ -103,7 +103,7 @@ T.suite("debug_config.common_debug_runtime", function()
         T.truthy(Storage.LoadTraders(), "LoadTraders succeeds")
         local reloadedTrader = assert(TraderService.GetRecord("trader:bin:5"))
         T.equal(reloadedTrader.b, 405, "reloaded trader budget matches")
-        T.equal(#reloadedTrader.ca.restock.items, 0, "legacy static restockItems retired on write")
+        T.equal(reloadedTrader.ca.restock.items, nil, "static restockItems field fully retired")
         local reloadedStore = Storage.LoadInventory(reloadedTrader)
         T.equal(reloadedStore:count("Base.CannedBeans"), 5, "binary virtual inventory count survived reload")
         T.truthy(TraderService.GetRecord("trader:retired:001") ~= nil, "retired trader with active obligation preserved")
@@ -985,7 +985,7 @@ T.suite("debug_config.common_debug_runtime", function()
                 GetRecord = function(id) return records[id] end,
             },
             T = function(key, fallback)
-                if key == "DTCommon_MarketEvent_FoodShortage_Headline" then
+                if key == "DTCommon_MarketEvent_CategoryShortage_Headline" then
                     return "FOOD SHORTAGE"
                 end
                 return fallback
@@ -1151,14 +1151,16 @@ T.suite("debug_config.common_debug_runtime", function()
         T.equal(restored.npcGossip.factRefs[1], fact.factID,
             "reload preserves intended historical trader knowledge")
 
-        local Definitions = T.load(
-            "DTCommon", "shared", "DTCommon/DTCommon_MarketEventDefinitions.lua")
-        local eventDefinition = Definitions.Instantiate(
-            Definitions.FOOD_SHORTAGE,
-            "event:food-shortage:settlement-food",
+        local EventRegistry = require("DTCommon/Registries/MarketEventRegistry")
+        require("DTCommon/Definitions/MarketEvents/CategoryShortage")
+        local eventDefinition = EventRegistry.BuildEvent(
+            "category_shortage",
+            "Food",
+            "dt-market:category_shortage:Food:settlement:food",
             { kind = "settlement", id = "settlement:food" },
             0,
-            30)
+            30,
+            { targetLabel = "Food" })
         local registeredEvent, registeredReason = DTCommon.MarketEvents.Register(
             eventDefinition.eventID, eventDefinition)
         T.truthy(registeredEvent, registeredReason)
