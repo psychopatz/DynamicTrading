@@ -49,10 +49,18 @@ T.suite("market_economy.modular_registry_wiring", function()
             "DTCommon/Registries/LoadBuiltins",
             "DTCommon/Registries/MarketProfileRegistry",
             "DTCommon/Definitions/MarketProfiles/CoreProfiles",
-            "DTCommon/Registries/SpecialtyRegistry",
-            "DTCommon/Definitions/Specialties/SurvivalSpecialties",
-            "DTCommon/Definitions/Specialties/GearSpecialties",
-            "DTCommon/Definitions/Specialties/TradeSpecialties",
+            "DTCommon/Registries/TraderArchetypeRegistry",
+            "DTCommon/Definitions/TraderArchetypes/FieldMedic",
+            "DTCommon/Definitions/TraderArchetypes/Provisioner",
+            "DTCommon/Definitions/TraderArchetypes/ArmsDealer",
+            "DTCommon/Definitions/TraderArchetypes/Quartermaster",
+            "DTCommon/Definitions/TraderArchetypes/FuelMechanic",
+            "DTCommon/Definitions/TraderArchetypes/Builder",
+            "DTCommon/Definitions/TraderArchetypes/Outfitter",
+            "DTCommon/Definitions/TraderArchetypes/TechSalvager",
+            "DTCommon/Definitions/TraderArchetypes/Scavenger",
+            "DTCommon/Definitions/TraderArchetypes/GeneralMerchant",
+            "DTCommon/Definitions/TraderArchetypes/SurvivorBarter",
             "DTCommon/Registries/MarketEventRegistry",
             "DTCommon/Definitions/MarketEvents/ItemGlut",
             "DTCommon/Definitions/MarketEvents/ItemShortage",
@@ -83,7 +91,7 @@ T.suite("market_economy.modular_registry_wiring", function()
         require("DTCommon/DTCommon_Config")
         local Builtins = require("DTCommon/Registries/LoadBuiltins")
         local ProfileReg = Builtins.MarketProfiles
-        local SpecReg = Builtins.TraderSpecialties
+        local SpecReg = Builtins.TraderArchetypes
         local EventReg = Builtins.MarketEventRegistry
         local FluidReg = Builtins.FluidCommerceRegistry
 

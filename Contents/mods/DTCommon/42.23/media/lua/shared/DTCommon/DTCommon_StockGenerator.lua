@@ -9,10 +9,10 @@ local Generator = DTCommon.StockGenerator
 local Config = DTCommon.Config or require "DTCommon/DTCommon_Config"
 local MarketGateway = DTCommon.MarketSenseGateway
     or require "DTCommon/DTCommon_MarketSenseGateway"
-local Specialties = DTCommon.TraderSpecialties
-    or require "DTCommon/Registries/SpecialtyRegistry"
+local Archetypes = DTCommon.TraderArchetypes
+    or require "DTCommon/Registries/TraderArchetypeRegistry"
 
-local ALL_CATEGORIES = Specialties.ALL_CATEGORIES or {
+local ALL_CATEGORIES = Archetypes.ALL_CATEGORIES or {
     "Food", "Beverage", "Liquid", "Medical", "Tool", "Weapon",
     "Clothing", "Container", "Electronics", "Literature", "Building",
     "Resource", "Misc",
@@ -45,8 +45,8 @@ end
 
 local function resolveSpecialty(spec)
     local specialty = type(spec) == "table" and spec.specialty or nil
-    if type(specialty) == "string" and Specialties and type(Specialties.Get) == "function" then
-        specialty = Specialties.Get(specialty)
+    if type(specialty) == "string" and Archetypes and type(Archetypes.Get) == "function" then
+        specialty = Archetypes.Get(specialty)
     end
     return type(specialty) == "table" and specialty or nil
 end

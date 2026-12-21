@@ -97,6 +97,16 @@
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
+    "ArmsDealer": [
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
+      "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
+      "tests/domains/market_economy/stock_generation_parity_test.lua"
+    ],
+    "Builder": [
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
+      "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
+      "tests/domains/market_economy/stock_generation_parity_test.lua"
+    ],
     "CategoryShortage": [
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
@@ -311,10 +321,20 @@
     "DialogueState": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
+    "FieldMedic": [
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
+      "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
+      "tests/domains/market_economy/stock_generation_parity_test.lua"
+    ],
     "FluidCommerceRegistry": [
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
     ],
-    "GearSpecialties": [
+    "FuelMechanic": [
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
+      "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
+      "tests/domains/market_economy/stock_generation_parity_test.lua"
+    ],
+    "GeneralMerchant": [
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
@@ -351,6 +371,11 @@
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
     ],
+    "Outfitter": [
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
+      "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
+      "tests/domains/market_economy/stock_generation_parity_test.lua"
+    ],
     "PC_Players": [
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
@@ -378,6 +403,11 @@
     "ProjectHoomans": [
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua"
+    ],
+    "Provisioner": [
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
+      "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
+      "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
     "PsychopatzActorConversationService": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
@@ -462,9 +492,19 @@
       "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua"
     ],
+    "Quartermaster": [
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
+      "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
+      "tests/domains/market_economy/stock_generation_parity_test.lua"
+    ],
     "Registry": [
       "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "Scavenger": [
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
+      "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
+      "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
     "SemanticExecution": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
@@ -472,23 +512,23 @@
     "SettlementMarket = nil\n        local reloadedMarket = loadSource(\n            ": [
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
     ],
-    "SpecialtyRegistry": [
+    "SurvivorBarter": [
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
-    "SurvivalSpecialties": [
-      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
-      "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
-      "tests/domains/market_economy/stock_generation_parity_test.lua"
-    ],
-    "TradeSpecialties": [
+    "TechSalvager": [
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
     "TradeWindfall": [
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "TraderArchetypeRegistry": [
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
+      "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
+      "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
     "actorID, actorID,\n            ": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
@@ -678,22 +718,22 @@
     "all_13_categories_covered_and_junk_retired": [
       {
         "file": "tests/domains/market_economy/stock_generation_parity_test.lua",
-        "start": 89,
-        "end": 108
+        "start": 105,
+        "end": 124
       }
     ],
     "az_vanilla_and_modded_parity_across_50_traders": [
       {
         "file": "tests/domains/market_economy/stock_generation_parity_test.lua",
-        "start": 110,
-        "end": 159
+        "start": 126,
+        "end": 175
       }
     ],
     "bob_cabbage_crash_and_antibiotics_shortage_concurrent": [
       {
         "file": "tests/domains/market_economy/economy_soak_90d_test.lua",
-        "start": 246,
-        "end": 269
+        "start": 254,
+        "end": 277
       }
     ],
     "boot_matrix_and_cold_save_reload_dt_standalone": [
@@ -811,8 +851,8 @@
     "degraded_and_partial_record_factor_scales_resale": [
       {
         "file": "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
-        "start": 169,
-        "end": 182
+        "start": 185,
+        "end": 198
       }
     ],
     "dialogue_lines_tones_pools_and_ascii_safety": [
@@ -839,15 +879,15 @@
     "exponential_decay_tick_independent": [
       {
         "file": "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
-        "start": 122,
-        "end": 136
+        "start": 138,
+        "end": 152
       }
     ],
     "fluid_service_purity_vessel_strip_and_atomic_transfer": [
       {
         "file": "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
-        "start": 212,
-        "end": 257
+        "start": 228,
+        "end": 273
       }
     ],
     "format_public_label_strictly_gates_name_and_role": [
@@ -860,8 +900,8 @@
     "gateway_sample_and_meta_preserve_contract": [
       {
         "file": "tests/domains/market_economy/stock_generation_parity_test.lua",
-        "start": 210,
-        "end": 224
+        "start": 226,
+        "end": 240
       }
     ],
     "group_journey_representation_handoff": [
@@ -930,8 +970,8 @@
     "live_snapshot_quote_parity_price_tags_caravan_disposal_and_resident_restock": [
       {
         "file": "tests/domains/market_economy/modular_registry_wiring_test.lua",
-        "start": 317,
-        "end": 509
+        "start": 325,
+        "end": 517
       }
     ],
     "m10c_caravan_mobility": [
@@ -1000,8 +1040,8 @@
     "marginal_batch_slippage_1x100_equals_10x10": [
       {
         "file": "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
-        "start": 88,
-        "end": 120
+        "start": 104,
+        "end": 136
       }
     ],
     "market_event_proof": [
@@ -1049,8 +1089,8 @@
     "max_base_price_and_wealth_gating_and_stock_range": [
       {
         "file": "tests/domains/market_economy/stock_generation_parity_test.lua",
-        "start": 161,
-        "end": 208
+        "start": 177,
+        "end": 224
       }
     ],
     "mod_activation_exclusivity": [
@@ -1063,8 +1103,8 @@
     "modder_guide_and_tl_convo_ship_inside_common": [
       {
         "file": "tests/domains/market_economy/modular_registry_wiring_test.lua",
-        "start": 305,
-        "end": 315
+        "start": 313,
+        "end": 323
       }
     ],
     "modstorage_sharding_and_sync": [
@@ -1084,8 +1124,8 @@
     "no_arbitrage_under_max_trust_and_wanted": [
       {
         "file": "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
-        "start": 138,
-        "end": 167
+        "start": 154,
+        "end": 183
       }
     ],
     "npc_foundation_policy": [
@@ -1133,8 +1173,8 @@
     "power_and_water_shutoff_selectors_match_fuel_and_water": [
       {
         "file": "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
-        "start": 184,
-        "end": 210
+        "start": 200,
+        "end": 226
       }
     ],
     "provider_hotswap_persistence": [
@@ -1154,8 +1194,8 @@
     "pzs1_v2_round_trip": [
       {
         "file": "tests/domains/market_economy/economy_soak_90d_test.lua",
-        "start": 181,
-        "end": 244
+        "start": 189,
+        "end": 252
       }
     ],
     "radio_guard_pickup_and_handoff": [
@@ -1266,22 +1306,22 @@
     "soak_90_days_treasury_and_restock_and_sync_cache": [
       {
         "file": "tests/domains/market_economy/economy_soak_90d_test.lua",
-        "start": 271,
-        "end": 326
+        "start": 279,
+        "end": 334
       }
     ],
     "specialty_context_hydration_and_trade_ui_quote_parity": [
       {
         "file": "tests/domains/market_economy/modular_registry_wiring_test.lua",
-        "start": 232,
-        "end": 270
+        "start": 240,
+        "end": 278
       }
     ],
     "survivor_scrap_barter_profile_stays_out_of_merchant_pool": [
       {
         "file": "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
         "start": 210,
-        "end": 234
+        "end": 242
       }
     ],
     "survivor_world_identity_parity": [
@@ -1294,8 +1334,8 @@
     "third_party_addon_event_fluid_profile_and_convo_without_dt_edits": [
       {
         "file": "tests/domains/market_economy/modular_registry_wiring_test.lua",
-        "start": 112,
-        "end": 187
+        "start": 120,
+        "end": 195
       }
     ],
     "trade_access_security": [
@@ -1329,8 +1369,8 @@
     "trade_windfall_and_zero_double_stacking": [
       {
         "file": "tests/domains/market_economy/modular_registry_wiring_test.lua",
-        "start": 189,
-        "end": 230
+        "start": 197,
+        "end": 238
       }
     ],
     "trader_commercial_presentation": [
@@ -1476,8 +1516,8 @@
     "unmount_resets_session_and_wanted_orders_autocommit": [
       {
         "file": "tests/domains/market_economy/modular_registry_wiring_test.lua",
-        "start": 272,
-        "end": 303
+        "start": 280,
+        "end": 311
       }
     ],
     "wanted_orders_and_parameterized_event_presentation": [

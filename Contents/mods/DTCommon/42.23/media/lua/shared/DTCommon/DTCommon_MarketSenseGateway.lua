@@ -395,6 +395,42 @@ function Gateway.Sample(options)
     return output, nil, meta
 end
 
+function Gateway.GetPriceScaleFactor()
+    local ms = api()
+    local scale = nil
+    if ms and type(ms.GetActivePolicy) == "function" then
+        local ok, policy = pcall(ms.GetActivePolicy)
+        if ok and type(policy) == "table" and type(policy.global) == "table" then
+            local pct = tonumber(policy.global.globalPricePercent)
+            if pct and pct == pct and pct > 0 then
+                scale = pct / 100.0
+            end
+        end
+    end
+    if scale == nil and ms and type(ms.Config) == "table" and type(ms.Config.pricing) == "table" then
+        local mult = tonumber(ms.Config.pricing.baseMultiplier)
+        if mult and mult == mult and mult > 0 then
+            scale = mult
+        else
+            local pct = tonumber(ms.Config.pricing.globalPricePercent)
+            if pct and pct == pct and pct > 0 then
+                scale = pct / 100.0
+            end
+        end
+    end
+    if scale == nil and ms and type(ms.GetPriceScaleFactor) == "function" then
+        local ok, direct = pcall(ms.GetPriceScaleFactor)
+        local num = ok and tonumber(direct) or nil
+        if num and num == num and num > 0 then
+            scale = num
+        end
+    end
+    if scale == nil or scale ~= scale or scale <= 0 then return 1.0 end
+    if scale < 0.25 then return 0.25 end
+    if scale > 25.0 then return 25.0 end
+    return scale
+end
+
 function Gateway.Diagnostics()
     local ms = api()
     return {
@@ -402,6 +438,7 @@ function Gateway.Diagnostics()
         ready = Gateway.IsReady(),
         catalogRevision = Gateway.GetCatalogRevision(),
         pricingRevision = Gateway.GetPricingRevision(),
+        priceScaleFactor = Gateway.GetPriceScaleFactor(),
         sampleSupported = ms ~= nil and type(ms.SampleItems) == "function",
         persistentUniverseState = false,
     }

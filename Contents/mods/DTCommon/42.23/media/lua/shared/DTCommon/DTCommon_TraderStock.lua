@@ -187,7 +187,7 @@ local function resolveSpecialtyMargin(operation, category, pricingContext)
     end
     local spec = type(rawSpec) == "table" and rawSpec or nil
     if not spec and type(rawSpec) == "string" then
-        local reg = rawget(DTCommon, "TraderSpecialties")
+        local reg = rawget(DTCommon, "TraderArchetypes")
         if reg and type(reg.Get) == "function" then
             spec = reg.Get(rawSpec)
         end

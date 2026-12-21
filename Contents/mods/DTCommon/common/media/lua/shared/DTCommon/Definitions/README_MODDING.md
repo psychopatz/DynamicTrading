@@ -67,22 +67,64 @@ Registry.Register("coffee_craze", {
 
 ---
 
-## 2. Register a Custom Trader Specialty
+## 2. Register a Custom Trader Archetype
+
+Drop one file per archetype under your mod's `common/media/lua/shared/` directory:
 
 ```lua
-DTCommon.RegisterTraderSpecialty({
-    id = "apothecary",
+-- File: Contents/mods/MyMod/common/media/lua/shared/MyMod_ApothecaryArchetype.lua
+local Archetypes = require "DTCommon/Registries/TraderArchetypeRegistry"
+
+Archetypes.Register("apothecary", {
     label = "Apothecary",
-    categories = { "Medical", "Beverage" },
-    subcategories = { "Beverage.Water" },
-    budgetMultiplier = 1.15,
-    buySpread = 1.03,
-    affinityBuyback = 0.74,
-    quantityScale = 1.1,
-    quantityRange = { 1, 4 },
+    tier = "merchant",                    -- "merchant" | "scrap"
+    excludeFromMerchantPool = false,
     profileBias = { commercial = 4, military = 2, default = 2 },
+    occupationHints = { "Doctor", "Nurse", "Herbalist" },
+
+    -- Shelf 0: Guaranteed / Fixed Sellable Stock (exact fullTypes and/or MarketSense selectors)
+    guaranteedStock = {
+        { fullType = "Base.Bandage", minQty = 3, maxQty = 8, chance = 1.0, restock = true },
+        { tag = "FirstAid", count = 2, minQty = 1, maxQty = 4, preferModded = true, restock = true },
+    },
+
+    -- Shelves 1-4: Curated Dynamic Stock Policy
+    stockPolicy = {
+        categories = { "Medical", "Beverage" },
+        subcategories = { "Beverage.Water", "Liquid.Medical" },
+        includeSurvivalStaples = true,
+        allowFreshPerishables = false,
+        allowNoveltyJunk = false,
+        quantityScale = 1.1,
+        quantityRange = { 1, 4 },
+    },
+
+    -- Server-Authoritative Trader Appetite (Wants & Refusals)
+    buyPolicy = {
+        prefers = { "cat:Medical", "tag:FirstAid", "tag:LiquidMedical" },
+        accepts = { "cat:Food", "cat:Container", "tag:BeverageWater" },
+        refuses = { "tag:Quality.Waste", "tag:GardeningCompost", "tag:LiquidHairDye", "tag:Smoking" },
+        acceptOffTrade = false,
+        salvageBroken = false,
+        maxHoldMultiplier = 1.0,
+        buySpread = 1.03,
+        affinityBuyback = 0.74,
+    },
+
+    budgetMultiplier = 1.15,
+    capacityMultiplier = 1.00,
+    fluidReserves = { Water = 25.0 },
+    visual = {
+        visualProfile = "dt_trader_medic",
+        clothing = {
+            { type = "Base.JacketLong_Doctor", wornSlot = "Jacket" },
+            { type = "Base.Bag_DuffelBag", wornSlot = "Back" },
+        },
+    },
 })
 ```
+
+Every `guaranteedStock` entry is checked against `Stock.Price` and `MarketSenseGateway.Get`, so blacklisted or missing items are skipped cleanly without error. You can also call `DTCommon.RegisterTraderArchetype("id", def)` directly.
 
 ---
 

@@ -29,15 +29,17 @@ local function resolveTargetBudget(record, market)
     if type(record) == "table" and tonumber(record.tb) and tonumber(record.tb) > 0 then
         return math.floor(tonumber(record.tb))
     end
-    local specialties = rawget(DTCommon, "TraderSpecialties")
+    local archetypes = rawget(DTCommon, "TraderArchetypes")
     local specID = record and (record.sp or (record.ca and record.ca.specialtyID)) or nil
-    local spec = specialties and specID and type(specialties.Get) == "function"
-        and specialties.Get(specID) or nil
-    if specialties and type(specialties.DeriveBudget) == "function" then
-        return specialties.DeriveBudget(
+    local spec = archetypes and specID and type(archetypes.Get) == "function"
+        and archetypes.Get(specID) or nil
+    if archetypes and type(archetypes.DeriveBudget) == "function" then
+        local worldRole = record and record.ca and record.ca.worldRole or nil
+        return archetypes.DeriveBudget(
             record and (record.id or record.n) or "trader",
             spec,
-            market and market.profileID or "default"
+            market and market.profileID or "default",
+            { worldRole = worldRole }
         )
     end
     return 1000

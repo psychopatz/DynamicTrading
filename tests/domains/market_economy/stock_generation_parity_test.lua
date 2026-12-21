@@ -71,17 +71,33 @@ T.suite("market_economy.stock_generation_parity", function()
         _G.DTCommon = nil
         package.loaded["DTCommon/DTCommon_Config"] = nil
         package.loaded["DTCommon/DTCommon_MarketSenseGateway"] = nil
-        package.loaded["DTCommon/Registries/SpecialtyRegistry"] = nil
-        package.loaded["DTCommon/Definitions/Specialties/SurvivalSpecialties"] = nil
-        package.loaded["DTCommon/Definitions/Specialties/GearSpecialties"] = nil
-        package.loaded["DTCommon/Definitions/Specialties/TradeSpecialties"] = nil
+        package.loaded["DTCommon/Registries/TraderArchetypeRegistry"] = nil
+        package.loaded["DTCommon/Definitions/TraderArchetypes/FieldMedic"] = nil
+        package.loaded["DTCommon/Definitions/TraderArchetypes/Provisioner"] = nil
+        package.loaded["DTCommon/Definitions/TraderArchetypes/ArmsDealer"] = nil
+        package.loaded["DTCommon/Definitions/TraderArchetypes/Quartermaster"] = nil
+        package.loaded["DTCommon/Definitions/TraderArchetypes/FuelMechanic"] = nil
+        package.loaded["DTCommon/Definitions/TraderArchetypes/Builder"] = nil
+        package.loaded["DTCommon/Definitions/TraderArchetypes/Outfitter"] = nil
+        package.loaded["DTCommon/Definitions/TraderArchetypes/TechSalvager"] = nil
+        package.loaded["DTCommon/Definitions/TraderArchetypes/Scavenger"] = nil
+        package.loaded["DTCommon/Definitions/TraderArchetypes/GeneralMerchant"] = nil
+        package.loaded["DTCommon/Definitions/TraderArchetypes/SurvivorBarter"] = nil
         package.loaded["DTCommon/DTCommon_StockGenerator"] = nil
         local Config = require("DTCommon/DTCommon_Config")
         local Gateway = require("DTCommon/DTCommon_MarketSenseGateway")
-        local Specialties = require("DTCommon/Registries/SpecialtyRegistry")
-        require("DTCommon/Definitions/Specialties/SurvivalSpecialties")
-        require("DTCommon/Definitions/Specialties/GearSpecialties")
-        require("DTCommon/Definitions/Specialties/TradeSpecialties")
+        local Specialties = require("DTCommon/Registries/TraderArchetypeRegistry")
+        require("DTCommon/Definitions/TraderArchetypes/FieldMedic")
+        require("DTCommon/Definitions/TraderArchetypes/Provisioner")
+        require("DTCommon/Definitions/TraderArchetypes/ArmsDealer")
+        require("DTCommon/Definitions/TraderArchetypes/Quartermaster")
+        require("DTCommon/Definitions/TraderArchetypes/FuelMechanic")
+        require("DTCommon/Definitions/TraderArchetypes/Builder")
+        require("DTCommon/Definitions/TraderArchetypes/Outfitter")
+        require("DTCommon/Definitions/TraderArchetypes/TechSalvager")
+        require("DTCommon/Definitions/TraderArchetypes/Scavenger")
+        require("DTCommon/Definitions/TraderArchetypes/GeneralMerchant")
+        require("DTCommon/Definitions/TraderArchetypes/SurvivorBarter")
         local Generator = require("DTCommon/DTCommon_StockGenerator")
         return Config, Gateway, Specialties, Generator
     end

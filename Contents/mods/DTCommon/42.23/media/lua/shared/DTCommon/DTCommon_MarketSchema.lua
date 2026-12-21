@@ -179,7 +179,10 @@ local function normalizeMarket(value, fallbackSettlementID)
         or fallbackSettlementID, Schema.MAX_ID_LENGTH, nil)
     if not settlementID then return nil, "settlement_id_required" end
     local wealth = clamp(source.wealth, 0, 1, Schema.DEFAULT_WEALTH)
-    local defaultTreasury = math.max(500, math.floor(wealth * 8000 + 0.5))
+    local gateway = rawget(DTCommon, "MarketSenseGateway")
+    local priceScale = (gateway and type(gateway.GetPriceScaleFactor) == "function")
+        and (tonumber(gateway.GetPriceScaleFactor()) or 1.0) or 1.0
+    local defaultTreasury = math.max(500, math.floor(wealth * 8000 * priceScale + 0.5))
     local treasury = clamp(integer(source.treasury, defaultTreasury, Schema.MAX_TREASURY),
         0, Schema.MAX_TREASURY, defaultTreasury)
     return {

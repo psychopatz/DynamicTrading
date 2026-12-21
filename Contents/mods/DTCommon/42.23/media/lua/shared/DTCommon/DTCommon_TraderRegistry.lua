@@ -72,29 +72,36 @@ function Service.Create(definition)
     local existing = Service.GetRecord(traderID)
     if existing then return traderID, existing end
 
-    local specialty = definition.specialty
-    local Specialties = DTCommon and DTCommon.TraderSpecialties or nil
-    if not specialty and Specialties and type(Specialties.PickForSeed) == "function"
-        and definition.worldManaged == true
-    then
-        specialty = Specialties.PickForSeed(
-            definition.actorID or traderID,
-            definition.settlementProfileID
-        )
-    elseif type(specialty) == "string" and Specialties and type(Specialties.Get) == "function" then
-        specialty = Specialties.Get(specialty)
+    local specialty = definition.archetype or definition.specialty
+    local Archetypes = DTCommon and DTCommon.TraderArchetypes or nil
+    if not specialty and Archetypes and definition.worldManaged == true then
+        if definition.actorOccupation and type(Archetypes.PickForOccupation) == "function" then
+            specialty = Archetypes.PickForOccupation(
+                definition.actorOccupation,
+                definition.actorID or traderID,
+                definition.settlementProfileID
+            )
+        elseif type(Archetypes.PickForSeed) == "function" then
+            specialty = Archetypes.PickForSeed(
+                definition.actorID or traderID,
+                definition.settlementProfileID
+            )
+        end
+    elseif type(specialty) == "string" and Archetypes and type(Archetypes.Get) == "function" then
+        specialty = Archetypes.Get(specialty)
     end
     local resolvedRole = definition.traderRole
         or (type(specialty) == "table" and specialty.label)
         or DTCommon.DEFAULT_TRADER_ROLE
     local resolvedBudget = tonumber(definition.budget)
-    if not resolvedBudget and Specialties and type(Specialties.DeriveBudget) == "function"
+    if not resolvedBudget and Archetypes and type(Archetypes.DeriveBudget) == "function"
         and definition.worldManaged == true
     then
-        resolvedBudget = Specialties.DeriveBudget(
+        resolvedBudget = Archetypes.DeriveBudget(
             definition.actorID or traderID,
             specialty,
-            definition.settlementProfileID
+            definition.settlementProfileID,
+            { worldRole = definition.worldRole }
         )
     end
 

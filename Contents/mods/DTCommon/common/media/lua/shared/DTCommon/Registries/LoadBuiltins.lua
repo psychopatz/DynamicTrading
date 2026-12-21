@@ -5,10 +5,18 @@
 require "DTCommon/Registries/MarketProfileRegistry"
 require "DTCommon/Definitions/MarketProfiles/CoreProfiles"
 
-require "DTCommon/Registries/SpecialtyRegistry"
-require "DTCommon/Definitions/Specialties/SurvivalSpecialties"
-require "DTCommon/Definitions/Specialties/GearSpecialties"
-require "DTCommon/Definitions/Specialties/TradeSpecialties"
+require "DTCommon/Registries/TraderArchetypeRegistry"
+require "DTCommon/Definitions/TraderArchetypes/FieldMedic"
+require "DTCommon/Definitions/TraderArchetypes/Provisioner"
+require "DTCommon/Definitions/TraderArchetypes/ArmsDealer"
+require "DTCommon/Definitions/TraderArchetypes/Quartermaster"
+require "DTCommon/Definitions/TraderArchetypes/FuelMechanic"
+require "DTCommon/Definitions/TraderArchetypes/Builder"
+require "DTCommon/Definitions/TraderArchetypes/Outfitter"
+require "DTCommon/Definitions/TraderArchetypes/TechSalvager"
+require "DTCommon/Definitions/TraderArchetypes/Scavenger"
+require "DTCommon/Definitions/TraderArchetypes/GeneralMerchant"
+require "DTCommon/Definitions/TraderArchetypes/SurvivorBarter"
 
 require "DTCommon/Registries/MarketEventRegistry"
 require "DTCommon/Definitions/MarketEvents/ItemGlut"
@@ -22,7 +30,7 @@ require "DTCommon/Definitions/Fluids/CoreFluids"
 
 return {
     MarketProfiles = DTCommon.MarketProfiles,
-    TraderSpecialties = DTCommon.TraderSpecialties,
+    TraderArchetypes = DTCommon.TraderArchetypes,
     MarketEventRegistry = DTCommon.MarketEventRegistry,
     FluidCommerceRegistry = DTCommon.FluidCommerceRegistry,
 }

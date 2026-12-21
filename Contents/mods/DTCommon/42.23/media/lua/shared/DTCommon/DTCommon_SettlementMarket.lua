@@ -334,8 +334,11 @@ function Registry.Recover(settlementID, elapsedHours, options)
     end
     local nextTreasury = current.treasury
     if tonumber(current.treasury) and tonumber(current.targetTreasury or current.treasury) then
+        local gateway = rawget(DTCommon, "MarketSenseGateway")
+        local priceScale = (gateway and type(gateway.GetPriceScaleFactor) == "function")
+            and (tonumber(gateway.GetPriceScaleFactor()) or 1.0) or 1.0
         local targetTreasury = tonumber(current.targetTreasury)
-            or math.max(500, math.floor((current.wealth or 0.5) * 8000 + 0.5))
+            or math.max(500, math.floor((current.wealth or 0.5) * 8000 * priceScale + 0.5))
         local recoveredTreasury = math.floor(
             current.treasury + (targetTreasury - current.treasury) * factor + 0.5
         )

@@ -210,21 +210,29 @@ T.suite("conversation_radio_ui.trader_dialogue_referral", function()
     T.test("survivor_scrap_barter_profile_stays_out_of_merchant_pool", function()
         T.addPackagePaths()
         local Lines = loadModulesWithKnowledgeStub()
-        local Specialties = require "DTCommon/Registries/SpecialtyRegistry"
-        require "DTCommon/Definitions/Specialties/SurvivalSpecialties"
-        require "DTCommon/Definitions/Specialties/GearSpecialties"
-        require "DTCommon/Definitions/Specialties/TradeSpecialties"
-        local scrap = Specialties.Get("survivor_junk")
-        assert(type(scrap) == "table", "survivor_junk specialty registered")
+        local Archetypes = require "DTCommon/Registries/TraderArchetypeRegistry"
+        require "DTCommon/Definitions/TraderArchetypes/FieldMedic"
+        require "DTCommon/Definitions/TraderArchetypes/Provisioner"
+        require "DTCommon/Definitions/TraderArchetypes/ArmsDealer"
+        require "DTCommon/Definitions/TraderArchetypes/Quartermaster"
+        require "DTCommon/Definitions/TraderArchetypes/FuelMechanic"
+        require "DTCommon/Definitions/TraderArchetypes/Builder"
+        require "DTCommon/Definitions/TraderArchetypes/Outfitter"
+        require "DTCommon/Definitions/TraderArchetypes/TechSalvager"
+        require "DTCommon/Definitions/TraderArchetypes/Scavenger"
+        require "DTCommon/Definitions/TraderArchetypes/GeneralMerchant"
+        require "DTCommon/Definitions/TraderArchetypes/SurvivorBarter"
+        local scrap = Archetypes.Get("survivor_junk")
+        assert(type(scrap) == "table", "survivor_junk archetype registered")
         assert(scrap.excludeFromMerchantPool == true, "scrap excluded from merchant pool")
         assert(scrap.tier == "scrap", "scrap tier set")
-        assert(scrap.itemCount == 4, "small scrap stock count")
+        assert(scrap.itemCount == 6, "small scrap stock count")
         assert(scrap.maxBasePrice == 60, "low scrap price cap")
         for i = 1, 25 do
-            local picked = Specialties.PickForSeed("merchant_seed_" .. tostring(i), "default")
+            local picked = Archetypes.PickForSeed("merchant_seed_" .. tostring(i), "default")
             assert(picked and picked.id ~= "survivor_junk", "proper merchant must never roll survivor_junk")
         end
-        local budget = Specialties.DeriveBudget("survivor_1", scrap, "default")
+        local budget = Archetypes.DeriveBudget("survivor_1", scrap, "default")
         assert(budget >= 40 and budget <= 600, "scrap budget scaled low: " .. tostring(budget))
         local reply = Lines.OccupationReply("survivor", { approval = 0 }, "surv:1")
         assert(string.find(string.lower(reply), "junk", 1, true) ~= nil
