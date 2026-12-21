@@ -327,6 +327,8 @@ TraderGeneration.RegisterProvider("DTHoomans", {
             memberCount = native.groupSize,
             source = "DYNAMIC_TRADING_CARAVAN",
             createdAt = native.generation and native.generation.createdAt or nil,
+            archetype = spec.archetype or spec.specialty,
+            settlementProfileID = spec.settlementProfileID,
         })
         if not canonical then return false, reason end
         native.actorIDs = canonical.memberActorIDs
@@ -357,6 +359,7 @@ TraderGeneration.RegisterProvider("DTHoomans", {
         generated.canonicalActorIDs = canonical.memberActorIDs
         generated.memberSpecs = canonical.memberSpecs
         generated.groupID = canonical.groupID
+        generated.archetype = canonical.archetype
         local actors = PsychopatzCore and PsychopatzCore.Actors or nil
         if actors and actors.RuntimeStore and type(actors.RuntimeStore.Save) == "function" then
             actors.RuntimeStore.Save()

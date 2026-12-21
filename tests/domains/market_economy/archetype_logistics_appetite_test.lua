@@ -576,6 +576,98 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         T.truthy(registeredTool and registeredTool.id == "dtcommon.archetypeInspector", "DebugHub tool registered")
         T.equal(registeredTool.category, "dynamictrading", "tool registered under dynamictrading category")
     end)
+
+    T.test("provider_hotswap_and_outfit_archetype_parity", function()
+        T.addPackagePaths()
+        resetCommonModules()
+        require("DTCommon/Registries/LoadBuiltins")
+
+        -- 1. Orphan DTHoomans trader is seamlessly adopted by DTAbstract with zero data loss
+        local reconciled = {}
+        local fakeRecord = {
+            id = "dt_fac_1",
+            sp = "medic",
+            b = 1450,
+            tb = 1500,
+            i = { items = { { fullType = "Base.Bandage", qty = 6 } } },
+            ca = {
+                actorID = "npc_trader_1",
+                provider = "DTHoomans",
+                providerState = "materialized",
+                homeSettlementID = "community_1",
+                currentSettlementID = "community_1",
+                worldManaged = true,
+                worldRole = "roaming",
+                lifecycleState = "traveling",
+                journeyID = "j_old",
+            },
+        }
+        package.loaded["DTCommon/DTCommon_TraderProviderRegistry"] = nil
+        package.loaded["DTCommon/DTCommon_Storage"] = nil
+        package.loaded["DTCommon/DTCommon_TraderRegistry"] = nil
+        package.loaded["DTCommon/DTCommon_TraderWorld"] = nil
+        local Providers = require("DTCommon/DTCommon_TraderProviderRegistry")
+        local Storage = require("DTCommon/DTCommon_Storage")
+        require("DTCommon/DTCommon_TraderSupport")
+        local Service = require("DTCommon/DTCommon_TraderRegistry")
+        Storage.ResetForTests()
+        local beforeRev = Storage.GetData().r
+        Storage.GetData().t["dt_fac_1"] = fakeRecord
+        Providers.Register("DTAbstract", {
+            kind = "abstract",
+            priority = 100,
+            isAvailable = function() return true end,
+            ownsRecord = function(_, rec) return rec and rec.ca and rec.ca.provider == "DTAbstract" end,
+            reconcileRecord = function(tid)
+                reconciled[#reconciled + 1] = tid
+                return true, "unchanged"
+            end,
+        })
+        local World = require("DTCommon/DTCommon_TraderWorld")
+        local summary = World.ReconcileProviders()
+        T.equal(summary.rebound, 1, "orphaned DTHoomans trader rebound to DTAbstract")
+        T.equal(fakeRecord.ca.provider, "DTAbstract", "provider switched to DTAbstract")
+        T.equal(fakeRecord.ca.previousProvider, "DTHoomans", "previousProvider preserved")
+        T.equal(fakeRecord.ca.providerState, "abstract", "providerState set to abstract")
+        T.equal(fakeRecord.ca.lifecycleState, "idle", "stale traveling state reset to idle")
+        T.equal(fakeRecord.sp, "medic", "archetype preserved")
+        T.equal(fakeRecord.b, 1450, "budget preserved")
+        T.equal(fakeRecord.tb, 1500, "targetBudget preserved")
+        T.equal(fakeRecord.ca.homeSettlementID, "community_1", "home settlement preserved")
+        T.truthy(Storage.GetData().r > beforeRev, "rebind bumped storage revision")
+        T.equal(#reconciled, 1, "DTAbstract reconcileRecord invoked immediately")
+        T.truthy(Service.GetRecord("dt_fac_1") == fakeRecord, "record remains addressable via TraderService")
+
+        -- 2. When DTHoomans IS loaded, DTHoomans records stay owned by DTHoomans
+        fakeRecord.ca.provider = "DTHoomans"
+        fakeRecord.ca.providerState = "materialized"
+        Providers.Register("DTHoomans", {
+            kind = "physical",
+            priority = 200,
+            isAvailable = function() return true end,
+            ownsRecord = function(_, rec) return rec and rec.ca and rec.ca.provider == "DTHoomans" end,
+            reconcileRecord = function() return true, "unchanged" end,
+        })
+        local summaryLoaded = World.ReconcileProviders()
+        T.equal(summaryLoaded.rebound, 0, "no rebind when DTHoomans is loaded")
+        T.equal(fakeRecord.ca.provider, "DTHoomans", "DTHoomans retains ownership when loaded")
+
+        -- 3. Presets.BuildMembers forwards settlementProfileID & produces matching traderArchetypeID
+        local Presets = require("DTCommon/DTCommon_TraderPresets")
+        local built = Presets.BuildMembers({
+            seed = "parity-seed-1",
+            memberCount = 2,
+            settlementProfileID = "military",
+        })
+        T.truthy(built and built.memberSpecs[1] and built.memberSpecs[1].traderArchetypeID ~= nil,
+            "BuildMembers resolves traderArchetypeID")
+        local expectedArch = DTCommon.TraderArchetypes.Get(built.memberSpecs[1].traderArchetypeID)
+        T.truthy(expectedArch ~= nil, "resolved archetype exists in registry")
+        if expectedArch.visual and expectedArch.visual.visualProfile then
+            T.equal(built.memberSpecs[1].visualProfile, expectedArch.visual.visualProfile,
+                "visualProfile matches resolved archetype")
+        end
+    end)
 end)
 
 return T.finish("market_economy.archetype_logistics_appetite")

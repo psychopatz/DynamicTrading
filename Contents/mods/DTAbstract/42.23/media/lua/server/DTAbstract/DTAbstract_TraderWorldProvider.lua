@@ -325,7 +325,7 @@ function Provider.spawnTrader(spec)
             or DTCommon.DEFAULT_TRADER_NAME,
         traderRole = spec.traderRole,
         budget = spec.budget,
-        specialty = spec.specialty,
+        specialty = spec.specialty or candidate.archetype,
         settlementProfileID = settlement and settlement.profileID or nil,
         abstractAccessEnabled = true,
         actorID = candidate.actorID,

@@ -434,12 +434,12 @@ local function buildClothingItems(clothing)
     return out
 end
 
-function Presets.Resolve(presetID, memberIndex, identitySeed, actorID, archetypeOverride)
+function Presets.Resolve(presetID, memberIndex, identitySeed, actorID, archetypeOverride, settlementProfileID)
     local requestedID = tostring(presetID or "")
     local definition = DEFINITIONS[requestedID]
     local visualOverride, resolvedArchetype = nil, nil
     if requestedID == "dt.trader.caravan" and definition then
-        visualOverride, resolvedArchetype = resolveArchetypeVisual(archetypeOverride, actorID or identitySeed, nil)
+        visualOverride, resolvedArchetype = resolveArchetypeVisual(archetypeOverride, actorID or identitySeed, settlementProfileID)
         if visualOverride and type(visualOverride.clothing) == "table" and #visualOverride.clothing > 0 then
             definition = copy(definition)
             definition.clothing = copy(visualOverride.clothing)
@@ -573,9 +573,12 @@ function Presets.BuildMembers(spec)
         actorID = tostring(actorID or (prefix .. ":member:" .. tostring(index)))
         local presetID = Presets.PresetIDForMember(index)
         local memberSeed = tostring(seed) .. ":" .. presetID .. ":" .. tostring(index)
-        local memberArchetype = (index == 1) and (spec.archetype or spec.specialty) or false
+        local memberArchetype = false
+        if index == 1 then
+            memberArchetype = spec.archetype or spec.specialty
+        end
         local member, reason = Presets.Resolve(
-            presetID, index, memberSeed, actorID, memberArchetype)
+            presetID, index, memberSeed, actorID, memberArchetype, spec.settlementProfileID)
         if not member then return nil, reason end
         member.extensions = member.extensions or {}
         local provider = tostring(spec.providerID or spec.provider or "")

@@ -752,10 +752,32 @@ local function providerForSpawn(context)
 end
 
 function World.ReconcileProviders()
-    local summary = { checked = 0, changed = 0, failed = 0 }
+    local summary = { checked = 0, changed = 0, failed = 0, rebound = 0 }
     if not Service or type(Service.ForEach) ~= "function" then return summary end
+    local fallbackAbstract = Providers and Providers.Get("DTAbstract") or nil
     Service.ForEach(function(traderID, record)
-        local provider = activeProvider(record)
+        local provider, providerID, policy = activeProvider(record)
+        -- Mid-save hotswap: if a trader's physical provider (e.g. DTHoomans) is no longer
+        -- loaded, seamlessly rebind the record to DTAbstract without losing stock/budget/archetype.
+        if not provider and providerID and providerID ~= "DTAbstract" and fallbackAbstract
+            and policy and policy.actorID and tostring(policy.actorID) ~= ""
+        then
+            policy.previousProvider = providerID
+            policy.provider = "DTAbstract"
+            policy.providerState = "abstract"
+            policy.worldManaged = policy.worldManaged ~= false
+            policy.worldRole = policy.worldRole or World.DEFAULT_ROLE
+            policy.lifecycleState = policy.lifecycleState == "traveling" and "idle" or (policy.lifecycleState or "idle")
+            policy.journeyID = nil
+            policy.journeyState = nil
+            policy.destinationSettlementID = nil
+            record.ca = policy
+            summary.rebound = summary.rebound + 1
+            summary.changed = summary.changed + 1
+            provider = fallbackAbstract
+            print("[DT][INFO] provider_hotswap trader=" .. tostring(traderID)
+                .. " " .. tostring(providerID) .. "->DTAbstract")
+        end
         if provider and type(provider.reconcileRecord) == "function" then
             summary.checked = summary.checked + 1
             local ok, accepted, reason = pcall(

@@ -159,7 +159,7 @@ function Finalize.Commit(pendingSpawns, state, generated)
         worldManaged = state.worldManaged == true,
         worldRole = state.worldManaged == true and "roaming" or nil,
         settlementProfileID = originProfileID or "default",
-        archetype = state.archetype,
+        archetype = (generated and generated.archetype) or state.archetype,
         lifecycleState = "idle",
     })
     if not traderID or not record then

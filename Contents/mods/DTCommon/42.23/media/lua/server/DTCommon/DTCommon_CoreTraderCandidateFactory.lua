@@ -224,6 +224,8 @@ function Factory.Create(spec)
                 memberCount = #(plan.memberActorIDs or {}),
                 providerID = spec.providerID or "DTAbstract",
                 presenceMode = spec.presenceMode or "abstract",
+                archetype = spec.archetype or spec.specialty,
+                settlementProfileID = spec.settlementProfileID or (community and community.profileID) or nil,
             })
             if not memberPlan then
                 lastReason = presetReason
@@ -273,6 +275,8 @@ function Factory.Create(spec)
                             memberActorIDs = plan.memberActorIDs,
                             memberSpecs = plan.memberSpecs,
                             createdActorIDs = plan.memberActorIDs,
+                            archetype = plan.memberSpecs and plan.memberSpecs[1]
+                                and plan.memberSpecs[1].traderArchetypeID or nil,
                         }, "canonical_group_created"
                     end
                 else
