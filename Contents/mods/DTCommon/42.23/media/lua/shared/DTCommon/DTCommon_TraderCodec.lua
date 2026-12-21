@@ -14,7 +14,7 @@ TraderCodec.MAX_RETIRED_TRADERS = 64
 
 local COLD_CA = {
     "schemaVersion", "actorID", "homeSettlementID", "worldManaged", "worldRole",
-    "relationshipPricing", "priceBias", "returnProviderID",
+    "relationshipPricing", "priceBias", "returnProviderID", "specialtyID", "targetBudget",
 }
 local HOT_CA = {
     "available", "availabilityReason", "provider", "providerState",
@@ -22,8 +22,13 @@ local HOT_CA = {
     "currentSettlementID", "lastSettlementID", "destinationSettlementID",
     "originSettlementID", "lifecycleState", "journeyID", "journeyState",
     "cooldownUntil", "worldRevision", "visitCount", "lastVisitAt",
-    "lastVisitID", "recentVisitIDs", "retiredAt",
+    "lastVisitID", "recentVisitIDs", "retiredAt", "lastRestockAt",
 }
+
+local function _sortRetired(a, b)
+    if a.at == b.at then return tostring(a.id) < tostring(b.id) end
+    return a.at < b.at
+end
 
 local function copyKeys(src, dst, keys)
     for i = 1, #keys do
@@ -58,10 +63,12 @@ function TraderCodec.pruneRetiredTraders(traders)
         end
     end
     if #retired <= TraderCodec.MAX_RETIRED_TRADERS then return 0 end
-    table.sort(retired, function(a, b)
-        if a.at == b.at then return tostring(a.id) < tostring(b.id) end
-        return a.at < b.at
-    end)
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    if type(sorter) == "function" then
+        sorter(retired, _sortRetired)
+    else
+        table.sort(retired, _sortRetired)
+    end
     local drop = #retired - TraderCodec.MAX_RETIRED_TRADERS
     for i = 1, drop do traders[retired[i].id] = nil end
     return drop
@@ -86,16 +93,20 @@ function TraderCodec.splitTrader(id, rec)
     local coldCA, hotCA = {}, {}
     copyKeys(ca, coldCA, COLD_CA)
     coldCA.schemaVersion = coldCA.schemaVersion or 1
-    coldCA.restockIntervalHours = restock.intervalHours or 24
+    coldCA.restockIntervalHours = restock.intervalHours or 48
     coldCA.restockEarnedOnly = restock.earnedOnly ~= false
-    if #restockItems > 0 then coldCA.restockItems = restockItems end
     copyKeys(ca, hotCA, HOT_CA)
     hotCA.restockNextAt = restock.nextAt or 0
     hotCA.restockLastAt = restock.lastAt or 0
     hotCA.restockCount = restock.count or 0
-    local cold = { id = id, n = rec.n, r = rec.r, c = rec.c, g = rec.g, l = rec.l, m = rec.m or {}, a = rec.a, ca = coldCA }
+    local cold = {
+        id = id, n = rec.n, r = rec.r, c = rec.c, g = rec.g, l = rec.l,
+        m = rec.m or {}, a = rec.a, sp = rec.sp, tb = rec.tb, ca = coldCA,
+    }
     local hot = {
         id = id, b = rec.b or 0, s = rec.s or "READY", v = rec.v or 1, p = rec.p, i = rec.i,
+        fluidReserves = rec.fluidReserves,
+        lastRestockAt = rec.lastRestockAt,
         obligations = rec.obligations, contracts = rec.contracts, debts = rec.debts, ca = hotCA,
     }
     return cold, hot
@@ -116,7 +127,7 @@ function TraderCodec.mergeTrader(cold, hot)
     copyKeys(cca, ca, COLD_CA)
     copyKeys(hca, ca, HOT_CA)
     ca.restock = {
-        intervalHours = cca.restockIntervalHours or 24,
+        intervalHours = cca.restockIntervalHours or 48,
         earnedOnly = cca.restockEarnedOnly ~= false,
         items = items,
         nextAt = hca.restockNextAt or 0, lastAt = hca.restockLastAt or 0,
@@ -124,8 +135,12 @@ function TraderCodec.mergeTrader(cold, hot)
     }
     return {
         n = cold.n, r = cold.r, c = cold.c, g = cold.g, l = cold.l, m = cold.m or {}, a = cold.a,
+        sp = cold.sp or cca.specialtyID,
+        tb = cold.tb or cca.targetBudget,
         b = hot and hot.b or 0, s = hot and hot.s or "READY", v = hot and hot.v or 1,
         p = hot and hot.p or nil, i = hot and hot.i or nil,
+        fluidReserves = hot and hot.fluidReserves or nil,
+        lastRestockAt = hot and (hot.lastRestockAt or hca.lastRestockAt) or nil,
         obligations = hot and hot.obligations or nil,
         contracts = hot and hot.contracts or nil,
         debts = hot and hot.debts or nil,

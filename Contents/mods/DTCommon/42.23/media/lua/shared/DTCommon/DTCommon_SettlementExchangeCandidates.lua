@@ -1,6 +1,7 @@
 -- Bounded MarketSense-backed candidate selection for settlement exchange.
 
 local function _sortAsc(a, b) return a < b end
+local function _sortCandidate(left, right) return left.fullType < right.fullType end
 DTCommon = DTCommon or {}
 
 local Candidates = DTCommon.SettlementExchangeCandidates or {}
@@ -25,7 +26,8 @@ local function sortedKeys(value)
             keys[#keys + 1] = key
         end
     end
-    table.sort(keys, _sortAsc)
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    if type(sorter) == "function" then sorter(keys, _sortAsc) else table.sort(keys, _sortAsc) end
     return keys
 end
 
@@ -126,9 +128,8 @@ function Candidates.PlanDisposals(plan, store, context)
         end
         record = iterator()
     end
-    table.sort(candidates, function(left, right)
-        return left.fullType < right.fullType
-    end)
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    if type(sorter) == "function" then sorter(candidates, _sortCandidate) else table.sort(candidates, _sortCandidate) end
     local remaining = Exchange.MAX_DISPOSAL_UNITS
     for index = 1, #candidates do
         if remaining <= 0 then break end
@@ -158,16 +159,31 @@ function Candidates.PlanAcquisitions(plan, context)
         if remaining <= 0 or plan.operationCount >= plan.maxOperations then break end
         local category = categories[index]
         local pressure = categoryPressure(plan.market, category)
-        if pressure.supply > pressure.demand
-            and MarketGateway
-            and type(MarketGateway.GetCandidates) == "function"
-        then
-            local candidates = MarketGateway.GetCandidates(category, {
-                limit = 8,
-                availableOnly = true,
-            })
+        if pressure.supply > pressure.demand and MarketGateway then
+            local candidates = {}
+            if type(MarketGateway.Sample) == "function" then
+                local sampled = MarketGateway.Sample({
+                    category = category,
+                    obtainableOnly = true,
+                    limit = 8,
+                    seed = tostring(plan.settlementID or "") .. "|" .. tostring(category) .. "|" .. tostring(plan.market.revision or 0),
+                }) or {}
+                for si = 1, #sampled do
+                    local row = sampled[si]
+                    if type(row) == "table" and row.fullType then
+                        candidates[#candidates + 1] = row.fullType
+                    elseif type(row) == "string" then
+                        candidates[#candidates + 1] = row
+                    end
+                end
+            elseif type(MarketGateway.GetCandidates) == "function" then
+                candidates = MarketGateway.GetCandidates(category, {
+                    limit = 8,
+                    availableOnly = true,
+                }) or {}
+            end
             local candidateLimit = availableCandidateLimit(
-                candidates or {}, context)
+                candidates, context)
             for candidateIndex = 1, candidateLimit do
                 if remaining <= 0
                     or plan.operationCount >= plan.maxOperations

@@ -12,6 +12,7 @@ Config.DEFAULTS = {
     SeparateTraderPool = true,
     StockItemsPerTrader = 10,
     ModdedItemMixPercent = 30,
+    BroadcastPlayerNamesInMarketNews = false,
     BaseBudgetMin = 600,
     BaseBudgetMax = 2400,
 }
@@ -63,6 +64,10 @@ end
 
 function Config.GetModdedItemMixPercent()
     return readInt("ModdedItemMixPercent", 0, 80, Config.DEFAULTS.ModdedItemMixPercent)
+end
+
+function Config.ShouldBroadcastPlayerNamesInMarketNews()
+    return readBool("BroadcastPlayerNamesInMarketNews", Config.DEFAULTS.BroadcastPlayerNamesInMarketNews)
 end
 
 function Config.GetBudgetRange()

@@ -585,7 +585,7 @@ T.suite("market_economy.market_pricing_stock", function()
             "event expiry changes context revision")
 
         local badVersion, badVersionReason = Events.Register("event:future", {
-            schemaVersion = 2,
+            schemaVersion = 3,
             scope = { kind = "global" },
         })
         T.equal(badVersion, nil, "future event schema is rejected")
@@ -780,7 +780,7 @@ T.suite("market_economy.market_pricing_stock", function()
 
         local marketData, marketReason = Storage.GetMarketData()
         T.truthy(marketData, marketReason)
-        T.equal(marketData.schemaVersion, 1,
+        T.equal(marketData.schemaVersion, 2,
             "market storage initializes canonical schemaVersion")
         T.equal(marketData.revision, 0,
             "market storage starts at revision 0")
@@ -793,7 +793,7 @@ T.suite("market_economy.market_pricing_stock", function()
             "market schema drops unknown record fields")
         local eventData, eventReason = Storage.GetEventData()
         T.truthy(eventData, eventReason)
-        T.equal(eventData.schemaVersion, 1,
+        T.equal(eventData.schemaVersion, 2,
             "event storage initializes canonical schemaVersion")
         T.equal(eventData.revision, 0,
             "event storage starts at revision 0")
@@ -1342,7 +1342,7 @@ T.suite("market_economy.market_pricing_stock", function()
 
         local empty = Schema.NewSettlementMarket("community_empty")
         T.truthy(empty, "empty market gets a schema default")
-        T.equal(empty.schemaVersion, 1, "market schema version is explicit")
+        T.equal(empty.schemaVersion, 2, "market schema version is explicit")
         T.equal(empty.settlementID, "community_empty", "market identity is explicit")
         T.equal(empty.profileID, "default", "partial market gets a default profile")
         T.equal(empty.revision, 0, "partial market gets a zero revision")
@@ -1363,7 +1363,7 @@ T.suite("market_economy.market_pricing_stock", function()
             ignoredField = "dropped",
         })
         T.truthy(market, marketReason)
-        T.equal(market.schemaVersion, 1, "old market version migrates")
+        T.equal(market.schemaVersion, 2, "old market version migrates")
         T.equal(market.revision, 0, "market revision clamps at zero")
         T.equal(market.lastUpdateAt, 0, "market timestamp clamps at zero")
         T.equal(market.wealth, 1, "market wealth clamps to one")
@@ -1395,7 +1395,7 @@ T.suite("market_economy.market_pricing_stock", function()
             ignoredField = true,
         })
         T.truthy(marketStore, "market store has a default envelope")
-        T.equal(marketStore.schemaVersion, 1, "market store schema is explicit")
+        T.equal(marketStore.schemaVersion, 2, "market store schema is explicit")
         T.equal(marketStore.revision, 0, "market store revision clamps")
         T.equal(marketStore.markets.community_a.settlementID, "community_a",
             "market store supplies the map identity")
@@ -1403,7 +1403,7 @@ T.suite("market_economy.market_pricing_stock", function()
             "market store keeps bounded records")
         T.equal(marketStore.ignoredField, nil, "unknown store fields are dropped")
         local emptyMarketStore = Schema.NewMarketStore()
-        T.equal(emptyMarketStore.schemaVersion, 1,
+        T.equal(emptyMarketStore.schemaVersion, 2,
             "absent market store gets a schema default")
         T.equal(countEntries(emptyMarketStore.markets), 0,
             "absent market store has no item ledger")
@@ -1429,7 +1429,7 @@ T.suite("market_economy.market_pricing_stock", function()
             ignoredField = "dropped",
         })
         T.truthy(event, eventReason)
-        T.equal(event.schemaVersion, 1, "old event version migrates")
+        T.equal(event.schemaVersion, 2, "old event version migrates")
         T.equal(event.endsAt, 10, "event expiry cannot precede its start")
         T.equal(event.scope.kind, "settlement", "event scope is typed")
         T.equal(event.scope.id, "community_a", "event scope carries its identity")
@@ -1478,14 +1478,14 @@ T.suite("market_economy.market_pricing_stock", function()
             },
         })
         T.truthy(eventStore, "event store has a default envelope")
-        T.equal(eventStore.schemaVersion, 1, "event store schema is explicit")
+        T.equal(eventStore.schemaVersion, 2, "event store schema is explicit")
         T.equal(eventStore.revision, 4, "event store revision persists")
         T.equal(eventStore.events.event_one.eventID, "event_one",
             "event store supplies the map identity")
         T.equal(eventStore.events.event_two.scope.kind, "global",
             "event store keeps generic scope data")
         local emptyEventStore = Schema.NewEventStore()
-        T.equal(emptyEventStore.schemaVersion, 1,
+        T.equal(emptyEventStore.schemaVersion, 2,
             "absent event store gets a schema default")
         T.equal(countEntries(emptyEventStore.events), 0,
             "absent event store has no active events")

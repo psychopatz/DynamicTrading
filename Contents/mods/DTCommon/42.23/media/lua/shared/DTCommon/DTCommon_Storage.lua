@@ -126,13 +126,20 @@ function Storage.Initialize()
     end
     return traderData
 end
+function Storage.ResetSession()
+    traderData, marketData, eventData = nil, nil, nil
+    dirty = { traders = false, markets = false, events = false }
+    local s = Sync or DTCommon.StorageSync
+    if s and type(s.InvalidateCaches) == "function" then s.InvalidateCaches() end
+end
 function Storage.ResetForTests()
-    traderData, marketData, eventData, dirty = nil, nil, nil, { traders = false, markets = false, events = false }
+    Storage.ResetSession()
     if StorageIO then StorageIO.resetRegistration() end; if Sync then Sync.ResetForTests() end
 end
 if Events and not Storage._hooksInstalled then
     Storage._hooksInstalled = true
     if Events.OnInitGlobalModData and Events.OnInitGlobalModData.Add then Events.OnInitGlobalModData.Add(Storage.Initialize) end
+    if Events.OnMainMenuEnter and Events.OnMainMenuEnter.Add then Events.OnMainMenuEnter.Add(Storage.ResetSession) end
     hookSaveCallback()
 end
 return Storage

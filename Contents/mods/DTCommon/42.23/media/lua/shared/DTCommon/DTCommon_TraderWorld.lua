@@ -169,9 +169,11 @@ function World.ListManaged(role)
             end
         end
     end)
-    table.sort(output, function(left, right)
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    local cmp = function(left, right)
         return tostring(left.traderID) < tostring(right.traderID)
-    end)
+    end
+    if type(sorter) == "function" then sorter(output, cmp) else table.sort(output, cmp) end
     return output
 end
 
@@ -197,9 +199,11 @@ function World.ListByProvider(providerID)
             }
         end
     end)
-    table.sort(output, function(left, right)
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    local cmp = function(left, right)
         return tostring(left.traderID) < tostring(right.traderID)
-    end)
+    end
+    if type(sorter) == "function" then sorter(output, cmp) else table.sort(output, cmp) end
     return output
 end
 

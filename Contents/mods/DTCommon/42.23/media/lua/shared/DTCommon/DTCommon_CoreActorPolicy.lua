@@ -669,6 +669,14 @@ function Policy.Restock(record, stock, options)
     if not stock or type(stock.add) ~= "function" then
         return nil, "stock_unavailable"
     end
+    local livingRestock = rawget(DTCommon, "TraderRestock")
+    if livingRestock and type(livingRestock.Run) == "function" then
+        local result, err = livingRestock.Run(record, stock, options)
+        if result then return result end
+        if err == "restock_not_due" then return nil, err end
+        local fallbackItems = Policy.Get(record).restock.items
+        if not fallbackItems or #fallbackItems == 0 then return nil, err end
+    end
     local policy = Policy.Get(record)
     local now = number(options.now, 0)
     if now < policy.restock.nextAt then return nil, "restock_not_due" end

@@ -8,14 +8,16 @@ DTCommon = DTCommon or {}
 local Schema = DTCommon.MarketSchema or {}
 DTCommon.MarketSchema = Schema
 
-Schema.MARKET_SCHEMA_VERSION = 1
-Schema.EVENT_SCHEMA_VERSION = 1
-Schema.MARKET_STORE_SCHEMA_VERSION = 1
-Schema.EVENT_STORE_SCHEMA_VERSION = 1
+Schema.MARKET_SCHEMA_VERSION = 2
+Schema.EVENT_SCHEMA_VERSION = 2
+Schema.MARKET_STORE_SCHEMA_VERSION = 2
+Schema.EVENT_STORE_SCHEMA_VERSION = 2
 
 Schema.MAX_SETTLEMENTS = 256
 Schema.MAX_EVENTS = 128
 Schema.MAX_CATEGORIES = 32
+Schema.MAX_ITEM_FLOWS = 32
+Schema.MAX_WANTED_TAGS = 4
 Schema.MAX_MODIFIERS = 16
 Schema.MAX_ID_LENGTH = 192
 Schema.MAX_PROFILE_LENGTH = 96
@@ -24,10 +26,12 @@ Schema.MAX_CATEGORY_LENGTH = 96
 Schema.MAX_PRESENTATION_KEY_LENGTH = 128
 Schema.MAX_TIMESTAMP = 2147483647
 Schema.MAX_REVISION = 2147483647
+Schema.MAX_TREASURY = 2147483647
 Schema.MAX_IMPORTANCE = 5
 Schema.MAX_MULTIPLIER = 4
 Schema.DEFAULT_PROFILE_ID = "default"
 Schema.DEFAULT_WEALTH = 0.5
+Schema.DEFAULT_TREASURY = 4000
 Schema.DEFAULT_CATEGORY_SUPPLY = 0.5
 Schema.DEFAULT_CATEGORY_DEMAND = 0.5
 
@@ -83,8 +87,64 @@ local function sortedStringKeys(value)
             keys[#keys + 1] = key
         end
     end
-    table.sort(keys, _sortAsc)
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    if type(sorter) == "function" then
+        sorter(keys, _sortAsc)
+    else
+        table.sort(keys, _sortAsc)
+    end
     return keys
+end
+
+local function normalizeItemFlows(value)
+    local flows = {}
+    if type(value) ~= "table" then return flows end
+    local keys = sortedStringKeys(value)
+    local count = 0
+    for i = 1, #keys do
+        if count >= Schema.MAX_ITEM_FLOWS then break end
+        local k = text(keys[i], Schema.MAX_ID_LENGTH, nil)
+        local raw = value[keys[i]]
+        local f = type(raw) == "table" and number(raw.flow or raw.f, 0) or number(raw, 0)
+        if k and math.abs(f) >= 0.05 then
+            flows[k] = clamp(f, -40, 40, 0)
+            count = count + 1
+        end
+    end
+    return flows
+end
+
+local function normalizeWantedTags(value)
+    local out = {}
+    if type(value) ~= "table" then return out end
+    for i = 1, math.min(#value, Schema.MAX_WANTED_TAGS) do
+        local entry = value[i]
+        if type(entry) == "string" then
+            local t = text(entry, Schema.MAX_ID_LENGTH, nil)
+            if t then out[#out + 1] = t end
+        elseif type(entry) == "table" then
+            local sel = text(entry.selector or entry.tag, Schema.MAX_ID_LENGTH, nil)
+            if sel then out[#out + 1] = sel end
+        end
+    end
+    return out
+end
+
+local function normalizeParams(value)
+    if type(value) ~= "table" then return nil end
+    local targetKey = text(value.targetKey, Schema.MAX_ID_LENGTH, nil)
+    local targetLabel = text(value.targetLabel, 96, nil)
+    local cause = text(value.cause, 64, nil)
+    local actorHint = text(value.actorHint, 64, nil)
+    if not targetKey and not targetLabel and not cause and not actorHint then
+        return nil
+    end
+    return {
+        targetKey = targetKey,
+        targetLabel = targetLabel,
+        cause = cause,
+        actorHint = actorHint,
+    }
 end
 
 local function normalizeCategories(value)
@@ -118,6 +178,10 @@ local function normalizeMarket(value, fallbackSettlementID)
     settlementID = text(source.settlementID or source.communityID
         or fallbackSettlementID, Schema.MAX_ID_LENGTH, nil)
     if not settlementID then return nil, "settlement_id_required" end
+    local wealth = clamp(source.wealth, 0, 1, Schema.DEFAULT_WEALTH)
+    local defaultTreasury = math.max(500, math.floor(wealth * 8000 + 0.5))
+    local treasury = clamp(integer(source.treasury, defaultTreasury, Schema.MAX_TREASURY),
+        0, Schema.MAX_TREASURY, defaultTreasury)
     return {
         schemaVersion = version,
         settlementID = settlementID,
@@ -127,8 +191,11 @@ local function normalizeMarket(value, fallbackSettlementID)
             0, Schema.MAX_REVISION, 0),
         lastUpdateAt = clamp(source.lastUpdateAt, 0,
             Schema.MAX_TIMESTAMP, 0),
-        wealth = clamp(source.wealth, 0, 1, Schema.DEFAULT_WEALTH),
+        wealth = wealth,
+        treasury = treasury,
         categories = normalizeCategories(source.categories),
+        itemFlows = normalizeItemFlows(source.itemFlows),
+        wantedTags = normalizeWantedTags(source.wantedTags),
     }
 end
 
@@ -211,6 +278,7 @@ local function normalizeEvent(value, fallbackEventID)
         scope = scope,
         modifiers = normalizeModifiers(source.modifiers),
         presentation = normalizePresentation(source.presentation),
+        params = normalizeParams(source.params),
     }
 end
 

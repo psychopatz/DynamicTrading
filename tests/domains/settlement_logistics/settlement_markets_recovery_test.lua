@@ -3359,7 +3359,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             "reloaded market keeps its profile identity")
 
         local profileDiagnostics = DTCommon.MarketProfiles.Diagnostics()
-        T.equal(profileDiagnostics.profileCount, 3,
+        T.equal(profileDiagnostics.profileCount, 5,
             "profile diagnostics expose the bounded profile set")
         T.truthy(profileDiagnostics.categoryCount > 0,
             "profile diagnostics expose category coverage")
@@ -3458,7 +3458,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         local data, dataReason = Storage.GetMarketData()
         T.truthy(data, dataReason)
-        T.equal(data.schemaVersion, 1, "storage initializes canonical market envelope")
+        T.equal(data.schemaVersion, 2, "storage initializes canonical market envelope")
         T.equal(data.revision, 0, "storage starts at market revision 0")
         T.equal(data.ignoredField, nil, "storage drops unknown envelope fields")
         local normalizedSeed = DTCommon.MarketSchema.NormalizeMarketStore(modData[marketKey])

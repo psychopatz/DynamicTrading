@@ -114,21 +114,75 @@ function Sync.BuildProjection(channel)
     elseif channel == "markets" then
         local data = Storage.GetMarketData()
         if not data then return nil end
-        return {
+        local key = tostring(data.schemaVersion or 2) .. ":" .. tostring(data.revision or 0)
+        if Sync._cachedMarketsKey == key
+            and Sync._cachedMarketsDataRef == data
+            and type(Sync._cachedMarketsPayload) == "table"
+        then
+            return Sync._cachedMarketsPayload
+        end
+        local projected = {}
+        for sid, m in pairs(data.markets or {}) do
+            if type(m) == "table" then
+                projected[sid] = {
+                    schemaVersion = m.schemaVersion or 2,
+                    settlementID = m.settlementID or sid,
+                    profileID = m.profileID or "default",
+                    revision = m.revision or 0,
+                    lastUpdateAt = m.lastUpdateAt or 0,
+                    wealth = m.wealth or 0.5,
+                    treasury = m.treasury or 0,
+                    categories = m.categories or {},
+                    wantedTags = m.wantedTags or {},
+                }
+            end
+        end
+        local payload = {
             channel = "markets",
-            schemaVersion = data.schemaVersion,
-            revision = data.revision,
-            markets = data.markets,
+            schemaVersion = data.schemaVersion or 2,
+            revision = data.revision or 0,
+            markets = projected,
         }
+        Sync._cachedMarketsKey = key
+        Sync._cachedMarketsDataRef = data
+        Sync._cachedMarketsPayload = payload
+        return payload
     elseif channel == "events" then
         local data = Storage.GetEventData()
         if not data then return nil end
-        return {
+        local key = tostring(data.schemaVersion or 2) .. ":" .. tostring(data.revision or 0)
+        if Sync._cachedEventsKey == key
+            and Sync._cachedEventsDataRef == data
+            and type(Sync._cachedEventsPayload) == "table"
+        then
+            return Sync._cachedEventsPayload
+        end
+        local projected = {}
+        for eid, ev in pairs(data.events or {}) do
+            if type(ev) == "table" then
+                projected[eid] = {
+                    schemaVersion = ev.schemaVersion or 2,
+                    eventID = ev.eventID or eid,
+                    type = ev.type or "generic",
+                    startsAt = ev.startsAt or 0,
+                    endsAt = ev.endsAt,
+                    scope = ev.scope,
+                    modifiers = ev.modifiers or {},
+                    presentation = ev.presentation,
+                    params = ev.params,
+                }
+            end
+        end
+        local payload = {
             channel = "events",
-            schemaVersion = data.schemaVersion,
-            revision = data.revision,
-            events = data.events,
+            schemaVersion = data.schemaVersion or 2,
+            revision = data.revision or 0,
+            events = projected,
         }
+        Sync._cachedEventsKey = key
+        Sync._cachedEventsDataRef = data
+        Sync._cachedEventsPayload = payload
+        return payload
     end
     return nil
 end
@@ -228,10 +282,17 @@ function Sync.OnServerCommand(module, command, args)
     return true
 end
 
+function Sync.InvalidateCaches()
+    Sync._cachedTradersKey, Sync._cachedTradersDataRef, Sync._cachedTradersPayload = nil, nil, nil
+    Sync._cachedMarketsKey, Sync._cachedMarketsDataRef, Sync._cachedMarketsPayload = nil, nil, nil
+    Sync._cachedEventsKey, Sync._cachedEventsDataRef, Sync._cachedEventsPayload = nil, nil, nil
+end
+
 function Sync.ResetForTests()
     Sync._pending = { traders = false, markets = false, events = false }
     Sync._lastSentAtMs = { traders = 0, markets = 0, events = 0 }
     Sync._stats = { sends = 0, coalesced = 0, received = 0 }
+    Sync.InvalidateCaches()
 end
 
 local function hasPendingSync()
