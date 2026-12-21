@@ -1,13 +1,13 @@
-# Roadmap — Dynamic Economy Overhaul (`DT-E1`–`DT-E4`)
+# Roadmap — Dynamic Economy Overhaul (`DT-E1`–`DT-E5`)
 
 ## Parent Objective
-Deliver a living, mod-agnostic, player-reactive trading economy across `MarketSense` (read-only sampling) and `DynamicTrading` (`DTCommon`, `DTAbstract`, `DTHoomans`), closing all verified defects in `AUDIT.md` with full SP + Dedicated MP + Standalone (`PNC == nil`) + Expanded (`ProjectHoomans`) parity.
+Deliver a living, mod-agnostic, modder-extensible, player-reactive trading economy across `MarketSense` (read-only sampling), `psychopatzCore` (2 tiny generic Trade UI hooks), and `DynamicTrading` (`DTCommon` `common/` + `42.23/`, `DTAbstract`, `DTHoomans`), closing all verified defects and split systems in `AUDIT.md` (`A1`–`D5` and `S1`–`S10`) with full SP + Dedicated MP + Standalone (`PNC == nil`) + Expanded (`ProjectHoomans`) parity.
 
 ## Explicit Non-Goals (Out of Scope for This Job)
-- Generator physical refueling AI / settlement fuel-depot world interactions (only the reusable `DTCommon.FluidService` primitive is built here).
+- Generator physical refueling AI / settlement fuel-depot world interactions (only the reusable `DTCommon.FluidService` primitive + `FluidCommerceRegistry` are built here).
 - Player-owned shops / market stalls, courier quest systems (`Dynamic-Objectives`), or new NPC movement/pathing systems.
 - Pushing DynamicTrading gameplay policy into `MarketSense` or `psychopatzCore`.
-- Launching or driving native Project Zomboid (developer completion stops at `DT-E4` verified green; native SP/MP live test is user-owned).
+- Launching or driving native Project Zomboid (developer completion stops at `DT-E5` verified green; native SP/MP live test is user-owned).
 
 ---
 
@@ -73,3 +73,46 @@ Deliver a living, mod-agnostic, player-reactive trading economy across `MarketSe
   - Cross-repo non-regression: `MarketSense` `python3 tests/run_tests.py --suite all` PASS; `psychopatzCore` relevant storage/convo/world suites PASS.
   - Zero bare `table.sort`, zero legacy `ModData`/`getFileWriter`, `git diff --check` clean across all modified repos.
   - Reconcile `PROGRESS.md` and `HANDOFF.md` to `READY FOR USER LIVE TEST`, commit locally, and output concise native SP/MP checklist.
+
+---
+
+### Phase `DT-E5` — Modular `common/` Registries, Split-System Consolidation (`S1`–`S10`), Co-Located Modder Guide & Live Gameloop Wiring
+**Repo Order:** `psychopatzCore` (2 tiny generic UI hooks) → `DynamicTrading`
+- **psychopatzCore (`PsychopatzTradeEndpoint.lua`, `PsychopatzTradeWindow.lua`):**
+  - Add optional `options.quoteRowTotal(side, row, quantity)` callback on `PsychopatzTradeEndpoint` (defaulting to `quantity * unitPrice` when omitted) and invoke it in `ISPsychopatzTradeWindow:getTradeTotals()` so client basket totals match server marginal slippage (`S3`) without putting any DT pricing policy in Core.
+  - Support optional generic `row.priceTagText` / `row.priceTooltip` display metadata in `PsychopatzTradeWindow` (rendered cleanly if present, ignored if nil) so DT's `TradePresentationHelpers` tags appear live (`S8`).
+  - Run `psychopatzCore` UI/inventory test suites + `--tier 0` and commit locally on `psychopatzCore` `main`.
+- **DynamicTrading `common/` Modular Registries & Co-Located Modder Guide (`S7`, `S10`):**
+  - Create `Contents/mods/DTCommon/common/media/lua/shared/DTCommon/Registries/{MarketEventRegistry,SpecialtyRegistry,MarketProfileRegistry,FluidCommerceRegistry}.lua`.
+  - Split built-in data into cohesive packs under `Contents/mods/DTCommon/common/media/lua/shared/DTCommon/Definitions/`:
+    - `MarketEvents/{ItemGlut,ItemShortage,CategoryShortage,CategorySurplus,TradeWindfall}.lua`
+    - `Specialties/{SurvivalSpecialties,GearSpecialties,TradeSpecialties}.lua`
+    - `MarketProfiles/CoreProfiles.lua`
+    - `Fluids/CoreFluids.lua`
+  - Add `Contents/mods/DTCommon/common/media/lua/shared/DTCommon/Definitions/README_MODDING.md` (shipped inside Workshop mod files — concise, copy-pasteable examples for registering new events, specialties, profiles, fluids, and `.convo` rumor extensions via `DTCommon.RegisterEventAddon(modID)` + `extend dialogue dt.trader.market_rumors`).
+  - Add `Contents/mods/DTCommon/common/media/translation/TL/ConvoBlocks/social/trader_market_rumors.convo`.
+  - Convert `42.23/` `DTCommon_MarketEventDefinitions.lua`, `DTCommon_TraderSpecialties.lua`, `DTCommon_MarketProfiles.lua` into thin delegating entrypoints over the `common/` registries (zero duplicated data), and wire `DTCommon_FluidService.lua` to `FluidCommerceRegistry`.
+- **Split-System Consolidation (`S1`, `S2`, `S4`, `S5`, `S9`):**
+  - **S1:** Make `MarketEventProducer.EvaluateSettlement` iterate `MarketEventRegistry.List()` using declarative `trigger` specs (including deterministic world-seed `opportunity` for `trade_windfall` + custom modder `evaluate`/`shouldClear` hooks); route `MarkSettlementVisit` and legacy `Producer.Evaluate` through the single registry evaluator (zero double-stacking Food shortages).
+  - **S1/S7 Presentation:** Drive `MarketEventPresentation` headlines directly from `MarketEventRegistry.ResolveHeadline()` (localized via `DTCommon.T` with `{target}`, `{settlement}`, `{actor}` interpolation; zero hardcoded `if eventType == ...` chains).
+  - **S2:** Persist `record.sp`, `record.tb`, `record.ca.specialtyID`, `record.ca.targetBudget` in `DTCommon_TraderRegistry.Create` and populate `context.specialty` in `DTCommon_MarketPricing.BuildContext` so specialty buy/sell spreads and restocks work live.
+  - **S4:** Route `DTCommon_SettlementExchange.Execute` through `SettlementMarket.ApplyTradeFlow` so caravan deliveries update `itemFlows` + category pressure identically to player trades.
+  - **S5:** Retire dead static `restockItems` encoding/fallback in `DTCommon_CoreActorPolicy.lua` and `DTCommon_TraderCodec.lua`; add a bounded lazy economy heartbeat in `DTCommon_TraderWorld.Tick` (recover <= 2 stale settlements/tick, evaluate due resident restocks, refresh `market.wantedTags` when revisions/events change).
+  - **S9:** Hook `Storage.ResetSession()` into `StoreManager.registerUnmountCallback` in `DTCommon_StorageIO.lua`; remove inline sort closure in `MarketEventRegistry.List` and bare `table.sort` in `DTCommon_SettlementMarket.lua:471`; clean stale v1 comment in `ApplyTradeFlow`.
+- **Live Gameloop Wiring (`S3`, `S6`, `S8`):**
+  - Commit `WantedOrders.GenerateForSettlement(sid, { commit = true })` automatically after `MarketEventProducer.EvaluateSettlement`, `TraderRestock.Run`, and `SettlementMarket.Recover` when pressure/events change.
+  - Wire `DTCommon.TradePresentationHelpers` (`FormatPriceTags`, `FormatBreakdown`) and `quoteRowTotal` (marginal slippage preview via `Stock.QuoteBatch`) into `DTCommon_TradePresentation.lua` → `PsychopatzTradeEndpoint`.
+  - Wire `DTCommon.RadioOS.BuildMarketAlertSummary` into live Radio OS rendering in `DTCommon_RadioOS.lua`.
+  - Wire `dt.trader.market_rumors` (`.convo` DSL, respecting `convoTopic` from `MarketEventRegistry`) into `DTCommon_TraderConversation.lua`, and update `DTCommon_WorldKnowledge.lua` to prefer `payload.displayHeadline` / `MarketEventRegistry.ResolveHeadline`.
+- **Final Closure Gate (`DT-E5`):**
+  - New regression tests in `tests/domains/market_economy/modular_registry_wiring_test.lua` proving:
+    1. A third-party addon registering a custom event (`coffee_craze`) + custom fluid (`Biodiesel`) + custom profile + `.convo` extension automatically triggers, prices, formats localized headlines, clears/cools down, and resolves `.convo` rumors with zero `DTCommon` edits.
+    2. `trade_windfall` deterministically fires via the registry opportunity trigger.
+    3. Zero double-stacking on `MarkSettlementVisit` + `ExecuteTradeBasket` (`S1`).
+    4. Newly created traders persist `specialtyID`/`targetBudget` and apply live specialty spreads (`S2`).
+    5. Client `endpoint:quoteRowTotal(...)` matches server `ExecuteTradeBasket` marginal slippage to the exact dollar (`S3`).
+    6. Caravan `SettlementExchange` updates `itemFlows` (`S4`).
+    7. `WantedOrders` auto-commits `market.wantedTags` and activates Wanted buyback bonus + Trade UI tags + Radio OS alert lines + `.convo` rumor selection live (`S6`, `S8`).
+    8. Unmount callback resets in-memory storage caches (`S9`).
+  - Run `python3 tests/run_tests.py --rebuild-manifest && python3 tests/run_tests.py --suite all` in `DynamicTrading`, relevant suites in `psychopatzCore`, and `MarketSense` Lua suite (`18/18 | tier0=15/15`); confirm zero bare `table.sort`, zero inline sort closures in touched files, `git diff --check` clean.
+  - Reconcile `PROGRESS.md` & `HANDOFF.md` with exact final commit SHAs (`psychopatzCore` → `DynamicTrading`) and output concise native SP/MP checklist.

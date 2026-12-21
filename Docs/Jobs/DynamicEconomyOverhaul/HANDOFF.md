@@ -6,19 +6,27 @@
   - `DT-E1` (Full-Catalog Stratified Sampling & Modded Parity): `DONE` (`MarketSense@026739c`, `DynamicTrading@2580d82f`)
   - `DT-E2` (Two-Tier Market Math, Player-Driven Inflation, Slippage & Fluid Primitive): `DONE` (`DynamicTrading@5e2fc246`)
   - `DT-E3` (Market Lifecycle, Treasuries, Living Rotation, Parameterized Event Builder & PZS1 v2 Storage): `DONE` (`DynamicTrading@34061d42`)
-  - `DT-E4` (Wanted Orders, `.convo` Market Rumors, Radio OS & Trade UI Feedback + Full Closure): `DONE` (`DynamicTrading` committing now)
+  - `DT-E4` (WantedOrders, `.convo` Market Rumors, Radio OS & Trade Presentation Helpers): `DONE` (`DynamicTrading@8db068c9`)
+  - `DT-E5` (Modular `common/` Registries, Split-System Consolidation `S1`–`S10`, Co-Located Modder Guide & Live Gameloop Wiring): `DONE` (`psychopatzCore@59a167f3`, `DynamicTrading@4fa28081`)
 - **Overall Status:** `READY FOR USER LIVE TEST`
 
-## Repository Baseline (Final Local Commits)
-| Repo | Path | Branch | Verified HEAD | Role |
+## Final Verified Repository State
+| Repo | Path | Branch | Verified HEAD | Verification |
 | :--- | :--- | :--- | :--- | :--- |
-| **MarketSense** | `/home/psychopatz/Zomboid/Workshop/MarketSense` | `main` | `026739c` | Upstream read-only `SampleItems` + subcategory/tag index (`DT-E1` done) |
-| **DynamicTrading** | `/home/psychopatz/Zomboid/Workshop/DynamicTrading` | `main` | `34061d42` | Primary implementation owner (`DT-E1`–`DT-E4` done; committing `DT-E4`) |
-| **psychopatzCore** | `/home/psychopatz/Zomboid/Workshop/psychopatzCore` | `main` | `378909bc` | Verification participant (no edits) |
+| **MarketSense** | `/home/psychopatz/Zomboid/Workshop/MarketSense` | `main` | `026739c` | `PASS 18/18 lua \| tier0=15/15` (pre-existing `marketsense_tool_smoke.py:373` on `afaad88`) |
+| **psychopatzCore** | `/home/psychopatz/Zomboid/Workshop/psychopatzCore` | `main` | `59a167f3` | `PASS 27/27 lua \| py=3/3 \| tier0=15/15` |
+| **DynamicTrading** | `/home/psychopatz/Zomboid/Workshop/DynamicTrading` | `main` | `4fa28081` (+ this docs commit) | `PASS 17/17 lua \| tier0=15/15` (`--suite all`, `dt_standalone`, `dt_expanded`, `--tier 0`) |
 
-## Key Invariants to Carry Across All Phases
-1. **MarketSense Boundary:** Immutable intrinsic prices + read-only catalog sampling only. Never put settlement pressure, trader budgets, or DT policy in MarketSense.
-2. **Inflation Model:** Strictly world-event + scarcity/trade-volume driven (zero arbitrary time-tax).
-3. **Fluid Primitive:** Server-authoritative `DTCommon.FluidService` decoupled from UI/generator specifics (pure primitive contract + trader reserve support).
-4. **Loop Guard:** `dt-market:*` events never feed back into `PsychopatzCore.ScopedWorldEvents` or ProjectHoomans world events.
-5. **Zero Bare `table.sort` & Dual-Mode Parity:** Use `PsychopatzCore.Util.sort` with static comparators; test both `DT_STANDALONE` (`PNC == nil`) and `DT_EXPANDED` across SP and Dedicated MP.
+## Key Invariants Verified
+1. **Strict Ownership:** `MarketSense` = immutable intrinsic prices + read-only `SampleItems`; `psychopatzCore` = generic Trade UI hooks (`quoteRowTotal`, `priceTagText`/`priceTooltip`) with zero DT pricing policy; `DynamicTrading` = all economy rules, registries, and commerce state.
+2. **Modder-Friendly `common/` Layout:** Extensible registries (`MarketEventRegistry`, `SpecialtyRegistry`, `MarketProfileRegistry`, `FluidCommerceRegistry`) and split built-in definitions live in `Contents/mods/DTCommon/common/media/lua/shared/DTCommon/{Registries,Definitions}/`, with `Definitions/README_MODDING.md` shipped inside the mod.
+3. **Zero Split Systems (`S1`–`S10`):** Single registry-driven `EvaluateSettlement`, unified trade + caravan `ApplyTradeFlow`, living `TraderRestock` only (static `restockItems` retired), persisted `specialtyID`/`targetBudget` preserved across `CoreActorPolicy.Normalize`, exact client/server marginal slippage totals, and live wired `WantedOrders`, Trade UI tags/tooltips, Radio OS alerts, and `.convo` market rumors.
+4. **Loop Guard & Kahlua2 Hygiene:** `dt-market:*` events never feed back into `ScopedWorldEvents`; zero bare `table.sort` or inline sort closures in touched files; `onUnmount` resets `Storage.ResetSession()`; `git diff --check` clean.
+
+## Native SP/MP Live Test Checklist
+1. **Catalog & Modded Parity:** Spawn fresh traders in SP/MP and confirm A–Z vanilla + modded items appear across specialties (respecting `ModdedItemMixPercent`) and degraded/partial items price accurately.
+2. **Slippage Preview & Price Tags:** Open Trade UI, queue bulk sell (e.g., 50x Cabbage), verify preview total matches executed server payout exactly, and confirm `[Wanted]` / `[Shortage]` / `[Glut]` tags and tooltips display cleanly.
+3. **Specialty Spreads & Persistence:** Confirm newly spawned traders retain specialty buy/sell spreads and `targetBudget` after save/reload and after switching saves (unmount resets caches cleanly).
+4. **Radio OS & `.convo` Rumors:** Verify Radio OS shows active market alert summary lines, asking a trader about market rumors triggers `dt.trader.market_rumors` (EN/TL), and `BroadcastPlayerNamesInMarketNews` toggles player names.
+5. **Caravan & Economy Heartbeat:** Verify caravan arrivals update `itemFlows` and active events without duplicate `dt-market-condition:*` entries, and `WantedOrders` refresh after events/restocks.
+6. **Modder Documentation:** Confirm `Contents/mods/DTCommon/common/media/lua/shared/DTCommon/Definitions/README_MODDING.md` is clear and matches the `DTCommon.Register*` APIs.

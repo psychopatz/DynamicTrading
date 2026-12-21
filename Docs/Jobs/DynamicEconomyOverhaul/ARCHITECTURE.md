@@ -119,3 +119,63 @@ Fix `DTCommon_CoreWorldEventProjection.lua` to emit `sub:Liquid.Fuel` and `sub:B
   - Clear in-memory `traderData`, `marketData`, `eventData` on `StoreManager` unmount / `OnMainMenuEnter`.
   - Revision-keyed projection caching for `"markets"` and `"events"` in `DTCommon_StorageSync.lua`, stripping server-only fields (`conditionCooldowns`, raw flow history).
   - Persist `specialtyID`, `targetBudget`, `lastRestockAt`, and `fluidReserves` in `DTCommon_TraderCodec.lua`; replace all inline/bare `table.sort` calls with `PsychopatzCore.Util.sort` + static comparators.
+
+---
+
+## 8. Modder-Friendly `common/` Registries & Split-System Consolidation (`DT-E5`)
+
+### A. Build-Agnostic `common/` Directory Layout (Zero Monoliths)
+Move all extensible economy registries and split built-in data packs into `DTCommon/common/` so modders targeting `DynamicTrading` never depend on a build-specific `42.xx` directory, and ship the modder guide directly beside the definitions:
+
+```text
+Contents/mods/DTCommon/common/media/
+├── lua/shared/DTCommon/
+│   ├── Registries/
+│   │   ├── MarketEventRegistry.lua       -- Canonical event archetype registry + headline formatter
+│   │   ├── SpecialtyRegistry.lua         -- Canonical trader specialty registry
+│   │   ├── MarketProfileRegistry.lua     -- Canonical settlement profile registry (+ Register API)
+│   │   └── FluidCommerceRegistry.lua     -- Canonical B42 fluid commerce metadata registry
+│   └── Definitions/
+│       ├── README_MODDING.md             -- Shipped Workshop modder guide (copy-pasteable examples)
+│       ├── Factions/Trader.lua           -- Existing faction name pool
+│       ├── MarketEvents/
+│       │   ├── ItemGlut.lua              -- item_glut (trigger + modifiers + headline + convoTopic)
+│       │   ├── ItemShortage.lua          -- item_shortage
+│       │   ├── CategoryShortage.lua      -- category_shortage (all 13 categories)
+│       │   ├── CategorySurplus.lua       -- category_surplus (all 13 categories)
+│       │   └── TradeWindfall.lua         -- trade_windfall (deterministic world-seed opportunity)
+│       ├── Specialties/
+│       │   ├── SurvivalSpecialties.lua   -- provisioner, medic, scavenger
+│       │   ├── GearSpecialties.lua       -- arms, quartermaster, outfitter, builder
+│       │   └── TradeSpecialties.lua      -- mechanic_fuel, tech_salvager, general, survivor_junk
+│       ├── MarketProfiles/
+│       │   └── CoreProfiles.lua          -- default, farm, military, industrial, commercial
+│       └── Fluids/
+│           └── CoreFluids.lua            -- Petrol/Gasoline/Fuel, Water, Alcohol/Liquors, Bleach, Milk
+└── translation/
+    ├── EN/ConvoBlocks/social/trader_market_rumors.convo
+    └── TL/ConvoBlocks/social/trader_market_rumors.convo
+```
+
+- Existing `42.23` module paths (`DTCommon_MarketEventDefinitions.lua`, `DTCommon_TraderSpecialties.lua`, `DTCommon_MarketProfiles.lua`) delegate cleanly to or alias the canonical `common/` registries with zero duplicated data tables and zero split registries.
+- Public registration entry points on `DTCommon`:
+  - `DTCommon.RegisterMarketEvent(id, def)` (with `DTCommon.RegisterMarketEventArchetype` alias)
+  - `DTCommon.RegisterTraderSpecialty(def)`
+  - `DTCommon.RegisterMarketProfile(id, def)`
+  - `DTCommon.RegisterFluidCommerce(fluidType, def)`
+  - `DTCommon.RegisterEventAddon(modID, packSubdir)` (thin wrapper over `ConvoDSL.RegisterModSource` so addon `.convo` packs can `extend dialogue dt.trader.market_rumors`)
+
+### B. 100% Registry-Driven Event Evaluation & Presentation (Zero Hardcoded `if/elseif`)
+- Every registered event archetype declares its own declarative `trigger` (`kind = "item_flow" | "category_pressure" | "opportunity" | "custom"`, thresholds, `durationHours`, `cooldownHours`, optional `fullTypes`/`categories`, or `evaluate(market, ctx)` / `shouldClear(ev, market, ctx)` hooks), `convoTopic` (defaults to `id`), `headlineKey`, and `headlineFallback` template (`{target}`, `{settlement}`, `{actor}`).
+- **`MarketEventProducer.EvaluateSettlement`** is the single authoritative evaluator (called from `ExecuteTradeBasket`, `MarkSettlementVisit`, and bounded `TraderWorld.Tick`). Legacy `Producer.Evaluate` delegates to the same registry pipeline rather than creating competing `dt-market-condition:*` duplicates (fixing `S1`).
+- **`MarketEventPresentation`** resolves headlines directly via `MarketEventRegistry.ResolveHeadline(eventType, params, settlementID)` (localized via `DTCommon.T`), never via hardcoded `if eventType == ...` chains.
+
+### C. Consolidated Runtime Links & Generic Core Trade UI Hooks
+- **Specialty & Budget Continuity (`S2`):** `TraderRegistry.Create` persists `record.sp`, `record.tb`, `record.ca.specialtyID`, and `record.ca.targetBudget`; `MarketPricing.BuildContext` populates `context.specialty` so live buy/sell specialty spreads and restocks always honor the trader's true specialty.
+- **Caravan Flow Parity & Lazy Economy Heartbeat (`S4`, `S5`):** `SettlementExchange.Execute` routes acquired/disposed units through `SettlementMarket.ApplyTradeFlow` (updating `itemFlows` + category pressure together); `Policy.Restock` and `TraderCodec` retire dead static `restockItems`; `TraderWorld.Tick` runs a bounded lazy economy step (recover <= 2 stale settlements/tick, evaluate due resident restocks, and refresh `market.wantedTags` when revisions/events change).
+- **Generic Core Trade UI Hooks (`S3`, `S8` — `psychopatzCore`):**
+  - `PsychopatzTradeEndpoint`: optional `options.quoteRowTotal(side, row, quantity)` callback (defaults to `quantity * row.unitPrice` when absent, keeping Core 100% DT-agnostic).
+  - `PsychopatzTradeWindow`: uses `endpoint:quoteRowTotal(...)` inside `getTradeTotals()` so client preview matches server marginal slippage identically, and renders optional `row.priceTagText` / `row.priceTooltip` metadata populated by `DTCommon_TradePresentation.lua` via `TradePresentationHelpers`.
+- **Live Radio OS & `.convo` Market Rumors (`S6`, `S8`):**
+  - Wire `DTCommon.RadioOS.BuildMarketAlertSummary` into the live Radio OS trader screen subtitle/alert strip.
+  - Wire `dt.trader.market_rumors` (via `DTCommon.ConvoDSL`) into `DTCommon_TraderConversation.lua` and update `DTCommon_WorldKnowledge.lua` to prefer `payload.displayHeadline` / `MarketEventRegistry.ResolveHeadline`.
