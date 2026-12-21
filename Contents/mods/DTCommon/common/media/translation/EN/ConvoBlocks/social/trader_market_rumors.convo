@@ -18,5 +18,8 @@ dialogue dt.trader.market_rumors
     "A fresh run just rolled through {market.settlement}. Rare gear's actually on the shelf for once."
   say [topic=wanted] as wanted:
     "If you're heading out, keep an eye out for {market.wanted_label}. Good payout waiting."
+  say [topic=buying_policy] as buying_policy:
+    "As a {market.archetype_label}, I'm mostly buying {market.buying_summary}. Don't bother bringing me {market.refusing_summary}.{market.quirk_hint}"
+    "Looking mainly for {market.buying_summary} right now. You can keep the {market.refusing_summary}.{market.quirk_hint}"
   say [default] as market_quiet:
     "Prices are steady enough for now. Just depends on what rolls in off the road."

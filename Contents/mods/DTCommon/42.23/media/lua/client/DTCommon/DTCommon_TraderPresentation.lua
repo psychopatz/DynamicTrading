@@ -178,11 +178,23 @@ function Presentation.ResolvePublicName(traderID, actorID, record, options)
             baseName = knowledge.knownNickname
             nameKnown = true
         end
-        if options.includeRole == true and knowledge.roleKnown == true
-            and type(knowledge.knownRoleLabel) == "string"
-            and knowledge.knownRoleLabel ~= ""
-        then
-            return baseName .. " | " .. knowledge.knownRoleLabel, nameKnown
+        if options.includeRole == true and knowledge.roleKnown == true then
+            local roleLabel = (type(knowledge.knownRoleLabel) == "string" and knowledge.knownRoleLabel ~= "")
+                and knowledge.knownRoleLabel or nil
+            local archLabel = options.archetypeLabel
+            if (not archLabel or archLabel == "") and type(record) == "table" then
+                local specID = record.sp or (ca and ca.specialtyID) or nil
+                local archReg = DTCommon and rawget(DTCommon, "TraderArchetypes") or nil
+                local arch = specID and archReg and type(archReg.Get) == "function"
+                    and archReg.Get(specID) or nil
+                if arch and arch.label then archLabel = tostring(arch.label) end
+            end
+            if archLabel and archLabel ~= "" then
+                return baseName .. " (" .. tostring(archLabel) .. ")", nameKnown
+            end
+            if roleLabel then
+                return baseName .. " | " .. roleLabel, nameKnown
+            end
         end
     end
     return baseName, nameKnown

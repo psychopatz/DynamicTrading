@@ -142,6 +142,12 @@ function Finalize.Commit(pendingSpawns, state, generated)
         return false, "trader_service_unavailable"
     end
 
+    local originProfileID = state.settlementProfileID
+    if not originProfileID and state.settlementID then
+        local mSvc = DTCommon and rawget(DTCommon, "SettlementMarket") or nil
+        local m = mSvc and type(mSvc.Get) == "function" and mSvc.Get(state.settlementID) or nil
+        if m and m.profileID then originProfileID = m.profileID end
+    end
     local record
     traderID, record = Service.Create({
         traderID = traderID,
@@ -152,6 +158,8 @@ function Finalize.Commit(pendingSpawns, state, generated)
         providerState = "materialized",
         worldManaged = state.worldManaged == true,
         worldRole = state.worldManaged == true and "roaming" or nil,
+        settlementProfileID = originProfileID or "default",
+        archetype = state.archetype,
         lifecycleState = "idle",
     })
     if not traderID or not record then

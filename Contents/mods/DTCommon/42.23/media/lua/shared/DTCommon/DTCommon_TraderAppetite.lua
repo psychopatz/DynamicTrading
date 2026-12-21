@@ -172,6 +172,10 @@ function Appetite.Evaluate(traderRecord, store, fullType, inventoryItem, pricing
     local quirk = Appetite.ResolveQuirk(traderRecord)
 
     local gateway = rawget(DTCommon, "MarketSenseGateway")
+    if not gateway and rawget(_G, "MarketSense") ~= nil then
+        local okG, modG = pcall(require, "DTCommon/DTCommon_MarketSenseGateway")
+        if okG and type(modG) == "table" then gateway = modG end
+    end
     local metaRow = options.metaRow
     if type(metaRow) ~= "table" and ft ~= "" and gateway and type(gateway.GetItemMeta) == "function" then
         metaRow = gateway.GetItemMeta(ft)

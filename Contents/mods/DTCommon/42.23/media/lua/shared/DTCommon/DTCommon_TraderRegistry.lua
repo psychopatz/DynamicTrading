@@ -110,6 +110,8 @@ function Service.Create(definition)
     local finalBudget = math.max(0, math.floor(tonumber(resolvedBudget) or 500))
     if type(ca) == "table" then
         if specID then ca.specialtyID = specID end
+        if definition.worldRole then ca.worldRole = tostring(definition.worldRole) end
+        if definition.settlementProfileID then ca.settlementProfileID = tostring(definition.settlementProfileID) end
         ca.targetBudget = finalBudget
     end
     local record = {

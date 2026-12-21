@@ -761,8 +761,10 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "unknown Core trader does not leak canonical displayName")
         T.equal(spec.context.factionName, nil,
             "unknown Core trader does not leak canonical factionName")
-        T.equal(#landing.choices, 9,
-            "Core radio trader conversation hides DT.trade while exposing ask-name, ask-occupation, stock_query, and market_rumors")
+        T.equal(#landing.choices, 10,
+            "Core radio trader conversation hides DT.trade while exposing ask-name, ask-occupation, stock_query, market_rumors, and buying_policy")
+        T.truthy(choiceByID("dt.trader.buying_policy"),
+            "Core trader conversation exposes buying_policy choice")
         T.truthy(choiceByID("core.question.identity_occupation"),
             "unknown Core trader exposes ask-occupation choice")
         T.falsy(choiceByID("DT.trade"),

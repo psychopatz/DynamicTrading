@@ -767,6 +767,15 @@ function Service.Snapshot(traderID, player, accessOptions)
     snapshot.settlementID = pricingContext.settlementID
     snapshot.usedWeight = usedWeight
     snapshot.maxWeight = maxWeight
+    local specID = record.sp or (record.ca and record.ca.specialtyID) or nil
+    if specID then
+        snapshot.archetypeID = tostring(specID)
+        local archReg = rawget(DTCommon, "TraderArchetypes")
+        local arch = archReg and type(archReg.Get) == "function" and archReg.Get(specID) or nil
+        if arch and arch.label then
+            snapshot.archetypeLabel = tostring(arch.label)
+        end
+    end
     if player and Policy and type(Policy.QuerySocialProjection) == "function" then
         snapshot.social = Policy.QuerySocialProjection(record, player)
     end

@@ -584,6 +584,90 @@ local function weatherResponse()
     )
 end
 
+local function formatSelectorLabel(sel)
+    local text = tostring(sel or "")
+    text = string.gsub(text, "^[a-z]+:", "")
+    text = string.gsub(text, "Quality%.", "")
+    text = string.gsub(text, "Beverage", "")
+    text = string.gsub(text, "Liquid", "")
+    text = string.gsub(text, "FoodNonPerishable", "canned ")
+    text = string.gsub(text, "Gardening", "")
+    text = string.gsub(text, "Resource", "")
+    text = string.gsub(text, "Electronics", "")
+    text = string.gsub(text, "Container", "")
+    text = string.gsub(text, "Literature", "")
+    text = string.gsub(text, "Clothing", "")
+    text = string.gsub(text, "(%l)(%u)", "%1 %2")
+    text = string.gsub(text, "%s+", " ")
+    text = string.gsub(text, "^%s+", "")
+    text = string.gsub(text, "%s+$", "")
+    return string.lower(text)
+end
+
+local function summarizeSelectors(list, limit)
+    if type(list) ~= "table" or #list == 0 then return nil end
+    local out, seen = {}, {}
+    local cap = math.min(#list, limit or 3)
+    for i = 1, #list do
+        if #out >= cap then break end
+        local label = formatSelectorLabel(list[i])
+        if label ~= "" and not seen[label] then
+            seen[label] = true
+            out[#out + 1] = label
+        end
+    end
+    if #out == 0 then return nil end
+    return table.concat(out, ", ")
+end
+
+local function buyingPolicyResponse(traderID, context)
+    local rec = recordFor(traderID)
+    local specID = rec and (rec.sp or (rec.ca and rec.ca.specialtyID)) or nil
+    local archReg = rawget(DTCommon, "TraderArchetypes")
+    local arch = specID and archReg and type(archReg.Get) == "function"
+        and archReg.Get(specID) or nil
+    local archLabel = (arch and arch.label) or "Trader"
+    local buyPolicy = arch and arch.buyPolicy or nil
+    local buying = summarizeSelectors(buyPolicy and buyPolicy.prefers, 3) or "useful supplies"
+    local settlementID = (type(context) == "table" and context.settlementID)
+        or (rec and type(rec.ca) == "table" and (rec.ca.currentSettlementID or rec.ca.homeSettlementID or rec.ca.lastSettlementID))
+        or nil
+    if settlementID and settlementID ~= "" then
+        local wanted = rawget(DTCommon, "WantedOrders")
+        local orders = wanted and type(wanted.GenerateForSettlement) == "function"
+            and wanted.GenerateForSettlement(settlementID) or nil
+        local wText = wanted and wanted.FormatSummary and wanted.FormatSummary(orders) or nil
+        if wText and wText ~= "" then
+            buying = buying .. " (especially " .. tostring(wText) .. ")"
+        end
+    end
+    local refusing = summarizeSelectors(buyPolicy and buyPolicy.refuses, 3) or "rotten junk"
+    local app = rawget(DTCommon, "TraderAppetite")
+    local quirk = (app and type(app.ResolveQuirk) == "function") and app.ResolveQuirk(rec) or "none"
+    local quirkHint = ""
+    if quirk == "smoker" then
+        quirkHint = " I'll make an exception for smokes, though."
+    elseif quirk == "teetotaler" then
+        quirkHint = " Keep the booze to yourself."
+    elseif quirk == "bookworm" then
+        quirkHint = " Always got time for a good book, too."
+    end
+    local tokens = {
+        ["market.archetype_label"] = tostring(archLabel),
+        ["market.buying_summary"] = tostring(buying),
+        ["market.refusing_summary"] = tostring(refusing),
+        ["market.quirk_hint"] = quirkHint,
+    }
+    local fallback = "As a " .. tostring(archLabel) .. ", I'm mostly buying " .. tostring(buying)
+        .. ". Don't bother bringing me " .. tostring(refusing) .. "." .. quirkHint
+    return resolveConvoDSLText(
+        "dt.trader.market_rumors",
+        { topic = "buying_policy" },
+        tokens,
+        fallback
+    )
+end
+
 local function marketRumorResponse(traderID, context)
     local rec = recordFor(traderID)
     local settlementID = (type(context) == "table" and context.settlementID)
@@ -2541,6 +2625,14 @@ function Conversation.BuildSpec(traderID, actorID, options)
                     return marketRumorResponse(traderID)
                 end,
                 order = 65,
+            }
+            choices[#choices + 1] = {
+                id = "dt.trader.buying_policy",
+                text = "What are you buying?",
+                response = function()
+                    return buyingPolicyResponse(traderID)
+                end,
+                order = 66,
             }
             choices[#choices + 1] = {
                     id = "destination",

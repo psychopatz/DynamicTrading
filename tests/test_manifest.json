@@ -21,6 +21,7 @@
       "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua"
     ],
     "market_economy": [
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
@@ -205,11 +206,13 @@
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
     ],
     "DTCommon_MarketSchema": [
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "DTCommon_MarketSenseGateway": [
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua",
@@ -233,7 +236,11 @@
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
+    "DTCommon_StockCuration": [
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua"
+    ],
     "DTCommon_StockGenerator": [
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
@@ -257,6 +264,12 @@
     "DTCommon_TradePresentationRegistry": [
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
+    "DTCommon_TraderAppetite": [
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua"
+    ],
+    "DTCommon_TraderCapacity": [
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua"
+    ],
     "DTCommon_TraderDialogueLines": [
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua"
     ],
@@ -267,6 +280,7 @@
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
     "DTCommon_TraderPresets": [
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
     "DTCommon_TraderProviderRegistry": [
@@ -303,6 +317,7 @@
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
       "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
@@ -353,6 +368,7 @@
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
     ],
     "LoadBuiltins": [
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
@@ -564,6 +580,7 @@
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
       "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
@@ -588,6 +605,7 @@
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
       "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
@@ -722,6 +740,27 @@
         "end": 124
       }
     ],
+    "appetite_5_stages_strictness_quirks_and_override": [
+      {
+        "file": "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
+        "start": 276,
+        "end": 334
+      }
+    ],
+    "archetype_visuals_applied_to_caravan_presets": [
+      {
+        "file": "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
+        "start": 336,
+        "end": 357
+      }
+    ],
+    "archetypes_self_register_and_map_occupations": [
+      {
+        "file": "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
+        "start": 124,
+        "end": 143
+      }
+    ],
     "az_vanilla_and_modded_parity_across_50_traders": [
       {
         "file": "tests/domains/market_economy/stock_generation_parity_test.lua",
@@ -839,6 +878,13 @@
         "file": "tests/domains/market_economy/market_pricing_stock_test.lua",
         "start": 6,
         "end": 309
+      }
+    ],
+    "curated_stock_guarantees_filters_caps_and_restock": [
+      {
+        "file": "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
+        "start": 221,
+        "end": 274
       }
     ],
     "debug_trader_teleport": [
@@ -1084,6 +1130,13 @@
         "file": "tests/domains/market_economy/market_pricing_stock_test.lua",
         "start": 1519,
         "end": 1654
+      }
+    ],
+    "marketsense_price_scale_indexes_budgets_and_treasury": [
+      {
+        "file": "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
+        "start": 145,
+        "end": 172
       }
     ],
     "max_base_price_and_wealth_gating_and_stock_range": [
@@ -1371,6 +1424,13 @@
         "file": "tests/domains/market_economy/modular_registry_wiring_test.lua",
         "start": 197,
         "end": 238
+      }
+    ],
+    "trader_capacity_tiers_and_hoomans_used_weight_truth": [
+      {
+        "file": "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
+        "start": 174,
+        "end": 219
       }
     ],
     "trader_commercial_presentation": [

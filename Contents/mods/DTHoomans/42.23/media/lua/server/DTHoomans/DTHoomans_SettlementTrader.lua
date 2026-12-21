@@ -317,11 +317,20 @@ function Settlement.EnsureTraderForFaction(factionID)
         if not adopted then return false, adoptReason end
         return true, "already_bound", existing
     end
+    local npcRec = PNC and PNC.Registry and type(PNC.Registry.Get) == "function"
+        and PNC.Registry.Get(npcID) or nil
+    local actorOccupation = npcRec and (npcRec.occupation or npcRec.profession or npcRec.job) or nil
+    local settlementProfileID = residentCommunity
+        and (residentCommunity.profileID or residentCommunity.archetypeID) or "default"
     record, reason = Service.Create({
         traderID = traderID,
         actorID = npcID,
         provider = "DTHoomans",
         providerState = "materialized",
+        worldManaged = true,
+        worldRole = "resident",
+        settlementProfileID = settlementProfileID,
+        actorOccupation = actorOccupation,
         -- The DT record's binding label: a settlement rather than a caravan.
         caravanID = SETTLEMENT_BINDING_PREFIX .. tostring(factionID),
         -- A settlement trader is met in person. The radio shortcut stays a

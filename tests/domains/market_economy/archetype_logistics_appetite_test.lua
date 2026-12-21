@@ -1,0 +1,362 @@
+-- Consolidated acceptance suite for Trader Archetypes, Logistics & Appetite Pipeline.
+local T = require("tools.test_kernel.lua.kernel").forMod("DTCommon")
+
+T.suite("market_economy.archetype_logistics_appetite", function()
+    local function resetCommonModules()
+        _G.DTCommon = {
+            MONEY_FULL_TYPE = "Base.Money",
+            OP_BUY = "BUY",
+            OP_SELL = "SELL",
+            STATUS_READY = "ready",
+            DEFAULT_TRADER_NAME = "Trader",
+            DEFAULT_TRADER_ROLE = "Merchant",
+            DEFAULT_CARAVAN_ID = "caravan",
+        }
+        for _, m in ipairs({
+            "DTCommon/DTCommon_Config",
+            "DTCommon/DTCommon_MarketSenseGateway",
+            "DTCommon/DTCommon_MarketSchema",
+            "DTCommon/DTCommon_TraderCapacity",
+            "DTCommon/DTCommon_StockCuration",
+            "DTCommon/DTCommon_StockGenerator",
+            "DTCommon/DTCommon_TraderAppetite",
+            "DTCommon/DTCommon_TraderRestock",
+            "DTCommon/DTCommon_TraderPresets",
+            "DTCommon/Registries/LoadBuiltins",
+            "DTCommon/Registries/MarketProfileRegistry",
+            "DTCommon/Definitions/MarketProfiles/CoreProfiles",
+            "DTCommon/Registries/TraderArchetypeRegistry",
+            "DTCommon/Definitions/TraderArchetypes/FieldMedic",
+            "DTCommon/Definitions/TraderArchetypes/Provisioner",
+            "DTCommon/Definitions/TraderArchetypes/ArmsDealer",
+            "DTCommon/Definitions/TraderArchetypes/Quartermaster",
+            "DTCommon/Definitions/TraderArchetypes/FuelMechanic",
+            "DTCommon/Definitions/TraderArchetypes/Builder",
+            "DTCommon/Definitions/TraderArchetypes/Outfitter",
+            "DTCommon/Definitions/TraderArchetypes/TechSalvager",
+            "DTCommon/Definitions/TraderArchetypes/Scavenger",
+            "DTCommon/Definitions/TraderArchetypes/GeneralMerchant",
+            "DTCommon/Definitions/TraderArchetypes/SurvivorBarter",
+            "DTCommon/Registries/MarketEventRegistry",
+            "DTCommon/Definitions/MarketEvents/ItemGlut",
+            "DTCommon/Definitions/MarketEvents/ItemShortage",
+            "DTCommon/Definitions/MarketEvents/CategoryShortage",
+            "DTCommon/Definitions/MarketEvents/CategorySurplus",
+            "DTCommon/Definitions/MarketEvents/TradeWindfall",
+            "DTCommon/Registries/FluidCommerceRegistry",
+            "DTCommon/Definitions/Fluids/CoreFluids",
+        }) do
+            package.loaded[m] = nil
+        end
+    end
+
+    local function installCatalogMock(items, globalPricePercent)
+        local byType = {}
+        for i = 1, #items do byType[items[i].fullType] = items[i] end
+        _G.MarketSense = {
+            IsCatalogReady = function() return true end,
+            QueryItems = function(req) return _G.MarketSense.SampleItems(req) end,
+            GetActivePolicy = function()
+                return { global = { globalPricePercent = globalPricePercent or 100 } }
+            end,
+            GetCatalogItem = function(ft)
+                local row = byType[ft]
+                if not row or row.blacklisted then return nil, "market_item_unavailable" end
+                return row
+            end,
+            GetItemMeta = function(ft)
+                local row = byType[ft]
+                if not row or row.blacklisted then return nil, "market_item_unavailable" end
+                return row
+            end,
+            GetTags = function(ft)
+                local row = byType[ft]
+                if not row then return nil end
+                return { tags = row.tags, expandedTags = row.expandedTags }
+            end,
+            SampleItems = function(req)
+                req = req or {}
+                local out = {}
+                for i = 1, #items do
+                    local r = items[i]
+                    local ok = (not r.blacklisted) and (r.availability and r.availability.obtainable ~= false)
+                    if ok and req.category and r.category ~= req.category then ok = false end
+                    if ok and req.subcategory and r.subcategory ~= req.subcategory then ok = false end
+                    if ok and req.tag then
+                        local hit = false
+                        local lists = { r.expandedTags, r.tags }
+                        for l = 1, #lists do
+                            local arr = lists[l]
+                            if type(arr) == "table" then
+                                for j = 1, #arr do
+                                    if arr[j] == req.tag then hit = true; break end
+                                end
+                            end
+                        end
+                        if not hit then ok = false end
+                    end
+                    if ok and req.rarity and r.rarity ~= req.rarity then ok = false end
+                    if ok then out[#out + 1] = r end
+                    if req.limit and #out >= req.limit then break end
+                end
+                return out
+            end,
+        }
+    end
+
+    local function makeItem(ft, cat, sub, price, weight, tags, opts)
+        opts = opts or {}
+        return {
+            fullType = ft,
+            category = cat,
+            subcategory = sub,
+            price = price,
+            weight = weight,
+            tags = tags or {},
+            expandedTags = tags or {},
+            rarity = opts.rarity,
+            stock = opts.stock,
+            sourceModId = opts.sourceModId or "Vanilla",
+            availability = { obtainable = opts.obtainable ~= false },
+            blacklisted = opts.blacklisted == true,
+        }
+    end
+
+    T.test("archetypes_self_register_and_map_occupations", function()
+        T.addPackagePaths()
+        resetCommonModules()
+        installCatalogMock({}, 100)
+        local Builtins = require("DTCommon/Registries/LoadBuiltins")
+        local Arch = Builtins.TraderArchetypes
+        local list = Arch.List()
+        T.equal(#list, 11, "all 11 archetypes self-registered")
+        T.equal(Arch.PickForOccupation("Doctor", "s1", "default").id, "medic", "Doctor -> medic")
+        T.equal(Arch.PickForOccupation("Mechanic", "s2", "default").id, "mechanic_fuel", "Mechanic -> mechanic_fuel")
+        T.equal(Arch.PickForOccupation("Veteran", "s3", "default").id, "arms", "Veteran -> arms")
+        T.equal(Arch.PickForOccupation("Carpenter", "s4", "default").id, "builder", "Carpenter -> builder")
+        T.equal(Arch.PickForOccupation("Electrician", "s5", "default").id, "tech_salvager", "Electrician -> tech_salvager")
+        local scrap = Arch.Get("survivor_junk")
+        T.truthy(scrap and scrap.excludeFromMerchantPool == true, "survivor_junk excluded from pool")
+        for i = 1, 20 do
+            local p = Arch.PickForSeed("merchant_" .. i, "default")
+            T.truthy(p and p.id ~= "survivor_junk", "merchant pool never picks survivor_junk")
+        end
+    end)
+
+    T.test("marketsense_price_scale_indexes_budgets_and_treasury", function()
+        T.addPackagePaths()
+        resetCommonModules()
+        local Builtins = require("DTCommon/Registries/LoadBuiltins")
+        local Arch = Builtins.TraderArchetypes
+        local Gateway = require("DTCommon/DTCommon_MarketSenseGateway")
+        local Schema = require("DTCommon/DTCommon_MarketSchema")
+        local medic = Arch.Get("medic")
+
+        installCatalogMock({}, 50)
+        T.equal(Gateway.GetPriceScaleFactor(), 0.5, "0.5x scale")
+        local bLow = Arch.DeriveBudget("seed_budget_1", medic, "commercial")
+        local mLow = Schema.NormalizeMarket({ settlementID = "s1", wealth = 0.5 }, "s1")
+
+        installCatalogMock({}, 100)
+        T.equal(Gateway.GetPriceScaleFactor(), 1.0, "1.0x scale")
+        local bMid = Arch.DeriveBudget("seed_budget_1", medic, "commercial")
+        local mMid = Schema.NormalizeMarket({ settlementID = "s1", wealth = 0.5 }, "s1")
+
+        installCatalogMock({}, 500)
+        T.equal(Gateway.GetPriceScaleFactor(), 5.0, "5.0x scale")
+        local bHigh = Arch.DeriveBudget("seed_budget_1", medic, "commercial")
+        local mHigh = Schema.NormalizeMarket({ settlementID = "s1", wealth = 0.5 }, "s1")
+
+        T.truthy(bLow < bMid and bMid < bHigh, "budgets strictly scale with MarketSense price index")
+        T.truthy(mLow.treasury < mMid.treasury and mMid.treasury < mHigh.treasury, "treasuries strictly scale")
+        T.truthy(bHigh >= bMid * 4 and bHigh <= bMid * 6, "5x scale budget proportional")
+    end)
+
+    T.test("trader_capacity_tiers_and_hoomans_used_weight_truth", function()
+        T.addPackagePaths()
+        resetCommonModules()
+        require("DTCommon/Registries/LoadBuiltins")
+        local Cap = require("DTCommon/DTCommon_TraderCapacity")
+        local store = { _w = 24.5, getWeight = function(self) return self._w end }
+
+        local scrapMax = Cap.ResolveMaxWeight({ id = "t:scrap", sp = "survivor_junk" }, store)
+        local roamMax = Cap.ResolveMaxWeight({ id = "t:roam", sp = "medic" }, store)
+        local resMax = Cap.ResolveMaxWeight({ id = "t:res", sp = "general", ca = { worldRole = "resident" } }, store, { wealth = 0.5 })
+        T.truthy(scrapMax >= 20 and scrapMax <= 45, "scrap maxWeight in tier: " .. tostring(scrapMax))
+        T.truthy(roamMax >= 65 and roamMax <= 160, "roaming maxWeight in tier: " .. tostring(roamMax))
+        T.truthy(resMax >= 400 and resMax <= 1000, "resident maxWeight in tier: " .. tostring(resMax))
+        T.equal(Cap.ResolveUsedWeight(store), 24.5, "usedWeight always store:getWeight()")
+
+        -- Verify DTHoomans_CaravanService_Spec uses store:getWeight() and no (1+red) bag inflation
+        _G.PNC = {
+            Factions = {
+                Get = function() return { memberIDs = { n1 = true, n2 = true }, tags = { mobileGroup = true } } end,
+                IsMobileGroup = function() return true end,
+            },
+            Registry = {
+                Get = function(id)
+                    return {
+                        id = id, alive = true,
+                        inventory = {
+                            items = {
+                                bag = { wornSlot = "Back", bagContainer = {}, maxWeight = 20, weightReduction = 80 },
+                            },
+                        },
+                    }
+                end,
+            },
+            Inventory = {
+                GetWeightState = function() return { usedWeight = 999, maxWeight = 999 } end,
+            },
+        }
+        package.loaded["DTCommon/DTCommon_TraderGeneration"] = { RegisterProvider = function() end }
+        package.loaded["PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldGeneration"] = {}
+        local Spec = T.load("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Spec.lua")
+        local used, maxW = Spec.GetCapacity({ g = "f1", sp = "general" }, store)
+        T.equal(used, 24.5, "DTHoomans usedWeight must be store:getWeight(), not personal NPC gear")
+        -- 2 members * 20 + 2 bags * 20 = 80, * 1.05 (general) = 84 (NOT 20*(1+0.8)*2!)
+        T.equal(maxW, 84, "DTHoomans bag maxWeight must not apply (1+red) volume inflation")
+        _G.PNC = nil
+    end)
+
+    T.test("curated_stock_guarantees_filters_caps_and_restock", function()
+        T.addPackagePaths()
+        resetCommonModules()
+        require("DTCommon/Registries/LoadBuiltins")
+        local catalog = {
+            makeItem("Base.Bandage", "Medical", "Medical.FirstAid", 15, 0.2, { "FirstAid", "Bandage" }, { stock = { min = 2, max = 50 } }),
+            makeItem("Base.Disinfectant", "Medical", "Liquid.Medical", 45, 0.5, { "FirstAid", "LiquidMedical" }, { blacklisted = true }),
+            makeItem("Base.Pills", "Medical", "Medical.FirstAid", 30, 0.2, { "FirstAid" }),
+            makeItem("Base.Splint", "Medical", "Medical.FirstAid", 25, 0.4, { "FirstAid" }),
+            makeItem("Base.WaterBottleFull", "Beverage", "Beverage.Water", 12, 1.0, { "BeverageWater" }),
+            makeItem("Base.HairDyeBlack", "Misc", "Cosmetics", 10, 0.1, { "LiquidHairDye" }, { stock = { min = 5, max = 30 } }),
+            makeItem("Base.DogFood", "Food", "Pet", 8, 0.3, { "FoodPetFood" }),
+            makeItem("Base.CakeSlice", "Food", "Perishable", 6, 0.2, { "FoodPerishable", "FoodPerishableBaking" }),
+            makeItem("Base.Hammer", "Tool", "Carpentry", 40, 1.0, { "Tool", "ToolCarpentry" }, { stock = { min = 1, max = 20 } }),
+            makeItem("Base.Katana", "Weapon", "LongBlade", 500, 2.0, { "Weapon", "WeaponMelee", "Rarity.Legendary" }, { rarity = "Legendary", stock = { min = 1, max = 10 } }),
+        }
+        installCatalogMock(catalog, 100)
+        local Gen = require("DTCommon/DTCommon_StockGenerator")
+        local Curation = require("DTCommon/DTCommon_StockCuration")
+        local candidates = Gen.GenerateCandidates({
+            seed = "medic-curated-1",
+            specialty = "medic",
+            itemCount = 12,
+            maxWeight = 80,
+            wealth = 0.85,
+        }, function(ft)
+            for i = 1, #catalog do
+                if catalog[i].fullType == ft then
+                    if catalog[i].blacklisted then return { ok = false } end
+                    return { ok = true, intrinsicPrice = catalog[i].price }
+                end
+            end
+            return { ok = false }
+        end)
+
+        local seen = {}
+        for i = 1, #candidates do seen[candidates[i].fullType] = candidates[i] end
+        T.truthy(seen["Base.Bandage"] ~= nil, "Field Medic guaranteed Base.Bandage")
+        T.falsy(seen["Base.Disinfectant"] ~= nil, "blacklisted guaranteed item skipped cleanly")
+        T.falsy(seen["Base.HairDyeBlack"] ~= nil, "Hair Dye filtered out on Field Medic")
+        T.falsy(seen["Base.DogFood"] ~= nil, "Dog Food filtered out on Field Medic")
+        T.falsy(seen["Base.CakeSlice"] ~= nil, "Fresh perishable filtered out on roaming Field Medic")
+        if seen["Base.Hammer"] then
+            T.truthy(seen["Base.Hammer"].quantity <= 3, "Tool stack capped <= 3")
+        end
+        if seen["Base.Katana"] then
+            T.equal(seen["Base.Katana"].quantity, 1, "Legendary always capped at 1")
+        end
+        T.truthy(seen["Base.Bandage"].quantity <= 15, "Bandage stack capped <= 15")
+
+        local lo, hi = Curation.RoleStackCap(catalog[9], "Base.Hammer")
+        T.equal(lo, 1, "tool cap min 1")
+        T.equal(hi, 3, "tool cap max 3")
+    end)
+
+    T.test("appetite_5_stages_strictness_quirks_and_override", function()
+        T.addPackagePaths()
+        resetCommonModules()
+        require("DTCommon/Registries/LoadBuiltins")
+        local catalog = {
+            makeItem("Base.CompostBag", "Resource", "Gardening", 15, 2.0, { "GardeningCompost" }),
+            makeItem("Base.HairDye", "Misc", "Cosmetics", 10, 0.2, { "LiquidHairDye" }),
+            makeItem("Base.Cigarettes", "Misc", "Smoking", 8, 0.1, { "Smoking" }),
+            makeItem("Base.Apple", "Food", "Fruit", 6, 0.2, { "Food", "FoodPerishableFruits" }),
+            makeItem("Base.RustyPipe", "Weapon", "Blunt", 20, 1.5, { "Weapon", "WeaponMelee", "BrokenWeapon" }),
+            makeItem("Base.Bandage", "Medical", "FirstAid", 15, 0.2, { "FirstAid", "Bandage" }),
+            makeItem("Base.CannedBeans", "Food", "Canned", 18, 0.8, { "Food", "FoodNonPerishableCanned" }),
+            makeItem("Base.Whiskey", "Beverage", "Alcohol", 30, 0.7, { "BeverageAlcohol" }),
+        }
+        installCatalogMock(catalog, 100)
+        require("DTCommon/DTCommon_MarketSenseGateway")
+        local App = require("DTCommon/DTCommon_TraderAppetite")
+        local medic = { id = "t:medic", sp = "medic", ca = { quirk = "none" } }
+        local smokerMedic = { id = "t:medic:s", sp = "medic", ca = { quirk = "smoker" } }
+        local starvingArms = { id = "t:arms", sp = "arms", ca = { quirk = "none", urgentFood = true } }
+        local salvageMech = { id = "t:mech", sp = "mechanic_fuel", ca = { quirk = "none" } }
+        local emptyStore = { count = function() return 0 end }
+        local fullAppleStore = { count = function(_, ft) return ft == "Base.Apple" and 99 or 0 end }
+        local almostFullAppleStore = { count = function(_, ft) return ft == "Base.Apple" and 2 or 0 end }
+        local rottenItem = { isRotten = function() return true end }
+
+        -- Stage 1: Hygiene blocks rotten even in Open mode
+        local vRot = App.Evaluate(medic, emptyStore, "Base.Apple", rottenItem, {}, { strictness = "open" })
+        T.truthy(vRot.refused == true and vRot.reason == "Spoiled", "Rotten refused even in Open mode")
+
+        -- Stage 1 salvage exception: Mechanic accepts BrokenWeapon as salvage
+        local vSalvage = App.Evaluate(salvageMech, emptyStore, "Base.RustyPipe", nil, {}, { strictness = "realistic" })
+        T.truthy(vSalvage.accepted == true and vSalvage.buybackMult == 0.30, "Mechanic accepts broken weapon at salvage rate")
+
+        -- Stage 2: Field Medic refuses Compost, Hair Dye, and Cigarettes
+        T.truthy(App.Evaluate(medic, emptyStore, "Base.CompostBag", nil, {}, {}).refused == true, "Medic refuses Compost")
+        T.truthy(App.Evaluate(medic, emptyStore, "Base.HairDye", nil, {}, {}).refused == true, "Medic refuses Hair Dye")
+        T.truthy(App.Evaluate(medic, emptyStore, "Base.Cigarettes", nil, {}, {}).refused == true, "Medic refuses Cigarettes")
+
+        -- Stage 2 quirk override: Smoker Medic prefers Cigarettes
+        local vSmoke = App.Evaluate(smokerMedic, emptyStore, "Base.Cigarettes", nil, {}, {})
+        T.truthy(vSmoke.accepted == true and vSmoke.tier == "PREFERRED", "Smoker quirk accepts Cigarettes as PREFERRED")
+
+        -- Stage 3: Overstock clamp & refusal
+        local vPartial = App.Evaluate(medic, almostFullAppleStore, "Base.Apple", nil, {}, {})
+        T.truthy(vPartial.accepted == true and vPartial.maxAcceptQty == 2, "Apples clamped to holdCap-held (4-2=2)")
+        local vFull = App.Evaluate(medic, fullAppleStore, "Base.Apple", nil, {}, {})
+        T.truthy(vFull.refused == true and vFull.reason == "Overstocked", "Full apple stock refused")
+
+        -- Stage 4: Strictness modes (Realistic vs Lenient vs Open)
+        local vLenient = App.Evaluate(medic, emptyStore, "Base.Whiskey", nil, {}, { strictness = "lenient" })
+        T.truthy(vLenient.accepted == true and vLenient.tier == "RELUCTANT", "Lenient downgrades off-trade to RELUCTANT")
+        local vRealistic = App.Evaluate(medic, emptyStore, "Base.Whiskey", nil, {}, { strictness = "realistic" })
+        T.truthy(vRealistic.refused == true and vRealistic.reason == "Not my line", "Realistic refuses off-trade")
+
+        -- Stage 5: Urgent food pressure overrides Arms Dealer refusal
+        local vUrgent = App.Evaluate(starvingArms, emptyStore, "Base.CannedBeans", nil, {}, { strictness = "realistic" })
+        T.truthy(vUrgent.accepted == true and vUrgent.tier == "WANTED", "Urgent food overrides Stage 4 refusal")
+        T.equal(App.ClampNoArbitrage(99, 100), 92, "No-arbitrage clamps sell <= floor(buy * 0.92)")
+    end)
+
+    T.test("archetype_visuals_applied_to_caravan_presets", function()
+        T.addPackagePaths()
+        resetCommonModules()
+        require("DTCommon/Registries/LoadBuiltins")
+        local Presets = require("DTCommon/DTCommon_TraderPresets")
+        local built = Presets.BuildMembers({
+            seed = "visual-test-1",
+            memberCount = 2,
+            archetype = "medic",
+        })
+        T.truthy(built and built.memberSpecs and #built.memberSpecs == 2, "BuildMembers succeeded")
+        local merchant = built.memberSpecs[1]
+        T.equal(merchant.visualProfile, "dt_trader_medic", "medic visualProfile applied to caravan merchant")
+        T.equal(merchant.traderArchetypeID, "medic", "traderArchetypeID attached")
+        local hasDoctorCoat = false
+        for i = 1, #(merchant.startingItems or {}) do
+            if merchant.startingItems[i].fullType == "Base.JacketLong_Doctor" then
+                hasDoctorCoat = true
+            end
+        end
+        T.truthy(hasDoctorCoat, "medic doctor coat applied to caravan merchant items")
+    end)
+end)
+
+return T.finish("market_economy.archetype_logistics_appetite")

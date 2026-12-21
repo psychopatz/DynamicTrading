@@ -161,6 +161,7 @@ local function resolvePublicTitle(traderID, snapshot, options)
         local ok, name = pcall(pres.ResolvePublicName, traderID, actorID, record, {
             fallback = "Stranger",
             includeRole = true,
+            archetypeLabel = snapshot and snapshot.archetypeLabel or nil,
             provider = options.provider or (ca and ca.provider) or nil,
         })
         if ok and name and tostring(name) ~= "" then

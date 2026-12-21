@@ -403,9 +403,52 @@ function Presets.PresetIDForMember(memberIndex)
     return "dt.guard.sidearm"
 end
 
-function Presets.Resolve(presetID, memberIndex, identitySeed, actorID)
+local function resolveArchetypeVisual(archetypeOverride, seed, settlementProfileID)
+    local arch = nil
+    if type(archetypeOverride) == "table" then
+        arch = archetypeOverride
+    elseif type(archetypeOverride) == "string" and archetypeOverride ~= "" then
+        local reg = rawget(DTCommon, "TraderArchetypes")
+        if reg and type(reg.Get) == "function" then arch = reg.Get(archetypeOverride) end
+    elseif archetypeOverride ~= false then
+        local reg = rawget(DTCommon, "TraderArchetypes")
+        if reg and type(reg.PickForSeed) == "function" and seed then
+            arch = reg.PickForSeed(seed, settlementProfileID)
+        end
+    end
+    if type(arch) == "table" and type(arch.visual) == "table" then
+        return arch.visual, arch
+    end
+    return nil, arch
+end
+
+local function buildClothingItems(clothing)
+    local out = {}
+    if type(clothing) ~= "table" then return out end
+    for i = 1, #clothing do
+        local c = clothing[i]
+        if type(c) == "table" and c.type then
+            out[#out + 1] = item(c.type, c.wornSlot)
+        end
+    end
+    return out
+end
+
+function Presets.Resolve(presetID, memberIndex, identitySeed, actorID, archetypeOverride)
     local requestedID = tostring(presetID or "")
     local definition = DEFINITIONS[requestedID]
+    local visualOverride, resolvedArchetype = nil, nil
+    if requestedID == "dt.trader.caravan" and definition then
+        visualOverride, resolvedArchetype = resolveArchetypeVisual(archetypeOverride, actorID or identitySeed, nil)
+        if visualOverride and type(visualOverride.clothing) == "table" and #visualOverride.clothing > 0 then
+            definition = copy(definition)
+            definition.clothing = copy(visualOverride.clothing)
+            definition.items = buildClothingItems(visualOverride.clothing)
+            if visualOverride.visualProfile then
+                definition.visualProfile = tostring(visualOverride.visualProfile)
+            end
+        end
+    end
     memberIndex = math.max(1, math.floor(tonumber(memberIndex) or 1))
     local generatedIdentity = definition
         and generateIdentity(definition, requestedID, identitySeed, actorID)
@@ -435,11 +478,12 @@ function Presets.Resolve(presetID, memberIndex, identitySeed, actorID)
             identitySeed = identitySeed,
             identity = identity,
             isFemale = tostring(identity.gender or ""):lower() == "female",
-            archetypeID = legacyArchetypeID,
+            archetypeID = (resolvedArchetype and resolvedArchetype.id) or legacyArchetypeID,
+            traderArchetypeID = resolvedArchetype and resolvedArchetype.id or nil,
             tacticalClass = "neutral",
-            visualProfile = coreDefinition.visualProfile,
-            appearance = corePlan.appearance,
-            startingItems = corePlan.starterItems,
+            visualProfile = (visualOverride and visualOverride.visualProfile) or coreDefinition.visualProfile,
+            appearance = (visualOverride and visualOverride.clothing and appearanceFor(definition)) or corePlan.appearance,
+            startingItems = (visualOverride and visualOverride.clothing and copy(definition.items)) or corePlan.starterItems,
             inventoryAuthority = "canonical",
             equipment = corePlan.equipment,
             coreArchetypeID = corePlan.archetypeID,
@@ -487,7 +531,8 @@ function Presets.Resolve(presetID, memberIndex, identitySeed, actorID)
         identitySeed = identitySeed,
         identity = identity,
         isFemale = gender == "female",
-        archetypeID = definition.archetypeID,
+        archetypeID = (resolvedArchetype and resolvedArchetype.id) or definition.archetypeID,
+        traderArchetypeID = resolvedArchetype and resolvedArchetype.id or nil,
         tacticalClass = "neutral",
         visualProfile = definition.visualProfile,
         appearance = corePlan and corePlan.appearance
@@ -528,8 +573,9 @@ function Presets.BuildMembers(spec)
         actorID = tostring(actorID or (prefix .. ":member:" .. tostring(index)))
         local presetID = Presets.PresetIDForMember(index)
         local memberSeed = tostring(seed) .. ":" .. presetID .. ":" .. tostring(index)
+        local memberArchetype = (index == 1) and (spec.archetype or spec.specialty) or false
         local member, reason = Presets.Resolve(
-            presetID, index, memberSeed, actorID)
+            presetID, index, memberSeed, actorID, memberArchetype)
         if not member then return nil, reason end
         member.extensions = member.extensions or {}
         local provider = tostring(spec.providerID or spec.provider or "")
