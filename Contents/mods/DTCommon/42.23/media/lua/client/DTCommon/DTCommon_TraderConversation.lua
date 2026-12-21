@@ -327,30 +327,73 @@ function Conversation.BuildSpec(traderID, actorID, options)
         local squadMembers = Squad.BuildMembers(traderID, record, roster, actorID, semanticOptions)
         if #squadMembers > 0 then
             spec.sceneMode = "squad"
+            spec.choicePartVisible = false
             spec.squadMembers = squadMembers
             spec.backgroundID = options.backgroundID or "auto"
             spec.sceneTitle = Squad.BuildSceneTitle(traderID, record, ca, knowledge, faction, semanticOptions.provider)
+            -- Lightweight retargeting: selecting a survivor spotlights them and
+            -- retargets TYPE TO TALK without tearing down or re-greeting the session.
             spec.onSelectSquadMember = function(member)
                 local targetID = type(member) == "table" and tostring(member.actorID or "") or ""
+                if targetID == "" then return false end
+                spec.npcID = targetID
+                conversationContext.actorID = targetID
+                conversationContext.npcID = targetID
+                conversationContext.role = (leaderID ~= "" and targetID == leaderID) and "merchant" or "guard"
+                conversationContext.traderRole = conversationContext.role
                 local core = PsychopatzCore and PsychopatzCore.Conversation or nil
-                local activeHost = core and type(core.GetActiveHost) == "function" and core.GetActiveHost(actorID) or (core and core.instance or nil)
-                local currentID = (activeHost and activeHost.session and tostring(activeHost.session.npcID or "")) or actorID
-                if targetID == "" or targetID == currentID then return false end
-                local switchOpts = Context.CopyOptions(options)
-                switchOpts.sceneMode = "squad"
-                switchOpts.fullView = true
-                switchOpts.backgroundID = spec.backgroundID
-                switchOpts.roster = roster
-                switchOpts.displayName = nil
-                switchOpts.mode = effectiveMode
-                switchOpts.role = (leaderID ~= "" and targetID == leaderID) and "merchant" or "guard"
-                if activeHost and type(activeHost.refreshSpec) == "function" then
-                    local nextSpec = Conversation.BuildSpec(traderID, targetID, switchOpts)
-                    if nextSpec then return activeHost:refreshSpec(nextSpec) end
+                local activeHost = core and type(core.GetActiveHost) == "function"
+                    and core.GetActiveHost(actorID) or (core and core.instance or nil)
+                if activeHost and activeHost.session then
+                    activeHost.session.npcID = targetID
                 end
-                return Conversation.Open(traderID, targetID, switchOpts)
+                return true
             end
-            switchToMemberFn = spec.onSelectSquadMember
+            -- Clicking "Talk" beneath a selected survivor enters the EXACT same
+            -- focused Talk pipeline as right-clicking a live NPC in the world.
+            spec.onTalkSquadMember = function(member)
+                local targetID = type(member) == "table" and tostring(member.actorID or "") or actorID
+                if targetID == "" then return false end
+                local talkHandler = Conversation._externalTalkMemberHandler
+                if type(talkHandler) == "function" then
+                    local ok, handled = pcall(talkHandler, targetID, member, {
+                        traderID = traderID,
+                        record = record,
+                        roster = roster,
+                        options = options,
+                    })
+                    if ok and handled == true then return true end
+                end
+                local talkOpts = Context.CopyOptions(options)
+                talkOpts.sceneMode = "single"
+                talkOpts.fullView = false
+                talkOpts.inline = false
+                talkOpts.mode = "in_person"
+                talkOpts.roster = roster
+                talkOpts.role = (leaderID ~= "" and targetID == leaderID) and "merchant" or "guard"
+                return Conversation.Open(traderID, targetID, talkOpts)
+            end
+            -- Clicking "View Character" beneath a selected survivor opens the
+            -- unified Core CharacterWindow (with PH disclaimer tabs in standalone).
+            spec.onViewSquadCharacter = function(member)
+                local targetID = type(member) == "table" and tostring(member.actorID or "") or actorID
+                if targetID == "" then return false end
+                local cw = PsychopatzCore and PsychopatzCore.CharacterWindow or nil
+                if not cw then
+                    local ok, loaded = pcall(require, "PsychopatzCore/UI/CharacterWindow/PsychopatzCharacterWindow")
+                    if ok then cw = loaded end
+                end
+                if cw and type(cw.Open) == "function" then
+                    cw.Open(targetID, "Info", {
+                        displayName = member and member.displayName or nil,
+                        role = member and member.role or nil,
+                        provider = semanticOptions.provider,
+                    })
+                    return true
+                end
+                return false
+            end
+            switchToMemberFn = spec.onTalkSquadMember
         end
     end
 
@@ -369,6 +412,11 @@ function Conversation.BuildSpec(traderID, actorID, options)
     end
 
     return spec
+end
+
+function Conversation.SetExternalTalkMemberHandler(fn)
+    Conversation._externalTalkMemberHandler = type(fn) == "function" and fn or nil
+    return true
 end
 
 function Conversation.Open(traderID, actorID, options)

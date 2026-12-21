@@ -389,6 +389,7 @@ function Choices.BuildLandingChoices(liveCtx, params)
         isFarewell = true,
         text = localizedText(GOODBYE_TEXT_SOURCE, "choice.goodbye", "That's all. Stay safe."),
         response = localizedText(GOODBYE_TEXT_SOURCE, "response.goodbye", "You too."),
+        suppressNextPrompt = true,
         close = true,
         order = 100,
     }

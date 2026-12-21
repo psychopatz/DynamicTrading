@@ -109,8 +109,17 @@ function Squad.BuildMembers(traderID, record, roster, activeActorID, options)
             pcall(akClient.Request, key)
         end
         local name = Squad.ResolveMemberName(traderID, key, record, isLeader, provider)
-        local plateRole = (memberKnowledge and memberKnowledge.roleKnown == true
-            and memberKnowledge.knownRoleLabel) or ""
+        local plateRole = ""
+        if memberKnowledge and memberKnowledge.roleKnown == true then
+            local rawLabel = memberKnowledge.knownRoleLabel
+            if rawLabel and rawLabel ~= "" then
+                plateRole = tostring(rawLabel)
+            elseif internalRole == "guard" or internalRole == "caravan_guard" then
+                plateRole = "Guard"
+            elseif internalRole == "merchant" or internalRole == "trader" then
+                plateRole = "Merchant"
+            end
+        end
         local baseName = (memberKnowledge and memberKnowledge.nameKnown == true
             and memberKnowledge.knownName) or "Stranger"
         if not (memberKnowledge and memberKnowledge.nameKnown == true)
