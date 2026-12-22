@@ -28,15 +28,25 @@ local ABOUT_YOU_SUBMENU_ORDER = {
 }
 
 function Choices.AboutYouPrompt(context)
-    local familiarity = Identity.Familiarity(context)
-    if familiarity >= 45 then return "Sure thing - what do you want to know about me?"
-    elseif familiarity < 15 then return "Depends on what you're asking. What about me?" end
+    local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
+    if dlg and type(dlg.HasPool) == "function" and dlg.HasPool("dt.trader.about_you_prompt") then
+        local line = dlg.Select("dt.trader.about_you_prompt", {
+            actorID = context and context.actorID or "trader",
+            familiarity = Identity.Familiarity(context),
+        })
+        if type(line) == "string" and line ~= "" then return line end
+    end
     return "What do you want to know about me?"
 end
 
 function Choices.IdentityExchangePrompt(context)
-    if Identity.Familiarity(context) >= 25 then
-        return "Tell me your name first, and I'll give you mine."
+    local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
+    if dlg and type(dlg.HasPool) == "function" and dlg.HasPool("dt.trader.identity_prompt") then
+        local line = dlg.Select("dt.trader.identity_prompt", {
+            actorID = context and context.actorID or "trader",
+            familiarity = Identity.Familiarity(context),
+        })
+        if type(line) == "string" and line ~= "" then return line end
     end
     return "Who's asking? Tell me your name first."
 end
@@ -111,6 +121,24 @@ function Choices.BuildIdentityExchange(context, knowledge, canonicalName, canoni
             next = "landing",
             suppressNextPrompt = true,
             order = 10,
+        },
+        {
+            id = "identity.choice.fake_name",
+            text = "Give a fake name",
+            utterance = "You can call me Sam.",
+            response = function()
+                local reply = Identity.SubmitExchange(
+                    context, context.knowledge or knowledge, canonicalName, canonicalParts, {
+                        kind = "identity_claim",
+                        claimMode = "generated",
+                        claimedName = "Sam",
+                    }
+                )
+                return reply
+            end,
+            next = "landing",
+            suppressNextPrompt = true,
+            order = 15,
         },
         {
             id = "identity.choice.refuse_name",

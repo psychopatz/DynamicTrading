@@ -222,5 +222,244 @@ Dialogue.Define({
                 },
             },
         },
+
+        ["dt.trader.trade_choice"] = {
+            {
+                id = "dt_tch_guard",
+                when = { role = "guard" },
+                lines = {
+                    "I'm looking to buy something.",
+                    "You selling anything?",
+                },
+            },
+            {
+                id = "dt_tch_family",
+                when = { bondClass = "family", isEstranged = false },
+                lines = {
+                    "Got anything set aside in your pack?",
+                    "Let's see what you picked up on the road.",
+                },
+            },
+            {
+                id = "dt_tch_warm",
+                when = { stance = "positive" },
+                lines = {
+                    "Mind showing me what you've got today?",
+                    "Got anything good for trade?",
+                },
+            },
+            {
+                id = "dt_tch_neg",
+                when = { stance = "negative" },
+                lines = {
+                    "Show me what you're selling.",
+                    "Let me see what you have to trade.",
+                },
+            },
+            {
+                id = "dt_tch_default",
+                tier = "fallback",
+                lines = {
+                    "I'd like to see what you're selling.",
+                    "Got anything to trade?",
+                },
+            },
+        },
+
+        ["dt.trader.post_trade"] = {
+            {
+                id = "dt_pt_deal_family",
+                when = { didTrade = true, bondClass = "family", isEstranged = false },
+                lines = {
+                    "Always happy to keep family stocked up. Need anything else before I pack up?",
+                },
+            },
+            {
+                id = "dt_pt_deal_warm",
+                when = { didTrade = true, stance = "positive" },
+                lines = {
+                    "Pleasure doing business with you. Anything else while I've got the pack open?",
+                    "Solid swap. Need anything else while we're stopped?",
+                },
+            },
+            {
+                id = "dt_pt_deal_neg",
+                when = { didTrade = true, stance = "negative" },
+                lines = {
+                    "There. Take your stuff. We done?",
+                    "Done. Anything else, make it quick.",
+                },
+            },
+            {
+                id = "dt_pt_deal_def",
+                when = { didTrade = true },
+                lines = {
+                    "Good deal. Anything else while we're here?",
+                    "Fair trade. Need another look before I zip the pack?",
+                },
+            },
+            {
+                id = "dt_pt_nodeal_warm",
+                when = { didTrade = false, stance = "positive" },
+                lines = {
+                    "No worries - let me know if you change your mind.",
+                },
+            },
+            {
+                id = "dt_pt_nodeal_neg",
+                when = { didTrade = false, stance = "negative" },
+                lines = {
+                    "Don't waste my time if you aren't buying.",
+                    "Nothing you want? Then move along.",
+                },
+            },
+            {
+                id = "dt_pt_default",
+                tier = "fallback",
+                lines = {
+                    "Changed your mind? Just let me know if you need something.",
+                },
+            },
+        },
+
+        ["dt.trader.guard_referral"] = {
+            {
+                id = "dt_gr_radio_named_warm",
+                when = { channel = "radio", revealName = true, stance = "positive", requiresTokens = { "target.name" } },
+                lines = { "Copy - I'm just on watch. {target.name} is our merchant - I can pass the radio over." },
+            },
+            {
+                id = "dt_gr_radio_named",
+                when = { channel = "radio", revealName = true, requiresTokens = { "target.name" } },
+                lines = { "Guard on watch here. {target.name} is our merchant - let me pass the mic." },
+            },
+            {
+                id = "dt_gr_live_named_warm",
+                when = { channel = "in_person", revealName = true, stance = "positive", requiresTokens = { "target.name" } },
+                lines = { "Oh, I'm just keeping watch. {target.name} is the merchant - go talk to them if you want to buy something." },
+            },
+            {
+                id = "dt_gr_live_named",
+                when = { channel = "in_person", revealName = true, requiresTokens = { "target.name" } },
+                lines = { "I'm just a guard. {target.name} is the merchant selling stuff - you should talk to {target.name}." },
+            },
+            {
+                id = "dt_gr_radio_neg",
+                when = { channel = "radio", stance = "negative" },
+                lines = { "Wrong person on the mic. Wait if you want the merchant." },
+            },
+            {
+                id = "dt_gr_radio_def",
+                when = { channel = "radio" },
+                lines = { "I just monitor the channel. Hold on, I'll see if our merchant wants to talk." },
+            },
+            {
+                id = "dt_gr_live_neg",
+                when = { stance = "negative" },
+                lines = { "Do I look like a shopkeeper? Go bother the merchant over there." },
+            },
+            {
+                id = "dt_gr_default",
+                tier = "fallback",
+                lines = { "I just watch the perimeter. Talk to the merchant over there if you want to deal." },
+            },
+        },
+
+        ["dt.trader.merchant_referral"] = {
+            {
+                id = "dt_mr_radio_named_warm",
+                when = { channel = "radio", revealName = true, stance = "positive", requiresTokens = { "target.name" } },
+                lines = { "That's {target.name} - keeping watch and monitoring the band for me." },
+            },
+            {
+                id = "dt_mr_radio_named",
+                when = { channel = "radio", revealName = true, requiresTokens = { "target.name" } },
+                lines = { "{target.name} handles security and takes the radio when I'm busy." },
+            },
+            {
+                id = "dt_mr_live_named_warm",
+                when = { channel = "in_person", revealName = true, stance = "positive", requiresTokens = { "target.name" } },
+                lines = { "That's {target.name} - keeps watch and watches my back out on the road." },
+            },
+            {
+                id = "dt_mr_live_named",
+                when = { channel = "in_person", revealName = true, requiresTokens = { "target.name" } },
+                lines = { "{target.name} is guarding the caravan for me." },
+            },
+            {
+                id = "dt_mr_radio_neg",
+                when = { channel = "radio", stance = "negative" },
+                lines = { "My guard covers the channel when I'm busy. Stick to business." },
+            },
+            {
+                id = "dt_mr_radio_def",
+                when = { channel = "radio" },
+                lines = { "One of my guards watches the perimeter and covers the radio." },
+            },
+            {
+                id = "dt_mr_live_neg",
+                when = { stance = "negative" },
+                lines = { "My guard doesn't need to know you. Stick to trading." },
+            },
+            {
+                id = "dt_mr_default",
+                tier = "fallback",
+                lines = { "One of my guards handles security." },
+            },
+        },
+
+        ["dt.trader.radio_guard_pickup"] = {
+            {
+                id = "dt_rgp_named_warm",
+                when = { revealName = true, stance = "positive", requiresTokens = { "target.name" } },
+                lines = { "Hold on, I'm on watch right now - I'll pass the radio to {target.name}, our merchant." },
+            },
+            {
+                id = "dt_rgp_named",
+                when = { revealName = true, requiresTokens = { "target.name" } },
+                lines = { "This is the guard on watch. Hang on, {target.name} is the merchant - let me pass the mic." },
+            },
+            {
+                id = "dt_rgp_neg",
+                when = { stance = "negative" },
+                lines = { "What do you want? I'm not the merchant - wait a second." },
+            },
+            {
+                id = "dt_rgp_default",
+                tier = "fallback",
+                lines = { "I'm watching the perimeter right now. Hold on, I'll get the merchant." },
+            },
+        },
+
+        ["dt.trader.about_you_prompt"] = {
+            {
+                id = "dt_ay_warm",
+                when = { familiarity = { min = 45 } },
+                lines = { "Sure thing - what do you want to know about me?" },
+            },
+            {
+                id = "dt_ay_cautious",
+                when = { familiarity = { max = 14 } },
+                lines = { "Depends on what you're asking. What about me?" },
+            },
+            {
+                id = "dt_ay_default",
+                tier = "fallback",
+                lines = { "What do you want to know about me?" },
+            },
+        },
+
+        ["dt.trader.identity_prompt"] = {
+            {
+                id = "dt_idp_warm",
+                when = { familiarity = { min = 25 } },
+                lines = { "Tell me your name first, and I'll give you mine." },
+            },
+            {
+                id = "dt_idp_default",
+                tier = "fallback",
+                lines = { "Who's asking? Tell me your name first." },
+            },
+        },
     },
 })

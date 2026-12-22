@@ -1,6 +1,8 @@
--- Closed-end interactive trader social & haggle story backed by DialogueStories.
+-- Closed-end interactive trader social, haggle, and market negotiation stories
+-- backed by PsychopatzCore.ConvoEngine.DialogueStories.
 -- One blueprint serves Player-initiated, NPC-initiated, and NPC-NPC autonomous
--- exchanges with bounded ActorSocialAuthority effects.
+-- exchanges with bounded ActorSocialAuthority effects, >= 3 choices at every
+-- branch, and kinship/bond awareness.
 
 local Stories = require "PsychopatzCore/ConvoEngine/DialogueStories"
 
@@ -12,6 +14,28 @@ Stories.Define({
     cooldownMs = 120000,
 
     opening = {
+        {
+            id = "dt_story_open_family",
+            when = { bondClass = "family", isEstranged = false },
+            lines = {
+                "Hey {listener.vocative} - glad to see family still breathing! Need gear from the pack or just catching your breath?",
+                "You don't have to stand in line like a stranger. What can I pull from the stock for you?",
+            },
+        },
+        {
+            id = "dt_story_open_lover",
+            when = { relBond = { "lover", "spouse" } },
+            lines = {
+                "Best sight on the highway all week. Want to look over what I saved for you, love?",
+            },
+        },
+        {
+            id = "dt_story_open_estranged",
+            when = { bondClass = "family", isEstranged = true },
+            lines = {
+                "Save the family talk - business is business. Here to trade or not?",
+            },
+        },
         {
             id = "dt_story_open_warm",
             when = { stance = "positive" },
@@ -47,9 +71,20 @@ Stories.Define({
         {
             id = "fair_deal",
             label = "Respect their work - offer fair barter",
-            say = { "Long as the gear's solid, I'm happy to pay a fair price. Rough roads out there." },
-            aiBias = { compassion = 2, sociability = 1, friend = 2, forthcoming = 2, aggression = -1 },
+            say = {
+                "Long as the gear's solid, I'm happy to pay a fair price. Rough roads out there.",
+                "You haul supplies through this mess, you earn your cut. Let's make a fair deal.",
+            },
+            aiBias = { compassion = 2, sociability = 1, friend = 2, family = 3, lover = 3, forthcoming = 2, aggression = -1 },
             replies = {
+                {
+                    id = "dt_story_fair_kin",
+                    when = { bondClass = { "family", "lover" }, isEstranged = false },
+                    lines = { "Always look out for our own. I'll knock extra off the price for you." },
+                    effects = { approval = 3, respect = 2, familiarity = 2, tradeDiscount = 8 },
+                    action = "trade",
+                    done = true,
+                },
                 {
                     id = "dt_story_fair_warm",
                     when = { stance = "positive" },
@@ -79,8 +114,11 @@ Stories.Define({
         {
             id = "haggle_firm",
             label = "Haggle firmly - drive a sharp bargain",
-            say = { "I know what supplies are worth out here. Cut the padding and give me real numbers." },
-            aiBias = { materialism = 2, bravery = 1, aggression = 1 },
+            say = {
+                "I know what supplies are worth out here. Cut the padding and give me real numbers.",
+                "Skip the tourist markup and give me honest numbers.",
+            },
+            aiBias = { materialism = 2, bravery = 1, aggression = 1, tactical = 1 },
             replies = {
                 {
                     id = "dt_story_haggle_material",
@@ -111,15 +149,18 @@ Stories.Define({
         {
             id = "road_intel",
             label = "Swap road intel first",
-            say = { "Before we open bags - anything nasty on the roads you came through?" },
-            aiBias = { loyalty = 1, sociability = 2, forthcoming = 2 },
+            say = {
+                "Before we open bags - anything nasty on the roads you came through?",
+                "How's the highway looking? Tell me what you saw before we deal.",
+            },
+            aiBias = { loyalty = 1, sociability = 2, forthcoming = 2, caution = 1 },
             replies = {
                 {
                     id = "dt_story_intel_brave",
                     when = { personalityBravery = "high" },
                     lines = { "Smart to ask first. Keep off the main strip - dead are thicker there since yesterday." },
                     effects = { respect = 2, approval = 1, familiarity = 2 },
-                    action = "trade",
+                    action = "share_gossip",
                     done = true,
                 },
                 {
@@ -135,8 +176,11 @@ Stories.Define({
         {
             id = "accuse_gouging",
             label = "Call out their prices as a rip-off",
-            say = { "Half the traders on these roads are vultures charging double for scrap." },
-            aiBias = { aggression = 3, rival = 2, compassion = -2, stressed = 1 },
+            say = {
+                "Half the traders on these roads are vultures charging double for scrap.",
+                "These prices are highway robbery without the gun.",
+            },
+            aiBias = { aggression = 3, rival = 2, nemesis = 3, compassion = -2, stressed = 1 },
             replies = {
                 {
                     id = "dt_story_accuse_hostile",
@@ -148,7 +192,7 @@ Stories.Define({
                             id = "apologize_trader",
                             label = "Walk it back - keep trade open",
                             say = { "Alright, that was out of line. Been a long week - let's just trade." },
-                            aiBias = { forgiveness = 2, compassion = 1 },
+                            aiBias = { forgiveness = 2, compassion = 1, friend = 1 },
                             replies = {
                                 {
                                     id = "dt_story_apology_ok",
@@ -161,10 +205,26 @@ Stories.Define({
                             },
                         },
                         {
+                            id = "pragmatic_look_anyway",
+                            label = "Drop the argument - just look at the stock",
+                            say = { "Skip the lecture. Open the pack and let the gear speak for itself." },
+                            aiBias = { tactical = 2, materialism = 2, caution = 1 },
+                            replies = {
+                                {
+                                    id = "dt_story_prag_ok",
+                                    tier = "fallback",
+                                    lines = { "Look all you want. Prices stay where they are." },
+                                    effects = { respect = 1 },
+                                    action = "trade",
+                                    done = true,
+                                },
+                            },
+                        },
+                        {
                             id = "walk_away_clash",
                             label = "Double down and walk off",
                             say = { "Keep your overpriced junk. Plenty of other folks willing to deal." },
-                            aiBias = { aggression = 2, rival = 2, forgiveness = -1 },
+                            aiBias = { aggression = 2, rival = 2, nemesis = 2, forgiveness = -1 },
                             replies = {
                                 {
                                     id = "dt_story_walk_off",
@@ -191,6 +251,153 @@ Stories.Define({
                     lines = { "Nobody's forcing you to buy. Look or move along." },
                     effects = { approval = -2, tradeMarkup = 3 },
                     done = true,
+                },
+            },
+        },
+    },
+})
+
+-- ============================================================================
+-- 2. TRADER MARKET & SUPPLY NEGOTIATION (3-choice closed-end branching story)
+-- ============================================================================
+Stories.Define({
+    id = "dt.trader.market_negotiation",
+    owner = "DynamicTrading",
+    maxDepth = 2,
+    trigger = { intent = "QUESTION", subject = "MARKET_RUMOR" },
+    cooldownMs = 120000,
+
+    endings = {
+        deal_locked = {
+            lines = { "Good doing business. Keep my frequency handy." },
+            effects = { approval = 2, respect = 2, familiarity = 2 },
+            action = "trade",
+        },
+        route_note = {
+            lines = { "I'll remember you next time I'm hauling through this stretch." },
+            effects = { familiarity = 2, trust = 1 },
+        },
+    },
+
+    opening = {
+        {
+            id = "dt_mkt_open_warm",
+            when = { stance = "positive" },
+            lines = {
+                "Market's been shifting fast this week - shortages in one town, surplus in the next. Want the full picture?",
+            },
+        },
+        {
+            id = "dt_mkt_open_neg",
+            when = { stance = "negative" },
+            lines = {
+                "Prices go up when the roads turn red. You buying, selling, or just fishing for free tips?",
+            },
+        },
+        {
+            id = "dt_mkt_open_default",
+            tier = "fallback",
+            lines = {
+                "Supply lines are tight right now, which means good trades if you know what folks are desperate for.",
+            },
+        },
+    },
+
+    choices = {
+        {
+            id = "mkt_offer_supply",
+            label = "Offer to supply what settlements need",
+            say = {
+                "Tell me what's running short and I'll keep an eye out on my runs.",
+                "If folks are paying extra for certain gear, point me at the shortlist.",
+            },
+            aiBias = { materialism = 2, sociability = 2, friend = 2, forthcoming = 2 },
+            replies = {
+                {
+                    id = "dt_mkt_sup_warm",
+                    when = { stance = "positive" },
+                    lines = { "Now you're talking like a partner. Bring me clean stock and I'll cut you a better margin." },
+                    effects = { approval = 2, respect = 2, tradeDiscount = 4 },
+                    choices = {
+                        {
+                            id = "mkt_open_pack_now",
+                            label = "Trade right now",
+                            say = { "Might already have some of it in my bag. Let's look." },
+                            aiBias = { materialism = 2, forthcoming = 1 },
+                            replies = {
+                                { id = "dt_mkt_now_ok", tier = "fallback", lines = { "Pack's open - show me what you brought." }, ["goto"] = "deal_locked" },
+                            },
+                        },
+                        {
+                            id = "mkt_summon_later",
+                            label = "Ask them to swing by your camp later",
+                            say = { "Swing by our spot on your next loop - we'll have a haul ready." },
+                            aiBias = { loyalty = 2, sociability = 2, tactical = 1 },
+                            replies = {
+                                { id = "dt_mkt_sum_ok", tier = "fallback", lines = { "Mark your coordinates - I'll route past when the pack's loaded." }, action = "summon_caravan", done = true },
+                            },
+                        },
+                        {
+                            id = "mkt_keep_in_mind",
+                            label = "Keep it in mind for later",
+                            say = { "Got it. I'll flag you down once I turn some up." },
+                            aiBias = { caution = 2, guarded = 1 },
+                            replies = {
+                                { id = "dt_mkt_kim_ok", tier = "fallback", lines = { "Fair enough - don't wait too long before prices settle." }, ["goto"] = "route_note" },
+                            },
+                        },
+                    },
+                },
+                {
+                    id = "dt_mkt_sup_def",
+                    tier = "fallback",
+                    lines = { "Meds, ammo, and canned goods always move. Bring clean stock and we'll deal." },
+                    effects = { respect = 1, familiarity = 1 },
+                    ["goto"] = "route_note",
+                },
+            },
+        },
+        {
+            id = "mkt_swap_rumor",
+            label = "Trade local road info for market tips",
+            say = {
+                "I'll tell you which roads are clear if you tell me where prices are spiking.",
+                "Information's currency too - let's swap notes.",
+            },
+            aiBias = { tactical = 2, sociability = 2, caution = 1 },
+            replies = {
+                {
+                    id = "dt_mkt_rum_def",
+                    tier = "fallback",
+                    lines = { "Fair swap. Keep that intel coming and I'll keep you ahead of the price swings." },
+                    effects = { trust = 2, respect = 2, familiarity = 2 },
+                    action = "share_gossip",
+                    done = true,
+                },
+            },
+        },
+        {
+            id = "mkt_skeptical",
+            label = "Call out trader panic pricing",
+            say = {
+                "Sounds like traders talking up shortages just to pad their cut.",
+                "Every merchant claims there's a shortage right before raising prices.",
+            },
+            aiBias = { aggression = 2, rival = 2, guarded = 2 },
+            replies = {
+                {
+                    id = "dt_mkt_skep_neg",
+                    when = { stance = "negative" },
+                    lines = { "Think it's a scam, go haul three crates past a horde yourself." },
+                    effects = { approval = -3, tradeMarkup = 3 },
+                    done = true,
+                },
+                {
+                    id = "dt_mkt_skep_def",
+                    tier = "fallback",
+                    lines = { "Hah - healthy skepticism's fair. Check the next caravan and you'll see I'm not bluffing." },
+                    effects = { respect = 1 },
+                    ["goto"] = "route_note",
                 },
             },
         },

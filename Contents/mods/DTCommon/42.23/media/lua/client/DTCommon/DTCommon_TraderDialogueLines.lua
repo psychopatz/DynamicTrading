@@ -140,63 +140,30 @@ local function buildTraderDialogueContext(role, mode, relationship, seed, signal
     }, nil
 end
 
-local function selectFromDialogue(poolID, role, mode, relationship, seed, signalInfo)
+local function selectFromDialogue(poolID, role, mode, relationship, seed, signalInfo, extra)
     local ce = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
     local dlg = ce and ce.Dialogue or nil
     if dlg and type(dlg.HasPool) == "function" and dlg.HasPool(poolID) then
-        local dCtx, tokens = buildTraderDialogueContext(role, mode, relationship, seed, signalInfo)
+        local dCtx, tokens = buildTraderDialogueContext(role, mode, relationship, seed, signalInfo, nil, extra)
+        if type(extra) == "table" then
+            for k, v in pairs(extra) do
+                if k ~= "tokens" and k ~= "bond" and k ~= "listener" and k ~= "factionName" then
+                    dCtx[k] = v
+                end
+            end
+            if type(extra.tokens) == "table" then
+                tokens = tokens or {}
+                for tk, tv in pairs(extra.tokens) do tokens[tk] = tv end
+            end
+        end
         local text = dlg.Select(poolID, dCtx, tokens, seed)
         if type(text) == "string" and text ~= "" then return text end
     end
     return nil
 end
 
-local TRADE_CHOICES_MERCHANT = {
-    friendly = { "Mind showing me what you've got today?", "Got anything good for trade?" },
-    neutral = { "I'd like to see what you're selling.", "Got anything to trade?" },
-    cautious = { "Let me see what you have to trade." },
-    hostile = { "Show me what you're selling." },
-}
-local TRADE_CHOICES_GUARD = { "I'm looking to buy something.", "You selling anything?" }
-
-local TRADE_FALLBACK_RADIO = {
-    friendly = "Wish I could hand it over the airwaves! Want me to swing by your way?",
-    neutral = "Can't trade over the radio. Want me to swing your way?",
-    cautious = "Not handing anything over the airwaves. Tell me where you are if you want to meet.",
-    hostile = "Can't do business over static. Meet in person or stop clogging the channel.",
-}
-local TRADE_FALLBACK_NEARBY = {
-    friendly = "Always good doing business. Take a look at what I'm carrying.",
-    neutral = "Sure, take a look at what I've got.",
-    cautious = "Alright, make it quick. Here's what I've got.",
-    hostile = "Keep it brief. I'm watching every coin and item.",
-}
-
-local OCCUPATION_FALLBACK_LIVE = {
-    guard = "I'm just a guard. I keep watch so nobody tries anything.",
-    trader = "I'm the merchant. I handle the buying and selling.",
-    survivor = "Just scraping by with the group. Not a real trader, just got a bit of junk to spare.",
-}
-local OCCUPATION_FALLBACK_RADIO = {
-    guard = "Guard on watch. Handling the radio while we're moving.",
-    trader = "Merchant speaking. I handle the trades when we meet up.",
-    survivor = "Not a real trader, just monitoring the band with my group. Got a bit of junk to swap.",
-}
-
-local POST_TRADE_DEAL = {
-    friendly = "Pleasure doing business with you. Anything else while I've got the pack open?",
-    neutral = "Good deal. Anything else while we're here?",
-    cautious = "Done. Anything else?",
-    hostile = "There. Take your stuff. We done?",
-}
-local POST_TRADE_NO_DEAL = {
-    friendly = "No worries - let me know if you change your mind.",
-    neutral = "Changed your mind? Just let me know if you need something.",
-    cautious = "Nothing you want? Alright.",
-    hostile = "Don't waste my time if you aren't buying.",
-}
-
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
+pcall(require, "DTCommon/Dialogue/Social/trader_trade_ops")
 
 function Lines.OpeningReply(role, mode, relationship, seed, signalInfo, traits, extra)
     local dCtx = buildTraderDialogueContext(role, mode, relationship, seed, signalInfo, traits, extra)
@@ -216,12 +183,9 @@ function Lines.TradeChoice(role, mode, relationship, seed)
         local ok, text = pcall(p.TradeChoice, role, mode, relationship, seed)
         if ok and type(text) == "string" and text ~= "" then return text end
     end
-    if normalizeActorRole(role) == "guard" then
-        return hashPick(TRADE_CHOICES_GUARD, seed) or "I'm looking to buy something."
-    end
-    local tone = Lines.ClassifyTone(relationship)
-    return hashPick(TRADE_CHOICES_MERCHANT[tone] or TRADE_CHOICES_MERCHANT.neutral, seed)
-        or "I'd like to see what you're selling."
+    local fromDlg = selectFromDialogue("dt.trader.trade_choice", role, mode, relationship, seed)
+    if fromDlg then return fromDlg end
+    return "I'd like to see what you're selling."
 end
 
 function Lines.TradeReply(role, mode, relationship, personality, seed, signalInfo)
@@ -232,11 +196,9 @@ function Lines.TradeReply(role, mode, relationship, personality, seed, signalInf
     end
     local fromDSL = selectFromDialogue("dt.trader.trade_reply", role, mode, relationship, seed, signalInfo)
     if fromDSL then return fromDSL end
-    local tone = Lines.ClassifyTone(relationship)
-    if tostring(mode or "") == "radio" then
-        return TRADE_FALLBACK_RADIO[tone] or TRADE_FALLBACK_RADIO.neutral
-    end
-    return TRADE_FALLBACK_NEARBY[tone] or TRADE_FALLBACK_NEARBY.neutral
+    return tostring(mode or "") == "radio"
+        and "Can't trade over the radio. Want me to swing your way?"
+        or "Sure, take a look at what I've got."
 end
 
 function Lines.OccupationReply(role, relationship, seed, mode, signalInfo)
@@ -247,27 +209,12 @@ function Lines.OccupationReply(role, relationship, seed, mode, signalInfo)
     end
     local fromDSL = selectFromDialogue("dt.trader.occupation", role, mode, relationship, seed, signalInfo)
     if fromDSL then return fromDSL end
-    local norm = normalizeActorRole(role)
-    local isRadio = tostring(mode or "") == "radio"
-    local map = isRadio and OCCUPATION_FALLBACK_RADIO or OCCUPATION_FALLBACK_LIVE
-    return map[norm] or (isRadio
-        and "Just pulling watch on the channel, same as everyone else."
-        or "Just pulling my weight out here, same as everyone else.")
+    return "Just pulling my weight out here, same as everyone else."
 end
 
 function Lines.GuardWatchReply(relationship, seed, mode, signalInfo)
     local fromDSL = selectFromDialogue("dt.trader.guard_watch", "guard", mode, relationship, seed, signalInfo)
     if fromDSL then return fromDSL end
-    local tone = Lines.ClassifyTone(relationship)
-    if tostring(mode or "") == "radio" then
-        if tone == "hostile" then return "None of your concern. Keep the channel clear." end
-        if tone == "cautious" then return "Holding the channel, nothing to report to strangers. Stay sharp." end
-        if tone == "friendly" then return "Copy - our perimeter's clear for now. Watch the highways if you're moving." end
-        return "Quiet stretch on this end. Staying on watch in case anything rolls in."
-    end
-    if tone == "hostile" then return "Clear enough if you keep moving." end
-    if tone == "cautious" then return "Wouldn't drop my guard around here. Move carefully." end
-    if tone == "friendly" then return "Road's been mostly quiet on our side. Watch the corners near town." end
     return "Nothing I can't handle so far. Stay sharp out there."
 end
 
@@ -277,26 +224,13 @@ function Lines.GuardToMerchantReferral(relationship, merchantName, revealName, s
         local ok, text = pcall(p.GuardToMerchantReferral, relationship, merchantName, revealName, seed, mode)
         if ok and type(text) == "string" and text ~= "" then return text end
     end
-    local tone = Lines.ClassifyTone(relationship)
-    local isRadio = tostring(mode or "") == "radio"
-    if revealName and type(merchantName) == "string" and merchantName ~= "" then
-        if isRadio then
-            return (tone == "friendly")
-                and ("Copy - I'm just on watch. " .. merchantName .. " is our merchant - I can pass the radio over.")
-                or ("Guard on watch here. " .. merchantName .. " is our merchant - let me pass the mic.")
-        end
-        return (tone == "friendly")
-            and ("Oh, I'm just keeping watch. " .. merchantName .. " is the merchant - go talk to them if you want to buy something.")
-            or ("I'm just a guard. " .. merchantName .. " is the merchant selling stuff - you should talk to " .. merchantName .. ".")
-    end
-    if isRadio then
-        return (tone == "hostile")
-            and "Wrong person on the mic. Wait if you want the merchant."
-            or "I just monitor the channel. Hold on, I'll see if our merchant wants to talk."
-    end
-    return (tone == "hostile")
-        and "Do I look like a shopkeeper? Go bother the merchant over there."
-        or "I just watch the perimeter. Talk to the merchant over there if you want to deal."
+    local hasName = revealName == true and type(merchantName) == "string" and merchantName ~= ""
+    local fromDlg = selectFromDialogue("dt.trader.guard_referral", "guard", mode, relationship, seed, nil, {
+        revealName = hasName,
+        tokens = hasName and { ["target.name"] = merchantName } or nil,
+    })
+    if fromDlg then return fromDlg end
+    return "I just watch the perimeter. Talk to the merchant over there if you want to deal."
 end
 
 function Lines.MerchantToGuardReferral(relationship, guardName, revealName, seed, mode)
@@ -305,26 +239,13 @@ function Lines.MerchantToGuardReferral(relationship, guardName, revealName, seed
         local ok, text = pcall(p.MerchantToGuardReferral, relationship, guardName, revealName, seed, mode)
         if ok and type(text) == "string" and text ~= "" then return text end
     end
-    local tone = Lines.ClassifyTone(relationship)
-    local isRadio = tostring(mode or "") == "radio"
-    if revealName and type(guardName) == "string" and guardName ~= "" then
-        if isRadio then
-            return (tone == "friendly")
-                and ("That's " .. guardName .. " - keeping watch and monitoring the band for me.")
-                or (guardName .. " handles security and takes the radio when I'm busy.")
-        end
-        return (tone == "friendly")
-            and ("That's " .. guardName .. " - keeps watch and watches my back out on the road.")
-            or (guardName .. " is guarding the caravan for me.")
-    end
-    if isRadio then
-        return (tone == "hostile")
-            and "My guard covers the channel when I'm busy. Stick to business."
-            or "One of my guards watches the perimeter and covers the radio."
-    end
-    return (tone == "hostile")
-        and "My guard doesn't need to know you. Stick to trading."
-        or "One of my guards handles security."
+    local hasName = revealName == true and type(guardName) == "string" and guardName ~= ""
+    local fromDlg = selectFromDialogue("dt.trader.merchant_referral", "trader", mode, relationship, seed, nil, {
+        revealName = hasName,
+        tokens = hasName and { ["target.name"] = guardName } or nil,
+    })
+    if fromDlg then return fromDlg end
+    return "One of my guards handles security."
 end
 
 function Lines.HandoffChoiceLabel(targetName, nameKnown, roleKnown, roleID)
@@ -346,14 +267,15 @@ function Lines.PostTradeReaction(relationship, stats, seed)
         local ok, text = pcall(p.PostTradeReaction, relationship, stats, seed)
         if ok and type(text) == "string" and text ~= "" then return text end
     end
-    local tone = Lines.ClassifyTone(relationship)
     local trades = type(stats) == "table" and (tonumber(stats.trades) or 0) or 0
     local buys = type(stats) == "table" and (tonumber(stats.buys) or 0) or 0
     local sells = type(stats) == "table" and (tonumber(stats.sells) or 0) or 0
-    if trades > 0 or buys > 0 or sells > 0 then
-        return POST_TRADE_DEAL[tone] or POST_TRADE_DEAL.neutral
-    end
-    return POST_TRADE_NO_DEAL[tone] or POST_TRADE_NO_DEAL.neutral
+    local didTrade = (trades > 0 or buys > 0 or sells > 0)
+    local fromDlg = selectFromDialogue("dt.trader.post_trade", "trader", "in_person", relationship, seed, nil, {
+        didTrade = didTrade,
+    })
+    if fromDlg then return fromDlg end
+    return didTrade and "Good deal. Anything else while we're here?" or "Changed your mind? Just let me know if you need something."
 end
 
 function Lines.RadioGuardPickup(relationship, merchantName, revealName, seed)
@@ -362,15 +284,13 @@ function Lines.RadioGuardPickup(relationship, merchantName, revealName, seed)
         local ok, text = pcall(p.RadioGuardPickup, relationship, merchantName, revealName, seed)
         if ok and type(text) == "string" and text ~= "" then return text end
     end
-    local tone = Lines.ClassifyTone(relationship)
-    if revealName and type(merchantName) == "string" and merchantName ~= "" then
-        return (tone == "friendly")
-            and ("Hold on, I'm on watch right now - I'll pass the radio to " .. merchantName .. ", our merchant.")
-            or ("This is the guard on watch. Hang on, " .. merchantName .. " is the merchant - let me pass the mic.")
-    end
-    return (tone == "hostile")
-        and "What do you want? I'm not the merchant - wait a second."
-        or "I'm watching the perimeter right now. Hold on, I'll get the merchant."
+    local hasName = revealName == true and type(merchantName) == "string" and merchantName ~= ""
+    local fromDlg = selectFromDialogue("dt.trader.radio_guard_pickup", "guard", "radio", relationship, seed, nil, {
+        revealName = hasName,
+        tokens = hasName and { ["target.name"] = merchantName } or nil,
+    })
+    if fromDlg then return fromDlg end
+    return "I'm watching the perimeter right now. Hold on, I'll get the merchant."
 end
 
 function Lines.FormatRadioCallsign(freqKhz)
