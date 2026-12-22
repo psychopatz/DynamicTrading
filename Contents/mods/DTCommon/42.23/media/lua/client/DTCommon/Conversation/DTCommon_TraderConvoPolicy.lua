@@ -7,6 +7,7 @@ DTCommon.TraderConvoPolicy = DTCommon.TraderConvoPolicy or {}
 local Policy = DTCommon.TraderConvoPolicy
 local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
 local SemanticFoundation = require "PsychopatzCore/ConvoEngine/Foundation"
+local TopicRegistry = require "PsychopatzCore/ConvoEngine/TopicRegistry"
 local SocialNLU = require "PsychopatzCore/ConvoEngine/NLU/Social/PsychopatzSocialNLU"
 local SocialActRegistry = require "PsychopatzCore/ConvoEngine/Social/SocialActRegistry"
 local Channel = require "PsychopatzCore/Conversation/PsychopatzConversationChannel"
@@ -16,6 +17,11 @@ local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Identity = require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
 local Topics = require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
 local Choices = require "DTCommon/Conversation/DTCommon_TraderConvoChoices"
+local DTConvoPack = require "DTCommon/Conversation/Pack"
+
+if DTConvoPack and type(DTConvoPack.Register) == "function" then
+    DTConvoPack.Register()
+end
 
 if SocialNLU and type(SocialNLU.Register) == "function" then
     SocialNLU.Register()
@@ -77,6 +83,7 @@ end
 
 function Policy.ResponseFor(traderID, ir, context)
     local intent = tostring(ir and ir.intent or "")
+    local topic = tostring(ir and ir.topic or "")
     local pattern = patternID(ir)
     local record = Context.RecordFor(traderID)
     local rel = type(context and context.relationship) == "table" and context.relationship or {}
@@ -89,17 +96,36 @@ function Policy.ResponseFor(traderID, ir, context)
     local trusted = approval >= 25 or totalTrades >= 3
     local guarded = state == "enemy" or approval <= -15
     local sigInfo = context and context.signalInfo or nil
+    local role = string.lower(tostring(context and context.traderRole or "merchant"))
+    local mode = tostring(context and context.conversationMode or "radio")
+    local isGuard = (role == "guard" or role == "caravan_guard")
+
+    local function guardReferralResponse()
+        local ref = TraderReferral.PerformGuardToMerchantReferral(context, record, context and context.actorID, {
+            provider = context and context.provider,
+            relationship = rel,
+            resolveActor = Context.ResolveActorReference,
+        })
+        return { text = ref.text, branch = "GUARD_REFERRAL" }
+    end
+
+    -- 1. Primary path: O(1) dispatch through PsychopatzCore.ConvoEngine.TopicRegistry
+    --    (owns stock_query, buying_policy, haggle, summon, guard_watch, companion,
+    --    market_rumors, weather, identity_evasion, identity facets, origin, destination).
+    if TopicRegistry and type(TopicRegistry.Dispatch) == "function" then
+        local dispatchCtx = type(context) == "table" and context or {}
+        if dispatchCtx.traderID == nil then dispatchCtx.traderID = traderID end
+        if dispatchCtx.traderRole == nil then dispatchCtx.traderRole = role end
+        if dispatchCtx.conversationMode == nil then dispatchCtx.conversationMode = mode end
+        local dispatched = TopicRegistry.Dispatch(ir, dispatchCtx, { owner = "DynamicTrading" })
+        if dispatched ~= nil then
+            return dispatched
+        end
+    end
 
     if intent == "TRADE" then
-        local role = string.lower(tostring(context and context.traderRole or "merchant"))
-        local mode = tostring(context and context.conversationMode or "radio")
-        if role == "guard" or role == "caravan_guard" then
-            local ref = TraderReferral.PerformGuardToMerchantReferral(context, record, context and context.actorID, {
-                provider = context and context.provider,
-                relationship = rel,
-                resolveActor = Context.ResolveActorReference,
-            })
-            return { text = ref.text, branch = "GUARD_REFERRAL" }
+        if isGuard then
+            return guardReferralResponse()
         end
         if mode == "radio" then
             return {
@@ -125,61 +151,7 @@ function Policy.ResponseFor(traderID, ir, context)
         return { text = Topics.NewsResponse(traderID), branch = "RUMORS_RECEIVED" }
     end
     if intent == "QUESTION" then
-        if hasPattern(ir, "destination") then
-            return { text = Topics.DestinationResponse(record), branch = "DESTINATION_RECEIVED" }
-        end
-        if hasPattern(ir, "origin") then
-            return { text = Topics.OriginResponse(record), branch = "ORIGIN_RECEIVED" }
-        end
-        if hasPattern(ir, "whereabouts") or hasPattern(ir, "settlement") then
-            return { text = Topics.DestinationResponse(record), branch = "WHEREABOUTS_RECEIVED" }
-        end
         local subject = tostring(ir and ir.subject or "")
-        if subject == "" and type(ir and ir.rawText) == "string" then
-            local lowerRaw = string.lower(ir.rawText)
-            if string.find(lowerRaw, "faction", 1, true) then
-                subject = "IDENTITY_FACTION"
-            elseif string.find(lowerRaw, "your job", 1, true)
-                or string.find(lowerRaw, "what do you do", 1, true)
-                or string.find(lowerRaw, "your role", 1, true)
-                or string.find(lowerRaw, "occupation", 1, true)
-            then
-                subject = "IDENTITY_OCCUPATION"
-            end
-        end
-        if subject == "IDENTITY_OCCUPATION" or subject == "IDENTITY_FACTION"
-            or subject == "IDENTITY_NICKNAME" or subject == "IDENTITY_SURNAME"
-        then
-            local actorID = tostring(context and context.actorID or traderID or "")
-            local projection = CoreClient and type(CoreClient.GetActor) == "function"
-                and actorID ~= "" and CoreClient.GetActor(actorID) or nil
-            local canonicalName = Context.DisplayName(projection, record, context and context.npcName)
-            local canonicalParts = Context.IdentityParts(projection, record, canonicalName)
-            local canonicalFaction = Context.FactionContext(projection, record)
-            local reply = Identity.DiscloseFacet(
-                context, context and context.knowledge, subject,
-                canonicalName, canonicalParts, canonicalFaction
-            )
-            return {
-                text = reply,
-                branch = subject == "IDENTITY_OCCUPATION" and "IDENTITY_OCCUPATION_RECEIVED" or "IDENTITY_FACET_RECEIVED",
-            }
-        end
-        if hasPattern(ir, "summon")
-            or tostring(ir and ir.topic or "") == "rendezvous"
-            or tostring(ir and ir.speechAct or "") == "act.trade.summon"
-        then
-            local tid = context and context.traderID or nil
-            local player = getSpecificPlayer and getSpecificPlayer(0) or (getPlayer and getPlayer() or nil)
-            if tid and player and type(sendClientCommand) == "function" then
-                sendClientCommand(player, "DTAbstract", "RouteToPlayer", { traderID = tostring(tid) })
-                return {
-                    text = "Copy that - plotting a course to your coordinates now. Keep your radio on.",
-                    branch = "SUMMON_DISPATCHED",
-                }
-            end
-            return { text = "I can't get a lock on your position right now.", branch = "SUMMON_UNAVAILABLE" }
-        end
         if subject == "IDENTITY" or hasPattern(ir, "who")
             or hasPattern(ir, "trader_location") or tostring(ir and ir.topic or "") == "identity"
         then

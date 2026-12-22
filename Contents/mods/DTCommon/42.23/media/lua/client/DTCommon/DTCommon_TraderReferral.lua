@@ -107,7 +107,8 @@ local function applyLocalFacts(actorID, sourceActorID, facts, provider)
     return true
 end
 
-function Referral.DiscloseOwnRole(context, knowledge, roleID)
+function Referral.DiscloseOwnRole(context, knowledge, roleID, options)
+    options = type(options) == "table" and options or {}
     local actorID = tostring(context and context.actorID or "")
     local rID = string.lower(tostring(roleID or context and context.traderRole or ""))
     if rID == "trader" or rID == "merchant_trader" then rID = "merchant" end
@@ -122,6 +123,7 @@ function Referral.DiscloseOwnRole(context, knowledge, roleID)
             provider = provider,
             sourceActorID = context and context.sourceActorID,
             origin = "trader_conversation",
+            suppressReply = options.suppressReply == true,
         })
         if ok and accepted == true then dispatched = true end
     end
@@ -196,7 +198,7 @@ function Referral.PerformGuardToMerchantReferral(context, record, activeActorID,
     local relationship = options.relationship or (context and context.relationship)
     local provider = options.provider or (context and context.provider) or ca.provider or "DTAbstract"
 
-    Referral.DiscloseOwnRole(context, context and context.knowledge, "guard")
+    Referral.DiscloseOwnRole(context, context and context.knowledge, "guard", { suppressReply = true })
 
     local merchantName = options.merchantName
     if not merchantName or merchantName == "" then
@@ -262,7 +264,7 @@ function Referral.PerformMerchantToGuardReferral(context, record, activeActorID,
     local guardName = firstNameFrom((proj and (proj.displayName or proj.name)) or options.guardName or "")
     local revealName = Lines.CanRevealReferredName(relationship) and guardName ~= ""
 
-    Referral.DiscloseOwnRole(context, context and context.knowledge, "merchant")
+    Referral.DiscloseOwnRole(context, context and context.knowledge, "merchant", { suppressReply = true })
 
     local facts = {
         ["role.identity"] = { roleID = "guard", roleLabel = "Guard" },
@@ -354,7 +356,7 @@ function Referral.PerformRadioGuardPickup(context, record, guardID, leaderID, op
     local relationship = options.relationship or (context and context.relationship)
     local provider = options.provider or (context and context.provider) or "DTAbstract"
 
-    Referral.DiscloseOwnRole(context, context and context.knowledge, "guard")
+    Referral.DiscloseOwnRole(context, context and context.knowledge, "guard", { suppressReply = true })
 
     local merchantName = options.merchantName
     if not merchantName or merchantName == "" then

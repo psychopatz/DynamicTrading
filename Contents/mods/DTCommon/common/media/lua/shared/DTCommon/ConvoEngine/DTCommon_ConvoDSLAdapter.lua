@@ -62,7 +62,13 @@ function Adapter.ProjectTraderContext(traderRecord, baseContext)
                 and (traderRecord.ca.currentSettlementID or traderRecord.ca.homeSettlementID or traderRecord.ca.lastSettlementID))
             or nil
         if settlementID and settlementID ~= "" then
-            ctx["market.settlement"] = tostring(settlementID)
+            local placePres = rawget(DTCommon, "PlacePresentation")
+            local placeName = (placePres and type(placePres.Resolve) == "function")
+                and placePres.Resolve(settlementID)
+                or nil
+            if placeName and placeName ~= "" then
+                ctx["market.settlement"] = tostring(placeName)
+            end
             local sumOpts = ctx.now ~= nil and { now = ctx.now } or nil
             local pres = rawget(DTCommon, "MarketEventPresentation")
             if pres and type(pres.Summary) == "function" then

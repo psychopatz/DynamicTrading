@@ -7,7 +7,13 @@ DTCommon.TraderConvoChoices = DTCommon.TraderConvoChoices or {}
 
 local Choices = DTCommon.TraderConvoChoices
 local SemanticFoundation = require "PsychopatzCore/ConvoEngine/Foundation"
+local TopicRegistry = require "PsychopatzCore/ConvoEngine/TopicRegistry"
+local DTConvoPack = require "DTCommon/Conversation/Pack"
 local TextCatalog = require "PsychopatzCore/Conversation/PsychopatzConversationTextCatalog"
+
+if DTConvoPack and type(DTConvoPack.Register) == "function" then
+    DTConvoPack.Register()
+end
 local Text = require "PsychopatzCore/UI/Conversation/PsychopatzConversationText"
 local DialogueLines = require "DTCommon/DTCommon_TraderDialogueLines"
 local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
@@ -323,45 +329,42 @@ function Choices.BuildLandingChoices(liveCtx, params)
         end
     end
 
-    if isGuardSpeaker then
-        choices[#choices + 1] = {
-            id = "guard_watch_status",
-            text = "How's the road looking?",
-            response = function()
-                return DialogueLines.GuardWatchReply(relationship, actorID, mode, ctx.signalInfo)
-            end,
-            order = 50,
+    -- Static/role-gated choices come directly from TopicRegistry (single source of truth
+    -- for button label, spoken `utterance`, role gate, and response handler).
+    if TopicRegistry and type(TopicRegistry.BuildChoices) == "function" then
+        local builtCtx = {
+            traderID = traderID,
+            actorID = actorID,
+            traderRole = role,
+            role = role,
+            conversationMode = mode,
+            mode = mode,
+            relationship = relationship,
+            signalInfo = ctx.signalInfo,
+            knowledge = know,
         }
-    else
-        choices[#choices + 1] = {
-            id = "stock_query",
-            text = "What do you got?",
-            response = function(input) return Topics.SummarizeTraderStock(traderID, input) end,
-            order = 50,
-        }
+        local regChoices = TopicRegistry.BuildChoices("DynamicTrading", builtCtx)
+        for i = 1, #regChoices do
+            local rc = regChoices[i]
+            if rc.topicID ~= "dt.summon" and rc.topicID ~= "dt.companion" and rc.topicID ~= "dt.identity_occupation" then
+                choices[#choices + 1] = rc
+            end
+        end
+    end
+
+    if not isGuardSpeaker then
         local liveRec = Context.RecordFor(traderID) or record
         local route = liveRec and liveRec.ca and liveRec.ca.route or nil
         local enRoute = type(route) == "table" and (route.active == true or route.target ~= nil or route.destination ~= nil)
         choices[#choices + 1] = {
             id = "summon_trader",
             text = enRoute and "Heading your way (en route)" or "Can you head my way?",
+            utterance = "Can you head my way?",
             enabled = not enRoute,
             tooltip = enRoute and "Already travelling to your coordinates." or nil,
             when = { capability = "remoteSummon" },
             response = function() return Topics.RequestRouteToPlayer(traderID) end,
             order = 55,
-        }
-        choices[#choices + 1] = {
-            id = "core.small_talk.market_rumors",
-            text = "How's the market looking?",
-            response = function() return Topics.MarketRumorResponse(traderID) end,
-            order = 65,
-        }
-        choices[#choices + 1] = {
-            id = "dt.trader.buying_policy",
-            text = "What are you buying?",
-            response = function() return Topics.BuyingPolicyResponse(traderID) end,
-            order = 66,
         }
         -- Gamified haggle choices: hovering highlights live green acceptance
         -- zones on Core's unified 2D Relationship Graph.
@@ -415,20 +418,16 @@ function Choices.BuildLandingChoices(liveCtx, params)
     end
 
     choices[#choices + 1] = {
-        id = "core.small_talk.weather",
-        text = "Some weather we're having.",
-        response = function() return Topics.WeatherResponse() end,
-        order = 60,
-    }
-    choices[#choices + 1] = {
         id = "destination",
         text = "Where are you heading?",
+        utterance = "Where are you heading?",
         response = function() return Topics.DestinationResponse(Context.RecordFor(traderID)) end,
         order = 80,
     }
     choices[#choices + 1] = {
         id = "origin",
         text = "Where did you come from?",
+        utterance = "Where did you come from?",
         response = function() return Topics.OriginResponse(Context.RecordFor(traderID)) end,
         order = 90,
     }

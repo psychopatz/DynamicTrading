@@ -1,0 +1,199 @@
+-- DynamicTrading vertical slice: trade, stock query, buying policy, haggle, and guard referral.
+-- Shared/client-safe: handlers resolve DTCommon runtime modules lazily at dispatch time.
+-- Kahlua2-safe Lua 5.1.
+
+local OWNER = "DynamicTrading"
+
+local function guardReferral(ctx)
+    local Referral = DTCommon and DTCommon.TraderReferral
+    local Context = DTCommon and DTCommon.TraderConvoContext
+    if not Referral or not Context then
+        return { text = "Talk to our merchant if you want to trade.", branch = "GUARD_REFERRAL" }
+    end
+    local rec = Context.RecordFor(ctx.traderID)
+    local ref = Referral.PerformGuardToMerchantReferral(ctx, rec, ctx.actorID, {
+        provider = ctx.provider,
+        relationship = ctx.relationship,
+        resolveActor = Context.ResolveActorReference,
+    })
+    return { text = ref and ref.text or "Talk to our merchant.", branch = "GUARD_REFERRAL" }
+end
+
+local function handleHaggle(ctx, ir)
+    local mode = tostring(ctx.conversationMode or ctx.mode or "radio")
+    if mode == "radio" then
+        return {
+            text = "Let's talk prices when we meet face to face, not over the airwaves.",
+            branch = "HAGGLE_RADIO_BLOCKED",
+        }
+    end
+    local haggleSvc = rawget(DTCommon, "Haggle")
+    if not haggleSvc then
+        local okH, loadedH = pcall(require, "DTCommon/DTCommon_HaggleService")
+        if okH and type(loadedH) == "table" then haggleSvc = loadedH end
+    end
+    if not haggleSvc or type(haggleSvc.Attempt) ~= "function" then
+        return { text = "Prices are firm right now.", branch = "HAGGLE_UNAVAILABLE" }
+    end
+    local lowerRaw = string.lower(tostring(ir and ir.rawText or ""))
+    local discount = 0.08
+    if string.find(lowerRaw, "35", 1, true)
+        or string.find(lowerRaw, "steep", 1, true)
+        or string.find(lowerRaw, "demand", 1, true)
+        or string.find(lowerRaw, "huge", 1, true)
+    then
+        discount = 0.35
+    elseif string.find(lowerRaw, "20", 1, true)
+        or string.find(lowerRaw, "better deal", 1, true)
+        or string.find(lowerRaw, "lower", 1, true)
+        or string.find(lowerRaw, "cheaper", 1, true)
+        or string.find(lowerRaw, "bargain", 1, true)
+    then
+        discount = 0.20
+    end
+    local Context = DTCommon and DTCommon.TraderConvoContext
+    local rec = Context and Context.RecordFor(ctx.traderID) or nil
+    local traderTraits = (rec and (rec.traits or (rec.ca and rec.ca.traits))) or nil
+    local res = haggleSvc.Attempt({
+        traderID = ctx.traderID,
+        playerKey = "player:local",
+        requestedDiscount = discount,
+        traderTraits = traderTraits,
+        relationship = ctx.relationship,
+        settlementID = rec and rec.ca and rec.ca.currentSettlementID or nil,
+    })
+    if not res then return { text = "Not interested right now.", branch = "HAGGLE_REJECTED" } end
+    if res.outcome == "accepted" then
+        return {
+            text = string.format("Deal - I'll knock %d%% off. (Patience %d/%d)",
+                math.floor(res.discount * 100), res.patience, res.maxPatience),
+            branch = "HAGGLE_ACCEPTED",
+        }
+    elseif res.outcome == "counter" then
+        return {
+            text = string.format("Too steep. Best I can do is %d%% off. (Patience %d/%d)",
+                math.floor(res.counterDiscount * 100), res.patience, res.maxPatience),
+            branch = "HAGGLE_COUNTER",
+        }
+    elseif res.outcome == "walked_away" then
+        return { text = "Enough. We're done haggling for now.", branch = "HAGGLE_WALKED_AWAY" }
+    elseif res.outcome == "locked" then
+        return { text = "I already told you - price is final today.", branch = "HAGGLE_LOCKED" }
+    end
+    return {
+        text = string.format("No chance. (Patience %d/%d)", res.patience, res.maxPatience),
+        branch = "HAGGLE_REJECTED",
+    }
+end
+
+return function(TopicRegistry)
+    local P = TopicRegistry.PRIORITY or { TOPIC = 90, DOMAIN = 100, OVERRIDE = 115 }
+    TopicRegistry.Register({
+        id = "dt.guard_referral",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "guard_referral",
+        branch = "GUARD_REFERRAL",
+        suggest = false,
+        handler = guardReferral,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.stock_query",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "stock_query",
+        factClass = "stock_query",
+        branch = "STOCK_QUERY_RECEIVED",
+        priority = P.DOMAIN + 5,
+        keywords = { "stock", "sell", "goods", "inventory", "got" },
+        utterances = {
+            "What do you got?",
+            "What you got?",
+            "What have you got?",
+            "What are you selling?",
+            "What do you sell?",
+            "Do you sell",
+            "Do you have",
+            "Got any",
+            "What's in stock?",
+            "In stock",
+            "Show me your stock",
+            "Your stock",
+            "Your inventory",
+            "Inventory",
+            "Supplies for sale",
+        },
+        choice = { id = "stock_query", label = "What do you got?", order = 50 },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx, ir)
+            local Topics = DTCommon and DTCommon.TraderConvoTopics
+            return Topics and Topics.SummarizeTraderStock(ctx.traderID, ir and ir.rawText)
+                or "I've got a few supplies packed."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.buying_policy",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "buying_policy",
+        factClass = "buying_policy",
+        branch = "BUYING_POLICY_RECEIVED",
+        priority = P.DOMAIN + 4,
+        keywords = { "buy", "buying", "want", "accept" },
+        utterances = {
+            "What are you buying?",
+            "What do you buy?",
+            "What are you looking to buy?",
+            "What do you want to buy?",
+            "What do you need?",
+            "Buying policy",
+            "What will you buy?",
+            "What do you take?",
+            "Accepting",
+        },
+        choice = { id = "dt.trader.buying_policy", label = "What are you buying?", order = 66 },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx)
+            local Topics = DTCommon and DTCommon.TraderConvoTopics
+            return Topics and Topics.BuyingPolicyResponse(ctx.traderID, ctx)
+                or "Mostly looking for useful supplies."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.haggle",
+        owner = OWNER,
+        intent = "REQUEST",
+        topic = "haggle",
+        factClass = "haggle",
+        priority = P.OVERRIDE,
+        keywords = { "discount", "haggle", "bargain", "deal", "cheaper" },
+        utterances = {
+            "Give me a discount",
+            "Can I get a discount",
+            "Give me a better deal",
+            "Give me a deal",
+            "Haggle",
+            "Discount",
+            "Ask for a small discount",
+            "Small discount",
+            "Push for a better deal",
+            "Better deal",
+            "Demand a steep cut",
+            "Steep cut",
+            "Cheaper",
+            "Lower price",
+            "Lower the price",
+            "Cut me a deal",
+            "Bargain",
+            "Negotiate",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = handleHaggle,
+    })
+end

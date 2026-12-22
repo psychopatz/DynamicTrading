@@ -33,6 +33,13 @@ function PlacePresentation.IsMachineIdentifier(id)
         or string.find(id, "^loc_[%d_]+")
         or string.find(id, "^actor:")
         or string.find(id, "^id_[%d_]+")
+        or string.find(id, "^cm_")
+        or string.find(id, "^tr_")
+        or string.find(id, "^gr_")
+        or string.find(id, "^lc_")
+        or string.find(id, "^fc_")
+        or string.find(id, "^n_")
+        or string.find(id, "^[%a]+_gen_")
     then
         return true
     end
@@ -114,6 +121,62 @@ function PlacePresentation.Resolve(placeID, context)
     end
 
     return str
+end
+
+local function usableName(candidate, rawID)
+    if type(candidate) ~= "string" or candidate == "" or candidate == rawID then
+        return nil
+    end
+    if PlacePresentation.IsMachineIdentifier(candidate) then
+        return nil
+    end
+    return candidate
+end
+
+if not PlacePresentation.Resolvers["core_survivor_world"] then
+    PlacePresentation.RegisterResolver("core_survivor_world", function(placeID)
+        if not placeID or placeID == "" then return nil end
+
+        local dir = DTCommon and DTCommon.SettlementDirectory or nil
+        if dir and type(dir.Get) == "function" then
+            local ok, entry = pcall(dir.Get, placeID)
+            if ok and type(entry) == "table" then
+                local name = usableName(entry.name, placeID)
+                if name then return name end
+            end
+        end
+
+        local swClient = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
+        if swClient and type(swClient.FindDiscovery) == "function" then
+            local ok, entity = pcall(swClient.FindDiscovery, "community", placeID)
+            if ok and type(entity) == "table" then
+                local name = usableName(entity.name, placeID)
+                    or usableName(entity.factionName, placeID)
+                if name then return name end
+            end
+        end
+
+        local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+        if sw and type(sw.GetRuntimeRegistry) == "function" then
+            local okReg, reg = pcall(sw.GetRuntimeRegistry)
+            if okReg and reg and type(reg.GetCommunity) == "function" then
+                local okCom, com = pcall(reg.GetCommunity, reg, placeID)
+                if okCom and type(com) == "table" then
+                    local name = usableName(com.name, placeID)
+                    if name then return name end
+                    if com.factionID and type(reg.GetFaction) == "function" then
+                        local okFac, fac = pcall(reg.GetFaction, reg, tostring(com.factionID))
+                        if okFac and type(fac) == "table" then
+                            local fname = usableName(fac.name, placeID)
+                            if fname then return fname end
+                        end
+                    end
+                end
+            end
+        end
+
+        return nil
+    end, 80)
 end
 
 return PlacePresentation

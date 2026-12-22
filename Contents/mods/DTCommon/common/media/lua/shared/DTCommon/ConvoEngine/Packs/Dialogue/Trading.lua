@@ -32,6 +32,10 @@ return {
                     "shop",
                     "goods",
                     "wares",
+                    "you selling anything",
+                    "selling anything",
+                    "looking to buy something",
+                    "let's trade",
                 },
                 ["id"] = "concept.trade.open",
                 ["kind"] = "intent",
@@ -175,9 +179,6 @@ return {
         ["ownerModID"] = "DynamicTrading",
         ["patterns"] = {
             {
-                ["capabilitiesRequired"] = {
-                    "DT.trade",
-                },
                 ["emit"] = {
                     ["intent"] = "FAREWELL",
                     ["speechAct"] = "act.trade.farewell",
@@ -191,9 +192,6 @@ return {
                 ["priority"] = 90,
             },
             {
-                ["capabilitiesRequired"] = {
-                    "DT.trade",
-                },
                 ["emit"] = {
                     ["intent"] = "GREETING",
                     ["speechAct"] = "act.trade.greeting",
@@ -207,9 +205,6 @@ return {
                 ["priority"] = 90,
             },
             {
-                ["capabilitiesRequired"] = {
-                    "DT.trade",
-                },
                 ["emit"] = {
                     ["intent"] = "QUESTION",
                     ["speechAct"] = "act.trade.ask_who",
@@ -299,9 +294,6 @@ return {
                 ["priority"] = 80,
             },
             {
-                ["capabilitiesRequired"] = {
-                    "DT.trade",
-                },
                 ["emit"] = {
                     ["factClass"] = "road_news",
                     ["intent"] = "GOSSIP",
@@ -317,9 +309,6 @@ return {
                 ["priority"] = 75,
             },
             {
-                ["capabilitiesRequired"] = {
-                    "DT.trade",
-                },
                 ["emit"] = {
                     ["factClass"] = "caravan_story",
                     ["intent"] = "GOSSIP",
@@ -335,9 +324,6 @@ return {
                 ["priority"] = 82,
             },
             {
-                ["capabilitiesRequired"] = {
-                    "DT.trade",
-                },
                 ["emit"] = {
                     ["intent"] = "TRADE",
                     ["speechAct"] = "act.trade.request",
@@ -352,9 +338,6 @@ return {
                 ["priority"] = 95,
             },
             {
-                ["capabilitiesRequired"] = {
-                    "DT.trade",
-                },
                 ["emit"] = {
                     ["intent"] = "TRADE",
                     ["speechAct"] = "act.trade.request",
@@ -369,9 +352,6 @@ return {
                 ["priority"] = 100,
             },
             {
-                ["capabilitiesRequired"] = {
-                    "DT.trade",
-                },
                 ["emit"] = {
                     ["intent"] = "TRADE",
                     ["speechAct"] = "act.trade.request",
@@ -386,9 +366,6 @@ return {
                 ["priority"] = 90,
             },
             {
-                ["capabilitiesRequired"] = {
-                    "DT.trade",
-                },
                 ["emit"] = {
                     ["intent"] = "TRADE",
                     ["speechAct"] = "act.trade.request",
@@ -403,9 +380,6 @@ return {
                 ["priority"] = 90,
             },
             {
-                ["capabilitiesRequired"] = {
-                    "DT.trade",
-                },
                 ["emit"] = {
                     ["factClass"] = "road_news",
                     ["intent"] = "GOSSIP",
@@ -421,9 +395,6 @@ return {
                 ["priority"] = 80,
             },
             {
-                ["capabilitiesRequired"] = {
-                    "DT.trade",
-                },
                 ["emit"] = {
                     ["intent"] = "GREETING",
                     ["speechAct"] = "act.trade.greeting",
@@ -438,9 +409,6 @@ return {
                 ["priority"] = 50,
             },
             {
-                ["capabilitiesRequired"] = {
-                    "DT.trade",
-                },
                 ["emit"] = {
                     ["intent"] = "GREETING",
                     ["speechAct"] = "act.trade.greeting",
@@ -455,9 +423,6 @@ return {
                 ["priority"] = 50,
             },
             {
-                ["capabilitiesRequired"] = {
-                    "DT.trade",
-                },
                 ["emit"] = {
                     ["intent"] = "FAREWELL",
                     ["speechAct"] = "act.trade.farewell",
@@ -472,9 +437,6 @@ return {
                 ["priority"] = 50,
             },
             {
-                ["capabilitiesRequired"] = {
-                    "DT.trade",
-                },
                 ["emit"] = {
                     ["intent"] = "FAREWELL",
                     ["speechAct"] = "act.trade.farewell",
