@@ -329,6 +329,12 @@ function Identity.DiscloseFacet(context, knowledge, subject, canonicalName, cano
                 context.factionName = knowledge.factionName
                 context.factionArchetypeID = canonicalFaction.factionArchetypeID
                 context.factionPresentation = canonicalFaction.factionPresentation
+                if type(canonicalFaction.factionBanner) == "table" or type(knowledge.factionBanner) == "table" then
+                    context.factionBanner = knowledge.factionBanner or canonicalFaction.factionBanner
+                end
+                if type(canonicalFaction.factionColor) == "table" or type(knowledge.factionColor) == "table" then
+                    context.factionColor = knowledge.factionColor or canonicalFaction.factionColor
+                end
                 context.communityID = canonicalFaction.communityID
             end
             Identity.PublishKnowledgeSnapshot(context, knowledge)

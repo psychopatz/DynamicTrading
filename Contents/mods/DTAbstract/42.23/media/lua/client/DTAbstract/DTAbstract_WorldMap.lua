@@ -254,20 +254,20 @@ function WorldMap.Render(map)
                 local color = marker.color
                     or { r = 1, g = 1, b = 1, a = 1 }
                 local labelY = uiY + size / 2 + 2
-                local banner = marker.banner
-                if banner and BannerRenderer and BannerRenderer.DrawBanner then
+                local bannerInfo = marker.banner
+                if bannerInfo and BannerRenderer and BannerRenderer.DrawBanner then
                     local bw, bh = 18, 26
                     BannerRenderer.DrawBanner(
                         map,
-                        banner.banner,
+                        bannerInfo.banner,
                         uiX - bw / 2,
                         uiY - bh / 2,
                         bw,
                         bh,
                         {
                             alpha = color.a or 1,
-                            accentColor = banner.accentColor or color,
-                            fallbackGlyph = banner.glyph,
+                            accentColor = bannerInfo.accentColor or color,
+                            fallbackGlyph = bannerInfo.glyph,
                             useBannerBackground = true,
                         }
                     )
