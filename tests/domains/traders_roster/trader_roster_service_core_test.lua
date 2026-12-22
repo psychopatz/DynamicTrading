@@ -1792,6 +1792,8 @@ T.suite("traders_roster.trader_roster_service_core", function()
         local coreRepository = os.getenv("PZ_TEST_CORE_REPOSITORY")
             or "../psychopatzCore"
         package.path = coreRepository
+            .. "/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;"
+            .. coreRepository
             .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
             .. package.path
 

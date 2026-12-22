@@ -959,7 +959,7 @@ T.suite("debug_config.common_debug_runtime", function()
         local coreRepository = os.getenv("PZ_TEST_CORE_REPOSITORY")
             or "../psychopatzCore"
         package.path = coreRepository
-            .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
+            .. "/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
             .. package.path
 
         PsychopatzCore = {}

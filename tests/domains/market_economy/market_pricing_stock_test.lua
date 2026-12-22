@@ -9,7 +9,7 @@ T.suite("market_economy.market_pricing_stock", function()
 
         local coreRepo = os.getenv("PZ_TEST_CORE_REPOSITORY") or "../psychopatzCore"
         package.path = coreRepo .. "/Contents/mods/PsychopatzCore/" .. T.runtime("DTCommon") .. "/media/lua/shared/?.lua;"
-            .. coreRepo .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
+            .. coreRepo .. "/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
             .. package.path
 
         package.preload["PsychopatzCore/Inventory/PsychopatzInventory"] = function() return {} end
@@ -976,7 +976,7 @@ T.suite("market_economy.market_pricing_stock", function()
 
         local coreRepository = T.repository .. "/../psychopatzCore"
         package.path = coreRepository
-            .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
+            .. "/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
             .. package.path
         local Json = require "PsychopatzCore/Serialization/PsychopatzJson"
         local representativeMarkets = { schemaVersion = 1, revision = 64, markets = {} }
@@ -1655,7 +1655,8 @@ T.suite("market_economy.market_pricing_stock", function()
 
     T.test("trade_relationship_event", function()
         -- uses shared kernel T
-        local ROOT = "../psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/"
+        local ROOT = "../psychopatzCore/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/"
+        package.path = "../psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;" .. package.path
         package.path = ROOT .. "?.lua;" .. package.path
 
         local CoreActors = require "PsychopatzCore/Actors/PsychopatzActors"

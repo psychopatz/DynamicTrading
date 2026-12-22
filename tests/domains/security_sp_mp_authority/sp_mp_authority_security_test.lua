@@ -64,7 +64,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
         local coreRepository = os.getenv("PZ_TEST_CORE_REPOSITORY")
             or "../psychopatzCore"
         package.path = coreRepository
-            .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
+            .. "/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
             .. package.path
 
         local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
