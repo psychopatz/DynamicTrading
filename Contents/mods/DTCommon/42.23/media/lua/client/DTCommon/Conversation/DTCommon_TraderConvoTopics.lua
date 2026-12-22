@@ -61,37 +61,22 @@ local function isBroadcastTopic(top)
         or topic == "pastor_radio"
 end
 
-local function resolveConvoDSLText(poolID, ctx, tokens, fallback)
-    local engine = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
-    local dsl = engine and engine.ConvoDSL or nil
-    if dsl then
-        if type(dsl.EnsureActiveLanguage) == "function" then
-            pcall(dsl.EnsureActiveLanguage)
-        end
-        if type(dsl.EnsurePoolLoaded) == "function" then
-            pcall(dsl.EnsurePoolLoaded, poolID)
-        end
-    end
-    local catalog = engine and engine.ResponseCatalog or nil
-    if catalog and type(catalog.Select) == "function" then
-        local ok, variant = pcall(catalog.Select, poolID, ctx or {})
-        if ok and type(variant) == "table" and type(variant.fallback) == "string" and variant.fallback ~= "" then
-            local text = variant.fallback
-            if type(tokens) == "table" then
-                text = string.gsub(text, "{([%w_%.]+)}", function(key)
-                    local val = tokens[key]
-                    return val ~= nil and tostring(val) or ""
-                end)
-            end
-            return text
-        end
+local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
+require "PsychopatzCore/Dialogue/Social/env_hooks"
+require "DTCommon/Dialogue/Social/trader_market_rumors"
+require "DTCommon/Dialogue/Social/trader_road_news"
+
+local function resolveDialogueText(poolID, ctx, tokens, fallback)
+    if Dialogue and type(Dialogue.HasPool) == "function" and Dialogue.HasPool(poolID) then
+        local text = Dialogue.Select(poolID, ctx or {}, tokens)
+        if type(text) == "string" and text ~= "" then return text end
     end
     return fallback
 end
 
 function Topics.FormatRoadNewsTopic(top)
     if top.topic == "threat_pattern_7d" then
-        return resolveConvoDSLText("dt.trader.road_news", { topic = "threat_pattern_7d" }, nil,
+        return resolveDialogueText("dt.trader.road_news", { topic = "threat_pattern_7d" }, nil,
             "We've been hearing about raids non-stop this past week - stay sharp on the road.")
     end
     local timeLabel = tostring(top.timeLabel or "earlier")
@@ -120,15 +105,15 @@ function Topics.FormatRoadNewsTopic(top)
             ["slot.gossip_summary"] = summary,
         }
         if channel ~= "" and summary ~= "" and string.lower(summary) ~= string.lower(channel) then
-            return resolveConvoDSLText("dt.trader.road_news", { topic = "broadcast_channel_headline" }, tokens,
+            return resolveDialogueText("dt.trader.road_news", { topic = "broadcast_channel_headline" }, tokens,
                 "Caught " .. channel .. " on the air " .. timeLabel .. " - " .. summary .. ".")
         end
         if channel ~= "" then
-            return resolveConvoDSLText("dt.trader.road_news", { topic = "broadcast_channel_only" }, tokens,
+            return resolveDialogueText("dt.trader.road_news", { topic = "broadcast_channel_only" }, tokens,
                 "Caught " .. channel .. " on the air " .. timeLabel .. ", though the signal was rough.")
         end
         if summary ~= "" then
-            return resolveConvoDSLText("dt.trader.road_news", { topic = "broadcast_generic" }, tokens,
+            return resolveDialogueText("dt.trader.road_news", { topic = "broadcast_generic" }, tokens,
                 "Heard " .. summary .. " " .. timeLabel .. ".")
         end
         return "Caught some static on the airwaves " .. timeLabel .. ", nothing clear."
@@ -140,10 +125,10 @@ function Topics.FormatRoadNewsTopic(top)
         ["scene.location"] = locLabel,
     }
     if locLabel ~= "" and locLabel ~= "nearby" and locLabel ~= "around here" then
-        return resolveConvoDSLText("dt.trader.road_news", { topic = "road_location" }, tokens,
+        return resolveDialogueText("dt.trader.road_news", { topic = "road_location" }, tokens,
             "Word on the road " .. timeLabel .. " is there was " .. summary .. " over near " .. locLabel .. ".")
     end
-    return resolveConvoDSLText("dt.trader.road_news", { topic = "road_nearby" }, tokens,
+    return resolveDialogueText("dt.trader.road_news", { topic = "road_nearby" }, tokens,
         "Word on the road " .. timeLabel .. " is there was " .. summary .. " nearby.")
 end
 
@@ -187,8 +172,9 @@ local WEATHER_FALLBACKS = {
 
 function Topics.WeatherResponse()
     local tag = detectWeatherTag()
-    return resolveConvoDSLText("dt.trader.weather", { topic = tag }, nil,
-        WEATHER_FALLBACKS[tag] or WEATHER_FALLBACKS.clear)
+    local text = Dialogue.Select("actor.context.hook", { envTopic = tag })
+    if type(text) == "string" and text ~= "" then return text end
+    return WEATHER_FALLBACKS[tag] or WEATHER_FALLBACKS.clear
 end
 
 local function formatSelectorLabel(sel)
@@ -259,7 +245,7 @@ function Topics.BuyingPolicyResponse(traderID, context)
         ["market.refusing_summary"] = tostring(refusing),
         ["market.quirk_hint"] = quirkHint,
     }
-    return resolveConvoDSLText("dt.trader.market_rumors", { topic = "buying_policy" }, tokens,
+    return resolveDialogueText("dt.trader.market_rumors", { topic = "buying_policy" }, tokens,
         "As a " .. tostring(archLabel) .. ", I'm mostly buying " .. tostring(buying)
             .. ". Don't bother bringing me " .. tostring(refusing) .. "." .. quirkHint)
 end
@@ -295,7 +281,7 @@ function Topics.MarketRumorResponse(traderID, context)
             end
         end
     end
-    return resolveConvoDSLText("dt.trader.market_rumors", { topic = topic }, tokens,
+    return resolveDialogueText("dt.trader.market_rumors", { topic = topic }, tokens,
         "Prices are steady enough for now. Just depends on what rolls in off the road.")
 end
 

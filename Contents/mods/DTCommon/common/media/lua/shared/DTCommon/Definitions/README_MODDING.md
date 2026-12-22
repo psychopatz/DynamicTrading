@@ -162,19 +162,26 @@ DTCommon.RegisterFluidCommerce("Biodiesel", {
 
 ---
 
-## 5. Extend Trader Market Rumor Dialogue (`.convo`)
+## 5. Extend Trader Market Rumor Dialogue (`Dialogue`)
 
-1. Register your mod ID as a `ConvoDSL` source:
-   ```lua
-   DTCommon.RegisterEventAddon("MyModID")
-   ```
-2. Add `Contents/mods/MyMod/common/media/translation/EN/ConvoBlocks/social/my_rumors.convo`:
-   ```text
-   language EN
-   namespace dtcommon
+Add a self-registering Lua pack under `Contents/mods/MyMod/common/media/lua/shared/MyMod/Dialogue/my_rumors.lua` (PZ Build 42 loads it automatically; no manifest or `ConvoDSL` registration needed):
+```lua
+local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 
-   extend dialogue dt.trader.market_rumors
-     say [topic=coffee_craze] as coffee_craze:
-       "Everyone in {market.settlement} is tearing the town apart for {market.target_label}."
-   ```
-   Available tokens: `{market.settlement}`, `{market.event_type}`, `{market.target_label}`, `{market.cause}`, `{market.actor}`, `{market.wanted_label}`.
+Dialogue.Define({
+    id = "mymod.market_rumors",
+    owner = "MyModID",
+    pools = {
+        ["dt.trader.market_rumors"] = {
+            {
+                id = "coffee_craze",
+                when = { topic = "coffee_craze", requiresTokens = { "market.settlement", "market.target_label" } },
+                lines = {
+                    "Everyone in {market.settlement} is tearing the town apart for {market.target_label}.",
+                },
+            },
+        },
+    },
+})
+```
+Available tokens: `{market.settlement}`, `{market.event_type}`, `{market.target_label}`, `{market.cause}`, `{market.actor}`, `{market.wanted_label}`.

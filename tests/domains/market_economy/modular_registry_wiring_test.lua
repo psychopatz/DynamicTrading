@@ -119,14 +119,8 @@ T.suite("market_economy.modular_registry_wiring", function()
 
     T.test("third_party_addon_event_fluid_profile_and_convo_without_dt_edits", function()
         local env = loadStack()
-        local registeredSources = {}
-        _G.PsychopatzCore.ConvoEngine = {
-            ConvoDSL = {
-                RegisterModSource = function(id) registeredSources[id] = true end,
-            },
-        }
-        assert(DTCommon.RegisterEventAddon("CoffeeMod") == true)
-        assert(registeredSources["CoffeeMod"] == true, "addon registered as ConvoDSL source")
+        local okAddon, addonID = DTCommon.RegisterEventAddon("CoffeeMod")
+        assert(okAddon == true and addonID == "CoffeeMod", "addon accepted without ConvoDSL")
 
         -- Register custom profile
         assert(DTCommon.RegisterMarketProfile("harbor", {
@@ -310,11 +304,11 @@ T.suite("market_economy.modular_registry_wiring", function()
         assert(env.Market.Get("wanted_town") == nil, "S9: unmount callback cleared in-memory market cache")
     end)
 
-    T.test("modder_guide_and_tl_convo_ship_inside_common", function()
+    T.test("modder_guide_and_tl_dialogue_ship_inside_common", function()
         for _, p in ipairs({
             "Contents/mods/DTCommon/common/media/lua/shared/DTCommon/Definitions/README_MODDING.md",
-            "Contents/mods/DTCommon/common/media/translation/EN/ConvoBlocks/social/trader_market_rumors.convo",
-            "Contents/mods/DTCommon/common/media/translation/TL/ConvoBlocks/social/trader_market_rumors.convo",
+            "Contents/mods/DTCommon/common/media/lua/shared/DTCommon/Dialogue/Social/trader_market_rumors.lua",
+            "Contents/mods/DTCommon/common/media/lua/shared/DTCommon/Dialogue/Text/TL/trader_social_tl.lua",
         }) do
             local fh = io.open(p, "r")
             assert(fh ~= nil, "expected shipped file: " .. p)

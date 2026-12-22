@@ -1,0 +1,36 @@
+-- DynamicTrading insult reactions (hand-converted from trader_social_ext.convo;
+-- removed Fallout slang "caps" in favor of grounded 1993 Knox Country phrasing).
+
+local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
+
+Dialogue.Define({
+    owner = "DynamicTrading",
+    pools = {
+        ["social.act.insult"] = {
+            {
+                id = "dt_insult_radio_fed_up",
+                when = { channel = "radio", role = "trader", fed_up = true },
+                lines = {
+                    "Keep your cash and find another merchant. Channel closed. *click*",
+                    "I've heard enough. Don't call this band again. *click*",
+                },
+            },
+            {
+                id = "dt_insult_radio",
+                when = { channel = "radio", role = "trader" },
+                lines = {
+                    "Talk to a supplier like that and my prices go up. Keep the band civil.",
+                    "Watch the mouth on open air if you ever want to trade again.",
+                },
+            },
+            {
+                id = "dt_insult_live",
+                when = { channel = "in_person", role = "trader" },
+                lines = {
+                    "Keep talking like that and you're paying double - or leaving empty-handed.",
+                    "You can take that attitude right back down the road.",
+                },
+            },
+        },
+    },
+})

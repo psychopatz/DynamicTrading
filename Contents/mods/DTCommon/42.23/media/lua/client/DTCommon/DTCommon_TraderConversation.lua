@@ -218,13 +218,16 @@ function Conversation.BuildSpec(traderID, actorID, options)
         getSwitchMemberFn = function() return switchToMemberFn end,
     }
 
+    local actorTraits = (projection and projection.traits)
+        or (record and (record.traits or (ca and ca.traits))) or nil
     local landing = Landing.Build({
         context = conversationContext,
         channel = channel,
         mode = effectiveMode,
         landingID = "landing",
         greetingCategory = "greeting",
-        greetingFallback = DialogueLines.OpeningReply(role, effectiveMode, relationship, actorID, signalInfo),
+        useSemanticGreetingBlock = false,
+        greetingFallback = DialogueLines.OpeningReply(role, effectiveMode, relationship, actorID, signalInfo, actorTraits),
         seed = actorID,
         actionFilter = function(action)
             return action.sourceKind == "dynamic_trading" or string.find(tostring(action.id or ""), "^DT%.") ~= nil

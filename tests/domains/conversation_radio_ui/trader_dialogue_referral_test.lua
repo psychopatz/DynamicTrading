@@ -22,8 +22,9 @@ end
 
 local function loadModulesWithKnowledgeStub()
     T.addPackagePaths({
-        { "DTCommon", "client" },
+        { "DTCommon", "common" },
         { "DTCommon", "shared" },
+        { "DTCommon", "client" },
         { "PsychopatzCore", "common" },
         { "PsychopatzCore", "shared" },
         { "PsychopatzCore", "client" },

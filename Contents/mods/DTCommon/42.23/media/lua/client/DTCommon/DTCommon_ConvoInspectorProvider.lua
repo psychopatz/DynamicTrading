@@ -10,11 +10,21 @@ DTCommon.ConvoInspectorProvider = DTCommon.ConvoInspectorProvider or {}
 local Inspector = PsychopatzCore and PsychopatzCore.ConvoInspector or nil
 if not Inspector or type(Inspector.RegisterProvider) ~= "function" then return end
 
-local function getCoreDSL()
-    if DTCommon.ConvoDSL and type(DTCommon.ConvoDSL.CoreDSL) == "table" then
-        return DTCommon.ConvoDSL.CoreDSL
+local function getCoreDialogue()
+    local ce = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
+    if ce and type(ce.Dialogue) == "table" then
+        return ce.Dialogue
     end
-    local ok, mod = pcall(require, "PsychopatzCore/ConvoEngine/ConvoDSL/ConvoDSL")
+    local ok, mod = pcall(require, "PsychopatzCore/ConvoEngine/Dialogue")
+    return ok and type(mod) == "table" and mod or nil
+end
+
+local function getCoreStories()
+    local ce = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
+    if ce and type(ce.DialogueStories) == "table" then
+        return ce.DialogueStories
+    end
+    local ok, mod = pcall(require, "PsychopatzCore/ConvoEngine/DialogueStories")
     return ok and type(mod) == "table" and mod or nil
 end
 
@@ -47,35 +57,26 @@ local function collectTraders()
 end
 
 local function listDialogues(needle)
-    local dsl = getCoreDSL()
-    if not dsl then return {} end
+    local dlg = getCoreDialogue()
+    local storiesMod = getCoreStories()
+    if not dlg and not storiesMod then return {} end
     local out = {}
     local seen = {}
 
-    -- Stories registered in CoreDSL (e.g. story_trader_social.convo)
-    local stories = (type(dsl.GetStories) == "function" and dsl.GetStories())
-        or (type(dsl.Stories) == "table" and dsl.Stories)
-        or {}
+    -- Stories registered in DialogueStories
+    local stories = (storiesMod and type(storiesMod._stories) == "table" and storiesMod._stories) or {}
     for storyID, story in pairs(stories) do
         local idStr = tostring(storyID)
         if not seen[idStr] and (needle == "" or string.find(string.lower(idStr), needle, 1, true)) then
             seen[idStr] = true
             local preview = {}
-            local nodes = type(story) == "table" and type(story.nodes) == "table" and story.nodes or {}
-            for nodeID, node in pairs(nodes) do
-                if type(node) == "table" then
-                    local lines = node.lines or node.say or {}
-                    if type(lines) == "table" then
-                        for i = 1, math.min(#lines, 5) do
-                            local l = lines[i]
-                            preview[#preview + 1] = {
-                                id = tostring(nodeID) .. "#" .. tostring(i),
-                                text = type(l) == "table" and tostring(l.text or l.fallback or "") or tostring(l),
-                            }
-                        end
-                    end
+            local opening = type(story) == "table" and story.opening or nil
+            if type(opening) == "string" and opening ~= "" then
+                preview[#preview + 1] = { id = "opening", text = opening }
+            elseif type(opening) == "table" then
+                for i = 1, math.min(#opening, 5) do
+                    preview[#preview + 1] = { id = "opening#" .. tostring(i), text = tostring(opening[i]) }
                 end
-                if #preview >= 24 then break end
             end
             out[#out + 1] = {
                 id = idStr,
@@ -88,22 +89,23 @@ local function listDialogues(needle)
         end
     end
 
-    -- Dialogue pools registered in CoreDSL (e.g. trader_trading.convo, trader_small_talk.convo)
-    local pools = (type(dsl.GetPools) == "function" and dsl.GetPools())
-        or (type(dsl.Pools) == "table" and dsl.Pools)
-        or {}
+    -- Dialogue pools registered in Dialogue
+    local pools = (dlg and type(dlg._pools) == "table" and dlg._pools) or {}
     for poolID, pool in pairs(pools) do
         local idStr = tostring(poolID)
         if not seen[idStr] and (needle == "" or string.find(string.lower(idStr), needle, 1, true)) then
             seen[idStr] = true
-            local rawVariants = type(pool) == "table" and (pool.variants or pool) or {}
+            local rawVariants = type(pool) == "table" and (pool.sortedAll or pool.variants) or {}
             local preview = {}
             if type(rawVariants) == "table" then
                 for i = 1, math.min(#rawVariants, 24) do
                     local v = rawVariants[i]
+                    local line = type(v) == "table" and type(v.lines) == "table" and v.lines[1]
+                        or (type(v) == "table" and (v.fallback or v.text))
+                        or v
                     preview[#preview + 1] = {
                         id = type(v) == "table" and tostring(v.id or ("line_" .. tostring(i))) or ("line_" .. tostring(i)),
-                        text = type(v) == "table" and tostring(v.fallback or v.text or "") or tostring(v),
+                        text = tostring(line or ""),
                     }
                 end
             end
@@ -137,16 +139,15 @@ local function listTestActors()
 end
 
 local function testDialogue(poolID, speakerActor, listenerActor, overrides)
-    local dsl = getCoreDSL()
-    if not dsl then return { ok = false, reason = "Core ConvoDSL unavailable" } end
+    local dlg = getCoreDialogue()
+    if not dlg then return { ok = false, reason = "Core Dialogue unavailable" } end
     local trader = type(speakerActor) == "table" and speakerActor.raw or nil
-    local ctx = (DTCommon.ConvoDSL and type(DTCommon.ConvoDSL.ProjectTraderContext) == "function")
-        and DTCommon.ConvoDSL.ProjectTraderContext(trader, overrides)
-        or (type(overrides) == "table" and overrides or { actorRole = "trader" })
-    if type(dsl.ResolveReaction) == "function" then
-        local reaction = dsl.ResolveReaction(poolID, nil, ctx, {})
-        if type(reaction) == "table" and (reaction.text or reaction.fallback) then
-            return { ok = true, text = tostring(reaction.text or reaction.fallback) }
+    local ctx = type(overrides) == "table" and overrides or { roleID = "trader" }
+    if trader and not ctx.roleID then ctx.roleID = trader.archetype or "trader" end
+    if type(dlg.HasPool) == "function" and dlg.HasPool(poolID) then
+        local text = dlg.Select(poolID, ctx, ctx.tokens)
+        if type(text) == "string" and text ~= "" then
+            return { ok = true, text = text }
         end
     end
     local items = listDialogues(string.lower(tostring(poolID or "")))

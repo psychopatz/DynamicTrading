@@ -1,6 +1,6 @@
 -- Canonical, build-agnostic market event archetype registry (common/).
 -- Supports declarative trigger specs (item_flow, category_pressure, opportunity,
--- custom), localized headline interpolation, and ConvoDSL addon registration.
+-- custom), and localized headline interpolation.
 -- Kahlua2-safe: zero inline sort closures, zero bare table.sort.
 
 DTCommon = DTCommon or {}
@@ -135,19 +135,8 @@ end
 function Registry.RegisterAddon(modID)
     local id = tostring(modID or "")
     if id == "" then return false, "addon_mod_id_required" end
-    local dsl = rawget(DTCommon, "ConvoDSL")
-    local coreDSL = dsl and dsl.CoreDSL or nil
-    if coreDSL and type(coreDSL.RegisterModSource) == "function" then
-        coreDSL.RegisterModSource(id)
-        return true, id
-    end
-    local core = rawget(_G, "PsychopatzCore")
-    local engine = core and core.ConvoEngine and core.ConvoEngine.ConvoDSL or nil
-    if engine and type(engine.RegisterModSource) == "function" then
-        engine.RegisterModSource(id)
-        return true, id
-    end
-    return false, "convo_dsl_unavailable"
+    -- Self-registering Lua Dialogue packs load automatically via PZ's shared loader.
+    return true, id
 end
 
 DTCommon.RegisterMarketEvent = Registry.Register

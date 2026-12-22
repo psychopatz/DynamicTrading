@@ -129,42 +129,15 @@ T.suite("market_economy.gameloop_presentation", function()
         end
     end)
 
-    T.test("convo_market_rumors_file_exists_and_valid", function()
-        local path = "Contents/mods/DTCommon/common/media/translation/EN/ConvoBlocks/social/trader_market_rumors.convo"
+    T.test("dialogue_market_rumors_file_exists_and_valid", function()
+        local path = "Contents/mods/DTCommon/common/media/lua/shared/DTCommon/Dialogue/Social/trader_market_rumors.lua"
         local fh = io.open(path, "r")
-        assert(fh ~= nil, "trader_market_rumors.convo exists")
+        assert(fh ~= nil, "trader_market_rumors.lua exists")
         local content = fh:read("*a")
         fh:close()
-        assert(string.find(content, "language EN", 1, true) ~= nil, "declares language EN")
-        assert(string.find(content, "namespace dtcommon", 1, true) ~= nil, "declares namespace dtcommon")
-        assert(string.find(content, "dialogue dt.trader.market_rumors", 1, true) ~= nil, "declares market_rumors dialogue")
+        assert(string.find(content, "dt.trader.market_rumors", 1, true) ~= nil, "declares market_rumors dialogue")
         assert(string.find(content, "{market.target_label}", 1, true) ~= nil, "uses market.target_label token")
         assert(string.find(content, "{market.wanted_label}", 1, true) ~= nil, "uses market.wanted_label token")
-    end)
-
-    T.test("convo_dsl_adapter_projects_market_tokens", function()
-        local _, _, Producer = loadPresentationStack()
-        local Market = DTCommon.SettlementMarket
-        Market.GetOrCreate("muldraugh", "farm")
-        Market.ApplyTradeFlow("muldraugh", {}, { { fullType = "Base.Cabbage", quantity = 40 } }, { now = 50 })
-        Producer.EvaluateSettlement("muldraugh", { now = 50 })
-
-        -- Load CoreDSL stub to satisfy adapter require in standalone test
-        package.preload["PsychopatzCore/ConvoEngine/ConvoDSL/ConvoDSL"] = function()
-            return {
-                OfferRealizer = {},
-                RegisterModSource = function() end,
-                ProjectPersonalityContext = function() end,
-            }
-        end
-        package.loaded["DTCommon/ConvoEngine/DTCommon_ConvoDSLAdapter"] = nil
-        local Adapter = require("DTCommon/ConvoEngine/DTCommon_ConvoDSLAdapter")
-        local ctx = Adapter.ProjectTraderContext({
-            ca = { currentSettlementID = "muldraugh" },
-        }, { now = 50 })
-        assert(ctx["market.settlement"] == "muldraugh", "projects market.settlement")
-        assert(ctx["market.event_type"] == "item_glut", "projects market.event_type")
-        assert(ctx["market.target_label"] == "Cabbage", "projects market.target_label")
     end)
 end)
 

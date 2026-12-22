@@ -763,7 +763,6 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             end,
         }
 
-        local ConvoDSL = require("PsychopatzCore/ConvoEngine/ConvoDSL/ConvoDSL")
         local Lines = require("DTCommon/DTCommon_TraderDialogueLines")
         local Channel = require("PsychopatzCore/Conversation/PsychopatzConversationChannel")
         local KnowledgeClient = require("PsychopatzCore/Actors/PsychopatzActorKnowledgeClient")
@@ -781,22 +780,16 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             }
         end
 
-        -- 1) Parse real EN trader_trading.convo pack & verify medium-aware selection (standalone PNC == nil)
+        -- 1) Unified Lua trader_trade_ops pack verifies medium-aware selection (standalone PNC == nil)
         local prevPNC = _G.PNC
         _G.PNC = nil
-        local f = assert(io.open("Contents/mods/DTCommon/common/media/translation/EN/ConvoBlocks/social/trader_trading.convo", "r"))
-        local convoText = f:read("*a")
-        f:close()
-        local parsed, parseErr = ConvoDSL.ParseText(convoText, "trader_trading.convo", "EN")
-        T.truthy(parsed and not parseErr, "EN trader_trading.convo parses cleanly: " .. tostring(parseErr))
-        ConvoDSL.ApplyScripts({ parsed }, "EN")
-
+        require "DTCommon/Dialogue/Social/trader_trade_ops"
         local weakReply = Lines.TradeReply("merchant", "radio", { approval = 0 }, {}, "hattie", { quality = "weak" })
         local radioReply = Lines.TradeReply("merchant", "radio", { approval = 0 }, {}, "hattie", { quality = "clear" })
         local liveReply = Lines.TradeReply("merchant", "in_person", { approval = 0 }, {}, "hattie")
-        T.contains(weakReply, "static", "weak radio trade reply uses weak .convo variant")
-        T.contains(radioReply, "radio", "clear radio trade reply uses radio .convo variant")
-        T.contains(liveReply, "take a look", "in_person trade reply uses live .convo variant")
+        T.truthy(string.find(weakReply, "static", 1, true) or string.find(weakReply, "kssht", 1, true), "weak radio trade reply uses weak Dialogue variant: " .. tostring(weakReply))
+        T.truthy(string.find(radioReply, "radio", 1, true) or string.find(radioReply, "line", 1, true), "clear radio trade reply uses radio Dialogue variant: " .. tostring(radioReply))
+        T.truthy(string.find(string.lower(liveReply), "look", 1, true) or string.find(string.lower(liveReply), "open", 1, true), "in_person trade reply uses live Dialogue variant: " .. tostring(liveReply))
 
         -- 2) Screenshot repro: radio identity reveal while typing removes "What's your name?" and persists on landing
         local record = {
@@ -910,23 +903,14 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         local prevPNC = _G.PNC
         _G.PNC = nil
 
-        local ConvoDSL = require("PsychopatzCore/ConvoEngine/ConvoDSL/ConvoDSL")
         local Semantic = require("PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic")
         local SocialNLU = require("PsychopatzCore/ConvoEngine/NLU/Social/PsychopatzSocialNLU")
         local Policy = require("DTCommon/Conversation/DTCommon_TraderConvoPolicy")
         local Choices = require("DTCommon/Conversation/DTCommon_TraderConvoChoices")
         local Context = require("DTCommon/Conversation/DTCommon_TraderConvoContext")
 
-        -- Parse Core insult.convo + DT trader_social_ext.convo override
-        local fBase = assert(io.open("../psychopatzCore/Contents/mods/PsychopatzCore/common/media/translation/EN/ConvoBlocks/social/acts/insult.convo", "r"))
-        local pBase, eBase = ConvoDSL.ParseText(fBase:read("*a"), "insult.convo", "EN")
-        fBase:close()
-        T.truthy(pBase and not eBase, "Core insult.convo parses cleanly")
-        local fExt = assert(io.open("Contents/mods/DTCommon/common/media/translation/EN/ConvoBlocks/social/trader_social_ext.convo", "r"))
-        local pExt, eExt = ConvoDSL.ParseText(fExt:read("*a"), "trader_social_ext.convo", "EN")
-        fExt:close()
-        T.truthy(pExt and not eExt, "DT trader_social_ext.convo parses cleanly")
-        ConvoDSL.ApplyScripts({ pBase, pExt }, "EN")
+        -- Load unified Lua trader_insult_ext pack (replaces trader_social_ext.convo)
+        require "DTCommon/Dialogue/Social/trader_insult_ext"
 
         local record = {
             id = "trader:hattie", l = "actor:hattie", m = { "actor:hattie" },
@@ -948,7 +932,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         })
         T.equal(resp.branch, "SOCIAL_ACT_INSULT", "fuck you hits SOCIAL_ACT_INSULT in standalone DT")
         T.truthy(resp.text ~= "Tell me what you need from the road.", "never falls through to generic road line")
-        T.contains(resp.text, "prices", "uses DT trader_social_ext.convo radio override")
+        T.truthy(string.find(resp.text, "prices", 1, true) or string.find(resp.text, "mouth", 1, true), "uses DT trader_insult_ext radio variant: " .. tostring(resp.text))
 
         -- 2) En-route state updates "Can you head my way?" choice cleanly
         local enRouteChoices = Choices.BuildLandingChoices(

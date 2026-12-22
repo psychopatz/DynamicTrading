@@ -1,4 +1,4 @@
--- Medium-, role-, and tone-aware trader dialogue resolver backed by ConvoDSL.
+-- Medium-, role-, and tone-aware trader dialogue resolver backed by Dialogue.
 -- Queries PsychopatzCore's shared ResponseCatalog using channel.* predicates
 -- (in_person / radio / weak signal) with safe fallback literals for offline
 -- tests and unindexed pools. Kahlua2-safe Lua 5.1.
@@ -81,34 +81,25 @@ local function normalizeActorRole(role)
     return r
 end
 
-local function selectFromConvoDSL(poolID, role, mode, relationship, seed, signalInfo)
-    local engine = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
-    local dsl = engine and engine.ConvoDSL or nil
-    local catalog = engine and engine.ResponseCatalog or nil
-    if not catalog or type(catalog.Select) ~= "function" then
-        return nil
-    end
-    if dsl and type(dsl.EnsurePoolLoaded) == "function" then
-        pcall(dsl.EnsurePoolLoaded, poolID)
-    end
-    local ctx = {
-        npcID = seed,
-        relTier = toneToRelTier(Lines.ClassifyTone(relationship)),
-        relationshipTier = toneToRelTier(Lines.ClassifyTone(relationship)),
-        actorRole = normalizeActorRole(role),
-    }
-    local chMod = getChannel()
-    if chMod then
-        local resolved = chMod.Resolve({ mode = mode, signalInfo = signalInfo })
-        chMod.ToDSLContext(resolved, ctx)
-    else
-        ctx.channelMedium = (tostring(mode or "") == "radio") and "radio" or "in_person"
-        ctx.channelRemote = (tostring(mode or "") == "radio")
-        ctx.channelSignalQuality = ctx.channelRemote and "clear" or nil
-    end
-    local ok, variant = pcall(catalog.Select, poolID, ctx, seed)
-    if ok and type(variant) == "table" and type(variant.fallback) == "string" and variant.fallback ~= "" then
-        return variant.fallback
+local function selectFromDialogue(poolID, role, mode, relationship, seed, signalInfo)
+    local ce = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
+    local dlg = ce and ce.Dialogue or nil
+    if dlg and type(dlg.HasPool) == "function" and dlg.HasPool(poolID) then
+        local tone = Lines.ClassifyTone(relationship)
+        local stance = (tone == "friendly" and "positive")
+            or ((tone == "hostile" or tone == "cautious") and "negative")
+            or "neutral"
+        local text = dlg.Select(poolID, {
+            actorID = seed,
+            roleID = normalizeActorRole(role),
+            channelMedium = (tostring(mode or "") == "radio") and "radio" or "in_person",
+            signalQuality = signalInfo and signalInfo.quality or nil,
+            stance = stance,
+            trust = type(relationship) == "table" and tonumber(relationship.trust) or 0,
+            approval = type(relationship) == "table" and tonumber(relationship.approval) or 0,
+            familiarity = type(relationship) == "table" and tonumber(relationship.familiarity) or 0,
+        }, nil, seed)
+        if type(text) == "string" and text ~= "" then return text end
     end
     return nil
 end
@@ -158,13 +149,54 @@ local POST_TRADE_NO_DEAL = {
     hostile = "Don't waste my time if you aren't buying.",
 }
 
-function Lines.OpeningReply(role, mode, relationship, seed, signalInfo)
-    local fromDSL = selectFromConvoDSL("dt.trader.opening", role, mode, relationship, seed, signalInfo)
-    if fromDSL then return fromDSL end
-    if tostring(mode or "") == "radio" then
-        return "You're coming through. What do you need?"
+local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
+require "PsychopatzCore/Dialogue/Social/env_hooks"
+require "PsychopatzCore/Dialogue/Social/opening"
+require "PsychopatzCore/Dialogue/Social/farewell"
+require "DTCommon/Dialogue/Social/trader_opening"
+require "DTCommon/Dialogue/Social/trader_intro"
+require "DTCommon/Dialogue/Social/trader_faction_intro"
+require "DTCommon/Dialogue/Social/trader_farewell"
+require "DTCommon/Dialogue/Social/trader_trade_ops"
+require "DTCommon/Dialogue/Social/trader_market_rumors"
+require "DTCommon/Dialogue/Social/trader_road_news"
+require "DTCommon/Dialogue/Social/trader_squad_ambient"
+require "DTCommon/Dialogue/Social/trader_insult_ext"
+require "DTCommon/Dialogue/Stories/trader_social"
+
+function Lines.OpeningReply(role, mode, relationship, seed, signalInfo, traits)
+    local rel = type(relationship) == "table" and relationship or {}
+    local tone = Lines.ClassifyTone(rel)
+    local stance = (tone == "friendly" and "positive")
+        or ((tone == "hostile" or tone == "cautious") and "negative")
+        or "neutral"
+    local envSvc = PsychopatzCore and PsychopatzCore.Environment or nil
+    local snap = (envSvc and type(envSvc.Get) == "function") and envSvc.Get(false) or nil
+    local temp = snap and tonumber(snap.temperatureC) or nil
+    local timeBand = snap and tostring(snap.timeBand or "") or ""
+    local composed = Dialogue.Compose("actor.opening", {
+        actorID = seed,
+        roleID = normalizeActorRole(role),
+        traits = traits,
+        channelMedium = (tostring(mode or "") == "radio") and "radio" or "in_person",
+        signalQuality = signalInfo and signalInfo.quality or nil,
+        stance = stance,
+        trust = tonumber(rel.trust) or 0,
+        approval = tonumber(rel.approval) or 0,
+        familiarity = tonumber(rel.familiarity) or 0,
+        foggy = snap and snap.isFoggy == true or false,
+        raining = snap and (snap.isRaining == true or snap.isStorm == true) or false,
+        snowing = snap and snap.isSnowing == true or false,
+        cold = temp ~= nil and temp <= 4,
+        isNightOrDusk = snap and (snap.isNight == true or timeBand == "dusk" or timeBand == "night") or false,
+    })
+    if composed and type(composed.reply) == "string" and composed.reply ~= "" then
+        return composed.reply
     end
-    return "What do you need?"
+    if tostring(mode or "") == "radio" then
+        return "Copy, you're coming through. Looking to trade?"
+    end
+    return "Looking to trade, or just passing through?"
 end
 
 function Lines.TradeChoice(role, mode, relationship, seed)
@@ -187,7 +219,7 @@ function Lines.TradeReply(role, mode, relationship, personality, seed, signalInf
         local ok, text = pcall(p.TradeReply, role, mode, relationship, personality, seed)
         if ok and type(text) == "string" and text ~= "" then return text end
     end
-    local fromDSL = selectFromConvoDSL("dt.trader.trade_reply", role, mode, relationship, seed, signalInfo)
+    local fromDSL = selectFromDialogue("dt.trader.trade_reply", role, mode, relationship, seed, signalInfo)
     if fromDSL then return fromDSL end
     local tone = Lines.ClassifyTone(relationship)
     if tostring(mode or "") == "radio" then
@@ -202,7 +234,7 @@ function Lines.OccupationReply(role, relationship, seed, mode, signalInfo)
         local ok, text = pcall(p.OccupationReply, role, relationship, seed, mode)
         if ok and type(text) == "string" and text ~= "" then return text end
     end
-    local fromDSL = selectFromConvoDSL("dt.trader.occupation", role, mode, relationship, seed, signalInfo)
+    local fromDSL = selectFromDialogue("dt.trader.occupation", role, mode, relationship, seed, signalInfo)
     if fromDSL then return fromDSL end
     local norm = normalizeActorRole(role)
     local isRadio = tostring(mode or "") == "radio"
@@ -213,7 +245,7 @@ function Lines.OccupationReply(role, relationship, seed, mode, signalInfo)
 end
 
 function Lines.GuardWatchReply(relationship, seed, mode, signalInfo)
-    local fromDSL = selectFromConvoDSL("dt.trader.guard_watch", "guard", mode, relationship, seed, signalInfo)
+    local fromDSL = selectFromDialogue("dt.trader.guard_watch", "guard", mode, relationship, seed, signalInfo)
     if fromDSL then return fromDSL end
     local tone = Lines.ClassifyTone(relationship)
     if tostring(mode or "") == "radio" then

@@ -1139,8 +1139,11 @@ T.suite("traders_roster.trader_roster_service_core", function()
         )
         T.truthy(spec, reason)
         T.equal(spec.role, "guard", "guard role remains provider-neutral")
-        T.truthy(spec.greetingBlock,
-            "guards use the shared Dynamic Trading greeting blocks")
+        local npcGreeting = spec.nodes and spec.nodes.landing and spec.nodes.landing.npc
+        T.truthy(type(npcGreeting) == "string" and npcGreeting ~= "",
+            "guards receive a composed landing greeting")
+        T.falsy(string.find(tostring(npcGreeting), "DTCommon_Talk_", 1, true),
+            "guard landing greeting never emits a raw DTCommon_Talk_* key")
 
         local landingChoices = type(spec.nodes.landing.choices) == "function"
             and spec.nodes.landing.choices(spec.context) or spec.nodes.landing.choices

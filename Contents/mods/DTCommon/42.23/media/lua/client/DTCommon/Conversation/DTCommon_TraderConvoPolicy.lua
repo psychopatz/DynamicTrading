@@ -195,9 +195,20 @@ function Policy.ResponseFor(traderID, ir, context)
         end
         -- Direct local fallback when ActorSocialClient transport isn't loaded
         local engine = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
-        local catalog = engine and engine.ResponseCatalog or nil
         local reply = nil
-        if catalog and type(catalog.Select) == "function" then
+        local dlg = engine and engine.Dialogue or nil
+        if dlg and type(dlg.HasPool) == "function" and dlg.HasPool(socialAct.poolID) then
+            reply = dlg.Select(socialAct.poolID, {
+                actorID = actorID,
+                roleID = tostring(context and context.traderRole or "trader"),
+                channelMedium = channel.medium,
+                signalQuality = channel.signalQuality,
+                stance = (approval <= -15 and "negative") or (approval >= 25 and "positive") or "neutral",
+                approval = approval,
+            })
+        end
+        local catalog = engine and engine.ResponseCatalog or nil
+        if not reply and catalog and type(catalog.Select) == "function" then
             local dslCtx = Channel.ToDSLContext(channel, {
                 npcID = actorID,
                 actorRole = tostring(context and context.traderRole or "trader"),
