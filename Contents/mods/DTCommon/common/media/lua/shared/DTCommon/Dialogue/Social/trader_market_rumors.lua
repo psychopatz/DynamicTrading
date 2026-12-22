@@ -66,6 +66,30 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_rumor_kin_quiet",
+                when = { bondClass = { "family", "lover" }, isEstranged = false },
+                lines = {
+                    "Nothing wild moving prices today, {listener.vocative} - I'll tip you off first if anything spikes.",
+                    "Markets are calm right now, {listener.vocative}. Save your best stock for a shortage.",
+                },
+            },
+            {
+                id = "dt_rumor_warm_quiet",
+                when = { stance = "positive" },
+                lines = {
+                    "Steady week on the roads - good time to trade fair before the next shortage hits.",
+                    "Prices are holding even today. Stick with me and I'll keep you posted when demand jumps.",
+                },
+            },
+            {
+                id = "dt_rumor_neg_quiet",
+                when = { stance = "negative" },
+                lines = {
+                    "Market tips aren't free. Buy something or figure out prices yourself.",
+                    "Prices are whatever I say they are. Trade or move along.",
+                },
+            },
+            {
                 id = "dt_rumor_quiet",
                 tier = "fallback",
                 lines = {

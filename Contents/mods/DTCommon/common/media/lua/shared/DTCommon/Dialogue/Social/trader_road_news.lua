@@ -48,6 +48,30 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_news_kin",
+                when = { bondClass = { "family", "lover" }, isEstranged = false, requiresTokens = { "slot.gossip_summary" } },
+                lines = {
+                    "Be careful out there, {listener.vocative} - heard {slot.gossip_summary} {slot.gossip_time}.",
+                    "Keep your eyes open for me, {listener.vocative} - word {slot.gossip_time} is {slot.gossip_summary}.",
+                },
+            },
+            {
+                id = "dt_news_warm",
+                when = { stance = "positive", requiresTokens = { "slot.gossip_summary" } },
+                lines = {
+                    "Just for you - caught word {slot.gossip_time} about {slot.gossip_summary}. Stay clear if you're heading that way.",
+                    "Wanted to give you a heads-up: folks were talking {slot.gossip_time} about {slot.gossip_summary}.",
+                },
+            },
+            {
+                id = "dt_news_neg",
+                when = { stance = "negative" },
+                lines = {
+                    "Road's dangerous. Figure out the rest yourself.",
+                    "Not running a free newspaper out here. Watch your own back.",
+                },
+            },
+            {
                 id = "dt_news_default",
                 tier = "fallback",
                 when = { requiresTokens = { "slot.gossip_summary" } },

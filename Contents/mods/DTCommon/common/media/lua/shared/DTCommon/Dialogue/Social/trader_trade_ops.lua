@@ -128,6 +128,22 @@ Dialogue.Define({
 
         ["dt.trader.occupation"] = {
             {
+                id = "dt_occ_kin",
+                when = { bondClass = { "family", "lover" }, isEstranged = false },
+                lines = {
+                    "Same old caravan grind, {listener.vocative} - hauling supplies and keeping the roads alive.",
+                    "Still moving stock town to town, {listener.vocative}. Somebody's got to keep goods circulating.",
+                },
+            },
+            {
+                id = "dt_occ_trader_warm",
+                when = { role = "trader", stance = "positive" },
+                lines = {
+                    "I run this pack along the county roads - always glad to deal with honest folks like you.",
+                    "Merchant by necessity these days. I haul what settlements need and try to trade fair.",
+                },
+            },
+            {
                 id = "dt_occ_guard_radio_hostile",
                 when = { role = "guard", channel = "radio", stance = "negative" },
                 lines = { "You're talking to the watch. Keep the frequency clear." },
@@ -434,9 +450,20 @@ Dialogue.Define({
 
         ["dt.trader.radio_guard_pickup"] = {
             {
+                id = "dt_rgp_kin",
+                when = { bondClass = { "family", "lover" }, isEstranged = false },
+                lines = {
+                    "Hey {listener.vocative}, I'm on radio watch - hang tight, I'll hand the mic to our merchant.",
+                    "Good hearing your voice, {listener.vocative}. Give me a second to pass the radio over.",
+                },
+            },
+            {
                 id = "dt_rgp_named_warm",
                 when = { revealName = true, stance = "positive", requiresTokens = { "target.name" } },
-                lines = { "Hold on, I'm on watch right now - I'll pass the radio to {target.name}, our merchant." },
+                lines = {
+                    "Hold on, I'm on watch right now - I'll pass the radio to {target.name}, our merchant.",
+                    "Good catching you on the band - getting {target.name} on the line for you now.",
+                },
             },
             {
                 id = "dt_rgp_named",
@@ -446,12 +473,18 @@ Dialogue.Define({
             {
                 id = "dt_rgp_neg",
                 when = { stance = "negative" },
-                lines = { "What do you want? I'm not the merchant - wait a second." },
+                lines = {
+                    "What do you want? I'm not the merchant - wait a second.",
+                    "Keep it short - I'm on security watch, not taking orders.",
+                },
             },
             {
                 id = "dt_rgp_default",
                 tier = "fallback",
-                lines = { "I'm watching the perimeter right now. Hold on, I'll get the merchant." },
+                lines = {
+                    "I'm watching the perimeter right now. Hold on, I'll get the merchant.",
+                    "Guard on the mic - stand by while I pass this to our trader.",
+                },
             },
         },
 
