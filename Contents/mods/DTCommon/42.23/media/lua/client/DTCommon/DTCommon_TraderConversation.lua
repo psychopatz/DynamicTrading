@@ -324,8 +324,23 @@ function Conversation.BuildSpec(traderID, actorID, options)
         semanticActions = landing.actions, greetingBlock = landing.greetingBlock,
     }
 
-    -- Never load/construct SquadStage descriptors on remote radio calls.
-    local wantsSquad = (not channel.isRemote) and (options.sceneMode == "squad"
+    -- Forward known faction presentation & banner uniformly to ALL conversation
+    -- surfaces (SquadStage, live single-NPC Portrait, and radio calls).
+    spec.factionKnown = (knowledge and knowledge.factionKnown == true) or false
+    if spec.factionKnown then
+        spec.factionName = (faction and faction.factionName) or (knowledge and knowledge.factionName) or nil
+        spec.factionPresentation = (knowledge and knowledge.factionPresentation)
+            or (faction and (faction.presentation or faction.banner)) or nil
+        spec.factionEmblem = (faction and faction.emblem) or nil
+        spec.factionColor = (faction and faction.color) or nil
+    end
+
+    -- SquadStage is strictly a bodyless standalone fill-in surface; physical
+    -- providers always converse via live world bodies.
+    -- Never load/construct SquadStage descriptors on remote radio calls either.
+    local isBodylessProvider = tostring(semanticOptions.provider or "") == "DTAbstract"
+        or tostring(ca.provider or "") == "DTAbstract"
+    local wantsSquad = isBodylessProvider and (not channel.isRemote) and (options.sceneMode == "squad"
         or (effectiveMode == "nearby" and options.fullView == true))
     if wantsSquad then
         local Squad = require "DTCommon/Conversation/DTCommon_TraderConvoSquad"
