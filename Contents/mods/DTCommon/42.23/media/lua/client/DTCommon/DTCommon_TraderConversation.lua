@@ -289,7 +289,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
             backOpts.fullView = true
             backOpts.returnToSquad = nil
             return Conversation.Open(back.traderID, back.actorID, backOpts)
-        end or nil,
+        end or (type(options.onClosed) == "function" and options.onClosed or nil),
         mode = effectiveMode, channel = channel, surfaceProfile = channel.isRemote and "radio" or "world",
         channelFreqKhz = resolvedFreqKhz, radioCallsign = DialogueLines.FormatRadioCallsign(resolvedFreqKhz),
         signalInfo = signalInfo, formatSpeakerLabel = Context.FormatSpeakerLabel,
@@ -359,18 +359,75 @@ function Conversation.BuildSpec(traderID, actorID, options)
             spec.onSelectSquadMember = function(member)
                 local targetID = type(member) == "table" and tostring(member.actorID or "") or ""
                 if targetID == "" then return false end
+                local prevID = spec.npcID
                 spec.npcID = targetID
                 conversationContext.actorID = targetID
                 conversationContext.npcID = targetID
                 conversationContext.role = (leaderID ~= "" and targetID == leaderID) and "merchant" or "guard"
                 conversationContext.traderRole = conversationContext.role
+                if type(member.displayName) == "string" and member.displayName ~= "" then
+                    spec.npcName = member.displayName
+                    conversationContext.npcName = member.displayName
+                end
+                if type(member.relationship) == "table" then
+                    conversationContext.relationship = member.relationship
+                end
+                if TraderReferral and type(TraderReferral.GetKnowledge) == "function" then
+                    local okKnow, nextKnowledge = pcall(TraderReferral.GetKnowledge, targetID)
+                    if okKnow and type(nextKnowledge) == "table" then
+                        conversationContext.knowledge = nextKnowledge
+                        conversationContext.identityState = nextKnowledge.state
+                        conversationContext.identityNameKnown = nextKnowledge.nameKnown == true
+                        conversationContext.knownName = nextKnowledge.knownName
+                        conversationContext.knownNickname = nextKnowledge.knownNickname
+                        conversationContext.knownSurname = nextKnowledge.knownSurname
+                        conversationContext.nicknameKnown = nextKnowledge.nicknameKnown == true
+                        conversationContext.surnameKnown = nextKnowledge.surnameKnown == true
+                        conversationContext.factionKnown = nextKnowledge.factionKnown == true
+                        conversationContext.roleKnown = nextKnowledge.roleKnown == true
+                        conversationContext.knownRoleID = nextKnowledge.knownRoleID
+                        conversationContext.knownRoleLabel = nextKnowledge.knownRoleLabel
+                        conversationContext.knowledgeRevision = nextKnowledge.revision
+                    end
+                end
                 local core = PsychopatzCore and PsychopatzCore.Conversation or nil
                 local activeHost = core and type(core.GetActiveHost) == "function"
-                    and core.GetActiveHost(actorID) or (core and core.instance or nil)
+                    and (core.GetActiveHost(prevID) or core.GetActiveHost(actorID))
+                    or (core and core.instance or nil)
                 if activeHost and activeHost.session then
                     activeHost.session.npcID = targetID
+                    activeHost.session.actorConversationService = nil
                 end
                 return true
+            end
+            if #squadMembers >= 2 then
+                local function cycleSquadStage(view, delta)
+                    local currentID = tostring(
+                        (view and view.squadStage and view.squadStage.activeActorID)
+                        or (view and view.session and view.session.npcID)
+                        or spec.npcID
+                        or actorID
+                    )
+                    local currentIdx = 1
+                    for i = 1, #squadMembers do
+                        local mid = tostring(squadMembers[i] and squadMembers[i].actorID or "")
+                        if mid ~= "" and Context.SameActorReference(mid, currentID, mid) then
+                            currentIdx = i
+                            break
+                        end
+                    end
+                    local step = (tonumber(delta) or 1) < 0 and -1 or 1
+                    local nextIdx = currentIdx + step
+                    if nextIdx < 1 then nextIdx = #squadMembers
+                    elseif nextIdx > #squadMembers then nextIdx = 1 end
+                    if view and view.squadStage and type(view.squadStage.selectMemberIndex) == "function" then
+                        return view.squadStage:selectMemberIndex(nextIdx) == true
+                    end
+                    local nextMember = squadMembers[nextIdx]
+                    return nextMember and spec.onSelectSquadMember(nextMember) == true or false
+                end
+                spec.onPrevTarget = function(view) return cycleSquadStage(view, -1) end
+                spec.onNextTarget = function(view) return cycleSquadStage(view, 1) end
             end
             -- Clicking "Talk" beneath a selected survivor enters the EXACT same
             -- focused Talk pipeline as right-clicking a live NPC in the world.
@@ -428,6 +485,59 @@ function Conversation.BuildSpec(traderID, actorID, options)
             end
             switchToMemberFn = spec.onTalkSquadMember
         end
+    end
+
+    -- Input-box speaker switching (< / >) parity with ProjectHoomans:
+    -- works across abstract/squad rosters without requiring live world bodies.
+    if (not channel.isRemote) and spec.sceneMode ~= "squad"
+        and type(roster) == "table" and #roster >= 2
+    then
+        local function switchRosterTarget(view, delta)
+            local currentID = tostring(
+                (view and view.session and view.session.npcID)
+                or (view and view.spec and view.spec.npcID)
+                or actorID
+            )
+            local currentIdx = tonumber(rosterIndex) or 1
+            for i = 1, #roster do
+                local rid = tostring(roster[i] or "")
+                if rid ~= "" and Context.SameActorReference(rid, currentID, rid) then
+                    currentIdx = i
+                    break
+                end
+            end
+            local step = (tonumber(delta) or 1) < 0 and -1 or 1
+            local nextIdx = currentIdx + step
+            if nextIdx < 1 then nextIdx = #roster
+            elseif nextIdx > #roster then nextIdx = 1 end
+            local nextID = tostring(roster[nextIdx] or "")
+            if nextID == "" or nextID == currentID then return false end
+            local nextOpts = Context.CopyOptions(options)
+            nextOpts.sceneMode = options.sceneMode or "single"
+            nextOpts.fullView = options.fullView == true
+            nextOpts.inline = options.inline == true
+            nextOpts.mode = effectiveMode
+            nextOpts.allowRadioPickup = false
+            nextOpts.radioGuardPickup = false
+            nextOpts.animateOpening = true
+            nextOpts.roster = roster
+            nextOpts.rosterIndex = nextIdx
+            nextOpts.returnToSquad = options.returnToSquad
+            nextOpts.role = (leaderID ~= "" and nextID == leaderID) and "merchant" or "guard"
+            local nextSpec, reason = Conversation.BuildSpec(traderID, nextID, nextOpts)
+            if not nextSpec then
+                return false, reason
+            end
+            if view and type(view.refreshConversationSpec) == "function" then
+                return view:refreshConversationSpec(nextSpec) == true
+            end
+            if view and view.host and type(view.host.refreshSpec) == "function" then
+                return view.host:refreshSpec(nextSpec) == true
+            end
+            return false, "conversation_refresh_unavailable"
+        end
+        spec.onPrevTarget = function(view) return switchRosterTarget(view, -1) end
+        spec.onNextTarget = function(view) return switchRosterTarget(view, 1) end
     end
 
     -- Event-driven dirty refresh invoked by PsychopatzConversationHost only

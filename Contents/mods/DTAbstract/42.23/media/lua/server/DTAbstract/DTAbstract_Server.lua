@@ -195,6 +195,11 @@ local function authorizeConversation(player, args)
     -- Conversation presentation is Core-owned for DTAbstract. The server
     -- only authorizes the channel here; no ProjectHoomans runtime view,
     -- lease, body, or registry record is created.
+    if accepted == true and mode == "nearby" and Provider
+        and type(Provider.HoldForConversation) == "function"
+    then
+        Provider.HoldForConversation(traderID, record, player)
+    end
     send(player, "ConversationAccessResult", {
         accepted = accepted == true,
         reason = accepted
@@ -203,6 +208,9 @@ local function authorizeConversation(player, args)
         traderID = traderID,
         actorID = actorID,
         mode = mode,
+        exitRadius = tonumber(Provider.NEARBY_TALK_RADIUS)
+            or (DTCommon and tonumber(DTCommon.NEARBY_EXIT_RADIUS))
+            or 50,
     })
     return accepted == true, reason
 end
@@ -225,68 +233,52 @@ local function onClientCommand(module, command, player, args)
         return
     end
 
-    if command == "RouteToPlayer" then
+    if command == "ConversationHoldHeartbeat" then
         local traderID = tostring(args.traderID or "")
-        log("INFO", "route_to_player_requested trader=" .. traderID)
         local service = DTCommon and DTCommon.TraderService or nil
-        local accepted, reason = false, "trader_access_service_unavailable"
-        if service and type(service.ValidateTalkAccess) == "function" then
-            accepted, reason = service.ValidateTalkAccess(player, traderID, "radio")
+        local record = service and type(service.GetRecord) == "function"
+            and service.GetRecord(traderID) or nil
+        local accepted, reason = false, "trader_not_found"
+        if record and service and type(service.ValidateTalkAccess) == "function" then
+            accepted, reason = service.ValidateTalkAccess(player, traderID, "nearby")
         end
-        if not accepted then
-            log("WARN", "route_to_player_denied trader=" .. traderID
-                .. " reason=" .. tostring(reason or "radio_access_denied"))
-            send(player, "RouteToPlayerResult", {
-                accepted = false,
-                traderID = traderID,
-                reason = reason or "radio_access_denied",
-            })
-            return
+        if accepted == true and Provider and type(Provider.HoldForConversation) == "function" then
+            Provider.HoldForConversation(traderID, record, player)
+        elseif Provider and type(Provider.ReleaseConversationHold) == "function" then
+            Provider.ReleaseConversationHold(traderID, record, player)
         end
-        local px = player and type(player.getX) == "function" and tonumber(player:getX()) or nil
-        local py = player and type(player.getY) == "function" and tonumber(player:getY()) or nil
-        local pz = player and type(player.getZ) == "function" and tonumber(player:getZ()) or 0
-        if not px or not py then
-            log("WARN", "route_to_player_no_pos trader=" .. traderID)
-            send(player, "RouteToPlayerResult", {
-                accepted = false,
-                traderID = traderID,
-                reason = "player_position_unavailable",
-            })
-            return
-        end
-        local routed, routeReason = TraderWorld.RouteToPosition(traderID, {
-            x = px,
-            y = py,
-            z = pz,
-        })
-        if not routed then
-            log("WARN", "route_to_player_failed trader=" .. traderID
-                .. " reason=" .. tostring(routeReason or "route_failed"))
-            send(player, "RouteToPlayerResult", {
-                accepted = false,
-                traderID = traderID,
-                reason = routeReason or "route_failed",
-            })
-            return
-        end
-        local runtime = (DTCommon and DTCommon.TraderWorldRuntime) or TraderRuntime
-        if runtime then
-            runtime.NextActiveTickAt = nil
-            if type(runtime.PublishProjectionIfDirty) == "function" then
-                pcall(runtime.PublishProjectionIfDirty, true)
-            end
-        end
-        log("INFO", "route_to_player_accepted trader=" .. traderID
-            .. " dist=" .. tostring(routed.distance)
-            .. " eta=" .. tostring(routed.etaHours)
-            .. " journey=" .. tostring(routed.journeyID))
-        send(player, "RouteToPlayerResult", {
-            accepted = true,
+        send(player, "ConversationHoldHeartbeatResult", {
             traderID = traderID,
-            distance = routed.distance,
-            etaHours = routed.etaHours,
-            journeyID = routed.journeyID,
+            accepted = accepted == true,
+            reason = accepted and "held" or (reason or "access_denied"),
+            exitRadius = tonumber(Provider.NEARBY_TALK_RADIUS)
+                or (DTCommon and tonumber(DTCommon.NEARBY_EXIT_RADIUS))
+                or 50,
+        })
+        return
+    end
+
+    if command == "ConversationHoldRelease" then
+        local traderID = tostring(args.traderID or "")
+        local service = DTCommon and DTCommon.TraderService or nil
+        local record = service and type(service.GetRecord) == "function"
+            and service.GetRecord(traderID) or nil
+        if traderID ~= "" and Provider and type(Provider.ReleaseConversationHold) == "function" then
+            Provider.ReleaseConversationHold(traderID, record, player)
+        end
+        return
+    end
+
+    if command == "RouteToPlayer" then
+        local commonServer = DTCommon and DTCommon.Server or nil
+        if commonServer and type(commonServer.HandleRouteToPlayer) == "function" then
+            commonServer.HandleRouteToPlayer(player, args)
+            return
+        end
+        send(player, "RouteToPlayerResult", {
+            accepted = false,
+            traderID = tostring(args.traderID or ""),
+            reason = "route_handler_unavailable",
         })
         return
     end

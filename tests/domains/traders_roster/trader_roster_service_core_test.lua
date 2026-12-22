@@ -69,6 +69,16 @@ T.suite("traders_roster.trader_roster_service_core", function()
         DTCommon = {
             MOD_ID = "DTCommon",
             T = function(_, fallback) return fallback end,
+            TraderNotification = {
+                Show = function(traderID, message, options)
+                    notices[#notices + 1] = {
+                        traderID = traderID,
+                        message = message,
+                        options = options,
+                    }
+                    return true
+                end,
+            },
             TraderManager = {
                 SetResult = function(message, args)
                     managerResults[#managerResults + 1] = {
@@ -180,6 +190,13 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "shared debug final notification lost trader identity")
         T.contains(notices[1].message, "no visible world body",
             "abstract debug notification did not explain bodyless spawn")
+        T.equal(notices[1].options.id, "dt_nearby:trader:debug:1",
+            "shared debug notification must reuse canonical dt_nearby toast ID")
+        T.equal(notices[1].options.talkLabel, "Meet",
+            "shared debug notification must use Meet label instead of legacy Talk")
+        T.equal(notices[1].options.mode, "nearby", "Meet mode must be nearby")
+        T.equal(notices[1].options.sceneMode, "squad", "Meet must enter squad stage")
+        T.equal(notices[1].options.fullView, true, "Meet must open full view")
 
         for _, callback in ipairs(serverHandlers) do
             callback("DTCommon", "TraderDebugSpawnResult", {

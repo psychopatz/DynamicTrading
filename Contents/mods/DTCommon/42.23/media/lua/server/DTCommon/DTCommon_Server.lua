@@ -199,11 +199,89 @@ local function buildSingleTradeBasket(args)
     return request
 end
 
+local function handleRouteToPlayer(player, args)
+    local traderID = tostring(args.traderID or "")
+    log("INFO", "route_to_player_requested trader=" .. traderID)
+    local accepted, reason = false, "trader_access_service_unavailable"
+    if Service and type(Service.ValidateTalkAccess) == "function" then
+        accepted, reason = Service.ValidateTalkAccess(player, traderID, "radio")
+    end
+    if not accepted then
+        log("WARN", "route_to_player_denied trader=" .. traderID
+            .. " reason=" .. tostring(reason or "radio_access_denied"))
+        send(player, "RouteToPlayerResult", {
+            accepted = false,
+            traderID = traderID,
+            reason = reason or "radio_access_denied",
+        })
+        return false, reason or "radio_access_denied"
+    end
+    local px = player and type(player.getX) == "function" and tonumber(player:getX()) or nil
+    local py = player and type(player.getY) == "function" and tonumber(player:getY()) or nil
+    local pz = player and type(player.getZ) == "function" and tonumber(player:getZ()) or 0
+    if not px or not py then
+        log("WARN", "route_to_player_no_pos trader=" .. traderID)
+        send(player, "RouteToPlayerResult", {
+            accepted = false,
+            traderID = traderID,
+            reason = "player_position_unavailable",
+        })
+        return false, "player_position_unavailable"
+    end
+    if not TraderWorld or type(TraderWorld.RouteToPosition) ~= "function" then
+        send(player, "RouteToPlayerResult", {
+            accepted = false,
+            traderID = traderID,
+            reason = "trader_world_unavailable",
+        })
+        return false, "trader_world_unavailable"
+    end
+    local routed, routeReason = TraderWorld.RouteToPosition(traderID, {
+        x = px,
+        y = py,
+        z = pz,
+    })
+    if not routed then
+        log("WARN", "route_to_player_failed trader=" .. traderID
+            .. " reason=" .. tostring(routeReason or "route_failed"))
+        send(player, "RouteToPlayerResult", {
+            accepted = false,
+            traderID = traderID,
+            reason = routeReason or "route_failed",
+        })
+        return false, routeReason or "route_failed"
+    end
+    local runtime = DTCommon and DTCommon.TraderWorldRuntime or nil
+    if runtime then
+        runtime.NextActiveTickAt = nil
+        if type(runtime.PublishProjectionIfDirty) == "function" then
+            pcall(runtime.PublishProjectionIfDirty, true)
+        end
+    end
+    log("INFO", "route_to_player_accepted trader=" .. traderID
+        .. " dist=" .. tostring(routed.distance)
+        .. " eta=" .. tostring(routed.etaHours)
+        .. " journey=" .. tostring(routed.journeyID))
+    send(player, "RouteToPlayerResult", {
+        accepted = true,
+        traderID = traderID,
+        distance = routed.distance,
+        etaHours = routed.etaHours,
+        journeyID = routed.journeyID,
+    })
+    return true, routed
+end
+
+DTCommon.Server = DTCommon.Server or {}
+DTCommon.Server.HandleRouteToPlayer = handleRouteToPlayer
+
 local function onClientCommand(module, command, player, args)
     if module ~= DTCommon.MOD_ID then return end
     args = type(args) == "table" and args or {}
     if command == "DebugSpawnTrader" then
         queueDebugSpawn(player, args)
+    elseif command == "RouteToPlayer" then
+        handleRouteToPlayer(player, args)
     elseif command == "RequestTrader" then
         log("INFO", "snapshot_request trader=" .. tostring(args.traderID))
         local snapshot, reason = Service.Snapshot(

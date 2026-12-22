@@ -266,7 +266,10 @@ function Topics.MarketRumorResponse(traderID, context)
         or nil
     local topic, tokens = "default", {}
     if settlementID and settlementID ~= "" then
-        tokens["market.settlement"] = tostring(settlementID)
+        local resolvedPlace = Context.PlaceName(settlementID)
+        if resolvedPlace and resolvedPlace ~= "" then
+            tokens["market.settlement"] = tostring(resolvedPlace)
+        end
         local pres = rawget(DTCommon, "MarketEventPresentation")
         local summary = pres and type(pres.Summary) == "function" and pres.Summary(settlementID, rec) or nil
         local top = summary and summary.events and summary.events[1] or nil
@@ -397,11 +400,18 @@ function Topics.SummarizeTraderStock(traderID, queryText)
 end
 
 function Topics.RequestRouteToPlayer(traderID)
+    local client = DTCommon and DTCommon.Client or nil
+    if client and type(client.RequestRouteToPlayer) == "function" then
+        if client.RequestRouteToPlayer(traderID) then
+            return "Checking my map for your coordinates..."
+        end
+        return "I can't get a fix on your coordinates right now."
+    end
     local player = getSpecificPlayer and getSpecificPlayer(0) or (getPlayer and getPlayer() or nil)
     if not player or type(sendClientCommand) ~= "function" then
         return "I can't get a fix on your coordinates right now."
     end
-    sendClientCommand(player, "DTAbstract", "RouteToPlayer", {
+    sendClientCommand(player, DTCommon.MOD_ID or "DTCommon", "RouteToPlayer", {
         traderID = tostring(traderID or ""),
     })
     return "Checking my map for your coordinates..."

@@ -70,13 +70,19 @@ function Client.OpenTrader(traderID, options)
         provider = options.provider,
     }
     Client.AccessContext[traderID] = access
-    Client.PendingOpen[traderID] = options.mode == "trade" and {
+    if options.mode ~= "trade" then
+        Client.PendingOpen[traderID] = nil
+        log("WARN", "open_trader_unsupported_mode trader=" .. traderID
+            .. " mode=" .. tostring(options.mode))
+        return false, "trade_mode_required"
+    end
+    Client.PendingOpen[traderID] = {
         mode = "trade",
         accessMode = accessMode,
         npcID = options.npcID and tostring(options.npcID) or nil,
         actorID = options.actorID and tostring(options.actorID) or nil,
         provider = options.provider,
-    } or { mode = "legacy", accessMode = accessMode }
+    }
     local snapshot = Client.Snapshots[traderID]
     if snapshot and accessMode ~= "nearby" then
         -- A registered presentation may open immediately from the cached
@@ -162,6 +168,59 @@ function Client.SubmitTradeBasket(traderID, buyRows, sellRows)
     return true
 end
 
+function Client.RequestRouteToPlayer(traderID)
+    local current = player()
+    traderID = tostring(traderID or "")
+    if traderID == "" or not current or type(sendClientCommand) ~= "function" then
+        return false, "route_request_unavailable"
+    end
+    sendClientCommand(current, DTCommon.MOD_ID or "DTCommon", "RouteToPlayer", {
+        traderID = traderID,
+    })
+    return true
+end
+
+function Client.HandleRouteToPlayerResult(args)
+    args = type(args) == "table" and args or {}
+    local traderID = tostring(args.traderID or "")
+    local accepted = args.accepted == true
+    local text
+    if accepted then
+        local dist = tonumber(args.distance) or 0
+        local eta = tonumber(args.etaHours) or 0
+        text = string.format(
+            "Copy - heading your way (~%dm, ETA ~%.1fh).",
+            math.floor(dist + 0.5), eta
+        )
+        log("INFO", "route_to_player_result trader=" .. traderID
+            .. " accepted=true dist=" .. tostring(dist)
+            .. " eta=" .. tostring(eta))
+    else
+        local reason = tostring(args.reason or "route_failed")
+        text = "Can't head your way right now (" .. reason:gsub("_", " ") .. ")."
+        log("WARN", "route_to_player_result trader=" .. traderID
+            .. " accepted=false reason=" .. reason)
+    end
+    local conv = PsychopatzCore and PsychopatzCore.Conversation or nil
+    local host = conv and type(conv.GetActiveHost) == "function"
+        and conv.GetActiveHost() or nil
+    if not host then
+        local inline = conv and conv.Inline and conv.Inline.active or nil
+        host = (inline and inline.host) or (conv and conv.instance) or nil
+    end
+    if host and host.session then
+        if type(host.session.queueMessage) == "function" then
+            host.session:queueMessage("npc", { text = text, fallback = text })
+        elseif type(host.session.append) == "function" then
+            host.session:append("npc", text)
+        end
+        if type(host.markDirty) == "function" then
+            host:markDirty()
+        end
+    end
+    return accepted, text
+end
+
 local function onServerCommand(module, command, args)
     if module ~= DTCommon.MOD_ID then return end
     args = type(args) == "table" and args or {}
@@ -214,6 +273,8 @@ local function onServerCommand(module, command, args)
             snapshot = args.snapshot,
             client = Client,
         })
+    elseif command == "RouteToPlayerResult" then
+        Client.HandleRouteToPlayerResult(args)
     end
 end
 

@@ -253,6 +253,7 @@ function Notification.Build(traderID, message, options)
         name = publicNameFor(traderID, actorID, view, nameFallback),
         message = tostring(message or options.message or ""),
         secondary = options.secondary,
+        secondaryColor = type(options.secondaryColor) == "table" and options.secondaryColor or nil,
         portraitSpec = portraitSpec,
         factionBadge = options.factionBadge or badgeFor(view),
         persistent = options.persistent == true,
@@ -284,14 +285,20 @@ local function ensureKnowledgeSync()
         local selectedView = viewFor(view.traderID, selectedActorID) or view
         local fallback = (selectedView and selectedView.isLeader == false) and "Guard" or "Unknown Trader"
         local displayName = publicNameFor(view.traderID, selectedActorID, selectedView, fallback)
+        local existing = toast.Stored and toast.Stored[toastID] or nil
+        local isAbstract = tostring(
+            (selectedView and selectedView.provider) or view.provider or ""
+        ) == "DTAbstract"
         toast.Update(toastID, Notification.Build(view.traderID, tostring(displayName) .. " is operating nearby.", {
             id = toastID,
             actorID = selectedActorID,
+            secondary = existing and existing.secondary or nil,
+            secondaryColor = existing and existing.secondaryColor or nil,
             includeNext = false,
             mode = "nearby",
-            talkLabel = "Meet",
-            sceneMode = "squad",
-            fullView = true,
+            talkLabel = isAbstract and "Meet" or "Talk",
+            sceneMode = isAbstract and "squad" or nil,
+            fullView = isAbstract and true or nil,
             persistent = true,
             preserveSelection = true,
         }))
@@ -315,6 +322,14 @@ function Notification.Show(traderID, message, options)
 end
 
 ensureKnowledgeSync()
+
+function Notification.UpdateSecondary(notificationID, secondary, secondaryColor)
+    local toast = toastSurface()
+    if not toast or type(toast.UpdateSecondary) ~= "function" then
+        return false, "actor_notification_unavailable"
+    end
+    return toast.UpdateSecondary(notificationID, secondary, secondaryColor)
+end
 
 function Notification.Dismiss(notificationID, options)
     local permanent = type(options) == "table" and options.permanent == true

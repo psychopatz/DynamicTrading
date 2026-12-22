@@ -7,16 +7,6 @@ DTCommon.TraderDebug = DTCommon.TraderDebug or {}
 
 local Debug = DTCommon.TraderDebug
 
-local ActorNotifications = PsychopatzCore
-    and PsychopatzCore.ActorNotifications
-if not ActorNotifications then
-    local ok, value = pcall(
-        require,
-        "PsychopatzCore/UI/PsychopatzActorNotificationToast"
-    )
-    if ok then ActorNotifications = value end
-end
-
 local function canUseDebug()
     local player = getSpecificPlayer and getSpecificPlayer(0) or nil
     if not player then return true end
@@ -209,50 +199,32 @@ local function onServerCommand(module, command, args)
         end
     end
 
-    if ActorNotifications
-        and type(ActorNotifications.Show) == "function"
-    then
+    local meetLabel = (DTCommon and type(DTCommon.T) == "function"
+        and DTCommon.T("UI_DTAbstract_Meet", "Meet")) or "Meet"
+    local traderNotification = DTCommon and DTCommon.TraderNotification or nil
+    if not traderNotification then
+        local ok, value = pcall(require, "DTCommon/DTCommon_TraderNotification")
+        if ok and type(value) == "table" then traderNotification = value end
+    end
+    if traderNotification and type(traderNotification.Show) == "function" then
+        local traderID = tostring(args.traderID or "")
         local requestID = tostring(args.requestID or "unknown")
         local phase = args.pending == true and "queued" or "result"
-        local actions = {
-            {
-                id = "talk",
-                label = "Talk",
-                callback = function()
-                    local manager = DTCommon and DTCommon.TraderManager
-                    if not manager then
-                        local ok, value = pcall(
-                            require,
-                            "DTCommon/DTCommon_TraderManager"
-                        )
-                        if ok then manager = value end
-                    end
-                    if manager and type(manager.Request) == "function" then
-                        local ok, reason = manager.Request(
-                            "talk",
-                            args.traderID,
-                            {
-                                mode = "nearby",
-                                actorID = args.actorID,
-                            }
-                        )
-                        if not ok and manager.SetNotice then
-                            manager.SetNotice(reason)
-                        end
-                        return ok
-                    end
-                    return false
-                end,
-            },
-        }
-        ActorNotifications.Show({
-            id = "dtcommon:debug_spawn:" .. requestID .. ":" .. phase,
+        local toastID = traderID ~= ""
+            and ("dt_nearby:" .. traderID)
+            or ("dtcommon:debug_spawn:" .. requestID .. ":" .. phase)
+        traderNotification.Show(traderID, message, {
+            id = toastID,
             actorID = args.actorID,
-            name = view and view.name or args.traderID or "Dynamic Trading",
-            message = message,
             portraitSpec = portraitSpec,
             factionBadge = factionBadge,
-            actions = actions,
+            includeNext = false,
+            mode = "nearby",
+            talkLabel = meetLabel,
+            sceneMode = "squad",
+            fullView = true,
+            persistent = true,
+            preserveSelection = true,
         })
     else
         print("[DT][DEBUG] " .. message)

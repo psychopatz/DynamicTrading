@@ -50,6 +50,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             { "DTAbstract", "client" },
             { "DTCommon", "client" },
             { "DTCommon", "shared" },
+            { "DTCommon", "common" },
             { "ProjectHoomans", "client" },
             { "PsychopatzCore", "common" },
             { "PsychopatzCore", "shared" },
@@ -135,6 +136,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             { "DTAbstract", "client" },
             { "DTCommon", "client" },
             { "DTCommon", "shared" },
+            { "DTCommon", "common" },
             { "ProjectHoomans", "client" },
             { "PsychopatzCore", "common" },
             { "PsychopatzCore", "shared" },
@@ -661,6 +663,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         T.addPackagePaths({
             { "DTCommon", "client" },
             { "DTCommon", "shared" },
+            { "DTCommon", "common" },
             { "PsychopatzCore", "common" },
             { "PsychopatzCore", "shared" },
             { "PsychopatzCore", "client" },
@@ -796,6 +799,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             n = "Hattie Cross",
             ca = { actorID = "actor:hattie", provider = "DTAbstract" },
         }
+        DTCommon = DTCommon or {}
         DTCommon.TraderService = {
             GetRecord = function(id) return id == "trader:hattie" and record or nil end,
             ForEach = function(fn) fn("trader:hattie", record) end,
@@ -874,6 +878,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             { "DTAbstract", "client" },
             { "DTCommon", "client" },
             { "DTCommon", "shared" },
+            { "DTCommon", "common" },
             { "PsychopatzCore", "common" },
             { "PsychopatzCore", "shared" },
             { "PsychopatzCore", "client" },
@@ -920,6 +925,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             id = "trader:hattie", l = "actor:hattie", m = { "actor:hattie" },
             ca = { actorID = "actor:hattie", provider = "DTAbstract", route = { active = true } },
         }
+        DTCommon = DTCommon or {}
         DTCommon.TraderService = {
             GetRecord = function(id) return id == "trader:hattie" and record or nil end,
             ForEach = function(fn) fn("trader:hattie", record) end,
@@ -973,6 +979,26 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         T.contains(queued[1].text, "120m", "RouteToPlayerResult includes distance")
         T.contains(queued[1].text, "1.5h", "RouteToPlayerResult includes ETA")
 
+        -- 4) Shared DTCommon RequestRouteToPlayer uses DTCommon module for both providers
+        local sentCommands = {}
+        local prevSend = sendClientCommand
+        sendClientCommand = function(_, modID, cmd, args)
+            sentCommands[#sentCommands + 1] = { modID = modID, cmd = cmd, args = args }
+        end
+        DTCommon.MOD_ID = "DTCommon"
+        package.loaded["DTCommon/DTCommon_Client"] = nil
+        local DTClient = require("DTCommon/DTCommon_Client")
+        T.equal(DTClient.RequestRouteToPlayer("trader:hattie"), true, "DTCommon.Client.RequestRouteToPlayer succeeded")
+        T.equal(sentCommands[1].modID, "DTCommon", "RouteToPlayer dispatches on shared DTCommon module")
+        T.equal(sentCommands[1].cmd, "RouteToPlayer", "RouteToPlayer command name preserved")
+        T.equal(sentCommands[1].args.traderID, "trader:hattie", "RouteToPlayer carries traderID")
+        DTClient.HandleRouteToPlayerResult({
+            traderID = "trader:hattie", accepted = true, distance = 250, etaHours = 2.0,
+        })
+        T.equal(#queued, 2, "DTCommon RouteToPlayerResult delivers reply through GetActiveHost")
+        T.contains(queued[2].text, "250m", "DTCommon RouteToPlayerResult includes distance")
+        sendClientCommand = prevSend
+
         PsychopatzCore.Conversation.GetActiveHost = prevGetActive
         _G.PNC = prevPNC
     end)
@@ -981,6 +1007,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         T.addPackagePaths({
             { "DTCommon", "client" },
             { "DTCommon", "shared" },
+            { "DTCommon", "common" },
             { "PsychopatzCore", "common" },
             { "PsychopatzCore", "shared" },
             { "PsychopatzCore", "client" },
@@ -1006,6 +1033,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
                 ["player:local"] = { approval = -20, respect = -5, hostilityCount = 2, priceModifier = 1.25 },
             },
         }
+        DTCommon = DTCommon or {}
         DTCommon = DTCommon or {}
         DTCommon.TraderService = {
             GetRecord = function(id) return id == "trader:hattie" and record or nil end,
@@ -1053,6 +1081,584 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         T.truthy(found, "ActorDebugClient roster includes Hattie in DT_STANDALONE")
 
         _G.PNC = prevPNC
+    end)
+
+    T.test("input_box_target_switch_supports_squad_and_single_roster_not_radio", function()
+        T.addPackagePaths({
+            { "DTAbstract", "client" },
+            { "DTCommon", "client" },
+            { "DTCommon", "shared" },
+            { "DTCommon", "common" },
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
+            { "PsychopatzCore", "server" },
+        })
+        local CoreClient = require("PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient")
+        package.preload["PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationMsgInput"] = function()
+            return {}
+        end
+        local ActorInput = require("PsychopatzCore/UI/Conversation/PsychopatzActorConversationInput")
+        package.preload["PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationMsgInput"] = nil
+        local prevPNC = _G.PNC
+        _G.PNC = nil
+
+        local record = {
+            id = "trader:caravan",
+            n = "Patti Cole",
+            l = "actor:patti",
+            m = { "actor:patti", "actor:guard1" },
+            s = "READY",
+            ca = { provider = "DTAbstract", actorID = "actor:patti" },
+        }
+        DTCommon = DTCommon or {}
+        DTCommon.TraderService = {
+            GetRecord = function(id) return id == "trader:caravan" and record or nil end,
+            ForEach = function(fn) fn("trader:caravan", record) end,
+        }
+        local actors = {
+            ["actor:patti"] = {
+                actorID = "actor:patti", provider = "DTAbstract", role = "merchant",
+                displayName = "Patti Cole", identitySeed = 11, isFemale = true,
+                portrait = { id = "actor:patti", identitySeed = 11, isFemale = true },
+            },
+            ["actor:guard1"] = {
+                actorID = "actor:guard1", provider = "DTAbstract", role = "guard",
+                displayName = "Marcus Vance", identitySeed = 22, isFemale = false,
+                portrait = { id = "actor:guard1", identitySeed = 22, isFemale = false },
+            },
+        }
+        local prevResolve = CoreClient.Resolve
+        local prevPortrait = CoreClient.GetPortraitSpec
+        CoreClient.Resolve = function(id)
+            local row = actors[tostring(id)]
+            if row then return row, { canonicalActorID = row.actorID } end
+            return nil, "not_found"
+        end
+        CoreClient.GetPortraitSpec = function(p) return p and p.portrait or nil end
+
+        local TraderConvo = require("DTCommon/DTCommon_TraderConversation")
+
+        -- 1. Single-NPC in-person conversation with squad roster enables < / >
+        local returnToSquad = { traderID = "trader:caravan", actorID = "actor:patti", options = { mode = "nearby" } }
+        local singleSpec, err = TraderConvo.BuildSpec("trader:caravan", "actor:patti", {
+            mode = "in_person",
+            sceneMode = "single",
+            fullView = false,
+            roster = { "actor:patti", "actor:guard1" },
+            returnToSquad = returnToSquad,
+        })
+        T.truthy(singleSpec, "single-NPC spec built: " .. tostring(err))
+        T.equal(type(singleSpec.onPrevTarget), "function", "single-NPC wires onPrevTarget")
+        T.equal(type(singleSpec.onNextTarget), "function", "single-NPC wires onNextTarget")
+
+        local refreshedSpec = nil
+        local mockView = {
+            spec = singleSpec,
+            session = { npcID = "actor:patti", busy = false, queue = {} },
+            isConversationInteractive = function() return true end,
+            refreshConversationSpec = function(self, nextSpec)
+                refreshedSpec = nextSpec
+                self.spec = nextSpec
+                self.session.npcID = nextSpec.npcID
+                return true
+            end,
+        }
+        local inputState = ActorInput.GetState(mockView)
+        T.equal(inputState.hasMultipleTargets, true, "ActorInput reports hasMultipleTargets for squad roster")
+        T.equal(singleSpec.onNextTarget(mockView), true, "onNextTarget switched speaker")
+        T.truthy(refreshedSpec, "refreshConversationSpec was invoked")
+        T.equal(refreshedSpec.npcID, "actor:guard1", "switched to guard1")
+        T.equal(type(refreshedSpec.onClosed), "function", "returnToSquad preserved on switch")
+
+        -- 2. SquadStage conversation cycles spotlight without tearing down session
+        local squadSpec, squadErr = TraderConvo.BuildSpec("trader:caravan", "actor:patti", {
+            mode = "nearby",
+            sceneMode = "squad",
+            fullView = true,
+            roster = { "actor:patti", "actor:guard1" },
+        })
+        T.truthy(squadSpec, "squad spec built: " .. tostring(squadErr))
+        T.equal(type(squadSpec.onPrevTarget), "function", "squad wires onPrevTarget")
+        T.equal(type(squadSpec.onNextTarget), "function", "squad wires onNextTarget")
+
+        local selectedIdx = nil
+        local squadView = {
+            spec = squadSpec,
+            session = { npcID = "actor:patti", actorConversationService = { stale = true }, busy = false, queue = {} },
+            isConversationInteractive = function() return true end,
+            squadStage = {
+                activeActorID = "actor:patti",
+                selectMemberIndex = function(self, idx)
+                    selectedIdx = idx
+                    local m = squadSpec.squadMembers[idx]
+                    self.activeActorID = m.actorID
+                    squadSpec.onSelectSquadMember(m)
+                    return true
+                end,
+            },
+        }
+        local squadState = ActorInput.GetState(squadView)
+        T.equal(squadState.hasMultipleTargets, true, "ActorInput reports hasMultipleTargets for SquadStage")
+        T.equal(squadSpec.onNextTarget(squadView), true, "SquadStage onNextTarget succeeded")
+        T.equal(selectedIdx, 2, "SquadStage spotlighted second member")
+        T.equal(squadSpec.npcID, "actor:guard1", "SquadStage retargeted spec.npcID")
+        T.equal(squadSpec.context.actorID, "actor:guard1", "SquadStage retargeted context.actorID")
+
+        -- 3. Radio conversation keeps switcher hidden
+        local radioSpec, radioErr = TraderConvo.BuildSpec("trader:caravan", "actor:patti", {
+            mode = "radio",
+            channelFreqKhz = 101.0,
+            allowRadioPickup = false,
+            roster = { "actor:patti", "actor:guard1" },
+        })
+        T.truthy(radioSpec, "radio spec built: " .. tostring(radioErr))
+        T.equal(radioSpec.onPrevTarget, nil, "radio does not wire onPrevTarget")
+        T.equal(radioSpec.onNextTarget, nil, "radio does not wire onNextTarget")
+        local radioState = ActorInput.GetState({
+            spec = radioSpec,
+            session = { npcID = "actor:patti", busy = false, queue = {} },
+            isConversationInteractive = function() return true end,
+        })
+        T.equal(radioState.hasMultipleTargets, false, "radio hides nearby switcher arrows")
+
+        -- 4. Physical DTLive trader NEVER enters SquadStage even if squad options are passed
+        local liveRecord = {
+            id = "trader:live",
+            n = "Sam Reed",
+            l = "actor:live_lead",
+            m = { "actor:live_lead", "actor:live_guard" },
+            s = "READY",
+            ca = { provider = "DTLive", actorID = "actor:live_lead" },
+        }
+        actors["actor:live_lead"] = {
+            actorID = "actor:live_lead", provider = "DTLive", role = "merchant",
+            displayName = "Sam Reed", identitySeed = 33, isFemale = false,
+            portrait = { id = "actor:live_lead", identitySeed = 33, isFemale = false },
+        }
+        actors["actor:live_guard"] = {
+            actorID = "actor:live_guard", provider = "DTLive", role = "guard",
+            displayName = "Alex Cole", identitySeed = 44, isFemale = true,
+            portrait = { id = "actor:live_guard", identitySeed = 44, isFemale = true },
+        }
+        local prevGetRecord = DTCommon.TraderService.GetRecord
+        DTCommon.TraderService.GetRecord = function(id)
+            if id == "trader:live" then return liveRecord end
+            return prevGetRecord(id)
+        end
+        local liveSpec, liveErr = TraderConvo.BuildSpec("trader:live", "actor:live_lead", {
+            mode = "nearby",
+            provider = "DTLive",
+            sceneMode = "squad",
+            fullView = true,
+            roster = { "actor:live_lead", "actor:live_guard" },
+        })
+        T.truthy(liveSpec, "DTLive spec built: " .. tostring(liveErr))
+        T.equal(liveSpec.sceneMode, nil, "physical DTLive trader NEVER enters SquadStage")
+        T.equal(liveSpec.squadMembers, nil, "physical DTLive trader does not build squadMembers")
+        DTCommon.TraderService.GetRecord = prevGetRecord
+
+        CoreClient.Resolve = prevResolve
+        CoreClient.GetPortraitSpec = prevPortrait
+        _G.PNC = prevPNC
+    end)
+
+    T.test("place_id_raw_leak_guard_and_resolution", function()
+        T.addPackagePaths({
+            { "DTCommon", "client" },
+            { "DTCommon", "shared" },
+            { "DTCommon", "common" },
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
+        })
+        local Place = require "DTCommon/DTCommon_PlacePresentation"
+        local Topics = require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
+        local Dir = require "DTCommon/DTCommon_SettlementDirectory"
+
+        -- Machine ID prefixes must all be detected and never leaked
+        for _, badID in ipairs({
+            "cm_gen_jd2ri", "tr_gen_12", "n_gen_abc", "gr_gen_5",
+            "lc_gen_9", "fc_gen_2", "community_1", "settlement_42",
+        }) do
+            T.equal(Place.IsMachineIdentifier(badID), true, "Must flag machine ID: " .. badID)
+        end
+        T.equal(Place.IsMachineIdentifier("Muldraugh"), false, "Must allow human place name")
+
+        -- Unresolved cm_gen_* must NOT leak in OriginResponse / DestinationResponse
+        local rec = { ca = { originSettlementID = "cm_gen_jd2ri", destinationSettlementID = "cm_gen_unknown" } }
+        local originUnresolved = Topics.OriginResponse(rec)
+        local destUnresolved = Topics.DestinationResponse(rec)
+        T.equal(string.find(originUnresolved, "cm_gen_", 1, true), nil, "Origin must not leak raw ID: " .. originUnresolved)
+        T.equal(string.find(destUnresolved, "cm_gen_", 1, true), nil, "Destination must not leak raw ID: " .. destUnresolved)
+
+        -- Resolving via SettlementDirectory returns real place name
+        local prevDirGet = Dir and Dir.Get
+        if Dir then
+            Dir.Get = function(id)
+                if id == "cm_gen_jd2ri" then return { settlementID = id, name = "Rosewood" } end
+                return nil
+            end
+        end
+        local originResolved = Topics.OriginResponse(rec)
+        if Dir then Dir.Get = prevDirGet end
+        T.equal(originResolved, "I came from Rosewood.", "Origin resolves cm_gen ID via SettlementDirectory")
+
+        -- Resolving via SurvivorWorldClient discovery snapshot falls back cleanly
+        local prevSWClient = PsychopatzCore.SurvivorWorldClient
+        PsychopatzCore.SurvivorWorldClient = {
+            FindDiscovery = function(kind, id)
+                if kind == "community" and id == "cm_gen_jd2ri" then
+                    return { entityID = id, kind = "community", name = "cm_gen_jd2ri", factionName = "Iron Traders" }
+                end
+                return nil
+            end,
+        }
+        local originFaction = Topics.OriginResponse(rec)
+        PsychopatzCore.SurvivorWorldClient = prevSWClient
+        T.equal(originFaction, "I came from Iron Traders.", "Origin falls back to factionName when community name is raw ID")
+    end)
+
+    T.test("referral_disclosure_suppresses_duplicate_reply", function()
+        T.addPackagePaths({
+            { "DTCommon", "client" },
+            { "DTCommon", "shared" },
+            { "DTCommon", "common" },
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
+        })
+        local Referral = require "DTCommon/DTCommon_TraderReferral"
+        local AKClient = require "PsychopatzCore/Actors/PsychopatzActorKnowledgeClient"
+        local captured = {}
+        local prevReq = AKClient.RequestDisclosure
+        local prevSubmit = AKClient.SubmitReferral
+        AKClient.RequestDisclosure = function(actorID, topicID, opts)
+            captured[#captured + 1] = { actorID = actorID, topicID = topicID, suppressReply = opts and opts.suppressReply }
+            return true
+        end
+        AKClient.SubmitReferral = function() return true end
+
+        local ctx = { actorID = "n_guard_1", traderRole = "guard", provider = "DTAbstract", knowledge = {} }
+        local rec = { n = "Sheree", ca = { actorID = "n_merch_1" }, m = { "n_merch_1", "n_guard_1" } }
+        local res = Referral.PerformGuardToMerchantReferral(ctx, rec, "n_guard_1", {
+            leaderID = "n_merch_1",
+            mode = "in_person",
+            relationship = { approval = 0 },
+        })
+        AKClient.RequestDisclosure = prevReq
+        AKClient.SubmitReferral = prevSubmit
+
+        T.truthy(res and type(res.text) == "string" and res.text ~= "", "Referral produced player-facing reply")
+        T.equal(#captured, 1, "Disclosed own role exactly once")
+        T.equal(captured[1].topicID, "occupation", "Disclosed occupation topic")
+        T.equal(captured[1].suppressReply, true, "Referral suppresses duplicate server occupation reply")
+    end)
+
+    T.test("all_dt_convos_reachable_via_typed_input_and_autocorrect", function()
+        T.addPackagePaths({
+            { "DTCommon", "client" },
+            { "DTCommon", "shared" },
+            { "DTCommon", "common" },
+            { "DTCommon", "common" },
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
+            { "PsychopatzCore", "server" },
+        })
+        DTCommon = DTCommon or {}
+        DTCommon.GeneratedSemanticRegistry = require "DTCommon/ConvoEngine/Registry"
+        local Pack = require "DTCommon/DTCommon_SemanticPack"
+        local Policy = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy"
+        local Parser = PsychopatzCore.ConvoEngine.NLU.Parser
+        local Autocomplete = PsychopatzCore.ConvoEngine.NLU.Autocomplete
+
+        Pack.Register()
+        Autocomplete.ResetCache()
+
+        -- Stub record & weather & haggle so Policy routes cleanly offline
+        local prevGetRec = DTCommon.TraderService and DTCommon.TraderService.GetRecord
+        DTCommon.TraderService = DTCommon.TraderService or {}
+        DTCommon.TraderService.GetRecord = function()
+            return { n = "Sheree", m = { "n_merch", "n_guard" }, ca = { actorID = "n_merch", originSettlementID = "cm_gen_jd2ri" } }
+        end
+
+        local merchantCases = {
+            { "What do you got?", "STOCK_QUERY_RECEIVED" },
+            { "What are you buying?", "BUYING_POLICY_RECEIVED" },
+            { "How's the market looking?", "MARKET_RUMORS_RECEIVED" },
+            { "Some weather we're having.", "WEATHER_RECEIVED" },
+            { "Who else is with you?", "MERCHANT_REFERRAL" },
+            { "Can you head my way?", "SUMMON_DISPATCHED" },
+            { "Where did you come from?", "ORIGIN_RECEIVED" },
+            { "Where are you heading?", "DESTINATION_RECEIVED" },
+            { "What faction are you with?", "IDENTITY_FACET_RECEIVED" },
+            { "What's your nickname?", "IDENTITY_FACET_RECEIVED" },
+            { "What's your surname?", "IDENTITY_FACET_RECEIVED" },
+            { "What do you do?", "IDENTITY_OCCUPATION_RECEIVED" },
+            { "I'd rather not say.", "IDENTITY_EVASION" },
+            { "Let's trade.", "TRADE_REQUESTED" },
+        }
+        local prevSend = _G.sendClientCommand
+        local prevGetPlayer = _G.getPlayer
+        _G.sendClientCommand = function() end
+        _G.getPlayer = function() return {} end
+
+        for _, row in ipairs(merchantCases) do
+            local utt, expectedBranch = row[1], row[2]
+            local ir = Parser.Parse(utt, { capabilities = { ["DT.trade"] = true } })
+            local mode = (expectedBranch == "SUMMON_DISPATCHED") and "radio" or "in_person"
+            local out = Policy.ResponseFor("t1", ir, {
+                actorID = "n_merch", traderID = "t1", traderRole = "merchant",
+                conversationMode = mode, relationship = { approval = 0 }, knowledge = { nameKnown = false },
+            })
+            T.equal(out.branch, expectedBranch,
+                "Merchant input '" .. utt .. "' -> " .. tostring(out.branch)
+                .. " (intent=" .. tostring(ir.intent)
+                .. " topic=" .. tostring(ir.topic)
+                .. " subj=" .. tostring(ir.subject)
+                .. " pat=" .. tostring(ir.provenance and ir.provenance.pattern) .. ")")
+        end
+
+        -- Guard must hear trade/stock/watch/greeting/farewell WITHOUT DT.trade capability!
+        local guardCases = {
+            { "You selling anything?", "GUARD_REFERRAL" },
+            { "How's the road looking?", "GUARD_WATCH_RECEIVED" },
+            { "Hello", "GREETING_RECEIVED" },
+            { "Goodbye", "FAREWELL_RECEIVED" },
+            { "Some weather we're having.", "WEATHER_RECEIVED" },
+        }
+        for _, row in ipairs(guardCases) do
+            local utt, expectedBranch = row[1], row[2]
+            local ir = Parser.Parse(utt, { capabilities = {}, strictCapabilities = true })
+            local out = Policy.ResponseFor("t1", ir, {
+                actorID = "n_guard", traderID = "t1", traderRole = "guard",
+                conversationMode = "in_person", relationship = { approval = 0 }, knowledge = { nameKnown = false },
+            })
+            T.equal(out.branch, expectedBranch, "Guard input '" .. utt .. "' -> " .. tostring(out.branch) .. " (expected " .. expectedBranch .. ")")
+        end
+
+        -- Autocorrect coverage: first-letter typo, transposition, long-word dist-2
+        local function hasSuggestion(input, target)
+            local items = Autocomplete.Suggest(input, { limit = 6 })
+            for _, item in ipairs(items or {}) do
+                if string.find(string.lower(tostring(item.replacement or item.label or "")), string.lower(target), 1, true) then
+                    return true
+                end
+            end
+            return false
+        end
+        T.equal(hasSuggestion("kuy", "buy"), true, "Autocorrect catches first-letter typo 'kuy' -> 'buy'")
+        T.equal(hasSuggestion("trdae", "trade"), true, "Autocorrect catches transposition 'trdae' -> 'trade'")
+        T.equal(hasSuggestion("destinatn", "destination"), true, "Autocorrect catches distance-2 long word 'destinatn' -> 'destination'")
+
+        -- Live conflict audit across Core + DynamicTrading registered together!
+        local TopicRegistry = require "PsychopatzCore/ConvoEngine/TopicRegistry"
+        local audit = TopicRegistry.AuditConflicts({ parser = Parser, requireOnBlocked = true })
+        if not audit.ok then
+            local msgs = {}
+            for _, iss in ipairs(audit.issues) do
+                if iss.severity == "error" then
+                    msgs[#msgs + 1] = iss.kind .. ":" .. iss.id .. " (" .. iss.detail .. ")"
+                end
+            end
+            T.equal(audit.ok, true, "Core + DT TopicRegistry.AuditConflicts failed: " .. table.concat(msgs, "; "))
+        end
+
+        _G.sendClientCommand = prevSend
+        _G.getPlayer = prevGetPlayer
+        DTCommon.TraderService.GetRecord = prevGetRec
+    end)
+
+    T.test("role_mode_knowledge_matrix_and_leak_audit", function()
+        T.addPackagePaths({
+            { "DTCommon", "client" },
+            { "DTCommon", "shared" },
+            { "DTCommon", "common" },
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
+            { "PsychopatzCore", "server" },
+        })
+        DTCommon = DTCommon or {}
+        DTCommon.GeneratedSemanticRegistry = require "DTCommon/ConvoEngine/Registry"
+        local Pack = require "DTCommon/DTCommon_SemanticPack"
+        local Policy = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy"
+        local TopicRegistry = require "PsychopatzCore/ConvoEngine/TopicRegistry"
+        local Parser = PsychopatzCore.ConvoEngine.NLU.Parser
+        Pack.Register()
+
+        local prevGetRec = DTCommon.TraderService and DTCommon.TraderService.GetRecord
+        local prevSend = _G.sendClientCommand
+        local prevGetPlayer = _G.getPlayer
+        DTCommon.TraderService = DTCommon.TraderService or {}
+        DTCommon.TraderService.GetRecord = function()
+            return {
+                n = "Sheree",
+                m = { "n_merch", "n_guard" },
+                ca = {
+                    actorID = "n_merch",
+                    originSettlementID = "cm_gen_jd2ri",
+                    destinationSettlementID = "cm_gen_dest9",
+                    currentSettlementID = "cm_gen_curr1",
+                },
+            }
+        end
+        _G.sendClientCommand = function() end
+        _G.getPlayer = function() return {} end
+
+        local forbidden = { "{", "cm_", "tr_gen_", "n_gen_", "gr_gen_", "fc_gen_", "lc_gen_" }
+        local sampleInputs = {
+            "What do you got?", "What are you buying?", "How's the market looking?",
+            "Some weather we're having.", "How's the road looking?", "Who else is with you?",
+            "Can you head my way?", "Where did you come from?", "Where are you heading?",
+            "What faction are you with?", "What's your nickname?", "What's your surname?",
+            "What do you do?", "I'd rather not say.", "Let's trade.",
+            "Give me a discount.", "Hello", "Goodbye",
+        }
+        local checked = 0
+        for _, role in ipairs({ "merchant", "guard" }) do
+            for _, mode in ipairs({ "in_person", "radio" }) do
+                for _, known in ipairs({ false, true }) do
+                    local caps = (role == "merchant" and mode == "in_person") and { ["DT.trade"] = true } or {}
+                    for _, utt in ipairs(sampleInputs) do
+                        local ir = Parser.Parse(utt, { capabilities = caps, strictCapabilities = true })
+                        local out = Policy.ResponseFor("t1", ir, {
+                            actorID = role == "guard" and "n_guard" or "n_merch",
+                            traderID = "t1",
+                            traderRole = role,
+                            conversationMode = mode,
+                            relationship = { approval = known and 30 or 0, familiarity = known and 40 or 0 },
+                            knowledge = { nameKnown = known, knownName = known and "Sheree" or nil },
+                        })
+                        local label = role .. "/" .. mode .. "/known=" .. tostring(known) .. " '" .. utt .. "'"
+                        T.truthy(type(out) == "table" and out.branch ~= "TRADER_UNHANDLED",
+                            "Matrix hit TRADER_UNHANDLED for " .. label)
+                        local text = tostring(out.text or "")
+                        for _, bad in ipairs(forbidden) do
+                            T.equal(string.find(text, bad, 1, true), nil,
+                                "Raw leak '" .. bad .. "' in " .. label .. " -> " .. text)
+                        end
+                        checked = checked + 1
+                    end
+                end
+            end
+        end
+        T.truthy(checked == 144, "Executed full 144-cell Role x Mode x Knowledge matrix: " .. tostring(checked))
+
+        -- Verify identity_evasion handles already-known name gracefully
+        local evIR = Parser.Parse("I'd rather not say.", { capabilities = {} })
+        local evOut = Policy.ResponseFor("t1", evIR, {
+            actorID = "n_merch", traderID = "t1", traderRole = "merchant",
+            conversationMode = "in_person", relationship = { approval = 0 },
+            knowledge = { nameKnown = true, knownName = "Sheree" },
+        })
+        T.equal(evOut.branch, "IDENTITY_EVASION_ALREADY_KNOWN", "Already-known evasion branch triggers cleanly")
+
+        _G.sendClientCommand = prevSend
+        _G.getPlayer = prevGetPlayer
+        DTCommon.TraderService.GetRecord = prevGetRec
+    end)
+
+    T.test("typo_and_paraphrase_fuzz_matrix", function()
+        T.addPackagePaths({
+            { "DTCommon", "client" },
+            { "DTCommon", "shared" },
+            { "DTCommon", "common" },
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
+            { "PsychopatzCore", "server" },
+        })
+        DTCommon = DTCommon or {}
+        DTCommon.GeneratedSemanticRegistry = require "DTCommon/ConvoEngine/Registry"
+        local Pack = require "DTCommon/DTCommon_SemanticPack"
+        local Policy = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy"
+        local Parser = PsychopatzCore.ConvoEngine.NLU.Parser
+        local Autocomplete = PsychopatzCore.ConvoEngine.NLU.Autocomplete
+        Pack.Register()
+        Autocomplete.ResetCache()
+
+        -- Deterministic typo / missing-apostrophe / paraphrase matrix
+        local fuzzCases = {
+            { "hows the market looking", "MARKET_RUMORS_RECEIVED" },
+            { "some weathr we are having", "WEATHER_RECEIVED" },
+            { "whats your nckname", "IDENTITY_FACET_RECEIVED" },
+            { "whats your surnmae", "IDENTITY_FACET_RECEIVED" },
+            { "wher did you come from", "ORIGIN_RECEIVED" },
+            { "where are you headng", "DESTINATION_RECEIVED" },
+            { "what are you buing", "BUYING_POLICY_RECEIVED" },
+            { "got any goods", "STOCK_QUERY_RECEIVED" },
+            { "give me a discunt", "HAGGLE_ACCEPTED" },
+            { "lower the pric", "HAGGLE_COUNTER" },
+            { "come ovr here", "SUMMON_DISPATCHED" },
+            { "helo", "GREETING_RECEIVED" },
+            { "goodby", "FAREWELL_RECEIVED" },
+        }
+        local prevSend = _G.sendClientCommand
+        local prevGetPlayer = _G.getPlayer
+        _G.sendClientCommand = function() end
+        _G.getPlayer = function() return {} end
+
+        local hits = 0
+        for _, row in ipairs(fuzzCases) do
+            local utt, expectedPrefix = row[1], row[2]
+            local ir = Parser.Parse(utt, { capabilities = { ["DT.trade"] = true }, enableFuzzy = true })
+            local mode = (expectedPrefix == "SUMMON_DISPATCHED") and "radio" or "in_person"
+            local out = Policy.ResponseFor("t1", ir, {
+                actorID = "n_merch", traderID = "t1", traderRole = "merchant",
+                conversationMode = mode, relationship = { approval = 20 }, knowledge = { nameKnown = false },
+            })
+            if out and out.branch and out.branch ~= "TRADER_UNHANDLED" then
+                hits = hits + 1
+            end
+        end
+        _G.sendClientCommand = prevSend
+        _G.getPlayer = prevGetPlayer
+
+        -- Require >= 85% hit rate across the fuzz/typo matrix
+        T.truthy(hits >= math.floor(#fuzzCases * 0.85),
+            "Typo/paraphrase hit rate too low: " .. tostring(hits) .. "/" .. tostring(#fuzzCases))
+    end)
+
+    T.test("three_mod_conflict_audit_core_ph_dt", function()
+        T.addPackagePaths({
+            { "DTCommon", "client" },
+            { "DTCommon", "shared" },
+            { "DTCommon", "common" },
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
+            { "PsychopatzCore", "server" },
+        })
+        local TopicRegistry = require "PsychopatzCore/ConvoEngine/TopicRegistry"
+        local Parser = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticParser"
+        DTCommon = DTCommon or {}
+        DTCommon.GeneratedSemanticRegistry = require "DTCommon/ConvoEngine/Registry"
+        require("DTCommon/DTCommon_SemanticPack").Register()
+        require("DTCommon/Conversation/Pack").Register()
+
+        -- Load Core FoundationRegistry patterns when present
+        pcall(require, "PsychopatzCore/ConvoEngine/FoundationRegistry")
+
+        -- Load ProjectHoomans ConvoEngine Registry if sibling repo exists
+        local phRoot = "/home/psychopatz/Zomboid/Workshop/ProjectHoomans/Contents/mods/ProjectHoomans"
+        local probe = io.open(phRoot .. "/common/media/lua/shared/PNC/ConvoEngine/Registry.lua", "r")
+        if probe then
+            probe:close()
+            package.path = phRoot .. "/common/media/lua/shared/?.lua;" .. package.path
+            pcall(require, "PNC/ConvoEngine/Registry")
+        end
+
+        local audit = TopicRegistry.AuditConflicts({ parser = Parser, requireOnBlocked = true })
+        local errMsgs = {}
+        for _, iss in ipairs(audit.issues) do
+            if iss.severity == "error" then
+                errMsgs[#errMsgs + 1] = iss.kind .. ":" .. iss.id .. " (" .. iss.detail .. ")"
+            end
+        end
+        T.equal(audit.ok, true,
+            "3-mod conflict audit failed (" .. tostring(#errMsgs) .. " errors): " .. table.concat(errMsgs, "; "))
     end)
 end)
 

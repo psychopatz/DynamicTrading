@@ -42,11 +42,18 @@ local function request(action, view)
     if not view or not Manager or type(Manager.Request) ~= "function" then
         return false, "trader_manager_unavailable"
     end
-    local ok, reason = Manager.Request(action, view.traderID, {
+    local isAbstract = tostring(view.provider or "") == "DTAbstract"
+    local requestOptions = {
         mode = "nearby",
         player = player(),
         actorID = view.actorID,
-    })
+        npcID = view.actorID,
+    }
+    if action == "talk" and isAbstract then
+        requestOptions.sceneMode = "squad"
+        requestOptions.fullView = true
+    end
+    local ok, reason = Manager.Request(action, view.traderID, requestOptions)
     if not ok and Manager.SetNotice then Manager.SetNotice(reason) end
     return ok, reason
 end
