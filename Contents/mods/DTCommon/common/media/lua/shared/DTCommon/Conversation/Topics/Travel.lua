@@ -138,30 +138,120 @@ return function(TopicRegistry)
             or "I can't confirm where I came from."
     end
 
-    for _, key in ipairs({ "destination", "pattern.trade.concept_destination" }) do
-        TopicRegistry.BindHandler(key, {
-            owner = OWNER,
-            branch = "DESTINATION_RECEIVED",
-            handler = destHandler,
-        })
-    end
+    TopicRegistry.Register({
+        id = "dt.destination",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "destination",
+        factClass = "destination",
+        branch = "DESTINATION_RECEIVED",
+        priority = P.TOPIC,
+        keywords = { "heading", "destination", "next" },
+        utterances = {
+            "Where are you heading?",
+            "Where are you going?",
+            "What settlement are you going to?",
+            "Where is this caravan going?",
+            "Destination",
+            "Next stop",
+        },
+        choice = { id = "destination", label = "Where are you heading?", order = 80 },
+        handler = destHandler,
+    })
 
-    for _, key in ipairs({ "origin", "pattern.trade.concept_origin" }) do
-        TopicRegistry.BindHandler(key, {
-            owner = OWNER,
-            branch = "ORIGIN_RECEIVED",
-            handler = originHandler,
-        })
-    end
+    TopicRegistry.Register({
+        id = "dt.origin",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "origin",
+        factClass = "origin",
+        branch = "ORIGIN_RECEIVED",
+        priority = P.TOPIC,
+        keywords = { "origin", "from", "last" },
+        utterances = {
+            "Where did you come from?",
+            "Where are you from?",
+            "Origin",
+            "Last stop",
+        },
+        choice = { id = "origin", label = "Where did you come from?", order = 90 },
+        handler = originHandler,
+    })
 
-    for _, key in ipairs({
-        "whereabouts", "settlement",
-        "pattern.trade.concept_whereabouts", "pattern.trade.concept_settlement",
-    }) do
-        TopicRegistry.BindHandler(key, {
-            owner = OWNER,
-            branch = "WHEREABOUTS_RECEIVED",
-            handler = destHandler,
-        })
-    end
+    TopicRegistry.Register({
+        id = "dt.settlement",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "settlement",
+        factClass = "settlement",
+        branch = "WHEREABOUTS_RECEIVED",
+        priority = P.TOPIC - 4,
+        suggest = false,
+        utterances = {
+            "Where is the settlement?",
+            "What settlement?",
+            "Which settlement?",
+            "Nearest settlement",
+        },
+        handler = destHandler,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.whereabouts",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "whereabouts",
+        factClass = "whereabouts",
+        branch = "WHEREABOUTS_RECEIVED",
+        priority = P.TOPIC - 10,
+        suggest = false,
+        utterances = {
+            "Whereabouts",
+            "Routes",
+            "Route",
+            "Direction",
+            "Which way",
+            "What route",
+            "Where are you travelling",
+        },
+        handler = destHandler,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.trader_location",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "trader_location",
+        factClass = "trader_location",
+        priority = P.TOPIC,
+        suggest = false,
+        utterances = {
+            "Where is the trader?",
+            "Where is the merchant?",
+            "Where can I find the trader?",
+        },
+        roles = { "guard", "caravan_guard" },
+        onBlocked = function(ctx)
+            local Identity = DTCommon and DTCommon.TraderConvoIdentity
+            local know = type(ctx.knowledge) == "table" and ctx.knowledge or {}
+            return {
+                text = Identity and Identity.Response(know, ctx.npcName) or "Right here.",
+                branch = "IDENTITY_RECEIVED",
+            }
+        end,
+        handler = function(ctx)
+            local Referral = DTCommon and DTCommon.TraderReferral
+            local Context = DTCommon and DTCommon.TraderConvoContext
+            if not Referral or not Context then
+                return { text = "Talk to our merchant.", branch = "GUARD_REFERRAL" }
+            end
+            local rec = Context.RecordFor(ctx.traderID)
+            local ref = Referral.PerformGuardToMerchantReferral(ctx, rec, ctx.actorID, {
+                provider = ctx.provider,
+                relationship = ctx.relationship,
+                resolveActor = Context.ResolveActorReference,
+            })
+            return { text = ref and ref.text or "Talk to our merchant.", branch = "GUARD_REFERRAL" }
+        end,
+    })
 end

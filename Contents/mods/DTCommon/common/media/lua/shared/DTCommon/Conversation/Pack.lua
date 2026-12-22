@@ -25,23 +25,59 @@ end
 function Pack.Register(options)
     options = type(options) == "table" and options or {}
     local registry = topicRegistry()
-    if not registry then return false, "topic_registry_unavailable" end
+    if not registry then
+        if print then
+            print("[DT][ERROR] convo_pack_register_failed owner=" .. Pack.OWNER .. " reason=topic_registry_unavailable")
+        end
+        return false, "topic_registry_unavailable"
+    end
     if Pack._registered == true and options.force ~= true then
         return true, Pack.OWNER
     end
     if options.force == true and type(registry.UnregisterByOwner) == "function" then
         registry.UnregisterByOwner(Pack.OWNER)
     end
+    local loaded, failed = {}, {}
     for i = 1, #Pack.MODULES do
-        local ok, loader = pcall(require, Pack.MODULES[i])
-        if ok and type(loader) == "function" then
-            loader(registry)
-        elseif print then
-            print("[DT][WARN] convo_topic_module_load_failed module=" .. tostring(Pack.MODULES[i]))
+        local modPath = Pack.MODULES[i]
+        local okReq, loader = pcall(require, modPath)
+        if not okReq then
+            failed[#failed + 1] = { module = modPath, reason = tostring(loader) }
+            if print then
+                print("[DT][ERROR] convo_topic_module_require_failed owner=" .. Pack.OWNER
+                    .. " module=" .. tostring(modPath) .. " err=" .. tostring(loader))
+            end
+        elseif type(loader) ~= "function" then
+            failed[#failed + 1] = { module = modPath, reason = "expected_function_got_" .. type(loader) }
+            if print then
+                print("[DT][ERROR] convo_topic_module_invalid owner=" .. Pack.OWNER
+                    .. " module=" .. tostring(modPath) .. " type=" .. type(loader))
+            end
+        else
+            local okRun, runErr = pcall(loader, registry)
+            if not okRun then
+                failed[#failed + 1] = { module = modPath, reason = tostring(runErr) }
+                if print then
+                    print("[DT][ERROR] convo_topic_module_exec_failed owner=" .. Pack.OWNER
+                        .. " module=" .. tostring(modPath) .. " err=" .. tostring(runErr))
+                end
+            else
+                loaded[#loaded + 1] = modPath
+            end
         end
     end
-    Pack._registered = true
-    return true, Pack.OWNER
+    Pack.LoadReport = { loaded = loaded, failed = failed }
+    if #failed > 0 then
+        if print then
+            print("[DT][WARN] convo_pack_degraded owner=" .. Pack.OWNER
+                .. " loaded=" .. tostring(#loaded) .. "/" .. tostring(#Pack.MODULES)
+                .. " failed=" .. tostring(#failed))
+        end
+    elseif options.quiet ~= true and print and type(registry.LogReport) == "function" then
+        registry.LogReport(Pack.OWNER)
+    end
+    Pack._registered = (#loaded > 0)
+    return #failed == 0, #failed == 0 and Pack.OWNER or "convo_pack_partial_failure"
 end
 
 function Pack.Unregister()

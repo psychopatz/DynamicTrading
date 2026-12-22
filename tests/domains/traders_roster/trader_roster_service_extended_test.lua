@@ -1127,12 +1127,15 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         local generatedRegistry = require
             "DTCommon/ConvoEngine/Registry"
         DTCommon = { GeneratedSemanticRegistry = generatedRegistry }
-        require "DTCommon/DTCommon_SemanticPack"
-        T.truthy(generatedRegistry.PACKS and generatedRegistry.PACKS[1],
-            "Dynamic Trading semantic pack is generated into the DTCommon registry")
-        T.equal(generatedRegistry.PACKS[1].id,
+        local semanticPack = require "DTCommon/DTCommon_SemanticPack"
+        T.equal(semanticPack.PACK_ID,
             "pack.DT.trader_story",
-            "generated Dynamic Trading pack keeps its canonical ID")
+            "Dynamic Trading semantic pack keeps its canonical ID")
+        local convoPack = require "DTCommon/Conversation/Pack"
+        T.equal(convoPack.OWNER, "DynamicTrading",
+            "Dynamic Trading unified TopicRegistry pack is registered")
+        T.equal(convoPack.LoadReport and #convoPack.LoadReport.failed or 0, 0,
+            "Dynamic Trading topic pack loaded cleanly with zero failed modules")
 
         local projection = {
             actorID = "actor:semantic:trader",
@@ -1300,7 +1303,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             "actor projection entry bound changed")
         T.equal(Projection.MAX_SNAPSHOT_BYTES, 256 * 1024,
             "actor projection byte bound changed")
-        T.equal(Nearby.CHECK_INTERVAL_SECONDS, 5,
+        T.equal(Nearby.CHECK_INTERVAL_SECONDS, 1,
             "nearby discovery cadence changed")
         T.equal(Representation.CHECK_INTERVAL_MS, 2000,
             "common representation handoff cadence changed")

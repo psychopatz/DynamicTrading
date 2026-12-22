@@ -110,8 +110,10 @@ function Policy.ResponseFor(traderID, ir, context)
     end
 
     -- 1. Primary path: O(1) dispatch through PsychopatzCore.ConvoEngine.TopicRegistry
-    --    (owns stock_query, buying_policy, haggle, summon, guard_watch, companion,
-    --    market_rumors, weather, identity_evasion, identity facets, origin, destination).
+    --    (owns ALL DynamicTrading topics: trade, stock_query, buying_policy, haggle,
+    --    summon, guard_watch, companion, market_rumors, rumors, story, weather,
+    --    origin, destination, settlement, whereabouts, trader_location, who, greeting,
+    --    farewell, identity facets, and identity_evasion).
     if TopicRegistry and type(TopicRegistry.Dispatch) == "function" then
         local dispatchCtx = type(context) == "table" and context or {}
         if dispatchCtx.traderID == nil then dispatchCtx.traderID = traderID end
@@ -121,76 +123,6 @@ function Policy.ResponseFor(traderID, ir, context)
         if dispatched ~= nil then
             return dispatched
         end
-    end
-
-    if intent == "TRADE" then
-        if isGuard then
-            return guardReferralResponse()
-        end
-        if mode == "radio" then
-            return {
-                text = DialogueLines.TradeReply(role, mode, rel, pers, context and context.actorID, sigInfo),
-                branch = "TRADE_RADIO_REDIRECT",
-            }
-        end
-        return {
-            text = DialogueLines.TradeReply(role, mode, rel, pers, context and context.actorID, sigInfo),
-            branch = "TRADE_REQUESTED",
-            action = DTCommon.TRADE_ACTION_ID or "DT.trade",
-        }
-    end
-    if intent == "GOSSIP" then
-        if string.find(pattern, "story", 1, true) then
-            local storyText = "The road has been long, but the caravan keeps moving."
-            if guarded then storyText = "Not in the mood for stories right now."
-            elseif trusted and sociability >= 0.6 then
-                storyText = "Between reliable runs like ours, the road feels a little less bleak."
-            end
-            return { text = storyText, branch = "STORY_RECEIVED" }
-        end
-        return { text = Topics.NewsResponse(traderID), branch = "RUMORS_RECEIVED" }
-    end
-    if intent == "QUESTION" then
-        local subject = tostring(ir and ir.subject or "")
-        if subject == "IDENTITY" or hasPattern(ir, "who")
-            or hasPattern(ir, "trader_location") or tostring(ir and ir.topic or "") == "identity"
-        then
-            local role = string.lower(tostring(context and context.traderRole or "merchant"))
-            local lowerRaw = string.lower(tostring(ir and ir.rawText or ""))
-            if (role == "guard" or role == "caravan_guard")
-                and (hasPattern(ir, "trader_location")
-                    or string.find(lowerRaw, "merchant", 1, true)
-                    or string.find(lowerRaw, "trader", 1, true)
-                    or string.find(lowerRaw, "handles trading", 1, true)
-                    or string.find(lowerRaw, "sell", 1, true))
-            then
-                local ref = TraderReferral.PerformGuardToMerchantReferral(context, record, context and context.actorID, {
-                    provider = context and context.provider,
-                    relationship = rel,
-                    resolveActor = Context.ResolveActorReference,
-                })
-                return { text = ref.text, branch = "GUARD_REFERRAL" }
-            end
-            local knowledge = context and context.knowledge or nil
-            if type(knowledge) == "table" and knowledge.nameKnown == false then
-                return { text = Choices.IdentityExchangePrompt(context), branch = "IDENTITY_EXCHANGE_PROMPTED" }
-            end
-            return { text = Identity.Response(knowledge, context and context.npcName), branch = "IDENTITY_RECEIVED" }
-        end
-    end
-    if intent == "GREETING" then
-        local mode = tostring(context and context.conversationMode or "in_person")
-        local fallback = DialogueLines.OpeningReply(context and context.traderRole, mode, rel, traderID, sigInfo)
-        if guarded then fallback = "State your business quickly."
-        elseif trusted then fallback = "Good to see a trusted partner again. What can I trade for you?"
-        elseif sociability >= 0.7 then fallback = "Welcome! Always glad for company on the road." end
-        return { text = foundationResponse("greeting", traderID, fallback), branch = "GREETING_RECEIVED" }
-    end
-    if intent == "FAREWELL" then
-        local byeText = "Safe travels."
-        if guarded then byeText = "Move along."
-        elseif trusted then byeText = "Safe travels, friend. Come back when you need supplies." end
-        return { text = byeText, branch = "FAREWELL_RECEIVED" }
     end
     local introducedName = Identity.ExtractPlayerSelfIntro(ir)
     if introducedName then

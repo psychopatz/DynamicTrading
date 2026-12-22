@@ -99,6 +99,46 @@ return function(TopicRegistry)
     })
 
     TopicRegistry.Register({
+        id = "dt.trade",
+        owner = OWNER,
+        intent = "TRADE",
+        speechAct = "TRADE",
+        topic = "trade",
+        priority = P.DOMAIN,
+        patternCapabilities = { DTCommon.TRADE_CAPABILITY or "DT.trade" },
+        keywords = { "trade", "barter", "shop", "wares" },
+        utterances = {
+            "Let's trade.",
+            "Trade",
+            "Barter",
+            "Buy",
+            "Sell",
+            "Shop",
+            "Goods",
+            "Wares",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx)
+            local Lines = DTCommon and DTCommon.TraderDialogueLines
+            local role = string.lower(tostring(ctx.traderRole or ctx.role or "merchant"))
+            local mode = tostring(ctx.conversationMode or ctx.mode or "radio")
+            local rel = type(ctx.relationship) == "table" and ctx.relationship or {}
+            local pers = type(ctx.personality) == "table" and ctx.personality or {}
+            local text = Lines and Lines.TradeReply(role, mode, rel, pers, ctx.actorID, ctx.signalInfo)
+                or "Sure, take a look at what I've got."
+            if mode == "radio" then
+                return { text = text, branch = "TRADE_RADIO_REDIRECT" }
+            end
+            return {
+                text = text,
+                branch = "TRADE_REQUESTED",
+                action = DTCommon.TRADE_ACTION_ID or "DT.trade",
+            }
+        end,
+    })
+
+    TopicRegistry.Register({
         id = "dt.stock_query",
         owner = OWNER,
         intent = "QUESTION",
@@ -112,6 +152,9 @@ return function(TopicRegistry)
             "What you got?",
             "What have you got?",
             "What are you selling?",
+            "You selling anything?",
+            "Selling anything",
+            "Looking to buy something",
             "What do you sell?",
             "Do you sell",
             "Do you have",

@@ -4,42 +4,49 @@ local T = require("tools.test_kernel.lua.kernel").forMod("DTCommon")
 
 T.suite("conversation_radio_ui.conversation_radio_ui", function()
     T.test("convo_ui_projection", function()
-        local suggestions = dofile(
-            "Contents/mods/DTCommon/common/media/lua/shared/DTCommon/ConvoEngine/UI/Dialogue/Trading.lua"
-        )
-        local packs = dofile(
-            "Contents/mods/DTCommon/common/media/lua/shared/DTCommon/ConvoEngine/Packs/Dialogue/Trading.lua"
-        )
+        T.addPackagePaths({
+            { "DTCommon", "client" },
+            { "DTCommon", "shared" },
+            { "DTCommon", "common" },
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
+        })
+        local TopicRegistry = require "PsychopatzCore/ConvoEngine/TopicRegistry"
+        local DTConvoPack = require "DTCommon/Conversation/Pack"
+        DTConvoPack.Register({ force = true })
 
-        assert(type(packs) == "table" and #packs == 1, "ConvoEngine recognition projection changed pack count")
-        assert(packs[1].id == "pack.DT.trader_story", "ConvoEngine recognition lost trader pack identity")
-        assert(#packs[1].concepts == 11, "ConvoEngine recognition changed concept parity")
-        assert(#packs[1].speechActs == 7, "ConvoEngine recognition changed speech-act parity")
-        assert(#packs[1].patterns == 19, "ConvoEngine recognition changed pattern parity")
-        assert(packs[1].actionProviders[1].effectID == "DT.trade", "ConvoEngine recognition lost trade action provider")
-
-        local expected = {
-            "question.trader",
-            "question.destination",
-            "question.origin",
-            "question.settlement",
-            "question.rumors",
-            "question.whereabouts",
-            "question.story",
-            "action.trade",
-        }
-
-        assert(type(suggestions) == "table", "Core ConvoEngine UI projection did not return a table")
-        assert(#suggestions == #expected, "Core ConvoEngine UI projection changed suggestion count")
-        for index, expectedID in ipairs(expected) do
-            local row = suggestions[index]
-            assert(row.id == expectedID, "Core ConvoEngine UI projection reordered " .. expectedID)
-            assert(row.patternID and row.patternID ~= "", "ConvoEngine offer lost its semantic pattern reference")
-            assert(row.intent and row.speechAct, "ConvoEngine offer lost its semantic frame")
-            assert(row.labelKey and row.utteranceKey, "Core did not generate UI translation keys")
-            assert(row.labelFallback and row.utteranceFallback, "ConvoEngine offer lost EN fallback text")
-            assert(row.display == nil, "ConvoEngine offer must not embed multi-locale display corpus")
+        local merchChoices = TopicRegistry.BuildChoices("DynamicTrading", {
+            traderRole = "merchant",
+            conversationMode = "in_person",
+        })
+        local guardChoices = TopicRegistry.BuildChoices("DynamicTrading", {
+            traderRole = "guard",
+            conversationMode = "in_person",
+        })
+        local byID = {}
+        for _, c in ipairs(merchChoices) do byID[c.id] = c end
+        for _, expectedID in ipairs({
+            "stock_query", "core.small_talk.weather",
+            "core.small_talk.market_rumors", "dt.trader.buying_policy",
+            "destination", "origin",
+        }) do
+            local row = byID[expectedID]
+            assert(row ~= nil, "TopicRegistry missing merchant choice: " .. expectedID)
+            assert(type(row.utterance) == "string" and row.utterance ~= "", "Choice missing utterance: " .. expectedID)
+            assert(type(row.response) == "function", "Choice missing response handler: " .. expectedID)
         end
+
+        local guardByID = {}
+        for _, c in ipairs(guardChoices) do guardByID[c.id] = c end
+        assert(guardByID["guard_watch_status"] ~= nil, "Guard must receive guard_watch_status choice")
+        assert(guardByID["stock_query"] == nil, "Guard must not receive merchant-only stock_query choice")
+
+        assert(DTConvoPack.OWNER == "DynamicTrading", "Conversation/Pack owns DynamicTrading")
+        assert(DTConvoPack.LoadReport and #DTConvoPack.LoadReport.failed == 0,
+            "Conversation/Pack loaded all topic modules without errors")
+        assert(#DTConvoPack.LoadReport.loaded == #DTConvoPack.MODULES,
+            "Conversation/Pack loaded count matches MODULES")
 
         print("dt_convo_ui_projection_smoke: PASS")
     end)
@@ -1520,7 +1527,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         for _, role in ipairs({ "merchant", "guard" }) do
             for _, mode in ipairs({ "in_person", "radio" }) do
                 for _, known in ipairs({ false, true }) do
-                    local caps = (role == "merchant" and mode == "in_person") and { ["DT.trade"] = true } or {}
+                    local caps = (role == "merchant") and { ["DT.trade"] = true } or {}
                     for _, utt in ipairs(sampleInputs) do
                         local ir = Parser.Parse(utt, { capabilities = caps, strictCapabilities = true })
                         local out = Policy.ResponseFor("t1", ir, {
@@ -1532,8 +1539,14 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
                             knowledge = { nameKnown = known, knownName = known and "Sheree" or nil },
                         })
                         local label = role .. "/" .. mode .. "/known=" .. tostring(known) .. " '" .. utt .. "'"
-                        T.truthy(type(out) == "table" and out.branch ~= "TRADER_UNHANDLED",
-                            "Matrix hit TRADER_UNHANDLED for " .. label)
+                        -- Bare dt.trade phrases are intentionally isolated behind DT.trade
+                        -- (verified by ProjectHoomans compatibility_integrations_test).
+                        if role == "guard" and utt == "Let's trade." then
+                            T.equal(out.branch, "TRADER_UNHANDLED", "Guard without DT.trade isolates bare trade pattern")
+                        else
+                            T.truthy(type(out) == "table" and out.branch ~= "TRADER_UNHANDLED",
+                                "Matrix hit TRADER_UNHANDLED for " .. label)
+                        end
                         local text = tostring(out.text or "")
                         for _, bad in ipairs(forbidden) do
                             T.equal(string.find(text, bad, 1, true), nil,

@@ -192,4 +192,107 @@ return function(TopicRegistry)
             })
         end,
     })
+
+    local P_ALL = TopicRegistry.PRIORITY or { AMBIENT = 50, TOPIC = 90 }
+    TopicRegistry.Register({
+        id = "dt.who",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "identity",
+        subject = "IDENTITY",
+        priority = P_ALL.AMBIENT + 10,
+        suggest = false,
+        utterances = {
+            "Who are you?",
+            "Who is in charge?",
+            "Who runs this caravan?",
+            "Who handles trading?",
+            "What's your name?",
+            "Tell me your name",
+            "Your name",
+        },
+        handler = function(ctx, ir)
+            local role = string.lower(tostring(ctx.traderRole or ctx.role or "merchant"))
+            local lowerRaw = string.lower(tostring((ir and ir.rawText) or ctx.rawText or ""))
+            if (role == "guard" or role == "caravan_guard")
+                and (string.find(lowerRaw, "merchant", 1, true)
+                    or string.find(lowerRaw, "trader", 1, true)
+                    or string.find(lowerRaw, "handles trading", 1, true)
+                    or string.find(lowerRaw, "sell", 1, true))
+            then
+                local Referral = DTCommon and DTCommon.TraderReferral
+                local Context = DTCommon and DTCommon.TraderConvoContext
+                if Referral and Context then
+                    local rec = Context.RecordFor(ctx.traderID)
+                    local ref = Referral.PerformGuardToMerchantReferral(ctx, rec, ctx.actorID, {
+                        provider = ctx.provider,
+                        relationship = ctx.relationship,
+                        resolveActor = Context.ResolveActorReference,
+                    })
+                    return { text = ref and ref.text or "Talk to our merchant.", branch = "GUARD_REFERRAL" }
+                end
+            end
+            local knowledge = type(ctx.knowledge) == "table" and ctx.knowledge or nil
+            local Choices = DTCommon and DTCommon.TraderConvoChoices
+            local Identity = DTCommon and DTCommon.TraderConvoIdentity
+            if knowledge and knowledge.nameKnown == false and Choices then
+                return { text = Choices.IdentityExchangePrompt(ctx), branch = "IDENTITY_EXCHANGE_PROMPTED" }
+            end
+            return {
+                text = Identity and Identity.Response(knowledge, ctx.npcName) or "I'm with the caravan.",
+                branch = "IDENTITY_RECEIVED",
+            }
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.greeting",
+        owner = OWNER,
+        intent = "GREETING",
+        speechAct = "GREETING",
+        topic = "greeting",
+        branch = "GREETING_RECEIVED",
+        priority = P_ALL.AMBIENT,
+        suggest = false,
+        utterances = { "Hello", "Hi", "Greetings", "Good day", "Hey", "Howdy" },
+        handler = function(ctx)
+            local Lines = DTCommon and DTCommon.TraderDialogueLines
+            local rel = type(ctx.relationship) == "table" and ctx.relationship or {}
+            local pers = type(ctx.personality) == "table" and ctx.personality or {}
+            local approval = tonumber(rel.approval) or 0
+            local commercial = type(rel.commercial) == "table" and rel.commercial or {}
+            local trusted = approval >= 25 or (tonumber(commercial.totalTrades) or 0) >= 3
+            local guarded = tostring(rel.state or "") == "enemy" or approval <= -15
+            local sociability = tonumber(pers.sociability) or 0.5
+            local mode = tostring(ctx.conversationMode or ctx.mode or "in_person")
+            local fallback = Lines and Lines.OpeningReply(ctx.traderRole, mode, rel, ctx.traderID, ctx.signalInfo)
+                or "What do you need?"
+            if guarded then fallback = "State your business quickly."
+            elseif trusted then fallback = "Good to see a trusted partner again. What can I trade for you?"
+            elseif sociability >= 0.7 then fallback = "Welcome! Always glad for company on the road." end
+            return fallback
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.farewell",
+        owner = OWNER,
+        intent = "FAREWELL",
+        speechAct = "FAREWELL",
+        topic = "farewell",
+        branch = "FAREWELL_RECEIVED",
+        priority = P_ALL.AMBIENT,
+        suggest = false,
+        utterances = { "Goodbye", "Farewell", "See you", "Bye", "Take care", "Safe travels" },
+        handler = function(ctx)
+            local rel = type(ctx.relationship) == "table" and ctx.relationship or {}
+            local approval = tonumber(rel.approval) or 0
+            local commercial = type(rel.commercial) == "table" and rel.commercial or {}
+            local trusted = approval >= 25 or (tonumber(commercial.totalTrades) or 0) >= 3
+            local guarded = tostring(rel.state or "") == "enemy" or approval <= -15
+            if guarded then return "Move along." end
+            if trusted then return "Safe travels, friend. Come back when you need supplies." end
+            return "Safe travels."
+        end,
+    })
 end

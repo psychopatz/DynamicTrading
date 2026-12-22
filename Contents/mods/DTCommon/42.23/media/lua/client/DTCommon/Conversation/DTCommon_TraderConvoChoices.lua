@@ -418,20 +418,6 @@ function Choices.BuildLandingChoices(liveCtx, params)
     end
 
     choices[#choices + 1] = {
-        id = "destination",
-        text = "Where are you heading?",
-        utterance = "Where are you heading?",
-        response = function() return Topics.DestinationResponse(Context.RecordFor(traderID)) end,
-        order = 80,
-    }
-    choices[#choices + 1] = {
-        id = "origin",
-        text = "Where did you come from?",
-        utterance = "Where did you come from?",
-        response = function() return Topics.OriginResponse(Context.RecordFor(traderID)) end,
-        order = 90,
-    }
-    choices[#choices + 1] = {
         id = "goodbye",
         semanticRole = "farewell",
         isFarewell = true,

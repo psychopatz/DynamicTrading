@@ -111,9 +111,8 @@ local function appendUI(loaded)
     if type(loaded) ~= "table" then return end
     for _, value in ipairs(loaded) do Registry.UI[#Registry.UI + 1] = value end
 end
-appendPacks(require "DTCommon/ConvoEngine/Packs/Dialogue/Trading")
-appendConvoPlans(require "DTCommon/ConvoEngine/Dialogue/Trading")
-appendUI(require "DTCommon/ConvoEngine/UI/Dialogue/Trading")
+-- Legacy Packs/Dialogue/Trading, Dialogue/Trading, and UI/Dialogue/Trading shards
+-- were retired in favor of DTCommon/Conversation/Pack.lua (TopicRegistry vertical slices).
 for key, family in pairs(Registry.PHRASE_FAMILIES) do
     if type(family) == "table" and family.id then Registry.PHRASE_FAMILIES[key] = family end
 end
