@@ -9,29 +9,16 @@ local Choices = DTCommon.TraderConvoChoices
 local SemanticFoundation = require "PsychopatzCore/ConvoEngine/Foundation"
 local TopicRegistry = require "PsychopatzCore/ConvoEngine/TopicRegistry"
 local DTConvoPack = require "DTCommon/Conversation/Pack"
-local TextCatalog = require "PsychopatzCore/Conversation/PsychopatzConversationTextCatalog"
+local SocialLines = require "PsychopatzCore/Conversation/PsychopatzConversationSocialLines"
 
 if DTConvoPack and type(DTConvoPack.Register) == "function" then
     DTConvoPack.Register()
 end
-local Text = require "PsychopatzCore/UI/Conversation/PsychopatzConversationText"
 local DialogueLines = require "DTCommon/DTCommon_TraderDialogueLines"
 local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Identity = require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
 local Topics = require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
-
-local GOODBYE_TEXT_SOURCE = TextCatalog.Source({
-    modID = "PsychopatzCore",
-    target = "social/goodbye/closing",
-    domain = "pnc.social.goodbye.closing",
-})
-
-local function localizedText(source, key, fallback)
-    if not source then return fallback end
-    TextCatalog.EnsureSource(source, { key })
-    return Text.Resolve(TextCatalog.Payload(source, key), fallback)
-end
 
 local ABOUT_YOU_SUBMENU_ORDER = {
     IDENTITY_NICKNAME = 10,
@@ -376,9 +363,9 @@ function Choices.BuildLandingChoices(liveCtx, params)
         if mode ~= "radio" and haggleSvc and type(haggleSvc.Attempt) == "function" then
             local traderTraits = (liveRec and (liveRec.traits or (liveRec.ca and liveRec.ca.traits))) or nil
             local haggleOptions = {
-                { id = "dt.haggle.fair", text = "Ask for a small discount (-8%)", discount = 0.08, order = 67 },
-                { id = "dt.haggle.bold", text = "Push for a better deal (-20%)", discount = 0.20, order = 68 },
-                { id = "dt.haggle.greedy", text = "Demand a steep cut (-35%)", discount = 0.35, order = 69 },
+                { id = "dt.haggle.fair", text = "Ask for a small discount (-8%%)", discount = 0.08, order = 67 },
+                { id = "dt.haggle.bold", text = "Push for a better deal (-20%%)", discount = 0.20, order = 68 },
+                { id = "dt.haggle.greedy", text = "Demand a steep cut (-35%%)", discount = 0.35, order = 69 },
             }
             for hi = 1, #haggleOptions do
                 local opt = haggleOptions[hi]
@@ -417,12 +404,26 @@ function Choices.BuildLandingChoices(liveCtx, params)
         end
     end
 
+    local fw = SocialLines and type(SocialLines.ResolveFarewell) == "function"
+        and SocialLines.ResolveFarewell({
+            npcID = actorID,
+            actorID = actorID,
+            traderRole = role,
+            role = role,
+            conversationMode = mode,
+            mode = mode,
+            relationship = relationship,
+            bond = relationship and relationship.bond,
+            factionName = ctx.factionName,
+        }, tostring(actorID) .. ":bye")
+        or nil
     choices[#choices + 1] = {
         id = "goodbye",
         semanticRole = "farewell",
         isFarewell = true,
-        text = localizedText(GOODBYE_TEXT_SOURCE, "choice.goodbye", "That's all. Stay safe."),
-        response = localizedText(GOODBYE_TEXT_SOURCE, "response.goodbye", "You too."),
+        variant = "danger",
+        text = (fw and fw.playerLine and fw.playerLine ~= "") and fw.playerLine or "That's all. Stay safe.",
+        response = (fw and fw.npcReply and fw.npcReply ~= "") and fw.npcReply or "Stay safe out there.",
         suppressNextPrompt = true,
         close = true,
         order = 100,
