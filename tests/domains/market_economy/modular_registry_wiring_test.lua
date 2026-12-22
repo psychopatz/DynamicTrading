@@ -46,7 +46,6 @@ T.suite("market_economy.modular_registry_wiring", function()
         }
         for _, m in ipairs({
             "DTCommon/DTCommon_Config",
-            "DTCommon/Registries/LoadBuiltins",
             "DTCommon/Registries/MarketProfileRegistry",
             "DTCommon/Definitions/MarketProfiles/CoreProfiles",
             "DTCommon/Registries/TraderArchetypeRegistry",
@@ -89,7 +88,21 @@ T.suite("market_economy.modular_registry_wiring", function()
             package.loaded[m] = nil
         end
         require("DTCommon/DTCommon_Config")
-        local Builtins = require("DTCommon/Registries/LoadBuiltins")
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
+        require "DTCommon/Registries/MarketProfileRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/MarketProfiles")
+        require "DTCommon/Registries/TraderArchetypeRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/TraderArchetypes")
+        require "DTCommon/Registries/MarketEventRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/MarketEvents")
+        require "DTCommon/Registries/FluidCommerceRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/Fluids")
+        local Builtins = {
+            MarketProfiles = DTCommon.MarketProfiles,
+            TraderArchetypes = DTCommon.TraderArchetypes,
+            MarketEventRegistry = DTCommon.MarketEventRegistry,
+            FluidCommerceRegistry = DTCommon.FluidCommerceRegistry,
+        }
         local ProfileReg = Builtins.MarketProfiles
         local SpecReg = Builtins.TraderArchetypes
         local EventReg = Builtins.MarketEventRegistry

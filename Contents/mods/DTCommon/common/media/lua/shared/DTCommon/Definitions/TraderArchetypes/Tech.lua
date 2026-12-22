@@ -1,6 +1,6 @@
 local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
 if not Actors.Archetypes:Get("tech") then
-    require "PsychopatzCore/Definitions/Archetypes/LoadBuiltins"
+    require "PsychopatzCore/Definitions/Archetypes/Tech"
 end
 
 Actors.Archetypes:Extend("tech", {

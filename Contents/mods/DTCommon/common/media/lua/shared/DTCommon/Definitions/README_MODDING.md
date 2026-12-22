@@ -78,7 +78,7 @@ and attach commerce metadata under the `dt.trade` extension namespace:
 -- File: Contents/mods/MyMod/common/media/lua/shared/MyMod_ApothecaryArchetype.lua
 local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
 if not Actors.Archetypes:Get("medic") then
-    require "PsychopatzCore/Definitions/Archetypes/LoadBuiltins"
+    -- Base Core archetypes auto-load via PsychopatzCore; require only the parent if running standalone tests.
 end
 
 -- Register a new base archetype in Core first if it does not already exist,

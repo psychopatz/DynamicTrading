@@ -763,6 +763,8 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             end,
         }
 
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Dialogue")
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Dialogue")
         local Lines = require("DTCommon/DTCommon_TraderDialogueLines")
         local Channel = require("PsychopatzCore/Conversation/PsychopatzConversationChannel")
         local KnowledgeClient = require("PsychopatzCore/Actors/PsychopatzActorKnowledgeClient")
@@ -1358,7 +1360,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             { "PsychopatzCore", "server" },
         })
         DTCommon = DTCommon or {}
-        DTCommon.GeneratedSemanticRegistry = require "DTCommon/ConvoEngine/Registry"
+        -- DTCommon/ConvoEngine/Registry removed (DT uses TopicRegistry + Dialogue)
         local Pack = require "DTCommon/DTCommon_SemanticPack"
         local Policy = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy"
         local Parser = PsychopatzCore.ConvoEngine.NLU.Parser
@@ -1472,7 +1474,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             { "PsychopatzCore", "server" },
         })
         DTCommon = DTCommon or {}
-        DTCommon.GeneratedSemanticRegistry = require "DTCommon/ConvoEngine/Registry"
+        -- DTCommon/ConvoEngine/Registry removed (DT uses TopicRegistry + Dialogue)
         local Pack = require "DTCommon/DTCommon_SemanticPack"
         local Policy = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy"
         local TopicRegistry = require "PsychopatzCore/ConvoEngine/TopicRegistry"
@@ -1568,7 +1570,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             { "PsychopatzCore", "server" },
         })
         DTCommon = DTCommon or {}
-        DTCommon.GeneratedSemanticRegistry = require "DTCommon/ConvoEngine/Registry"
+        -- DTCommon/ConvoEngine/Registry removed (DT uses TopicRegistry + Dialogue)
         local Pack = require "DTCommon/DTCommon_SemanticPack"
         local Policy = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy"
         local Parser = PsychopatzCore.ConvoEngine.NLU.Parser
@@ -1631,7 +1633,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         local TopicRegistry = require "PsychopatzCore/ConvoEngine/TopicRegistry"
         local Parser = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticParser"
         DTCommon = DTCommon or {}
-        DTCommon.GeneratedSemanticRegistry = require "DTCommon/ConvoEngine/Registry"
+        -- DTCommon/ConvoEngine/Registry removed (DT uses TopicRegistry + Dialogue)
         require("DTCommon/DTCommon_SemanticPack").Register()
         require("DTCommon/Conversation/Pack").Register()
 

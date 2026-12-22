@@ -150,19 +150,6 @@ local POST_TRADE_NO_DEAL = {
 }
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
-require "PsychopatzCore/Dialogue/Social/env_hooks"
-require "PsychopatzCore/Dialogue/Social/opening"
-require "PsychopatzCore/Dialogue/Social/farewell"
-require "DTCommon/Dialogue/Social/trader_opening"
-require "DTCommon/Dialogue/Social/trader_intro"
-require "DTCommon/Dialogue/Social/trader_faction_intro"
-require "DTCommon/Dialogue/Social/trader_farewell"
-require "DTCommon/Dialogue/Social/trader_trade_ops"
-require "DTCommon/Dialogue/Social/trader_market_rumors"
-require "DTCommon/Dialogue/Social/trader_road_news"
-require "DTCommon/Dialogue/Social/trader_squad_ambient"
-require "DTCommon/Dialogue/Social/trader_insult_ext"
-require "DTCommon/Dialogue/Stories/trader_social"
 
 function Lines.OpeningReply(role, mode, relationship, seed, signalInfo, traits)
     local rel = type(relationship) == "table" and relationship or {}

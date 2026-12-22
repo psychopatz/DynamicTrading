@@ -2,6 +2,23 @@
 local T = require("tools.test_kernel.lua.kernel").forMod("DTCommon")
 
 T.suite("market_economy.archetype_logistics_appetite", function()
+    local function loadDTBuiltins()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
+        require "DTCommon/Registries/MarketProfileRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/MarketProfiles")
+        require "DTCommon/Registries/TraderArchetypeRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/TraderArchetypes")
+        require "DTCommon/Registries/MarketEventRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/MarketEvents")
+        require "DTCommon/Registries/FluidCommerceRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/Fluids")
+        return {
+            MarketProfiles = DTCommon.MarketProfiles,
+            TraderArchetypes = DTCommon.TraderArchetypes,
+            MarketEventRegistry = DTCommon.MarketEventRegistry,
+            FluidCommerceRegistry = DTCommon.FluidCommerceRegistry,
+        }
+    end
     local function resetCommonModules()
         _G.DTCommon = {
             MONEY_FULL_TYPE = "Base.Money",
@@ -22,7 +39,6 @@ T.suite("market_economy.archetype_logistics_appetite", function()
             "DTCommon/DTCommon_TraderAppetite",
             "DTCommon/DTCommon_TraderRestock",
             "DTCommon/DTCommon_TraderPresets",
-            "DTCommon/Registries/LoadBuiltins",
             "DTCommon/Registries/MarketProfileRegistry",
             "DTCommon/Definitions/MarketProfiles/CoreProfiles",
             "DTCommon/Registries/TraderArchetypeRegistry",
@@ -126,7 +142,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         T.addPackagePaths()
         resetCommonModules()
         installCatalogMock({}, 100)
-        local Builtins = require("DTCommon/Registries/LoadBuiltins")
+        local Builtins = loadDTBuiltins()
         local Arch = Builtins.TraderArchetypes
         local list = Arch.List()
         T.equal(#list, 11, "all 11 dt.trade extensions self-registered")
@@ -146,7 +162,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
     T.test("marketsense_price_scale_indexes_budgets_and_treasury", function()
         T.addPackagePaths()
         resetCommonModules()
-        local Builtins = require("DTCommon/Registries/LoadBuiltins")
+        local Builtins = loadDTBuiltins()
         local Arch = Builtins.TraderArchetypes
         local Gateway = require("DTCommon/DTCommon_MarketSenseGateway")
         local Schema = require("DTCommon/DTCommon_MarketSchema")
@@ -175,7 +191,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
     T.test("trader_capacity_tiers_and_hoomans_used_weight_truth", function()
         T.addPackagePaths()
         resetCommonModules()
-        require("DTCommon/Registries/LoadBuiltins")
+        loadDTBuiltins()
         local Cap = require("DTCommon/DTCommon_TraderCapacity")
         local store = { _w = 24.5, getWeight = function(self) return self._w end }
 
@@ -222,7 +238,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
     T.test("curated_stock_guarantees_filters_caps_and_restock", function()
         T.addPackagePaths()
         resetCommonModules()
-        require("DTCommon/Registries/LoadBuiltins")
+        loadDTBuiltins()
         local catalog = {
             makeItem("Base.Bandage", "Medical", "Medical.FirstAid", 15, 0.2, { "FirstAid", "Bandage" }, { stock = { min = 2, max = 50 } }),
             makeItem("Base.Disinfectant", "Medical", "Liquid.Medical", 45, 0.5, { "FirstAid", "LiquidMedical" }, { blacklisted = true }),
@@ -277,7 +293,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
     T.test("appetite_5_stages_strictness_quirks_and_override", function()
         T.addPackagePaths()
         resetCommonModules()
-        require("DTCommon/Registries/LoadBuiltins")
+        loadDTBuiltins()
         local catalog = {
             makeItem("Base.CompostBag", "Resource", "Gardening", 15, 2.0, { "GardeningCompost" }),
             makeItem("Base.HairDye", "Misc", "Cosmetics", 10, 0.2, { "LiquidHairDye" }),
@@ -338,7 +354,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
     T.test("archetype_visuals_applied_to_caravan_presets", function()
         T.addPackagePaths()
         resetCommonModules()
-        require("DTCommon/Registries/LoadBuiltins")
+        loadDTBuiltins()
         local Presets = require("DTCommon/DTCommon_TraderPresets")
         local built = Presets.BuildMembers({
             seed = "visual-test-1",
@@ -366,7 +382,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
     T.test("regression_fixes_slippage_forwarding_fields_runtime_config_init", function()
         T.addPackagePaths()
         resetCommonModules()
-        require("DTCommon/Registries/LoadBuiltins")
+        loadDTBuiltins()
 
         -- Bug #4: MarketSense.ItemRuntimeConfig.pricing.baseMultiplier takes priority
         _G.MarketSense = {
@@ -507,7 +523,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         resetCommonModules()
         package.loaded["DTCommon/DTCommon_ArchetypeInspector"] = nil
         package.loaded["DTCommon/DTCommon_ArchetypeDebugUI"] = nil
-        require("DTCommon/Registries/LoadBuiltins")
+        loadDTBuiltins()
         local Arch = DTCommon.TraderArchetypes
 
         -- Dynamically register a custom archetype and verify Inspector picks it up
@@ -585,7 +601,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
     T.test("provider_hotswap_and_outfit_archetype_parity", function()
         T.addPackagePaths()
         resetCommonModules()
-        require("DTCommon/Registries/LoadBuiltins")
+        loadDTBuiltins()
 
         -- 1. Orphan DTLive trader is seamlessly adopted by DTAbstract with zero data loss
         local reconciled = {}

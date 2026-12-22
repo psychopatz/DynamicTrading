@@ -87,7 +87,6 @@ T.suite("market_economy.market_pricing_stock", function()
         DTCommon.MarketSchema = T.load("DTCommon", "shared", "DTCommon/DTCommon_MarketSchema.lua")
         T.addPackagePaths()
         for _, m in ipairs({
-            "DTCommon/Registries/LoadBuiltins",
             "DTCommon/Registries/MarketProfileRegistry",
             "DTCommon/Definitions/MarketProfiles/CoreProfiles",
             "DTCommon/Registries/MarketEventRegistry",
@@ -99,7 +98,15 @@ T.suite("market_economy.market_pricing_stock", function()
         }) do
             package.loaded[m] = nil
         end
-        require("DTCommon/Registries/LoadBuiltins")
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
+        require "DTCommon/Registries/MarketProfileRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/MarketProfiles")
+        require "DTCommon/Registries/TraderArchetypeRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/TraderArchetypes")
+        require "DTCommon/Registries/MarketEventRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/MarketEvents")
+        require "DTCommon/Registries/FluidCommerceRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/Fluids")
         DTCommon.Storage = T.load("DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         local settlements = {
             comm_rosewood = {
@@ -2654,7 +2661,6 @@ T.suite("market_economy.market_pricing_stock", function()
         DTCommon.MarketSchema = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_MarketSchema.lua")
         for _, m in ipairs({
-            "DTCommon/Registries/LoadBuiltins",
             "DTCommon/Registries/MarketProfileRegistry",
             "DTCommon/Definitions/MarketProfiles/CoreProfiles",
             "DTCommon/Registries/MarketEventRegistry",
@@ -2666,7 +2672,15 @@ T.suite("market_economy.market_pricing_stock", function()
         }) do
             package.loaded[m] = nil
         end
-        require("DTCommon/Registries/LoadBuiltins")
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
+        require "DTCommon/Registries/MarketProfileRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/MarketProfiles")
+        require "DTCommon/Registries/TraderArchetypeRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/TraderArchetypes")
+        require "DTCommon/Registries/MarketEventRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/MarketEvents")
+        require "DTCommon/Registries/FluidCommerceRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/Fluids")
         DTCommon.Storage = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_Storage.lua")
         DTCommon.SettlementDirectory = T.load(

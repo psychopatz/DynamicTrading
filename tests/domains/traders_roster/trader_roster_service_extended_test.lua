@@ -6,6 +6,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
     T.test("shared_trader_notification_parity", function()
         -- uses shared kernel T
         T.addPackagePaths()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         local requested
         local shown
@@ -115,6 +116,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
     T.test("shared_trader_presentation_parity", function()
         -- uses shared kernel T
         T.addPackagePaths()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         local actorEntry = {
             actorID = "actor:parity:one",
@@ -240,6 +242,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
     T.test("trader_commercial_presentation", function()
         -- uses shared kernel T
         T.addPackagePaths()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         package.preload[
             "PsychopatzCore/Actors/PsychopatzActorProjectionClient"
@@ -330,6 +333,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
     T.test("trader_conversation_pending", function()
         -- uses shared kernel T
         T.addPackagePaths()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         local ready = false
         local requestCount = 0
@@ -426,6 +430,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
     T.test("trader_generation_contract", function()
         -- uses shared kernel T
         T.addPackagePaths()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         local abstractCall
         local liveCall
@@ -529,6 +534,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
     T.test("trader_identity_knowledge_clothing", function()
         -- uses shared kernel T
         T.addPackagePaths()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         local coreRepository = os.getenv("PZ_TEST_CORE_REPOSITORY")
             or "../psychopatzCore"
@@ -540,7 +546,15 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             .. "/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/client/?.lua;" .. "/Contents/mods/PsychopatzCore/common/media/lua/client/?.lua;"
             .. package.path
 
-        require "DTCommon/Registries/LoadBuiltins"
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
+        require "DTCommon/Registries/MarketProfileRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/MarketProfiles")
+        require "DTCommon/Registries/TraderArchetypeRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/TraderArchetypes")
+        require "DTCommon/Registries/MarketEventRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/MarketEvents")
+        require "DTCommon/Registries/FluidCommerceRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/Fluids")
         local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
         local Presets = require "DTCommon/DTCommon_TraderPresets"
 
@@ -718,6 +732,8 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         T.equal(spec.context.factionName, nil, "asking name does not prematurely leak faction")
 
         -- Rebuild after name is known: root now shows about_you subcategory instead of ask-name
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/ConvoEngine/UI")
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/ConvoEngine/Patterns")
         local spec2, err2 = Conversation.BuildSpec("trader:test:1", projection.actorID, { mode = "face" })
         T.truthy(spec2, err2)
         local spec2Choices = type(spec2.nodes.landing.choices) == "function"
@@ -776,6 +792,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
     T.test("trader_preset_parity", function()
         -- uses shared kernel T
         T.addPackagePaths()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         require "DTCommon/DTCommon_TraderFactionProfile"
         local Presets = require "DTCommon/DTCommon_TraderPresets"
@@ -861,6 +878,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
     T.test("trader_representation_runtime", function()
         -- uses shared kernel T
         T.addPackagePaths()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         local currentPlayer = {
             x = 110, y = 100,
@@ -987,6 +1005,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
     T.test("trader_roster_conversation", function()
         -- uses shared kernel T
         T.addPackagePaths()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         local projections = {
             ["actor:trader:leader"] = {
@@ -1121,11 +1140,12 @@ T.suite("traders_roster.trader_roster_service_extended", function()
     T.test("trader_semantic_service", function()
         -- uses shared kernel T
         T.addPackagePaths()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         PsychopatzCore = {}
         require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         local generatedRegistry = require
-            "DTCommon/ConvoEngine/Registry"
+            "DTCommon/DTCommon_SemanticPack"
         DTCommon = { GeneratedSemanticRegistry = generatedRegistry }
         local semanticPack = require "DTCommon/DTCommon_SemanticPack"
         T.equal(semanticPack.PACK_ID,
@@ -1246,6 +1266,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
     T.test("trader_world_bounds", function()
         -- uses shared kernel T
         T.addPackagePaths()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         local Projection =
             require "PsychopatzCore/Actors/PsychopatzActorProjection"
@@ -1312,6 +1333,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
     T.test("trader_world_common", function()
         -- uses shared kernel T
         T.addPackagePaths()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         DTAbstract = nil
         DTLive = nil
@@ -1558,6 +1580,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
     T.test("trader_world_persistence_performance", function()
         -- uses shared kernel T
         T.addPackagePaths()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         local coreRepository = os.getenv("PZ_TEST_CORE_REPOSITORY")
             or "../psychopatzCore"
@@ -1741,6 +1764,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
     T.test("trader_world_runtime_startup", function()
         -- uses shared kernel T
         T.addPackagePaths()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         local gameStart
         local tickHandler

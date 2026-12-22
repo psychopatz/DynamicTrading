@@ -40,7 +40,6 @@ T.suite("market_economy.gameloop_presentation", function()
             "DTCommon/DTCommon_StorageSync",
             "DTCommon/DTCommon_Storage",
             "DTCommon/DTCommon_MarketSenseGateway",
-            "DTCommon/Registries/LoadBuiltins",
             "DTCommon/Registries/MarketProfileRegistry",
             "DTCommon/Definitions/MarketProfiles/CoreProfiles",
             "DTCommon/Registries/MarketEventRegistry",
@@ -63,7 +62,15 @@ T.suite("market_economy.gameloop_presentation", function()
         require("DTCommon/DTCommon_MarketCodec")
         require("DTCommon/DTCommon_Storage")
         require("DTCommon/DTCommon_MarketSenseGateway")
-        require("DTCommon/Registries/LoadBuiltins")
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
+        require "DTCommon/Registries/MarketProfileRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/MarketProfiles")
+        require "DTCommon/Registries/TraderArchetypeRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/TraderArchetypes")
+        require "DTCommon/Registries/MarketEventRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/MarketEvents")
+        require "DTCommon/Registries/FluidCommerceRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/Fluids")
         require("DTCommon/DTCommon_ItemFlow")
         local Market = require("DTCommon/DTCommon_SettlementMarket")
         local Events = require("DTCommon/DTCommon_MarketEvents")

@@ -1343,6 +1343,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
     T.test("abstract_provider_world", function()
         -- uses shared kernel T
         T.addPackagePaths()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
         local mem = T.installMemoryStorage()
 
         local Actors = require "PsychopatzCore/Actors/PsychopatzActors"

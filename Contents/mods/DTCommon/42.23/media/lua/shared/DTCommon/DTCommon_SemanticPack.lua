@@ -10,7 +10,7 @@ DTCommon.SemanticPack = Pack
 -- DTCommon's composition root loads the generated registry before this pack.
 -- Cross-adopter tests may load this module alone, in which case its static
 -- compatibility data remains available without importing DynamicTrading.
-local GeneratedRegistry = DTCommon.GeneratedSemanticRegistry
+-- Pack definitions are registered directly via PsychopatzCore semantics.
 
 Pack.PACK_ID = "pack.DT.trader_story"
 local TRADE_CAPABILITY = DTCommon.TRADE_CAPABILITY or "DT.trade"
@@ -333,17 +333,7 @@ local function registerPack()
         },
     }
 
-    local generatedPack
-    if GeneratedRegistry then
-        for _, candidate in ipairs(GeneratedRegistry.PACKS or {}) do
-            if type(candidate) == "table"
-                and candidate.id == Pack.PACK_ID
-            then
-                generatedPack = candidate
-                break
-            end
-        end
-    end
+    local generatedPack = nil
     if generatedPack then
         packSpec.concepts = generatedPack.concepts or {}
         packSpec.speechActs = generatedPack.speechActs or {}

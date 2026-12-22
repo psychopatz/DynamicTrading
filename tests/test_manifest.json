@@ -404,15 +404,6 @@
     "ItemShortage": [
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
     ],
-    "LoadBuiltins": [
-      "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
-      "tests/domains/market_economy/economy_soak_90d_test.lua",
-      "tests/domains/market_economy/gameloop_presentation_test.lua",
-      "tests/domains/market_economy/market_pricing_stock_test.lua",
-      "tests/domains/market_economy/modular_registry_wiring_test.lua",
-      "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
-    ],
     "MarketEventRegistry": [
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",

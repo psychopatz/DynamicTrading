@@ -56,6 +56,8 @@ local function loadModulesWithKnowledgeStub()
         return origSubmit(sourceID, subjectID, facts, opts)
     end
 
+    T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Dialogue")
+    T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Dialogue")
     local Lines = require "DTCommon/DTCommon_TraderDialogueLines"
     local Referral = require "DTCommon/DTCommon_TraderReferral"
     return Lines, Referral, akClient.Store, calls

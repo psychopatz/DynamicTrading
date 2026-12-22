@@ -560,7 +560,15 @@ T.suite("traders_roster.trader_roster_service_core", function()
         PsychopatzCore = PsychopatzCore or {}
         PsychopatzCore.Actors = Actors
 
-        require "DTCommon/Registries/LoadBuiltins"
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
+        require "DTCommon/Registries/MarketProfileRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/MarketProfiles")
+        require "DTCommon/Registries/TraderArchetypeRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/TraderArchetypes")
+        require "DTCommon/Registries/MarketEventRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/MarketEvents")
+        require "DTCommon/Registries/FluidCommerceRegistry"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/Fluids")
         local Presets = T.load(
             "DTCommon", "common", "DTCommon/DTCommon_TraderPresets.lua")
 
@@ -743,6 +751,8 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "DTCommon/DTCommon_TraderConversation.lua"
         )
 
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/ConvoEngine/UI")
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/ConvoEngine/Patterns")
         local spec, reason = Conversation.BuildSpec(
             "trader:core",
             projection.actorID,

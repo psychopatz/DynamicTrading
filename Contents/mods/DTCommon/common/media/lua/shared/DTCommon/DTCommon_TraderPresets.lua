@@ -40,11 +40,7 @@ local function coreArchetypes()
 end
 
 local function ensureCoreBuiltins()
-    local reg = coreArchetypes()
-    if reg and type(reg.Get) == "function" and not reg:Get("general") then
-        pcall(require, "PsychopatzCore/Definitions/Archetypes/LoadBuiltins")
-    end
-    return reg
+    return coreArchetypes()
 end
 
 local function safePrefix(value)
