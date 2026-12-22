@@ -31,7 +31,7 @@ local function registerPack()
         version = 2,
 
         -- 1-3. Concepts, Speech Acts, and Patterns are sourced strictly from
-        -- GeneratedSemanticRegistry (Packs/Dialogue/Trading.lua) and DTCommon/Conversation/Topics/*.lua.
+        -- Topic dispatch lives in DTCommon/Conversation/Topics/*.lua.
         concepts = {},
         speechActs = {},
         patterns = {},
