@@ -13,6 +13,8 @@ local CoreClient = require
 local MarkerDiagnostics = require
     "PsychopatzCore/UI/Map/PsychopatzMapMarkerDiagnostics"
 local MapHost = require "PsychopatzCore/UI/Map/PsychopatzMapHost"
+local BannerRenderer = require
+    "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"
 require "DTCommon/DTCommon_TraderPresentation"
 
 WorldMap.Enabled = WorldMap.Enabled ~= false
@@ -106,6 +108,16 @@ function WorldMap.GetDiscoveryMarkers(showAll)
             local markerKind = kind == "community"
                 and "settlement" or kind
             local color = COLORS[markerKind] or COLORS.signal
+            local factionKnown = (entity.factionKnown == true)
+            local banner = (markerKind == "settlement" or markerKind == "group")
+                and BannerRenderer and BannerRenderer.ResolveBanner
+                and BannerRenderer.ResolveBanner({
+                    factionKnown = factionKnown,
+                    factionName = entity.factionName,
+                    factionPresentation = entity.factionPresentation,
+                    factionEmblem = entity.factionEmblem,
+                    factionColor = entity.factionColor,
+                }) or nil
             markers[#markers + 1] = {
                 id = tostring(entity.entityID),
                 entityID = tostring(entity.entityID),
@@ -120,6 +132,11 @@ function WorldMap.GetDiscoveryMarkers(showAll)
                 },
                 name = entity.name,
                 label = discoveryLabel(entity),
+                factionKnown = factionKnown,
+                factionName = entity.factionName,
+                factionPresentation = entity.factionPresentation,
+                factionEmblem = entity.factionEmblem,
+                banner = banner,
                 approximate = entity.approximate == true,
                 color = color,
                 size = markerKind == "settlement" and 12 or 8,
@@ -236,7 +253,26 @@ function WorldMap.Render(map)
                 local size = marker.size or WorldMap.MarkerSize
                 local color = marker.color
                     or { r = 1, g = 1, b = 1, a = 1 }
-                if map.drawRect then
+                local labelY = uiY + size / 2 + 2
+                local banner = marker.banner
+                if banner and BannerRenderer and BannerRenderer.DrawBanner then
+                    local bw, bh = 18, 26
+                    BannerRenderer.DrawBanner(
+                        map,
+                        banner.emblem,
+                        uiX - bw / 2,
+                        uiY - bh / 2,
+                        bw,
+                        bh,
+                        {
+                            alpha = color.a or 1,
+                            accentColor = banner.accentColor or color,
+                            fallbackGlyph = banner.glyph,
+                            useEmblemBackground = true,
+                        }
+                    )
+                    labelY = uiY + bh / 2 + 4
+                elseif map.drawRect then
                     map:drawRect(
                         uiX - size / 2,
                         uiY - size / 2,
@@ -252,7 +288,7 @@ function WorldMap.Render(map)
                     map:drawTextCentre(
                         marker.label,
                         uiX,
-                        uiY + size / 2 + 2,
+                        labelY,
                         color.r or 1,
                         color.g or 1,
                         color.b or 1,
