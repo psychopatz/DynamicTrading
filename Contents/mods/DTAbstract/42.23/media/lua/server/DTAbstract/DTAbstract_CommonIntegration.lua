@@ -56,9 +56,18 @@ local function validateAccess(player, record, mode)
         return false, "merchant_position_unavailable"
     end
 
+    local radius = tonumber(Provider.NEARBY_TALK_RADIUS)
+        or (DTCommon and tonumber(DTCommon.NEARBY_EXIT_RADIUS))
+        or 50
+    local coreDist = PsychopatzCore and PsychopatzCore.Distance or nil
+    if coreDist and type(coreDist.WithinRadius) == "function" then
+        if coreDist.WithinRadius(px, py, nx, ny, radius) then
+            return true
+        end
+        return false, "access_denied"
+    end
     local dx = px - nx
     local dy = py - ny
-    local radius = tonumber(Provider.NEARBY_TALK_RADIUS) or 60
     if dx * dx + dy * dy <= radius * radius then
         return true
     end

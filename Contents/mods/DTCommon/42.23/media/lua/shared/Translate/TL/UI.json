@@ -15,5 +15,21 @@
     "UI_DTCommon_PriceTag_HighDemand": "Mataas ang Demand",
     "UI_DTCommon_PriceTag_Surplus": "Sobra",
     "UI_DTCommon_PriceTag_Event": "Kaganapan",
-    "UI_DTCommon_PriceTag_Used": "Gamit Na"
+    "UI_DTCommon_PriceTag_Used": "Gamit Na",
+    "UI_trait_dt_shrewd": "Matalino sa Negosyo",
+    "UI_trait_dt_shrewd_desc": "Mahirap tawaran. Mas mataas ang presyo sa benta at mas mababa sa bili.",
+    "UI_trait_dt_generous": "Mapagbigay",
+    "UI_trait_dt_generous_desc": "Nagbibigay ng patas na presyo at mas magaan sa mahihirap na panahon.",
+    "UI_trait_dt_thrifty": "Matipid",
+    "UI_trait_dt_thrifty_desc": "Mahigpit sa pera at ayaw magbayad nang sobra.",
+    "UI_trait_dt_suspicious": "Mapaghinala",
+    "UI_trait_dt_suspicious_desc": "Mabagal magtiwala sa estranghero; mas mahirap kausapin sa tawaran.",
+    "UI_trait_dt_trusting": "Bukas-Loob",
+    "UI_trait_dt_trusting_desc": "Mabilis magtiwala sa bagong kakilala at mas handang magbahagi ng personal na detalye.",
+    "UI_trait_dt_chatty": "Madaldal",
+    "UI_trait_dt_chatty_desc": "Mahilig magbahagi ng tsismis, babala sa kalsada, at balita sa pamilihan.",
+    "UI_trait_dt_collector": "Kolektor",
+    "UI_trait_dt_collector_desc": "Mas pinapahalagahan ang bihirang gamit kaysa karaniwang suplay.",
+    "UI_trait_dt_pragmatic": "Praktikal",
+    "UI_trait_dt_pragmatic_desc": "Mas pinapahalagahan ang praktikal na kagamitan kaysa palamuti."
 }

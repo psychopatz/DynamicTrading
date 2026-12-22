@@ -299,15 +299,22 @@ end
 -- (keeps role strings "Guard" / "Merchant" out of PsychopatzCore).
 function Context.FormatSpeakerLabel(ctx, know)
     local k = type(know) == "table" and know or (type(ctx) == "table" and ctx.knowledge or nil)
-    if type(k) == "table" and k.nameKnown == true and k.knownName and tostring(k.knownName) ~= "" then
-        return tostring(k.knownName)
-    end
     local role = string.lower(tostring((type(ctx) == "table" and (ctx.traderRole or ctx.role)) or ""))
     local roleLabel = (role == "guard" or role == "caravan_guard") and "Guard"
         or ((role == "merchant" or role == "trader" or role == "merchant_trader") and "Merchant")
         or nil
+    if (not roleLabel) and type(k) == "table" and k.knownRoleLabel and tostring(k.knownRoleLabel) ~= "" then
+        roleLabel = tostring(k.knownRoleLabel)
+    end
     local roleKnown = (type(k) == "table" and k.roleKnown == true)
         or (type(ctx) == "table" and ctx.roleKnown == true)
+    if type(k) == "table" and k.nameKnown == true and k.knownName and tostring(k.knownName) ~= "" then
+        local base = tostring(k.knownName)
+        if roleKnown and roleLabel then
+            return base .. " | " .. roleLabel
+        end
+        return base
+    end
     if roleKnown and roleLabel then
         return "Stranger | " .. roleLabel
     end

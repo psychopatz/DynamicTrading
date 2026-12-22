@@ -1,0 +1,49 @@
+# Dynamic Trading procedural faction introduction clauses (DT.trader, Tagalog).
+# Loaded by PsychopatzCore's shared runtime ConvoDSL engine (DTCommon mod source).
+# Strictly domain-isolated: commercial vocabulary lives only in DTCommon.
+language TL
+namespace dtcommon
+
+dialogue faction.intro.trader
+  say [topic=lead, actor.social_style=warm] as trader_lead_pos:
+    "Kasama ako ng {spoken}—masaya akong makipagnegosyo"
+    "Bahagi ako ng {spoken}"
+    "Sa {spoken}. Laging masaya sa tapat na mamimili"
+  say [topic=lead, actor.social_style=hostile] as trader_lead_neg:
+    "{spoken}. Negosyo lang"
+    "Kasama ko ang {spoken}. Bumili ka o umalis na"
+    "{spoken}"
+  say [topic=lead] as trader_lead_neu:
+    "Kasama ko ang {spoken}"
+    "Nangangalakal ako sa ilalim ng {spoken}"
+    "{spoken}, kung nakita mo na ang tatak namin sa daan"
+  say [topic=role_lead] as trader_role_lead:
+    "Ako ang {role} para sa {spoken}"
+    "Ako ang humahawak ng bilihan at bentahan para sa {spoken}"
+    "Sa akin ang {role} ng {spoken}"
+  say [topic=purpose] as trader_purpose:
+    "Naghahatid kami ng paninda sa pagitan ng mga kampong nakatayo pa"
+    "Pinananatili naming dumadaloy ang supply sa kalsada"
+    "Bibili nang mura, maghatid nang ligtas, panatilihing bukas ang ruta"
+    "Dinadala namin ang paninda sa mga hindi makaalis ng kampo"
+  say [topic=origin] as trader_origin:
+    "Naglalakbay kami sa mga ruta malapit sa {region}"
+    "Nasa malapit sa {region} ang bodega namin"
+    "Madalas kaming dumaan sa {region} kapag malinis ang daan"
+  say [topic=founder] as trader_founder:
+    "{spoken}—si {founder} ang nagpapatakbo ng libro"
+    "Naghahatid ako para sa negosyo ni {founder}, {spoken}"
+  say [topic=teammate] as trader_teammate:
+    "Kasama ko si {teammate}—siya ang {teammate_role} habang nag-uusap tayo ng presyo"
+    "Iyan si {teammate}, nagbabantay bilang {teammate_role} namin"
+  say [topic=repeat, actor.social_style=warm] as trader_repeat_pos:
+    "{short} pa rin—bukas ang paninda ko kapag handa ka na."
+  say [topic=repeat, actor.social_style=hostile] as trader_repeat_neg:
+    "{short}. Gaya kanina—bibili ka ba o hindi?"
+  say [topic=repeat] as trader_repeat_neu:
+    "{short} pa rin."
+    "Parehong grupo—{short}."
+  say [topic=evade] as trader_evade:
+    "Hindi ko basta sinasabi sa estranghero ang pangalan ng grupo namin."
+    "Bumili ka muna, saka natin pag-usapan kung sino ang pinagsisilbihan ko."
+    "Tanungin mo ulit kapag nakapag-negosyo na tayo nang maayos."

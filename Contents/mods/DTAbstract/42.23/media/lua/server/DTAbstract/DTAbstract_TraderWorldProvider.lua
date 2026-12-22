@@ -26,7 +26,10 @@ local TraderGeneration = require
 
 Provider.ID = "DTAbstract"
 Provider.DEFAULT_SPEED = 60
-Provider.NEARBY_TALK_RADIUS = 60
+Provider.NEARBY_TALK_RADIUS = (DTCommon and tonumber(DTCommon.NEARBY_EXIT_RADIUS)) or 50
+Provider.CONVERSATION_HOLD_TTL_SECONDS = 30
+Provider.CONVERSATION_PAUSE_REASON = "dt_conversation_hold"
+Provider._conversationHolds = Provider._conversationHolds or {}
 
 local function authority()
     return DTCommon and DTCommon.Storage
@@ -491,7 +494,160 @@ function Provider.startMovement(traderID, record, request)
     }
 end
 
-function Provider.pollMovement(_, record, request)
+local function realNowSeconds(override)
+    override = tonumber(override)
+    if override ~= nil then return override end
+    if type(getTimeInMillis) == "function" then
+        local ok, value = pcall(getTimeInMillis)
+        if ok and tonumber(value) ~= nil then return tonumber(value) / 1000 end
+    end
+    if type(getTimestampMs) == "function" then
+        local ok, value = pcall(getTimestampMs)
+        if ok and tonumber(value) ~= nil then return tonumber(value) / 1000 end
+    end
+    return 0
+end
+
+local function playerHoldKey(player)
+    if not player then return "local" end
+    if type(player.getUsername) == "function" then
+        local ok, u = pcall(player.getUsername, player)
+        if ok and u and tostring(u) ~= "" then return "user:" .. tostring(u) end
+    end
+    if type(player.getOnlineID) == "function" then
+        local ok, id = pcall(player.getOnlineID, player)
+        if ok and id ~= nil then return "online:" .. tostring(id) end
+    end
+    if type(player.getPlayerNum) == "function" then
+        local ok, num = pcall(player.getPlayerNum, player)
+        if ok and num ~= nil then return "num:" .. tostring(num) end
+    end
+    return "local"
+end
+
+local function countHoldPlayers(players)
+    local count = 0
+    if type(players) == "table" then
+        for _ in pairs(players) do count = count + 1 end
+    end
+    return count
+end
+
+local function resumeHeldJourney(record, hold, now)
+    if not hold or not hold.previousJourneyState then return false end
+    local ca = record and record.ca or nil
+    local actorID = ca and ca.actorID or nil
+    if not actorID then return false end
+    local world = Runtime.GetRegistry()
+    if not world then return false end
+    local group = Runtime.FindGroupForActor(actorID)
+    if not group or type(group.journey) ~= "table" then return false end
+    if group.journey.state ~= "paused" then return false end
+    local worldHour = worldAge(now)
+    group.journey.state = hold.previousJourneyState
+    group.journey.failureReason = nil
+    group.journey.lastAdvancedAt = worldHour
+    if type(world.UpsertGroup) == "function" then
+        world:UpsertGroup(group)
+    end
+    if type(Runtime.MarkDirty) == "function" then
+        Runtime.MarkDirty("dtabstract_conversation_hold_released")
+    end
+    return true
+end
+
+local function pruneConversationHold(traderID, record, realNow, now)
+    traderID = tostring(traderID or "")
+    local hold = Provider._conversationHolds[traderID]
+    if type(hold) ~= "table" then return nil end
+    realNow = realNowSeconds(realNow)
+    if realNow > 0 and type(hold.players) == "table" then
+        for key, expiresAt in pairs(hold.players) do
+            local exp = tonumber(expiresAt) or 0
+            if exp > 0 and exp <= realNow then
+                hold.players[key] = nil
+            end
+        end
+    end
+    if countHoldPlayers(hold.players) == 0 then
+        Provider._conversationHolds[traderID] = nil
+        resumeHeldJourney(record, hold, now)
+        return nil
+    end
+    return hold
+end
+
+function Provider.IsConversationHeld(traderID, record, now, realNow)
+    return pruneConversationHold(traderID, record, realNow, now) ~= nil
+end
+
+function Provider.HoldForConversation(traderID, record, player, now, realNow)
+    traderID = tostring(traderID or "")
+    if traderID == "" then return false, "trader_required" end
+    local currentReal = realNowSeconds(realNow)
+    local ttl = math.max(5, tonumber(Provider.CONVERSATION_HOLD_TTL_SECONDS) or 30)
+    local hold = pruneConversationHold(traderID, record, currentReal, now)
+    if not hold then
+        hold = {
+            players = {},
+            previousJourneyState = nil,
+        }
+        Provider._conversationHolds[traderID] = hold
+    end
+    hold.players[playerHoldKey(player)] = currentReal > 0 and (currentReal + ttl) or 0
+
+    local ca = record and record.ca or nil
+    local actorID = ca and ca.actorID or nil
+    local world = actorID and Runtime.GetRegistry() or nil
+    if world and actorID then
+        local group = Runtime.FindGroupForActor(actorID)
+        local journey = group and group.journey or nil
+        if type(journey) == "table"
+            and (journey.state == "en_route"
+                or journey.state == "planned"
+                or journey.state == "waiting")
+        then
+            local worldHour = worldAge(now)
+            local advanced = Travel.Registry.Advance(world, group.id, worldHour)
+            if advanced and type(advanced.journey) == "table" then
+                group = advanced
+                journey = advanced.journey
+            end
+            if journey.state == "en_route"
+                or journey.state == "planned"
+                or journey.state == "waiting"
+            then
+                if not hold.previousJourneyState then
+                    hold.previousJourneyState = journey.state
+                end
+                journey.state = "paused"
+                journey.failureReason = Provider.CONVERSATION_PAUSE_REASON
+                journey.lastAdvancedAt = worldHour
+                if type(world.UpsertGroup) == "function" then
+                    world:UpsertGroup(group)
+                end
+                if type(Runtime.MarkDirty) == "function" then
+                    Runtime.MarkDirty("dtabstract_conversation_hold")
+                end
+            end
+        end
+    end
+    return true
+end
+
+function Provider.ReleaseConversationHold(traderID, record, player, now, realNow)
+    traderID = tostring(traderID or "")
+    local hold = Provider._conversationHolds[traderID]
+    if type(hold) ~= "table" then return false end
+    if player ~= nil and type(hold.players) == "table" then
+        hold.players[playerHoldKey(player)] = nil
+    else
+        hold.players = {}
+    end
+    return pruneConversationHold(traderID, record, realNow, now) == nil
+end
+
+function Provider.pollMovement(traderID, record, request)
     local ca = record and record.ca or nil
     local actorID = ca and ca.actorID or nil
     if not actorID then return nil, "core_actor_missing" end
@@ -504,6 +660,32 @@ function Provider.pollMovement(_, record, request)
     if not journey then return { status = "idle" } end
 
     local now = worldAge(request and request.now)
+    if Provider.IsConversationHeld(traderID, record, now) then
+        return {
+            status = "paused",
+            journeyID = journey and journey.journeyID or nil,
+            groupID = group.id,
+        }
+    end
+    -- Re-fetch group in case an expired hold just resumed it above.
+    group = Runtime.FindGroupForActor(actorID) or group
+    journey = group.journey
+    if not journey then return { status = "idle" } end
+
+    -- Recover orphaned conversation-paused journeys after a crash or server restart.
+    if journey.state == "paused"
+        and tostring(journey.failureReason or "") == Provider.CONVERSATION_PAUSE_REASON
+    then
+        journey.state = "en_route"
+        journey.failureReason = nil
+        journey.lastAdvancedAt = now
+        if type(world.UpsertGroup) == "function" then
+            world:UpsertGroup(group)
+        end
+        if type(Runtime.MarkDirty) == "function" then
+            Runtime.MarkDirty("dtabstract_conversation_hold_recovered")
+        end
+    end
     if journey.state == "en_route"
         or journey.state == "planned"
         or journey.state == "waiting"
@@ -842,6 +1024,7 @@ if Providers then
         scoreDestination = Provider.scoreDestination,
         startMovement = Provider.startMovement,
         pollMovement = Provider.pollMovement,
+        isConversationHeld = Provider.IsConversationHeld,
         reconcileRecord = Provider.reconcileRecord,
         getPosition = Provider.getPosition,
         rebaseMovement = Provider.rebaseMovement,

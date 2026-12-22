@@ -28,5 +28,10 @@ DTCommon.OP_BUY = "BUY"
 DTCommon.OP_SELL = "SELL"
 DTCommon.STATUS_READY = "READY"
 DTCommon.STATUS_AWAY = "AWAY"
+-- Single source of truth for DTAbstract nearby encounter radii (1 tile = 1 m).
+DTCommon.NEARBY_DETECTION_RADIUS = 40
+DTCommon.NEARBY_WARN_RADIUS = 40
+DTCommon.NEARBY_EXIT_RADIUS = 50
+DTCommon.NEARBY_REENTRY_COOLDOWN_SECONDS = 15
 
 return DTCommon

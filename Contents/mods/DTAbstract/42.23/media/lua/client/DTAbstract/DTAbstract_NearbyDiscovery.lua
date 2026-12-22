@@ -16,28 +16,119 @@ local Presentation = DTCommon.TraderPresentation
 local Notification = DTCommon.TraderNotification
     or require "DTCommon/DTCommon_TraderNotification"
 
-Discovery.DETECTION_RADIUS = 60
-Discovery.EXIT_RADIUS = 75
+Discovery.DETECTION_RADIUS = (DTCommon and tonumber(DTCommon.NEARBY_DETECTION_RADIUS)) or 40
+Discovery.WARN_RADIUS = (DTCommon and tonumber(DTCommon.NEARBY_WARN_RADIUS)) or Discovery.DETECTION_RADIUS
+Discovery.EXIT_RADIUS = (DTCommon and tonumber(DTCommon.NEARBY_EXIT_RADIUS)) or 50
+Discovery.REENTRY_COOLDOWN_SECONDS = (DTCommon and tonumber(DTCommon.NEARBY_REENTRY_COOLDOWN_SECONDS)) or 15
 Discovery.COOLDOWN_SECONDS = 300
-Discovery.CHECK_INTERVAL_SECONDS = 5
+Discovery.CHECK_INTERVAL_SECONDS = 1
+Discovery.ACTOR_SYNC_INTERVAL_MS = 5000
+Discovery.ACTIVE_ACTOR_SYNC_INTERVAL_MS = 1500
+Discovery.RECORD_CACHE_SECONDS = 5
 Discovery.CONTACT_PHASE = 3
+
+local DISTANCE_COLOR_OK = { r = 0.66, g = 0.86, b = 0.84 }
+local DISTANCE_COLOR_WARN = { r = 0.95, g = 0.62, b = 0.22 }
 
 local traderStates = {}
 local lastCheckTime = 0
+local cachedAbstractRecords = nil
+local lastRecordCacheAt = 0
 
-local function notifyTraderNearby(traderID, record, actorID)
+local function tr(key, fallback)
+    if DTCommon and type(DTCommon.T) == "function" then
+        return DTCommon.T(key, fallback)
+    end
+    return fallback
+end
+
+local function coreDistance()
+    local d = PsychopatzCore and PsychopatzCore.Distance or nil
+    if d and type(d.GetCached) == "function" then return d end
+    local ok, loaded = pcall(require, "PsychopatzCore/Spatial/PC_Distance")
+    if ok and type(loaded) == "table" then return loaded end
+    return nil
+end
+
+local function computeDistance(cacheKey, px, py, nx, ny)
+    local distMod = coreDistance()
+    if distMod and type(distMod.GetCached) == "function" then
+        local cached = distMod.GetCached(cacheKey, px, py, nx, ny, {
+            includeDirection = true,
+        })
+        if cached then
+            return cached.dist, cached.formatted, cached.distSq
+        end
+    end
+    local dx = nx - px
+    local dy = ny - py
+    local dSq = dx * dx + dy * dy
+    local dist = math.sqrt(dSq)
+    local label
+    if dist < 1000 then
+        label = string.format("%.0fm", dist)
+    elseif dist < 10000 then
+        label = string.format("%.1fkm", dist / 1000)
+    else
+        label = string.format("%.0fkm", dist / 1000)
+    end
+    return dist, label, dSq
+end
+
+local function distanceColor(dist)
+    if (tonumber(dist) or 0) > Discovery.WARN_RADIUS then
+        return DISTANCE_COLOR_WARN
+    end
+    return DISTANCE_COLOR_OK
+end
+
+local function hasActiveNearbySession()
+    local bridge = DTAbstract and DTAbstract.CoreConversation or nil
+    if bridge and bridge.ActiveNearby ~= nil then return true end
+    for _, state in pairs(traderStates) do
+        if state and state.inside == true then return true end
+    end
+    return false
+end
+
+local function abstractTraderRecords(now)
+    if cachedAbstractRecords and now > 0 and lastRecordCacheAt > 0
+        and now >= lastRecordCacheAt
+        and (now - lastRecordCacheAt) < Discovery.RECORD_CACHE_SECONDS
+    then
+        return cachedAbstractRecords
+    end
+    local list = {}
+    for _, row in ipairs(Presentation.ListTraderRecords(false, now) or {}) do
+        local record = row and row.record or nil
+        local ca = record and record.ca or nil
+        local abstractLineage = ca
+            and (row.provider == "DTAbstract"
+                or tostring(ca.returnProviderID or "") == "DTAbstract")
+        if abstractLineage then
+            list[#list + 1] = row
+        end
+    end
+    cachedAbstractRecords = list
+    lastRecordCacheAt = now
+    return list
+end
+
+local function notifyTraderNearby(traderID, record, actorID, distLabel, dist)
     local name = (Presentation and type(Presentation.ResolvePublicName) == "function")
         and Presentation.ResolvePublicName(traderID, actorID, record, {
-            fallback = "Unknown Trader",
+            fallback = tr("UI_DTAbstract_UnknownTrader", "Unknown Trader"),
         })
-        or "Unknown Trader"
-    local message = tostring(name) .. " is operating nearby."
+        or tr("UI_DTAbstract_UnknownTrader", "Unknown Trader")
+    local message = tostring(name) .. " " .. tr("UI_DTAbstract_OperatingNearby", "is operating nearby.")
     local options = {
         id = "dt_nearby:" .. tostring(traderID),
         actorID = actorID,
+        secondary = distLabel,
+        secondaryColor = dist ~= nil and distanceColor(dist) or nil,
         includeNext = false,
         mode = "nearby",
-        talkLabel = "Meet",
+        talkLabel = tr("UI_DTAbstract_Meet", "Meet"),
         sceneMode = "squad",
         fullView = true,
         persistent = true,
@@ -148,74 +239,89 @@ function Discovery.CheckNearbyTraders(player, now)
     local detectedCount = 0
 
     if CoreClient and CoreClient.RequestActorsIfDue then
-        CoreClient.RequestActorsIfDue(5000)
+        local syncInterval = hasActiveNearbySession()
+            and Discovery.ACTIVE_ACTOR_SYNC_INTERVAL_MS
+            or Discovery.ACTOR_SYNC_INTERVAL_MS
+        CoreClient.RequestActorsIfDue(syncInterval)
     end
 
-    for _, row in ipairs(
-        Presentation.ListTraderRecords(false, now)
-    ) do
+    local bridge = DTAbstract and DTAbstract.CoreConversation or nil
+    if bridge and type(bridge.TickNearbySession) == "function" then
+        bridge.TickNearbySession(now)
+    end
+
+    local rows = abstractTraderRecords(now)
+    for i = 1, #rows do
+        local row = rows[i]
         local traderID = row.traderID
         local record = row.record
-        local ca = record and record.ca or nil
-        local abstractLineage = ca
-            and (row.provider == "DTAbstract"
-                or tostring(ca.returnProviderID or "")
-                    == "DTAbstract")
-        if abstractLineage then
-            local actor, actorID = actorForRecord(record)
-            local pos = actor and actor.position or nil
-            if pos and tonumber(pos.x) and tonumber(pos.y) then
-                local spatial = PsychopatzCore and PsychopatzCore.SpatialRelation or nil
-                local dist
-                if spatial and type(spatial.Between) == "function" then
-                    local rel = spatial.Between({ x = px, y = py }, { x = tonumber(pos.x), y = tonumber(pos.y) })
-                    dist = rel and tonumber(rel.horizontalDistance)
-                end
-                if dist == nil then
-                    local dx = px - tonumber(pos.x)
-                    local dy = py - tonumber(pos.y)
-                    dist = math.sqrt(dx * dx + dy * dy)
-                end
-                local state = Discovery.GetTraderState(traderID)
+        local actor, actorID = actorForRecord(record)
+        local pos = actor and actor.position or nil
+        if pos and tonumber(pos.x) and tonumber(pos.y) then
+            local expectedID = "dt_nearby:" .. tostring(traderID)
+            local dist, distLabel = computeDistance(expectedID, px, py, tonumber(pos.x), tonumber(pos.y))
+            local state = Discovery.GetTraderState(traderID)
+            local isLeaving = dist > Discovery.WARN_RADIUS
+            local toast = PsychopatzCore and PsychopatzCore.ActorNotifications or nil
+            local isShown = toast and type(toast.IsShown) == "function" and toast.IsShown(expectedID)
+            local alreadyTracked = toast and (
+                isShown
+                or (type(toast.IsStored) == "function" and toast.IsStored(expectedID))
+                or (toast.instance and toast.instance.notification
+                    and tostring(toast.instance.notification.id or "") == expectedID)
+            )
 
-                if dist <= Discovery.DETECTION_RADIUS then
-                    local toast = PsychopatzCore and PsychopatzCore.ActorNotifications or nil
-                    local expectedID = "dt_nearby:" .. tostring(traderID)
-                    local alreadyTracked = toast and (
-                        (type(toast.IsShown) == "function" and toast.IsShown(expectedID))
-                        or (type(toast.IsStored) == "function" and toast.IsStored(expectedID))
-                        or (toast.instance and toast.instance.notification
-                            and tostring(toast.instance.notification.id or "") == expectedID)
-                    )
-                    if not state.inside then
-                        state.inside = true
-                        Discovery.MarkDiscovered(traderID)
-                        state.lastNotifiedAt = now
-                        print("[DT][INFO] nearby_trader_entered trader="
-                            .. tostring(traderID)
-                            .. " dist=" .. string.format("%.1f", dist))
-                        notifyTraderNearby(
-                            traderID,
-                            record,
-                            actorID
-                        )
-                        detectedCount = detectedCount + 1
-                    elseif not alreadyTracked then
-                        notifyTraderNearby(
-                            traderID,
-                            record,
-                            actorID
-                        )
+            if dist <= Discovery.DETECTION_RADIUS then
+                local inReentryCooldown = (tonumber(state.lastExitedAt) or 0) > 0
+                    and now > 0
+                    and (now - state.lastExitedAt) < Discovery.REENTRY_COOLDOWN_SECONDS
+                if not state.inside and not inReentryCooldown then
+                    state.inside = true
+                    Discovery.MarkDiscovered(traderID)
+                    state.lastNotifiedAt = now
+                    state.lastDistLabel = distLabel
+                    state.lastLeaving = false
+                    print("[DT][INFO] nearby_trader_entered trader="
+                        .. tostring(traderID)
+                        .. " dist=" .. tostring(distLabel))
+                    notifyTraderNearby(traderID, record, actorID, distLabel, dist)
+                    detectedCount = detectedCount + 1
+                elseif state.inside and not alreadyTracked then
+                    state.lastDistLabel = distLabel
+                    state.lastLeaving = false
+                    notifyTraderNearby(traderID, record, actorID, distLabel, dist)
+                elseif state.inside and isShown and (state.lastDistLabel ~= distLabel or state.lastLeaving ~= false) then
+                    state.lastDistLabel = distLabel
+                    state.lastLeaving = false
+                    local updated = Notification.UpdateSecondary
+                        and Notification.UpdateSecondary(expectedID, distLabel, distanceColor(dist))
+                    if updated ~= true then
+                        notifyTraderNearby(traderID, record, actorID, distLabel, dist)
                     end
-                elseif dist > Discovery.EXIT_RADIUS
-                    and state.inside
-                then
-                    state.inside = false
-                    state.lastExitedAt = now
-                    Notification.Dismiss(
-                        "dt_nearby:" .. tostring(traderID),
-                        { permanent = true }
-                    )
+                end
+            elseif dist <= Discovery.EXIT_RADIUS and state.inside then
+                if isShown and (state.lastDistLabel ~= distLabel or state.lastLeaving ~= isLeaving) then
+                    state.lastDistLabel = distLabel
+                    state.lastLeaving = isLeaving
+                    local updated = Notification.UpdateSecondary
+                        and Notification.UpdateSecondary(expectedID, distLabel, distanceColor(dist))
+                    if updated ~= true then
+                        notifyTraderNearby(traderID, record, actorID, distLabel, dist)
+                    end
+                end
+            elseif dist > Discovery.EXIT_RADIUS and state.inside then
+                state.inside = false
+                state.lastExitedAt = now
+                state.lastDistLabel = nil
+                state.lastLeaving = nil
+                local distMod = coreDistance()
+                if distMod and type(distMod.ClearCache) == "function" then
+                    distMod.ClearCache(expectedID)
+                end
+                if bridge and type(bridge.CloseNearbyUI) == "function" then
+                    bridge.CloseNearbyUI(traderID, "out_of_range")
+                else
+                    Notification.Dismiss(expectedID, { permanent = true })
                 end
             end
         end

@@ -1,0 +1,15 @@
+# Dynamic Trading merchant-specific self-introduction extensions.
+# Extends Core's actor.intro.claim pool using actor.role predicates.
+# Strictly domain-isolated: commercial vocabulary lives only in DTCommon.
+language EN
+namespace dtcommon
+
+dialogue actor.intro.claim.trader
+  say [topic=accept, actor.role=trader, actor.social_style=warm] as dt_claim_trader_warm:
+    "Pleasure doing business, {player}. I'm {npc}"
+    "Good to meet a fair customer, {player}—name's {npc}"
+  say [topic=accept, actor.role=trader, actor.social_style=hostile] as dt_claim_trader_hostile:
+    "{player}, alright. I'm {npc}. Stick to business"
+  say [topic=accept, actor.role=trader] as dt_claim_trader_neu:
+    "Alright {player}, I'm {npc}. Always good to know who I'm trading with"
+    "Fair enough, {player}. {npc}"

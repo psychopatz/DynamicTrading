@@ -191,7 +191,22 @@ local function factionName(seed)
     if not profiles or type(profiles.FactionName) ~= "function" then
         return Spec.FACTION_NAME_FALLBACK
     end
-    local name = profiles.FactionName(Spec.FACTION_ARCHETYPE, Generation.SeedText(seed))
+    local usedNames = nil
+    if PNC and PNC.Factions and type(PNC.Factions.List) == "function" then
+        usedNames = {}
+        local list = PNC.Factions.List() or {}
+        for index = 1, #list do
+            local faction = list[index]
+            if faction and faction.name then
+                usedNames[string.lower(tostring(faction.name))] = true
+            end
+        end
+    end
+    local name = profiles.FactionName(
+        Spec.FACTION_ARCHETYPE,
+        Generation.SeedText(seed),
+        usedNames and { usedNames = usedNames } or nil
+    )
     name = type(name) == "string" and name or ""
     if name == "" then return Spec.FACTION_NAME_FALLBACK end
     return name

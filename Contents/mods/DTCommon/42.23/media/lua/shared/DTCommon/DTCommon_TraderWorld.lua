@@ -855,6 +855,12 @@ function World.AdvanceTrader(traderID, now)
     if policy.cooldownUntil and now < policy.cooldownUntil then
         return "cooldown"
     end
+    if type(provider.isConversationHeld) == "function" then
+        local okHold, held = pcall(provider.isConversationHeld, traderID, record, now)
+        if okHold and held == true then
+            return "held"
+        end
+    end
 
     local current = policy.currentSettlementID or policy.homeSettlementID
     local destination, reason =

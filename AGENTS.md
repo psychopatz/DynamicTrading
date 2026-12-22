@@ -10,6 +10,7 @@
 - **Core primitives only:** Use `PsychopatzCore.RuntimeRole`, `WorldReadiness` (`IsSimulationActive()`), `Transport` (`SendToClient`/`SendToAuthority`), `TickBus`, `Players`, and `EngineSignals` (`GetWorldAgeHours`). Zero raw `isServer()`/`isClient()`/`triggerEvent("OnServerCommand")` copies or legacy shims.
 - **Kahlua2 & modularity:** Use `PsychopatzCore.Util.sort` with static comparators (zero bare `table.sort`), zero hot-path allocations/closures, flat payloads, `safeBoundary` on cross-mod boundaries, and cohesive slices (`<= 350 LOC` target).
 - **Execution hygiene:** Work sequentially (no swarms); use `codebase-memory-mcp` (`search_graph`, `get_file_outline`, `get_code_snippet`) before broad reads. Reuse PsychopatzCore (`SpatialRelation`, `Conversation.Inline`, `TickBus`, `Util.sort`) and `MarketSense` (`DTCommon.MarketSenseGateway`) seams instead of duplicating helpers.
+- **`.convo` vs. Lua data tables (zero split prose systems):** Author **all** player-facing spoken dialogue/clauses in `DTCommon/common/media/translation/<LANG>/ConvoBlocks/**/*.convo` (loaded by `PsychopatzCore`'s runtime `ConvoDSL` for `EN`/`TL`, predicates, and Convo Inspector). Keep Lua data tables strictly for non-prose combinatorial data (faction name word lists, archetypes, weights, coordinates).
 
 ## Canonical test suite
 - Run `python3 tests/run_tests.py --suite all` (covers `DT_STANDALONE` + `DT_EXPANDED`; use `--domain`, `--case`, `--locate`, `--affected`, `--tier 0`).

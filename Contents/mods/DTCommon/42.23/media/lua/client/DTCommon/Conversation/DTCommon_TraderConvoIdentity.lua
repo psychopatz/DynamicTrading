@@ -50,8 +50,28 @@ function Identity.RepeatAskReply(context, facetKey, value)
     local count = (tonumber(context.knownFacetAskCounts[facetKey]) or 0) + 1
     context.knownFacetAskCounts[facetKey] = count
     if count == 1 then
-        if facetKey == "identity" then return "I already told you - it's " .. value .. ". Everything alright?"
-        elseif facetKey == "faction" then return "I told you before, I'm with " .. value .. "."
+        if facetKey == "identity" then
+            local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PsychopatzActorIntro")
+            if okAI and type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
+                return ActorIntro.Compose({
+                    actorID = context and context.actorID or nil,
+                    alreadyDisclosed = true,
+                    askCount = count,
+                    disclosedName = value,
+                    playerFirst = context and context.playerName or nil,
+                }).reply
+            end
+            return "I already told you - it's " .. value .. ". Everything alright?"
+        elseif facetKey == "faction" then
+            local okFI, FactionIntro = pcall(require, "PsychopatzCore/Actors/PsychopatzFactionIntro")
+            if okFI and type(FactionIntro) == "table" and type(FactionIntro.Compose) == "function" then
+                return FactionIntro.Compose({
+                    actorID = context and context.actorID or nil,
+                    factionName = value,
+                    alreadyDisclosed = true,
+                }).reply
+            end
+            return "I told you before, I'm with " .. value .. "."
         elseif facetKey == "surname" then return "Already told you - my surname is " .. value .. "." end
         return "I already said most people call me " .. value .. "."
     elseif count == 2 then
@@ -122,6 +142,7 @@ function Identity.SubmitExchange(context, knowledge, canonicalName, canonicalPar
     options = type(options) == "table" and options or {}
     local actorID = tostring(context and context.actorID or "")
     if CoreClient and type(CoreClient.SubmitActorIdentityClaim) == "function" and actorID ~= "" then
+        local rel = type(context and context.relationship) == "table" and context.relationship or {}
         local accepted, res = CoreClient.SubmitActorIdentityClaim(actorID, {
             provider = context and context.provider,
             sourceActorID = context and context.sourceActorID,
@@ -130,12 +151,26 @@ function Identity.SubmitExchange(context, knowledge, canonicalName, canonicalPar
             claimedName = options.claimedName,
             responseStyle = options.responseStyle,
             origin = options.origin or "trader_conversation",
+            trust = tonumber(rel.trust) or 0,
+            approval = tonumber(rel.approval) or 0,
+            socialStyle = options.socialStyle or (context and context.socialStyle) or nil,
+            channelMedium = (context and (context.conversationMode or context.mode)) or nil,
+            signalQuality = context and context.signalInfo and context.signalInfo.quality or nil,
+            turnIndex = tonumber(context and context.turnIndex) or 0,
         })
         if accepted == true or type(res) == "table" then
             return nil, true
         end
     end
     if options.kind == "identity_evasion" then
+        local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PsychopatzActorIntro")
+        if okAI and type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
+            return ActorIntro.Compose({
+                actorID = actorID,
+                kind = "identity_evasion",
+                channelMedium = context and context.mode or nil,
+            }).reply, false
+        end
         return "Fair enough. Then I'll keep mine to myself too.", false
     end
     if options.claimMode == "generated" then
@@ -159,6 +194,26 @@ function Identity.SubmitExchange(context, knowledge, canonicalName, canonicalPar
         end
         Identity.PublishKnowledgeSnapshot(context, knowledge)
         local claimed = tostring(options.claimedName or "")
+        local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PsychopatzActorIntro")
+        if okAI and type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
+            local rel = type(context and context.relationship) == "table" and context.relationship or {}
+            return ActorIntro.Compose({
+                actorID = actorID,
+                kind = "identity_claim",
+                truthful = true,
+                playerFirst = claimed,
+                disclosedName = disclosed,
+                roleID = context and context.traderRole or "merchant",
+                factionName = context and context.factionName or nil,
+                archetypeID = context and context.factionArchetypeID or nil,
+                traits = context and context.traits or nil,
+                familiarity = Identity.Familiarity(context),
+                trust = tonumber(rel.trust) or 0,
+                approval = tonumber(rel.approval) or 0,
+                socialStyle = context and context.socialStyle or nil,
+                channelMedium = context and (context.conversationMode or context.mode) or nil,
+            }).reply, false
+        end
         if claimed ~= "" then
             return "Good to meet you, " .. claimed .. ". I'm " .. disclosed .. ".", false
         end
@@ -176,10 +231,17 @@ function Identity.DiscloseFacet(context, knowledge, subject, canonicalName, cano
     if topicID and CoreClient and type(CoreClient.RequestActorKnowledgeTopic) == "function" then
         local actorID = tostring(context and context.actorID or "")
         if actorID ~= "" then
+            local rel = type(context and context.relationship) == "table" and context.relationship or {}
             local accepted, res = CoreClient.RequestActorKnowledgeTopic(actorID, topicID, {
                 provider = context and context.provider,
                 sourceActorID = context and context.sourceActorID,
                 origin = "trader_conversation",
+                trust = tonumber(rel.trust) or 0,
+                approval = tonumber(rel.approval) or 0,
+                socialStyle = context and context.socialStyle or nil,
+                channelMedium = context and (context.conversationMode or context.mode) or nil,
+                signalQuality = context and context.signalInfo and context.signalInfo.quality or nil,
+                turnIndex = tonumber(context and context.turnIndex) or 0,
             })
             if accepted == true or type(res) == "table" then
                 return nil
@@ -270,6 +332,23 @@ function Identity.DiscloseFacet(context, knowledge, subject, canonicalName, cano
                 context.communityID = canonicalFaction.communityID
             end
             Identity.PublishKnowledgeSnapshot(context, knowledge)
+            local okFI, FactionIntro = pcall(require, "PsychopatzCore/Actors/PsychopatzFactionIntro")
+            if okFI and type(FactionIntro) == "table" and type(FactionIntro.Compose) == "function" then
+                local rel = type(context and context.relationship) == "table" and context.relationship or {}
+                return FactionIntro.Compose({
+                    actorID = context and context.actorID or nil,
+                    factionID = fid,
+                    factionName = knowledge.factionName,
+                    archetypeID = canonicalFaction.factionArchetypeID,
+                    roleID = context and context.traderRole or nil,
+                    traits = context and context.traits or nil,
+                    familiarity = familiarity,
+                    trust = tonumber(rel.trust) or 0,
+                    approval = tonumber(rel.approval) or 0,
+                    socialStyle = context and context.socialStyle or nil,
+                    channelMedium = context and (context.conversationMode or context.mode) or nil,
+                }).reply
+            end
             return "I'm with " .. knowledge.factionName .. "."
         end
         return "I don't belong to any group I can name."

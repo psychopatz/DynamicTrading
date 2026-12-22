@@ -282,12 +282,15 @@ function Conversation.BuildSpec(traderID, actorID, options)
         namespace = DTCommon.TRADER_NAMESPACE or "DT.trader",
         npcID = actorID, sourceActorID = sourceActorID, npcName = name, publicName = publicLabel,
         choicePartVisible = (options.sceneMode ~= "squad"),
+        suppressStartPrompt = options.returningFromMember == true,
+        suppressFarewellOnClose = type(options.returnToSquad) == "table",
         onClosed = type(options.returnToSquad) == "table" and function()
             local back = options.returnToSquad
             local backOpts = Context.CopyOptions(back.options)
             backOpts.sceneMode = "squad"
             backOpts.fullView = true
             backOpts.returnToSquad = nil
+            backOpts.returningFromMember = true
             return Conversation.Open(back.traderID, back.actorID, backOpts)
         end or (type(options.onClosed) == "function" and options.onClosed or nil),
         mode = effectiveMode, channel = channel, surfaceProfile = channel.isRemote and "radio" or "world",

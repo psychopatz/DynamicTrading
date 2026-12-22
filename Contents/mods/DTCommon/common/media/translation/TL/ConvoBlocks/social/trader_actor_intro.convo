@@ -1,0 +1,14 @@
+# Dynamic Trading merchant-specific self-introduction extensions (Tagalog).
+# Extends Core's actor.intro.claim pool using actor.role predicates.
+language TL
+namespace dtcommon
+
+dialogue actor.intro.claim.trader
+  say [topic=accept, actor.role=trader, actor.social_style=warm] as dt_claim_trader_warm:
+    "Masayang makipagnegosyo, {player}. Ako si {npc}"
+    "Mabuting makakilala ng tapat na mamimili, {player}—{npc}"
+  say [topic=accept, actor.role=trader, actor.social_style=hostile] as dt_claim_trader_hostile:
+    "{player}, sige. Ako si {npc}. Negosyo lang"
+  say [topic=accept, actor.role=trader] as dt_claim_trader_neu:
+    "Sige {player}, ako si {npc}. Mabuting kilala ko ang ka-kalakalan ko"
+    "Ayos, {player}. {npc}"

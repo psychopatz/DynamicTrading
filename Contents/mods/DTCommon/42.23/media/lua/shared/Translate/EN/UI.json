@@ -15,5 +15,21 @@
     "UI_DTCommon_PriceTag_HighDemand": "High Demand",
     "UI_DTCommon_PriceTag_Surplus": "Surplus",
     "UI_DTCommon_PriceTag_Event": "Event",
-    "UI_DTCommon_PriceTag_Used": "Used"
+    "UI_DTCommon_PriceTag_Used": "Used",
+    "UI_trait_dt_shrewd": "Shrewd",
+    "UI_trait_dt_shrewd_desc": "Drives a hard bargain. Higher sell prices, lower buy offers, and stronger haggling.",
+    "UI_trait_dt_generous": "Generous",
+    "UI_trait_dt_generous_desc": "Offers fairer prices and softens penalties during hard times.",
+    "UI_trait_dt_thrifty": "Thrifty",
+    "UI_trait_dt_thrifty_desc": "Watches every dollar closely and dislikes overpaying for stock.",
+    "UI_trait_dt_suspicious": "Suspicious",
+    "UI_trait_dt_suspicious_desc": "Slow to trust strangers; harder to haggle with until proven reliable.",
+    "UI_trait_dt_trusting": "Forthcoming",
+    "UI_trait_dt_trusting_desc": "Open with newcomers; warms up quickly and shares personal details more readily.",
+    "UI_trait_dt_chatty": "Chatty",
+    "UI_trait_dt_chatty_desc": "Loves sharing rumors, road warnings, and market gossip.",
+    "UI_trait_dt_collector": "Collector",
+    "UI_trait_dt_collector_desc": "Values rare finds and unusual salvage above ordinary goods.",
+    "UI_trait_dt_pragmatic": "Pragmatic",
+    "UI_trait_dt_pragmatic_desc": "Values practical survival gear over trinkets or luxury goods."
 }

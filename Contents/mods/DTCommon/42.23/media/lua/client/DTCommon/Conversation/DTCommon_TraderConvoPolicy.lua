@@ -127,28 +127,50 @@ function Policy.ResponseFor(traderID, ir, context)
     local introducedName = Identity.ExtractPlayerSelfIntro(ir)
     if introducedName then
         local knowledge = type(context and context.knowledge) == "table" and context.knowledge or nil
+        local actorID = tostring(context and context.actorID or "")
         if knowledge and knowledge.nameKnown ~= true and CoreClient
             and type(CoreClient.SubmitActorIdentityClaim) == "function"
+            and actorID ~= ""
         then
-            local actorID = tostring(context and context.actorID or "")
-            if actorID ~= "" then
-                local accepted = CoreClient.SubmitActorIdentityClaim(actorID, {
-                    provider = context and context.provider,
-                    sourceActorID = context and context.sourceActorID,
-                    kind = "identity_claim",
-                    claimedName = introducedName,
-                    origin = "trader_conversation",
-                })
-                if accepted == true then
-                    return { text = nil, branch = "PLAYER_INTRODUCED" }
-                end
+            local accepted = CoreClient.SubmitActorIdentityClaim(actorID, {
+                provider = context and context.provider,
+                sourceActorID = context and context.sourceActorID,
+                kind = "identity_claim",
+                claimedName = introducedName,
+                origin = "trader_conversation",
+                trust = tonumber(rel.trust) or 0,
+                approval = approval,
+                channelMedium = mode,
+                signalQuality = sigInfo and sigInfo.quality or nil,
+            })
+            if accepted == true then
+                return { text = nil, branch = "PLAYER_INTRODUCED" }
             end
         end
-        local introText = "Good to meet you, " .. introducedName .. ". What are you looking for?"
-        if guarded then introText = "Noted, " .. introducedName .. ". Keep it business."
-        elseif trusted then introText = "Good to put a name to a reliable face, " .. introducedName .. ". What can I trade for you?"
-        elseif sociability >= 0.7 then introText = "Good to meet you, " .. introducedName .. "! Always nice putting a name to a friendly face on the road." end
-        return { text = introText, branch = "PLAYER_INTRODUCED" }
+        local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PsychopatzActorIntro")
+        if okAI and type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
+            local composed = ActorIntro.Compose({
+                actorID = actorID,
+                kind = "identity_claim",
+                truthful = true,
+                playerFirst = introducedName,
+                disclosedName = tostring(knowledge and knowledge.knownName or context and context.npcName or ""),
+                roleID = role,
+                factionName = context and context.factionName or nil,
+                archetypeID = context and context.factionArchetypeID or nil,
+                traits = context and context.traits or nil,
+                familiarity = tonumber(rel.familiarity) or 0,
+                trust = tonumber(rel.trust) or (trusted and 25 or 0),
+                approval = approval,
+                socialStyle = guarded and "hostile" or (trusted and "warm" or (sociability >= 0.7 and "warm" or nil)),
+                personalitySociability = sociability >= 0.7 and "high" or nil,
+                channelMedium = mode,
+            })
+            if composed and type(composed.reply) == "string" and composed.reply ~= "" then
+                return { text = composed.reply, branch = "PLAYER_INTRODUCED" }
+            end
+        end
+        return { text = "Good to meet you, " .. introducedName .. ".", branch = "PLAYER_INTRODUCED" }
     end
     local socialAct = SocialActRegistry and SocialActRegistry.ResolveFromIR
         and SocialActRegistry.ResolveFromIR(ir) or nil
@@ -283,6 +305,7 @@ function Policy.ContextFor(traderID, actorID, name, projection, record, options,
         signalInfo = options.signalInfo,
         relationship = relationship,
         personality = personality,
+        traits = (projection and projection.traits) or (record and (record.traits or (ca and ca.traits))) or nil,
         identity = identity,
         knownNickname = knowledge and knowledge.knownNickname,
         knownSurname = knowledge and knowledge.knownSurname,

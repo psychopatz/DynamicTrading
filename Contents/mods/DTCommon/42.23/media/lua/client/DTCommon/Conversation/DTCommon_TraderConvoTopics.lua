@@ -64,8 +64,13 @@ end
 local function resolveConvoDSLText(poolID, ctx, tokens, fallback)
     local engine = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
     local dsl = engine and engine.ConvoDSL or nil
-    if dsl and type(dsl.EnsurePoolLoaded) == "function" then
-        pcall(dsl.EnsurePoolLoaded, poolID)
+    if dsl then
+        if type(dsl.EnsureActiveLanguage) == "function" then
+            pcall(dsl.EnsureActiveLanguage)
+        end
+        if type(dsl.EnsurePoolLoaded) == "function" then
+            pcall(dsl.EnsurePoolLoaded, poolID)
+        end
     end
     local catalog = engine and engine.ResponseCatalog or nil
     if catalog and type(catalog.Select) == "function" then

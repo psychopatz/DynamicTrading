@@ -162,6 +162,7 @@ function Referral.SubmitThirdParty(sourceActorID, subjectActorID, facts, options
         local ok, accepted = pcall(client.SubmitReferral, sourceActorID, subjectActorID, facts, {
             provider = provider,
             sourceType = options.sourceType or "referral",
+            revealNameFromAuthority = options.revealNameFromAuthority == true,
         })
         if ok and accepted == true then dispatched = true end
     end
@@ -261,8 +262,15 @@ function Referral.PerformMerchantToGuardReferral(context, record, activeActorID,
         return nil
     end
     local proj = type(options.resolveActor) == "function" and options.resolveActor(guardID) or nil
-    local guardName = firstNameFrom((proj and (proj.displayName or proj.name)) or options.guardName or "")
-    local revealName = Lines.CanRevealReferredName(relationship) and guardName ~= ""
+    local rawGuardName = (proj and (proj.forename or proj.displayName or proj.name))
+        or options.guardName or ""
+    local loweredRaw = string.lower(tostring(rawGuardName))
+    if loweredRaw == "unknown" or loweredRaw == "stranger" or loweredRaw == "unknown survivor" then
+        rawGuardName = ""
+    end
+    local guardName = firstNameFrom(rawGuardName)
+    local allowReveal = Lines.CanRevealReferredName(relationship)
+    local revealName = allowReveal and guardName ~= ""
 
     Referral.DiscloseOwnRole(context, context and context.knowledge, "merchant", { suppressReply = true })
 
@@ -272,9 +280,19 @@ function Referral.PerformMerchantToGuardReferral(context, record, activeActorID,
     if revealName then
         facts["identity.name"] = guardName
     end
+    local speakerKnowledge = context and context.knowledge or nil
+    if speakerKnowledge and type(speakerKnowledge.factionName) == "string"
+        and speakerKnowledge.factionName ~= ""
+    then
+        facts["faction.identity"] = {
+            factionID = tostring(speakerKnowledge.factionID or ""),
+            factionName = speakerKnowledge.factionName,
+        }
+    end
     Referral.SubmitThirdParty(activeActorID, guardID, facts, {
         provider = provider,
         sourceType = "referral",
+        revealNameFromAuthority = allowReveal and not revealName,
     })
     return {
         text = Lines.MerchantToGuardReferral(

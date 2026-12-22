@@ -1,0 +1,49 @@
+# Dynamic Trading procedural faction introduction clauses (DT.trader).
+# Loaded by PsychopatzCore's shared runtime ConvoDSL engine (DTCommon mod source).
+# Strictly domain-isolated: commercial vocabulary lives only in DTCommon.
+language EN
+namespace dtcommon
+
+dialogue faction.intro.trader
+  say [topic=lead, actor.social_style=warm] as trader_lead_pos:
+    "I run with {spoken}—glad to do business"
+    "I'm part of {spoken}"
+    "With {spoken}. Always happy to meet a fair customer"
+  say [topic=lead, actor.social_style=hostile] as trader_lead_neg:
+    "{spoken}. Keep it to business"
+    "I'm with {spoken}. Buy something or move along"
+    "{spoken}"
+  say [topic=lead] as trader_lead_neu:
+    "I'm with {spoken}"
+    "I trade under {spoken}"
+    "{spoken}, if you've seen our mark on the road"
+  say [topic=role_lead] as trader_role_lead:
+    "I'm the {role} for {spoken}"
+    "I run buying and selling for {spoken}"
+    "Handle the {role} end of {spoken}"
+  say [topic=purpose] as trader_purpose:
+    "We haul goods and trade between whatever camps are still standing"
+    "Keep supplies moving along the highways and barter what we can spare"
+    "Buy low, haul safe, and keep the trade routes open"
+    "We run stock out to folks who can't make the trip themselves"
+  say [topic=origin] as trader_origin:
+    "We work routes out around {region}"
+    "Our depot's based near {region}"
+    "Usually swing through {region} when the road's clear"
+  say [topic=founder] as trader_founder:
+    "{spoken}—{founder} runs the books"
+    "I haul for {founder}'s outfit, {spoken}"
+  say [topic=teammate] as trader_teammate:
+    "{teammate} is with me—handles {teammate_role} while I talk prices"
+    "That's {teammate} keeping watch as our {teammate_role}"
+  say [topic=repeat, actor.social_style=warm] as trader_repeat_pos:
+    "Still {short}—my stock's open whenever you're ready."
+  say [topic=repeat, actor.social_style=hostile] as trader_repeat_neg:
+    "{short}. Same as before—buying or not?"
+  say [topic=repeat] as trader_repeat_neu:
+    "Still with {short}."
+    "Same outfit—{short}."
+  say [topic=evade] as trader_evade:
+    "I don't hand out our outfit's name to strangers."
+    "Buy something first, then maybe we talk about who I haul for."
+    "Ask me again once we've done some honest business."

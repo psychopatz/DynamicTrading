@@ -988,8 +988,8 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
             end,
             RequestActorsIfDue = function(interval)
                 actorRequests = actorRequests + 1
-                T.equal(interval, 5000,
-                    "nearby actor refresh cadence changed")
+                T.truthy(interval == 5000 or interval == 1500,
+                    "nearby actor refresh cadence must be 5000 (idle) or 1500 (active), got " .. tostring(interval))
                 return true
             end,
             FindDiscovery = function(kind, entityID)
@@ -1091,7 +1091,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
             "outside trader became discovered"
         )
 
-        player.x = 10050
+        player.x = 10035
         detected = Discovery.CheckNearbyTraders(player, 105)
         T.equal(detected, 1, "exactly 1 trader detected")
         T.equal(#notificationsShown, 1,
@@ -1114,6 +1114,11 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
             notificationsShown[1].actions[1].label,
             "Meet",
             "nearby trader notification primary button is Meet"
+        )
+        T.equal(
+            notificationsShown[1].secondary,
+            "35m W",
+            "nearby trader notification displays standardized metric distance with direction"
         )
 
         Discovery.CheckNearbyTraders(player, 106)
@@ -1143,7 +1148,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
         T.equal(#coreActions, 1,
             "remaining inside repeatedly rewrote Core discovery")
 
-        player.x = 10065
+        player.x = 10045
         detected = Discovery.CheckNearbyTraders(player, 120)
         T.equal(detected, 0,
             "jitter inside hysteresis does not re-detect")
@@ -1152,7 +1157,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
         T.truthy(state.inside,
             "state remains inside due to hysteresis")
 
-        player.x = 10080
+        player.x = 10060
         detected = Discovery.CheckNearbyTraders(player, 130)
         T.equal(detected, 0, "no detection on exit")
         T.falsy(state.inside,
@@ -1160,7 +1165,12 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
         T.equal(#notificationsDismissed, 1,
             "nearby trader notification did not dismiss on proximity exit")
 
-        player.x = 10050
+        player.x = 10035
+        detected = Discovery.CheckNearbyTraders(player, 135)
+        T.equal(detected, 0,
+            "re-entry within cooldown does not immediately re-pop toast")
+
+        player.x = 10035
         detected = Discovery.CheckNearbyTraders(player, 160)
         T.equal(detected, 1,
             "re-entering proximity must restore the contact notification")
@@ -1173,7 +1183,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
 
         player.x = 10080
         Discovery.CheckNearbyTraders(player, 400)
-        player.x = 10050
+        player.x = 10035
         detected = Discovery.CheckNearbyTraders(player, 500)
         T.equal(detected, 1,
             "detection triggers again after cooldown")
@@ -1650,7 +1660,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
             "DTAbstract nearby access returned an unexpected reason")
         testPlayer = {
             debugAllowed = true,
-            getX = function() return 10700 end,
+            getX = function() return 10800 end,
             getY = function() return 9950 end,
             getZ = function() return 0 end,
         }
@@ -2219,6 +2229,141 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
         T.equal(rec.ca.route, nil, "rendezvous arrival clears active route")
         T.equal(rec.ca.journeyKind, nil, "rendezvous arrival clears journeyKind")
         T.equal(emittedEvents[#emittedEvents].kind, "arrived_rendezvous", "emits arrived_rendezvous event")
+    end)
+
+    T.test("conversation_hold_and_autoclose", function()
+        local commands = {}
+        local closed = { convo = 0, trade = 0, char = 0, dismissed = 0, notice = nil }
+        local activeGroup = {
+            id = "grp:hold:1",
+            memberActorIDs = { "actor:hold:1" },
+            journey = { journeyID = "j:hold:1", state = "en_route", lastAdvancedAt = 10 },
+        }
+        local upserted = nil
+        local fakeWorld = {
+            UpsertGroup = function(_, g)
+                upserted = g
+                activeGroup = g
+                return g
+            end,
+        }
+        local fakeRuntime = {
+            GetRegistry = function() return fakeWorld end,
+            FindGroupForActor = function(aid)
+                if aid == "actor:hold:1" then return activeGroup end
+            end,
+            MarkDirty = function() return true end,
+            GetActorRegistry = function() return nil end,
+        }
+        package.preload["DTAbstract/DTAbstract_SurvivorWorldRuntime"] = function()
+            return fakeRuntime
+        end
+        package.preload["PsychopatzCore/Travel/PsychopatzTravel"] = function()
+            return {
+                Registry = {
+                    Advance = function(_, _, now)
+                        activeGroup.journey.lastAdvancedAt = now
+                        return activeGroup
+                    end,
+                },
+            }
+        end
+        DTAbstract = { SurvivorWorldRuntime = fakeRuntime }
+        DTCommon = {
+            TraderProviders = { Register = function() end },
+            TraderService = {
+                GetRecord = function()
+                    return { ca = { actorID = "actor:hold:1", provider = "DTAbstract" } }
+                end,
+            },
+            TraderConversation = { Open = function() return { spec = {} } end },
+            TraderNotification = {
+                Dismiss = function(id)
+                    if id == "dt_nearby:tr:hold:1" then closed.dismissed = closed.dismissed + 1 end
+                end,
+            },
+            TraderManager = {
+                SetNotice = function(msg) closed.notice = msg end,
+            },
+        }
+        local Provider = T.load("DTAbstract", "server", "DTAbstract/DTAbstract_TraderWorldProvider.lua")
+        local rec = { ca = { actorID = "actor:hold:1", provider = "DTAbstract" } }
+        local player = { getUsername = function() return "alice" end }
+
+        Provider.HoldForConversation("tr:hold:1", rec, player, 12, 100)
+        T.truthy(Provider.IsConversationHeld("tr:hold:1", rec, 12, 105), "hold stays active within TTL")
+        T.equal(upserted.journey.state, "paused", "journey pauses while talking")
+        local pausedPoll = Provider.pollMovement("tr:hold:1", rec, { now = 13 })
+        T.equal(pausedPoll.status, "paused", "pollMovement stays paused during hold")
+
+        Provider.ReleaseConversationHold("tr:hold:1", rec, player, 15, 110)
+        T.falsy(Provider.IsConversationHeld("tr:hold:1", rec, 15, 110), "hold clears on release")
+        T.equal(activeGroup.journey.state, "en_route", "journey resumes previous state on release")
+        T.equal(activeGroup.journey.lastAdvancedAt, 15, "journey resets lastAdvancedAt to avoid teleport jump")
+
+        Provider.HoldForConversation("tr:hold:1", rec, player, 16, 200)
+        T.equal(activeGroup.journey.state, "paused", "second hold re-pauses journey")
+        T.equal(activeGroup.journey.failureReason, "dt_conversation_hold", "pause reason tagged for crash recovery")
+        T.falsy(Provider.IsConversationHeld("tr:hold:1", rec, 18, 250), "expired hold auto-releases")
+        T.equal(activeGroup.journey.state, "en_route", "expired hold restores journey state")
+        T.equal(activeGroup.journey.failureReason, nil, "pause reason cleared on release")
+
+        -- Simulate server restart: persisted journey is paused with dt_conversation_hold,
+        -- but in-memory _conversationHolds is empty.
+        Provider._conversationHolds = {}
+        activeGroup.journey.state = "paused"
+        activeGroup.journey.failureReason = "dt_conversation_hold"
+        local recoveredPoll = Provider.pollMovement("tr:hold:1", rec, { now = 20 })
+        T.equal(recoveredPoll.status, "en_route", "orphaned paused journey auto-recovers on poll")
+        T.equal(activeGroup.journey.state, "en_route", "orphaned journey state restored")
+        T.equal(activeGroup.journey.failureReason, nil, "orphaned pause reason cleared")
+
+        getSpecificPlayer = function() return player end
+        sendClientCommand = function(_, mod, cmd, args)
+            commands[#commands + 1] = { mod = mod, cmd = cmd, args = args }
+        end
+        local shownAlerts = {}
+        PsychopatzCore = {
+            ActorNotifications = {
+                Show = function(def) shownAlerts[#shownAlerts + 1] = def; return true end,
+            },
+            Conversation = {
+                instance = { spec = { npcID = "actor:hold:1", context = { traderID = "tr:hold:1" } } },
+                Close = function()
+                    closed.convo = closed.convo + 1
+                    PsychopatzCore.Conversation.instance = nil
+                end,
+            },
+            UI = {
+                TradeWindow = {
+                    instance = { transferEndpoint = { id = "tr:hold:1" } },
+                    Close = function()
+                        closed.trade = closed.trade + 1
+                        PsychopatzCore.UI.TradeWindow.instance = nil
+                    end,
+                },
+            },
+            CharacterWindow = {
+                instance = { actorID = "actor:hold:1" },
+                Reset = function()
+                    closed.char = closed.char + 1
+                    PsychopatzCore.CharacterWindow.instance = nil
+                end,
+            },
+        }
+        local Bridge = T.load("DTAbstract", "client", "DTAbstract/DTAbstract_CoreConversation.lua")
+        Bridge.ActiveNearby = { traderID = "tr:hold:1", actorID = "actor:hold:1", lastHeartbeatAt = 0 }
+        T.truthy(Bridge.IsNearbyUIOpen("tr:hold:1", "actor:hold:1"), "detects open nearby UI")
+        Bridge.CloseNearbyUI("tr:hold:1", "out_of_range")
+        T.equal(closed.convo, 1, "auto-closes conversation view")
+        T.equal(closed.trade, 1, "auto-closes trade window")
+        T.equal(closed.char, 1, "auto-closes character window")
+        T.equal(closed.dismissed, 1, "dismisses stale nearby toast")
+        T.equal(Bridge.ActiveNearby, nil, "clears active nearby session")
+        T.equal(closed.notice, "Trader is out of range.", "sets out-of-range notice")
+        T.equal(#shownAlerts, 1, "shows non-persistent auto-close toast alert")
+        T.equal(shownAlerts[1].persistent, false, "auto-close alert is non-persistent")
+        T.equal(commands[#commands].cmd, "ConversationHoldRelease", "releases server hold on close")
     end)
 end)
 
