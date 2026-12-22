@@ -31,10 +31,10 @@ Treat actual checked-out source, verified dependencies and native game observati
 | `psychopatz/ProjectHoomans` | NPC/faction/settlement contacts, world discovery, identity, portrait data, dialogue, real NPC conversational abilities, client/server registration plugin for Core |
 | `psychopatz/DynamicTrading:DTCommon` | Trader application integration and bridge to existing V2 trade UI; trader records, quotes, snapshots, MarketSense value adaptation, currency, authoritative settlement |
 | `DynamicTrading:DTAbstract` | Remote abstract-radio trader provider, legitimate access/session/scanner behavior when no NPC body spawned |
-| `DynamicTrading:DTHoomans` | Actual nearby merchant NPC binding and conversation/physical trade entry; guard referral remains non-trade |
+| `DynamicTrading:DTLive` | Actual nearby merchant NPC binding and conversation/physical trade entry; guard referral remains non-trade |
 | `MarketSense` | Item semantics/intrinsic value only |
 
-**Core cannot depend on any of the consumer mods.** The former DTAbstract preview and manifest are starting material to migrate into Core, not a place for the production OS to live. Keep UI implementation and assets in Core, *not* in DTCommon, DTHoomans or DTAbstract. DTCommon still centrally owns Dynamic Trading server-side access and settlement.
+**Core cannot depend on any of the consumer mods.** The former DTAbstract preview and manifest are starting material to migrate into Core, not a place for the production OS to live. Keep UI implementation and assets in Core, *not* in DTCommon, DTLive or DTAbstract. DTCommon still centrally owns Dynamic Trading server-side access and settlement.
 
 ## Existing extension points worth auditing
 
@@ -66,7 +66,7 @@ read Next Chunk -> inspect statuses/HEAD in each affected repository
 
 ## Completion
 
-Core-alone, Core+Hoomans, Core+DTCommon+DTAbstract, Core+DTCommon+DTHoomans+Hoomans, hybrid and dummy third-party app all load. Six devices render with correctly working physical buttons, clipped text/portrait, localized Home/Contacts/Call/Scanner and extensible apps. Hoomans owns real authorized contacts/discovery/dialogue; abstract trader may trade without spawned NPC with authoritative radio access; physical merchant trade requires actual nearby correct-role NPC. Current V2 trade UI/economy untouched. Native SP and dedicated MP authority/security/performance gates evidenced. Unverified native tests remain open gates.
+Core-alone, Core+Hoomans, Core+DTCommon+DTAbstract, Core+DTCommon+DTLive+Hoomans, hybrid and dummy third-party app all load. Six devices render with correctly working physical buttons, clipped text/portrait, localized Home/Contacts/Call/Scanner and extensible apps. Hoomans owns real authorized contacts/discovery/dialogue; abstract trader may trade without spawned NPC with authoritative radio access; physical merchant trade requires actual nearby correct-role NPC. Current V2 trade UI/economy untouched. Native SP and dedicated MP authority/security/performance gates evidenced. Unverified native tests remain open gates.
 
 Keep `Docs/radio_os/DT_RADIO_OS_PROGRESS.md` compact: current phase, implemented, evidence/tests/SHAs, risks, exact next chunk. The existing root `GOAL_PROMPT.md` belongs to a separate trading MVP; do NOT overwrite it.
 

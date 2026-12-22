@@ -14,7 +14,7 @@ Use Core Retire only for true actor death/permanent departure. Keep rollback/com
 
 Expose outstanding debt/contract or other genuine historical pins if those mechanics exist. Do not pin every old trader.
 
-## D3 — DTAbstract/DTHoomans continuity
+## D3 — DTAbstract/DTLive continuity
 
 Prove abstract/materialized transitions keep one lifecycle identity and death does not fork actor history.
 
@@ -24,6 +24,6 @@ Use bounded lifecycle-aware Core social projections for conversations/pricing co
 
 ## D5 — Scale/final regression
 
-Stress many traders/retirements, PNC-disabled Core+DTAbstract, combined DTHoomans, save/reload, GC and commercial regressions.
+Stress many traders/retirements, PNC-disabled Core+DTAbstract, combined DTLive, save/reload, GC and commercial regressions.
 
 D5 alone does not complete the parent.

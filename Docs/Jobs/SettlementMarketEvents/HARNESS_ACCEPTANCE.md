@@ -182,7 +182,7 @@ The test body must not directly call:
 - `SettlementExchange.Execute`;
 - `SettlementMarket.Recover`;
 - `MarketEvents.Register`;
-- `DTHoomans.Settlement.StartTraderTravel`;
+- `DTLive.Settlement.StartTraderTravel`;
 - the private DT arrival handler.
 
 It may drive the public/authoritative Hoomans lifecycle using deterministic PZ/Hoomans fixtures.

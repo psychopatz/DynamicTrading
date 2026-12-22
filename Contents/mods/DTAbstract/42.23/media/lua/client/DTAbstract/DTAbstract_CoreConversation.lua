@@ -2,7 +2,7 @@
 --
 -- DTAbstract does not depend on ProjectHoomans.
 -- It requests server authorization, then opens the Core-owned conversation UI
--- for the canonical Core actor. ProjectHoomans and DTHoomans are incompatible
+-- for the canonical Core actor. ProjectHoomans and DTLive are incompatible
 -- with DTAbstract by activation policy.
 
 DTAbstract = DTAbstract or {}

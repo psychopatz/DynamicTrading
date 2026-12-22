@@ -8,7 +8,7 @@
 
 The trader runtime is substantially unified, but the presentation/interaction layer is still partially split.
 
-Native DTAbstract now shows canonical trader records, actor IDs and positions. The remaining product gap is that DTAbstract does not yet feel or behave like the same NPC/trader system exposed through DTHoomans/ProjectHoomans.
+Native DTAbstract now shows canonical trader records, actor IDs and positions. The remaining product gap is that DTAbstract does not yet feel or behave like the same NPC/trader system exposed through DTLive/ProjectHoomans.
 
 ## Verified working foundation
 
@@ -44,7 +44,7 @@ Only provider-neutral faction presentation should move to Core. Hoomans-specific
 
 ### Debug presentation is split
 
-Current Dynamic Trading surfaces include DTAbstract_DebugHub/DebugTraderWindow, DTHoomans_DebugTraderWindow, and shared DTCommon_TraderDebug.
+Current Dynamic Trading surfaces include DTAbstract_DebugHub/DebugTraderWindow, DTLive_DebugTraderWindow, and shared DTCommon_TraderDebug.
 
 Shared commands exist, but manager/window/model presentation is still provider-specific.
 
@@ -75,7 +75,7 @@ This belongs in Core as a generic actor notification primitive.
 ## Explicit non-goals
 
 - no DTAbstract dependency on ProjectHoomans or PNC;
-- no simultaneous DTAbstract + DTHoomans;
+- no simultaneous DTAbstract + DTLive;
 - no second actor registry;
 - no second actor-dot system;
 - no second conversation UI;

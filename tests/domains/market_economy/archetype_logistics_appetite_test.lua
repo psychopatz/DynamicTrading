@@ -187,7 +187,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         T.truthy(resMax >= 400 and resMax <= 1000, "resident maxWeight in tier: " .. tostring(resMax))
         T.equal(Cap.ResolveUsedWeight(store), 24.5, "usedWeight always store:getWeight()")
 
-        -- Verify DTHoomans_CaravanService_Spec uses store:getWeight() and no (1+red) bag inflation
+        -- Verify DTLive_CaravanService_Spec uses store:getWeight() and no (1+red) bag inflation
         _G.PNC = {
             Factions = {
                 Get = function() return { memberIDs = { n1 = true, n2 = true }, tags = { mobileGroup = true } } end,
@@ -211,11 +211,11 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         }
         package.loaded["DTCommon/DTCommon_TraderGeneration"] = { RegisterProvider = function() end }
         package.loaded["PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldGeneration"] = {}
-        local Spec = T.load("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Spec.lua")
+        local Spec = T.load("DTLive", "server", "DTLive/DTLive_CaravanService_Spec.lua")
         local used, maxW = Spec.GetCapacity({ g = "f1", sp = "general" }, store)
-        T.equal(used, 24.5, "DTHoomans usedWeight must be store:getWeight(), not personal NPC gear")
+        T.equal(used, 24.5, "DTLive usedWeight must be store:getWeight(), not personal NPC gear")
         -- 2 members * 20 + 2 bags * 20 = 80, * 1.05 (general) = 84 (NOT 20*(1+0.8)*2!)
-        T.equal(maxW, 84, "DTHoomans bag maxWeight must not apply (1+red) volume inflation")
+        T.equal(maxW, 84, "DTLive bag maxWeight must not apply (1+red) volume inflation")
         _G.PNC = nil
     end)
 
@@ -468,14 +468,14 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         T.equal(rows[1].quoteBaseUnit, expectedFresh.baseWithoutFlow, "quoteBaseUnit matches recomputed baseWithoutFlow")
         T.truthy(expectedSlipped.unitPrice < expectedFresh.unitPrice, "marginal batch slippage lowers unit price with flow offset")
 
-        -- Bug #2: DTHoomans_CommonIntegration forwards store argument to caravan.GetCapacity
+        -- Bug #2: DTLive_CommonIntegration forwards store argument to caravan.GetCapacity
         local capturedStore = nil
         local sentinelStore = { getWeight = function() return 33.5 end }
         local registeredAdapter = nil
         package.loaded["DTCommon/DTCommon_IntegrationRegistry"] = {
             RegisterTraderAdapter = function(_, adapter) registeredAdapter = adapter end,
         }
-        _G.DTHoomans = {
+        _G.DTLive = {
             Caravan = {
                 GetCapacity = function(_, st)
                     capturedStore = st
@@ -483,11 +483,11 @@ T.suite("market_economy.archetype_logistics_appetite", function()
                 end,
             },
         }
-        T.load("DTHoomans", "server", "DTHoomans/DTHoomans_CommonIntegration.lua")
+        T.load("DTLive", "server", "DTLive/DTLive_CommonIntegration.lua")
         local gotUsed, gotMax = registeredAdapter.getCapacity({ g = "f1" }, sentinelStore)
-        T.equal(capturedStore, sentinelStore, "DTHoomans_CommonIntegration forwarded store")
-        T.equal(gotUsed, 33.5, "DTHoomans adapter returned store:getWeight()")
-        T.equal(gotMax, 90, "DTHoomans adapter returned maxWeight")
+        T.equal(capturedStore, sentinelStore, "DTLive_CommonIntegration forwarded store")
+        T.equal(gotUsed, 33.5, "DTLive adapter returned store:getWeight()")
+        T.equal(gotMax, 90, "DTLive adapter returned maxWeight")
 
         -- Bug #5: 00_DTCommon_Init.lua explicitly requires all 3 new modules before StockGenerator
         local initPath = T.layerRoot("runtime_shared") .. "DTCommon/00_DTCommon_Init.lua"
@@ -587,7 +587,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         resetCommonModules()
         require("DTCommon/Registries/LoadBuiltins")
 
-        -- 1. Orphan DTHoomans trader is seamlessly adopted by DTAbstract with zero data loss
+        -- 1. Orphan DTLive trader is seamlessly adopted by DTAbstract with zero data loss
         local reconciled = {}
         local fakeRecord = {
             id = "dt_fac_1",
@@ -597,7 +597,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
             i = { items = { { fullType = "Base.Bandage", qty = 6 } } },
             ca = {
                 actorID = "npc_trader_1",
-                provider = "DTHoomans",
+                provider = "DTLive",
                 providerState = "materialized",
                 homeSettlementID = "community_1",
                 currentSettlementID = "community_1",
@@ -630,9 +630,9 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         })
         local World = require("DTCommon/DTCommon_TraderWorld")
         local summary = World.ReconcileProviders()
-        T.equal(summary.rebound, 1, "orphaned DTHoomans trader rebound to DTAbstract")
+        T.equal(summary.rebound, 1, "orphaned DTLive trader rebound to DTAbstract")
         T.equal(fakeRecord.ca.provider, "DTAbstract", "provider switched to DTAbstract")
-        T.equal(fakeRecord.ca.previousProvider, "DTHoomans", "previousProvider preserved")
+        T.equal(fakeRecord.ca.previousProvider, "DTLive", "previousProvider preserved")
         T.equal(fakeRecord.ca.providerState, "abstract", "providerState set to abstract")
         T.equal(fakeRecord.ca.lifecycleState, "idle", "stale traveling state reset to idle")
         T.equal(fakeRecord.sp, "medic", "archetype preserved")
@@ -643,19 +643,19 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         T.equal(#reconciled, 1, "DTAbstract reconcileRecord invoked immediately")
         T.truthy(Service.GetRecord("dt_fac_1") == fakeRecord, "record remains addressable via TraderService")
 
-        -- 2. When DTHoomans IS loaded, DTHoomans records stay owned by DTHoomans
-        fakeRecord.ca.provider = "DTHoomans"
+        -- 2. When DTLive IS loaded, DTLive records stay owned by DTLive
+        fakeRecord.ca.provider = "DTLive"
         fakeRecord.ca.providerState = "materialized"
-        Providers.Register("DTHoomans", {
+        Providers.Register("DTLive", {
             kind = "physical",
             priority = 200,
             isAvailable = function() return true end,
-            ownsRecord = function(_, rec) return rec and rec.ca and rec.ca.provider == "DTHoomans" end,
+            ownsRecord = function(_, rec) return rec and rec.ca and rec.ca.provider == "DTLive" end,
             reconcileRecord = function() return true, "unchanged" end,
         })
         local summaryLoaded = World.ReconcileProviders()
-        T.equal(summaryLoaded.rebound, 0, "no rebind when DTHoomans is loaded")
-        T.equal(fakeRecord.ca.provider, "DTHoomans", "DTHoomans retains ownership when loaded")
+        T.equal(summaryLoaded.rebound, 0, "no rebind when DTLive is loaded")
+        T.equal(fakeRecord.ca.provider, "DTLive", "DTLive retains ownership when loaded")
 
         -- 3. Presets.BuildMembers forwards settlementProfileID & produces matching Core archetypeID
         local Presets = require("DTCommon/DTCommon_TraderPresets")

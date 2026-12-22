@@ -1,6 +1,6 @@
 # Dynamic Trading V2 — Basic Trading Contract
 
-**Scope:** current `DTCommon`, `DTHoomans`, `DTAbstract` rewrite with MarketSense, PsychopatzCore and Project Hoomans. This document governs basic commerce only.
+**Scope:** current `DTCommon`, `DTLive`, `DTAbstract` rewrite with MarketSense, PsychopatzCore and Project Hoomans. This document governs basic commerce only.
 
 ## Product definition
 
@@ -32,7 +32,7 @@ PZ item definitions / current concrete InventoryItems
   -> DTCommon.TradeTransaction (one settlement path)
   -> PsychopatzCore inventory/currency transfer, compact stock persistence
   -> trade result + revised snapshot
-  -> ProjectHoomans trade-mode UI / optional DTHoomans and DTAbstract fronts
+  -> ProjectHoomans trade-mode UI / optional DTLive and DTAbstract fronts
 ```
 
 ### Price contract

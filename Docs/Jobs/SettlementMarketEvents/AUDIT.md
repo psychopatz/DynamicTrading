@@ -9,7 +9,7 @@ Repository: `psychopatz/DynamicTrading`
 
 The current working tree also contains an unrelated local edit to:
 
-`Contents/mods/DTHoomans/42.20/media/lua/shared/DTHoomans/DTHoomans_Conversation.lua`
+`Contents/mods/DTLive/42.20/media/lua/shared/DTLive/DTLive_Conversation.lua`
 
 This job must preserve that work and never fold it into market/event commits unless the change is independently verified as required.
 
@@ -136,7 +136,7 @@ The following current improvements are mandatory foundations and must not regres
 - exact item identity and state-aware pricing remain enforced;
 - replay/stale-version/security protections remain;
 - Project Hoomans owns NPC body/movement/lifecycle;
-- DTAbstract/DTHoomans remain thin access/provider fronts;
+- DTAbstract/DTLive remain thin access/provider fronts;
 - current Radio OS / Talk / WorldKnowledge integrations remain reusable presentation channels.
 
 ## Audit conclusion
@@ -162,7 +162,7 @@ Audit baseline: `main` at `96303d91a1f44270c43b71581e92e619e2448541`.
 M0–M8 implemented and regression-tested the engine, but a repository audit found four production activation gaps that invalidate the claim that only native SP/MP remains:
 
 1. **Settlement markets are not provisioned by gameplay.** `SettlementMarket.GetOrCreate` has no production caller. The two-settlement tests explicitly pre-create their markets, while production exchange resolves with `SettlementMarket.Get` and can therefore return `market_not_found` for an ordinary Hoomans settlement.
-2. **The ordinary Hoomans mobile-settlement lifecycle does not drive DT exchange.** `DTHoomans.Settlement.StartTraderTravel` and the `dynamic_trading_settlement` arrival action are exercised by tests, but no production caller starts that DT-specific path. Project Hoomans already owns normal mobile settlement arrival through `PNC.MobileSettlementVisitService`; DT must observe that lifecycle rather than requiring DT-owned journey initiation.
+2. **The ordinary Hoomans mobile-settlement lifecycle does not drive DT exchange.** `DTLive.Settlement.StartTraderTravel` and the `dynamic_trading_settlement` arrival action are exercised by tests, but no production caller starts that DT-specific path. Project Hoomans already owns normal mobile settlement arrival through `PNC.MobileSettlementVisitService`; DT must observe that lifecycle rather than requiring DT-owned journey initiation.
 3. **Recovery is an unused engine primitive.** `SettlementMarket.Recover` has no production caller, so changed market pressure does not naturally return toward profile baselines during ordinary gameplay.
 4. **Events have no production producer.** `MarketEvents.Register` is called by tests but has no production caller, so Food Shortage/Agricultural Surplus definitions cannot arise on their own in a normal game.
 
@@ -183,7 +183,7 @@ M9 successfully implemented production market provisioning, lazy recovery, event
 
 ### Resident-trader gap
 
-`DTHoomans_SettlementTrader.EnsureTraderForFaction` binds the DT merchant record to the staffed settlement trader, but at the audited baseline it does not provision/bind the resident trader's canonical `community.id` market context. A resident can therefore be traded with before any mobile visitor has provisioned that settlement and receive neutral/unresolved market context.
+`DTLive_SettlementTrader.EnsureTraderForFaction` binds the DT merchant record to the staffed settlement trader, but at the audited baseline it does not provision/bind the resident trader's canonical `community.id` market context. A resident can therefore be traded with before any mobile visitor has provisioned that settlement and receive neutral/unresolved market context.
 
 Resident traders also have no purposeful excursion lifecycle. If this is added, the trader must remain a member of the original settlement faction/community and must return to that exact home community rather than converting the whole settlement faction into a mobile group.
 

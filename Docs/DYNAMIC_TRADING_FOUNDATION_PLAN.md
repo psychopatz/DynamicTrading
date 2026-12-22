@@ -20,7 +20,7 @@ The trading rules can be redesigned later without replacing the module boundarie
 | Module | Role | Optional? |
 | --- | --- | --- |
 | `DTCommon` | Shared trader identity, market data, trade session, transaction authority, and shared contracts. | No for Dynamic Trading. |
-| `DTHoomans` | Project Hoomans integration and the physical NPC trader/caravan experience. | Yes, if remote-only mode is supported. |
+| `DTLive` | Project Hoomans integration and the physical NPC trader/caravan experience. | Yes, if remote-only mode is supported. |
 | `DTAbstract` | Abstract trader access: radio, contacts, remote conversation, and remote trade access. | Yes. |
 
 ### Dependency shape
@@ -29,7 +29,7 @@ The trading rules can be redesigned later without replacing the module boundarie
                  DTCommon
                 /         \
                /           \
-       DTHoomans          DTAbstract
+       DTLive          DTAbstract
        physical NPC      remote/radio access
                \           /
                 same trader/session data
@@ -129,7 +129,7 @@ All persisted and networked data must remain primitive and bounded. Java item ob
 
 MarketSense should provide item identity, classification, eligibility, and base price through one adapter. Dynamic Trading-specific modifiers can be added later without changing either frontend.
 
-## Module 2 — DTHoomans
+## Module 2 — DTLive
 
 ### Owns
 
@@ -156,7 +156,7 @@ MarketSense should provide item identity, classification, eligibility, and base 
         ▼
 Project Hoomans creates or exposes the NPC
         ▼
-DTHoomans binds npcID → traderID
+DTLive binds npcID → traderID
         ▼
 Player talks to the trader
         ▼
@@ -209,7 +209,7 @@ Abstract UI or radio response presents the result
 | Enabled modules | Expected access |
 | --- | --- |
 | `DTCommon` only | Shared data exists; no player-facing trader channel yet. |
-| `DTCommon` + `DTHoomans` | Physical NPC trading. |
+| `DTCommon` + `DTLive` | Physical NPC trading. |
 | `DTCommon` + `DTAbstract` | Remote/radio trading without a physical NPC. |
 | All three | The same trader can be reached physically or through radio/abstract access. |
 
@@ -236,7 +236,7 @@ The first debug entry must be named exactly:
 
 ### Ownership proposal
 
-- `DTHoomans` registers the physical spawn action because it knows how to create or expose a Project Hoomans NPC.
+- `DTLive` registers the physical spawn action because it knows how to create or expose a Project Hoomans NPC.
 - `DTCommon` owns the trader record creation/retrieval and trader ID.
 - `DTAbstract` may register a separate debug action later for abstract-only discovery, but it should not duplicate `[Debug] Spawn Trader`.
 
@@ -254,10 +254,10 @@ The first debug entry must be named exactly:
 
 ### Phase 1 — Module packaging
 
-- [ ] Decide final folder names and mod IDs for `DTCommon`, `DTHoomans`, and `DTAbstract`.
+- [ ] Decide final folder names and mod IDs for `DTCommon`, `DTLive`, and `DTAbstract`.
 - [ ] Create Build 42.20 module manifests.
 - [ ] Define dependency and load order.
-- [ ] Define whether `DTHoomans` and `DTAbstract` are optional addons or required modules.
+- [ ] Define whether `DTLive` and `DTAbstract` are optional addons or required modules.
 - [ ] Add minimal shared/client/server entry points.
 - [ ] Confirm the three modules load without gameplay code.
 
@@ -275,7 +275,7 @@ The first debug entry must be named exactly:
 
 **Stop point:** a server-side debug trader record can be created, retrieved, and inspected without an NPC.
 
-### Phase 3 — DTHoomans physical caravan slice
+### Phase 3 — DTLive physical caravan slice
 
 - [ ] Add the Project Hoomans integration bootstrap.
 - [ ] Implement the `[Debug] Spawn Trader` context-menu entry.
@@ -363,7 +363,7 @@ DTCommon
   one stock list
   one buy/sell contract
 
-DTHoomans
+DTLive
   one Project Hoomans NPC
   [Debug] Spawn Trader
   explicit Trade option

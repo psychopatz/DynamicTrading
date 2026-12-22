@@ -186,7 +186,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
                 accepted = true,
                 pending = false,
                 requestID = "dt_debug_spawn:2",
-                provider = "DTHoomans",
+                provider = "DTLive",
                 traderID = "trader:physical:1",
                 actorID = "actor:physical:1",
                 position = { x = 321, y = 654, z = 0 },
@@ -864,7 +864,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
             Debug trader teleport must use the shared PsychopatzCore teleport.
 
             A server cannot move a remote player's client by writing its own copy of the
-            player, so the previous DTHoomans fallback (`player:setX/setY/setZ`) either
+            player, so the previous DTLive fallback (`player:setX/setY/setZ`) either
             did nothing in multiplayer or desynchronised the player. These assertions
             pin the shared path plus the two properties that made the old code unsafe:
             no direct position write, and no silent success when the shared service
@@ -904,8 +904,8 @@ T.suite("traders_roster.trader_roster_service_core", function()
             sent = { target = target, module = module, command = command, args = payload }
         end
 
-        DTHoomans = {
-            MOD_ID = "DTHoomans",
+        DTLive = {
+            MOD_ID = "DTLive",
             SPAWN_COMMAND = "SpawnTrader",
         }
         DTCommon = {
@@ -945,12 +945,12 @@ T.suite("traders_roster.trader_roster_service_core", function()
         }
 
         local function teleport()
-            commandHandler("DTHoomans", "DebugTeleportTrader", player, {
+            commandHandler("DTLive", "DebugTeleportTrader", player, {
                 traderID = "dt_caravan_one",
             })
         end
 
-        T.load("DTHoomans", "server", "DTHoomans/DTHoomans_Server.lua")
+        T.load("DTLive", "server", "DTLive/DTLive_Server.lua")
         T.truthy(commandHandler, "server command handler is registered")
 
         -- ---------------------------------------------------------------------------
@@ -1046,7 +1046,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
         -- The pre-existing guards are unchanged.
         -- ---------------------------------------------------------------------------
         callsBefore = #teleportCalls
-        commandHandler("DTHoomans", "DebugTeleportTrader", player, {
+        commandHandler("DTLive", "DebugTeleportTrader", player, {
             traderID = "missing_trader",
         })
         T.equal(sent.args.reason, "trader_not_found", "unknown trader is rejected")
@@ -1054,7 +1054,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
         T.equal(#rawWrites, 0, "unknown trader performs no raw write")
 
         PNC.ServerCommandRouter.CanUseDebug = function() return false end
-        commandHandler("DTHoomans", "DebugTeleportTrader", player, {
+        commandHandler("DTLive", "DebugTeleportTrader", player, {
             traderID = "dt_caravan_one",
         })
         T.equal(sent.args.reason, "debug_denied", "debug gate still denies")
@@ -1202,13 +1202,13 @@ T.suite("traders_roster.trader_roster_service_core", function()
             Semantics = { DialogueInput = { ActiveView = view } },
         }
         PsychopatzCore = { Conversation = { instance = view } }
-        DTHoomans = {
-            MOD_ID = "DTHoomans",
+        DTLive = {
+            MOD_ID = "DTLive",
             Client = {
                 RequestTraderConversation = function(traderID, options)
                     opened = { traderID = traderID, options = options }
                     sentCommand = {
-                        module = "DTHoomans",
+                        module = "DTLive",
                         command = "ConversationAccessRequest",
                         args = {
                             traderID = traderID,
@@ -1225,9 +1225,9 @@ T.suite("traders_roster.trader_roster_service_core", function()
             sentCommand = { player = current, module = module, command = command, args = args }
         end
 
-        T.load("DTHoomans", "client", "DTHoomans/DTHoomans_Context.lua")
-        T.load("DTHoomans", "client", "DTHoomans/DTHoomans_Client.lua")
-        DTHoomans.Client.BindTrader(
+        T.load("DTLive", "client", "DTLive/DTLive_Context.lua")
+        T.load("DTLive", "client", "DTLive/DTLive_Client.lua")
+        DTLive.Client.BindTrader(
             "dt_caravan_one", "merchant_one",
             { "merchant_one", "guard_one", "guard_two" }
         )
@@ -1245,7 +1245,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
             choiceID = "trader_referral",
         })
         T.truthy(sentCommand, "guard trade requests a server referral")
-        T.equal(sentCommand.module, "DTHoomans", "referral uses DT authority")
+        T.equal(sentCommand.module, "DTLive", "referral uses DT authority")
         T.equal(sentCommand.command, "TraderReferralRequest",
             "referral uses the dedicated command")
         T.equal(sentCommand.args.guardNPCID, "guard_one",
@@ -1257,7 +1257,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
         T.equal(sentCommand.args.conversationToken, "lease-guard-one",
             "referral carries the active Hoomans lease")
 
-        dispatch("DTHoomans", "TraderReferral", {
+        dispatch("DTLive", "TraderReferral", {
             accepted = true,
             guardNPCID = "guard_one",
             traderID = "dt_caravan_one",
@@ -1306,8 +1306,8 @@ T.suite("traders_roster.trader_roster_service_core", function()
         sendServerCommand = function(target, module, command, args)
             sent = { target = target, module = module, command = command, args = args }
         end
-        DTHoomans = {
-            MOD_ID = "DTHoomans",
+        DTLive = {
+            MOD_ID = "DTLive",
             SPAWN_COMMAND = "SpawnTrader",
         }
         DTCommon = {
@@ -1385,10 +1385,10 @@ T.suite("traders_roster.trader_roster_service_core", function()
             },
         }
 
-        T.load("DTHoomans", "server", "DTHoomans/DTHoomans_Server.lua")
+        T.load("DTLive", "server", "DTLive/DTLive_Server.lua")
         T.truthy(commandHandler, "server command handler is registered")
 
-        commandHandler("DTHoomans", "TraderReferralRequest", player, {
+        commandHandler("DTLive", "TraderReferralRequest", player, {
             requestID = "choice-guard-one",
             guardNPCID = "guard_one",
             traderID = "dt_caravan_one",
@@ -1420,7 +1420,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "referral response reports newly learned identity")
 
         local firstSent = sent
-        commandHandler("DTHoomans", "TraderReferralRequest", player, {
+        commandHandler("DTLive", "TraderReferralRequest", player, {
             requestID = "choice-guard-one",
             guardNPCID = "guard_one",
             traderID = "dt_caravan_one",
@@ -1431,7 +1431,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
 
         allowValidation = false
         sent = nil
-        commandHandler("DTHoomans", "TraderReferralRequest", player, {
+        commandHandler("DTLive", "TraderReferralRequest", player, {
             requestID = "choice-guard-two",
             guardNPCID = "guard_one",
             traderID = "dt_caravan_one",
@@ -1671,13 +1671,13 @@ T.suite("traders_roster.trader_roster_service_core", function()
         T.truthy(bound, bindReason)
         T.equal(record.ca.provider, "PsychopatzCore", "default generic Core provider")
         local leaseBound, leaseReason = Service.SetProviderLease("trader:p7", {
-            provider = "DTHoomans",
+            provider = "DTLive",
             state = "abstract",
             leaseID = "lease:npc:p7:service",
             revision = 4,
         })
         T.truthy(leaseBound, leaseReason)
-        T.equal(record.ca.provider, "DTHoomans", "provider lease provider")
+        T.equal(record.ca.provider, "DTLive", "provider lease provider")
         T.equal(record.ca.providerLeaseID, "lease:npc:p7:service",
             "provider lease id")
         local visit, visitReason = Service.MarkSettlementVisit("trader:p7", {
@@ -1826,9 +1826,9 @@ T.suite("traders_roster.trader_roster_service_core", function()
         })
         T.truthy(released, releaseReason)
 
-        DTHoomans = {}
+        DTLive = {}
         local hoomans = T.load(
-            "DTHoomans", "shared", "DTHoomans/DTHoomans_CoreProvider.lua")
+            "DTLive", "shared", "DTLive/DTLive_CoreProvider.lua")
         local hoomansActor, hoomansReason = hoomans.Acquire(released, core, {
             owner = "hoomans:body",
             now = 3,
@@ -1853,10 +1853,10 @@ T.suite("traders_roster.trader_roster_service_core", function()
             }
         )
         T.truthy(materialized, materializeReason)
-        T.equal(materialized.bodyID, "body:p8:dt", "DTHoomans body id")
-        T.truthy(applied, "DTHoomans applies canonical appearance and inventory")
+        T.equal(materialized.bodyID, "body:p8:dt", "DTLive body id")
+        T.truthy(applied, "DTLive applies canonical appearance and inventory")
         T.equal(materialized.actor.providerLease.state, "materialized",
-            "DTHoomans materialized lease")
+            "DTLive materialized lease")
 
         local persisted = false
         local destroyed = false
@@ -1876,10 +1876,10 @@ T.suite("traders_roster.trader_roster_service_core", function()
             }
         )
         T.truthy(dematerialized, dematerializeReason)
-        T.truthy(persisted, "DTHoomans persists social and world state")
-        T.truthy(destroyed, "DTHoomans releases one body")
+        T.truthy(persisted, "DTLive persists social and world state")
+        T.truthy(destroyed, "DTLive releases one body")
         T.equal(dematerialized.actor.providerLease.state, "abstract",
-            "DTHoomans dematerialized lease")
+            "DTLive dematerialized lease")
 
         print("dt_npc_provider_adapter_smoke: PASS")
     end)
@@ -1901,7 +1901,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
             ["actor:physical:conversation"] = {
                 actorID = "actor:physical:conversation",
                 displayName = "Physical Bea",
-                provider = "DTHoomans",
+                provider = "DTLive",
                 providerState = "materialized",
                 factionPresentation = { factionID = "faction:two", glyph = "B" },
                 portrait = { actorID = "actor:physical:conversation", face = {} },
@@ -1936,7 +1936,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
                     if id == "trader:physical:conversation" then
                         return { n = "Physical Bea", ca = {
                             actorID = "actor:physical:conversation",
-                            provider = "DTHoomans",
+                            provider = "DTLive",
                             providerState = "materialized",
                         } }
                     end
@@ -1972,7 +1972,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
 
         assert(Conversation.Open(
             "trader:physical:conversation", "actor:physical:conversation", {}))
-        T.equal(opened.context.provider, "DTHoomans",
+        T.equal(opened.context.provider, "DTLive",
             "shared open path lost physical provider context")
 
         -- Regression: trader conversation recognizes player self-introductions ("im psycho")
@@ -2013,7 +2013,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
             {
                 traderID = "trader:manager:two",
                 actorID = "actor:manager:two",
-                provider = "DTHoomans",
+                provider = "DTLive",
                 displayName = "Physical Trader",
                 position = { x = 30, y = 40, z = 0 },
             },
@@ -2062,7 +2062,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
                 return true
             end,
         })
-        Manager.RegisterProvider("DTHoomans", {
+        Manager.RegisterProvider("DTLive", {
             action = function(action, row)
                 calls[#calls + 1] = { action = action, row = row }
                 return true

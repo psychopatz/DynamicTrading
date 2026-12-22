@@ -17,8 +17,8 @@
     "dt_abstract_standalone": [
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua"
     ],
-    "dt_hoomans_bridge": [
-      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua"
+    "dt_live_bridge": [
+      "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua"
     ],
     "market_economy": [
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
@@ -132,7 +132,7 @@
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
-      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
     "DTAbstract_CoreConversation": [
@@ -149,7 +149,7 @@
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
-      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
@@ -354,12 +354,12 @@
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
-    "DTHoomans": [
+    "DTLive": [
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
-      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
@@ -367,10 +367,10 @@
       "tests/domains/traders_roster/trader_roster_service_core_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
-    "DTHoomans_CaravanService": [
+    "DTLive_CaravanService": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
-    "DTHoomans_CommercialMobility": [
+    "DTLive_CommercialMobility": [
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua"
     ],
     "DialogueRouter": [
@@ -501,7 +501,7 @@
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
-      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
@@ -560,7 +560,7 @@
     ],
     "PsychopatzSurvivorWorld": [
       "tests/domains/debug_config/common_debug_runtime_test.lua",
-      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
@@ -585,7 +585,7 @@
     ],
     "PsychopatzWorldKnowledge": [
       "tests/domains/debug_config/common_debug_runtime_test.lua",
-      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua"
     ],
     "Quartermaster": [
@@ -594,7 +594,7 @@
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
     "Registry": [
-      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
     "Scavenger": [
@@ -654,7 +654,7 @@
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
-      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
@@ -679,7 +679,7 @@
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
-      "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+      "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
@@ -733,7 +733,7 @@
   "case_index": {
     "abstract_core_conversation_bridge": [
       {
-        "file": "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+        "file": "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
         "start": 6,
         "end": 142
       }
@@ -796,14 +796,14 @@
     ],
     "actor_lifecycle_gc_adoption": [
       {
-        "file": "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+        "file": "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
         "start": 144,
         "end": 748
       }
     ],
     "actor_lifecycle_gc_scale_soak": [
       {
-        "file": "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+        "file": "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
         "start": 750,
         "end": 995
       }
@@ -1076,28 +1076,28 @@
     ],
     "hoomans_conversation_parity": [
       {
-        "file": "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+        "file": "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
         "start": 997,
         "end": 1093
       }
     ],
     "hoomans_player_colonist_isolation": [
       {
-        "file": "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+        "file": "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
         "start": 1095,
         "end": 1221
       }
     ],
     "hoomans_shared_conversation_bridge": [
       {
-        "file": "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+        "file": "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
         "start": 1223,
         "end": 1324
       }
     ],
     "hoomans_spawn_notification_policy": [
       {
-        "file": "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+        "file": "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
         "start": 1326,
         "end": 1416
       }
@@ -1307,7 +1307,7 @@
     ],
     "portable_social_trader_adoption": [
       {
-        "file": "tests/domains/dt_hoomans_bridge/hoomans_bridge_continuity_test.lua",
+        "file": "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
         "start": 1418,
         "end": 1632
       }

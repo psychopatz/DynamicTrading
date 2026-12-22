@@ -120,7 +120,7 @@ local function hoomansProjectionOwns(event)
     if tostring(event.source or "") ~= "hoomans-world-event" then
         return false
     end
-    local ho = DTHoomans and DTHoomans.WorldEventProjection or nil
+    local ho = DTLive and DTLive.WorldEventProjection or nil
     return type(ho) == "table" and type(ho.IsSubscribed) == "function" and ho.IsSubscribed() == true
 end
 
@@ -358,7 +358,7 @@ function Projection.ProjectEvent(event)
         return false, "ignored_event"
     end
     if hoomansProjectionOwns(event) then
-        return false, "delegated_to_dt_hoomans"
+        return false, "delegated_to_dt_live"
     end
 
     local coreID = boundedText(event.eventID or event.id, Projection.MAX_ID_LENGTH)

@@ -37,7 +37,7 @@ Owns the DynamicTrading domain:
 
 Owns the abstract representation implementation and abstract-facing presentation only.
 
-### DTHoomans
+### DTLive
 
 Owns Hoomans physical bodies, caravans, mobile groups, resident participant travel, Hoomans geography, and Hoomans-specific presentation and access logic.
 
@@ -128,7 +128,7 @@ The provider owns how its representation executes movement.
 
 DTAbstract executes a Core abstract journey.
 
-DTHoomans executes Hoomans mobile-group travel for caravans. Temporary individual physical projections may pause movement and later rebase the same Core journey when returning to the origin provider.
+DTLive executes Hoomans mobile-group travel for caravans. Temporary individual physical projections may pause movement and later rebase the same Core journey when returning to the origin provider.
 
 Never run two commercial route authorities for one trader.
 
@@ -138,7 +138,7 @@ DTCommon owns desired roaming population.
 
 A selected spawn provider constructs the representation.
 
-Abstract representation is preferred when available; physical caravan spawn remains a fallback provider capability. Hoomans guard and member composition remains DTHoomans-owned.
+Abstract representation is preferred when available; physical caravan spawn remains a fallback provider capability. Hoomans guard and member composition remains DTLive-owned.
 
 ## 7. Arrival contract
 
@@ -158,7 +158,7 @@ Resident is a DTCommon world role.
 
 DTCommon owns commercial destination and location transitions.
 
-DTHoomans owns the Hoomans excursion executor, participant lifecycle, visit timing, and exact-home return.
+DTLive owns the Hoomans excursion executor, participant lifecycle, visit timing, and exact-home return.
 
 Externally validated Hoomans community IDs may enter the common external-journey API without requiring a duplicate DT settlement lookup.
 
@@ -192,7 +192,7 @@ Common contact data contains trader ID, display name, status, market events, act
 
 DTAbstract adds remote and radio eligibility.
 
-DTHoomans adds body, distance, role, faction, portrait, and physical-window behavior.
+DTLive adds body, distance, role, faction, portrait, and physical-window behavior.
 
 ## 12. Performance rules
 

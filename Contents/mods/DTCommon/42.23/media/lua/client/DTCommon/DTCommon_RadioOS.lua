@@ -387,7 +387,7 @@ local definition = {
 if OS.UnregisterApp then OS.UnregisterApp(APP_ID) end
 OS.RegisterApp(definition)
 
--- Unified Radio OS SignalProvider shared by both DTAbstract and DTHoomans.
+-- Unified Radio OS SignalProvider shared by both DTAbstract and DTLive.
 -- Every ready trader in DTCommon.TraderService gets one deterministic 200 kHz
 -- frequency that persists even as the trader transitions between abstract and
 -- physical representations.
@@ -407,7 +407,7 @@ local function resolveUnifiedTraderCoords(record)
     local ca = record and record.ca or nil
     local npcID = record and (record.p or record.l or record.npcID)
         or (ca and ca.npcID) or nil
-    -- 1. Live physical DTHoomans body (most accurate when spawned nearby)
+    -- 1. Live physical DTLive body (most accurate when spawned nearby)
     local pncReg = PNC and PNC.Registry or nil
     if npcID and pncReg and type(pncReg.GetLiveZombie) == "function" then
         local ok, body = pcall(pncReg.GetLiveZombie, npcID)
@@ -419,7 +419,7 @@ local function resolveUnifiedTraderCoords(record)
             end
         end
     end
-    -- 2. Canonical SurvivorWorld actor position (DTAbstract & unloaded DTHoomans)
+    -- 2. Canonical SurvivorWorld actor position (DTAbstract & unloaded DTLive)
     local actorID = ca and ca.actorID or nil
     if actorID and CoreClient and type(CoreClient.GetActor) == "function" then
         local ok, actor = pcall(CoreClient.GetActor, actorID)
@@ -515,14 +515,14 @@ local function listUnifiedTraderSignals()
                     local ca = record and record.ca or nil
                     local actorID = ca and ca.actorID or nil
                     local npcID = record and (record.p or record.l) or actorID
-                    -- Unified dispatch: route physical traders through DTHoomans
+                    -- Unified dispatch: route physical traders through DTLive
                     -- when materialized, abstract traders through DTAbstract,
-                    -- and never bypass DTHoomans via raw OpenTrader("talk").
+                    -- and never bypass DTLive via raw OpenTrader("talk").
                     if tonumber(record and record.a) ~= 1
-                        and DTHoomans and DTHoomans.Client
-                        and type(DTHoomans.Client.RequestTraderConversation) == "function"
+                        and DTLive and DTLive.Client
+                        and type(DTLive.Client.RequestTraderConversation) == "function"
                     then
-                        return DTHoomans.Client.RequestTraderConversation(key, {
+                        return DTLive.Client.RequestTraderConversation(key, {
                             mode = "radio",
                             actorID = actorID,
                             npcID = npcID,

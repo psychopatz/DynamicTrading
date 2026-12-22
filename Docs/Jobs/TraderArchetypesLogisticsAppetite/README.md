@@ -5,7 +5,7 @@ Unify DynamicTrading's trader identity, stock curation, carrying-weight logistic
 
 ## Participating Repositories (Strict Dependency Order)
 1. **psychopatzCore** (`/home/psychopatz/Zomboid/Workshop/psychopatzCore`) — Two tiny, generic, DT-agnostic Trade UI hooks only (`maxAcceptQty` clamp on `+` controls + muted/disabled refused-row display with reason text in `PsychopatzTradeWindow.lua` / `PsychopatzTradeEndpoint.lua`). Zero DT gameplay policy in Core.
-2. **DynamicTrading** (`/home/psychopatz/Zomboid/Workshop/DynamicTrading`) — Primary owner (`DTCommon` `common/` + `42.23/`, `DTAbstract` standalone `PNC == nil`, `DTHoomans` expanded).
+2. **DynamicTrading** (`/home/psychopatz/Zomboid/Workshop/DynamicTrading`) — Primary owner (`DTCommon` `common/` + `42.23/`, `DTAbstract` standalone `PNC == nil`, `DTLive` expanded).
 3. **MarketSense** (`/home/psychopatz/Zomboid/Workshop/MarketSense`) — Read-only verification participant (exposes live price scale / policy multiplier and immutable taxonomy/prices; zero DT gameplay policy in MarketSense).
 
 ## Locked Design Decisions
@@ -16,7 +16,7 @@ Unify DynamicTrading's trader identity, stock curation, carrying-weight logistic
 5. **5-Stage Server-Authoritative Trader Appetite Pipeline (`DTCommon_TraderAppetite.lua`):** Hygiene/Condition → Junk/Quirk → Personal Overstock & Glut (`maxAcceptQty`) → Archetype `buyPolicy` → Urgent `Wanted`/Upkeep override, with deterministic personal quirks (e.g., Smoker) and a `TraderBuyStrictness` sandbox switch (`Realistic` / `Lenient` / `Open`).
 
 ## Document Map
-- `AUDIT.md` — Verified live playtest & codebase defects across stock curation, weight/capacity (`W1`–`W5`), budgets, archetypes, and `DTHoomans` generation.
+- `AUDIT.md` — Verified live playtest & codebase defects across stock curation, weight/capacity (`W1`–`W5`), budgets, archetypes, and `DTLive` generation.
 - `ARCHITECTURE.md` — Durable contracts for `TraderArchetypeRegistry`, `guaranteedStock`, `TraderCapacity`, curated `StockGenerator`, MarketSense-indexed budgets, `TraderAppetite`, Core Trade UI hooks, and `.convo` discovery.
 - `ROADMAP.md` — Complete parent objective, non-goals, vertical phases (`DT-A1`–`DT-A5`), and behavioral acceptance gates.
 - `PROGRESS.md` — Verified baseline (`PLANNED — READY FOR DT-A1`) and active Next Chunk.

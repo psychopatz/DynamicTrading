@@ -2,7 +2,7 @@
 
 ## Parent goal
 
-DTAbstract and DTHoomans present and interact with Dynamic Trading traders through the same shared systems. Only presence/materialization differs.
+DTAbstract and DTLive present and interact with Dynamic Trading traders through the same shared systems. Only presence/materialization differs.
 
 Status: PLANNED.
 
@@ -65,7 +65,7 @@ Implement generic compact actor toast:
 - responsive layout.
 
 Migrate successful DTAbstract spawn/nearby/discovered/arrival feedback. Keep
-DTHoomans physical lifecycle feedback in the visible NPC and shared manager/log;
+DTLive physical lifecycle feedback in the visible NPC and shared manager/log;
 do not emit a redundant actor toast.
 
 Keep modal notification for detailed reports.
@@ -84,7 +84,7 @@ Register one Debug Hub tool.
 
 Cleanup:
 - DTAbstract-specific trader manager/window;
-- DTHoomans-specific Dynamic Trading trader window;
+- DTLive-specific Dynamic Trading trader window;
 - duplicate action wiring.
 
 Gate: same manager/model works under both provider fixtures.
@@ -136,7 +136,7 @@ PsychopatzCore:
 
 DynamicTrading:
 - full suite;
-- DTHoomans bridge;
+- DTLive bridge;
 - DTAbstract map/debug/talk;
 - exclusivity;
 - MarketSense regressions;
@@ -160,7 +160,7 @@ Native DTAbstract acceptance:
 - Trade functional;
 - zero visible NPC body.
 
-Native DTHoomans acceptance:
+Native DTLive acceptance:
 - same shared trader-facing presentation;
 - physical body still materializes normally;
 - no redundant lifecycle actor toast is shown.

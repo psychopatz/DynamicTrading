@@ -15,7 +15,7 @@ Read in order:
 5. DynamicTrading/Docs/radio_os/DT_RADIO_OS_ROADMAP.md
 6. DynamicTrading/Docs/radio_os/DT_RADIO_OS_PROGRESS.md
 
-Architecture: Core owns device-model shells, art export pipeline, family-specific manifest/geometry, variant selection, generic renderer, UI widgets, apps/contacts SDK. ProjectHoomans owns NPC contacts and actual conversation. DTCommon/DTAbstract/DTHoomans own trade authorization and existing V2 commerce. No Core dependency on consumer mods.
+Architecture: Core owns device-model shells, art export pipeline, family-specific manifest/geometry, variant selection, generic renderer, UI widgets, apps/contacts SDK. ProjectHoomans owns NPC contacts and actual conversation. DTCommon/DTAbstract/DTLive own trade authorization and existing V2 commerce. No Core dependency on consumer mods.
 
 Packaging/loader contract verified from Core: all game-loadable assets in Contents/mods/PsychopatzCore/common/media/ui, never 42.20/media/ui; keep the existing media/ui/psychopatz/radio/... virtual texture paths. The 11 concept sheets are not game-ready and must not be loaded as skins. Preserve already migrated Core PNGs and their source hashes.
 

@@ -1,5 +1,5 @@
 -- Knowledge-gated role formatting and mutual/third-party referral helper.
--- Built on PsychopatzCore.ActorKnowledgeClient so DTAbstract, DTHoomans, and
+-- Built on PsychopatzCore.ActorKnowledgeClient so DTAbstract, DTLive, and
 -- ProjectHoomans share one authoritative knowledge contract for merchants,
 -- guards, friends, and future refugees.
 -- Kahlua2-safe Lua 5.1.

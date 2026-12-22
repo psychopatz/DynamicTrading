@@ -2,7 +2,7 @@
 
 ## Parent completion boundary
 
-DynamicTrading has one provider-agnostic DTCommon trader-world runtime. DTAbstract and DTHoomans are representation and interaction adapters, not parallel trader simulations.
+DynamicTrading has one provider-agnostic DTCommon trader-world runtime. DTAbstract and DTLive are representation and interaction adapters, not parallel trader simulations.
 
 **Developer status: COMPLETE. Native acceptance remains.**
 
@@ -24,7 +24,7 @@ Gate evidence: dt_trader_world_common_smoke.lua.
 
 **COMPLETE**
 
-Registered provider capabilities replace the hard-coded provider set. DTAbstract and DTHoomans register representation and movement capabilities. Representation switching is owned by DTCommon.
+Registered provider capabilities replace the hard-coded provider set. DTAbstract and DTLive register representation and movement capabilities. Representation switching is owned by DTCommon.
 
 ## U3 — Remove lifecycle authority from DTAbstract
 
@@ -32,11 +32,11 @@ Registered provider capabilities replace the hard-coded provider set. DTAbstract
 
 DTAbstract_Lifecycle, DTAbstract_Handoff, adopter-owned projection server, and adopter-owned projection client were removed. DTAbstract_TraderWorldProvider now owns only abstract representation execution.
 
-## U4 — Remove lifecycle authority from DTHoomans
+## U4 — Remove lifecycle authority from DTLive
 
 **COMPLETE**
 
-DTHoomans_CaravanLifecycle was removed. Roaming caravan travel and resident excursions consume DTCommon route and commercial state while retaining Hoomans group and participant execution. Settlement arrivals enter DTCommon TraderWorld arrival authority.
+DTLive_CaravanLifecycle was removed. Roaming caravan travel and resident excursions consume DTCommon route and commercial state while retaining Hoomans group and participant execution. Settlement arrivals enter DTCommon TraderWorld arrival authority.
 
 ## U5 — Unify interaction, contact, and access seams
 
@@ -50,7 +50,7 @@ Common contact construction, integration adapters, and trade-presentation regist
 
 Source audit confirms:
 
-- no DTAbstract and DTHoomans production cross-reference;
+- no DTAbstract and DTLive production cross-reference;
 - no adopter implementation reference under DTCommon production Lua;
 - one commercial lifecycle tick;
 - old lifecycle, handoff, and adopter-owned projection files deleted;
@@ -75,7 +75,7 @@ Source audit confirms:
 User-owned matrix:
 
 - standalone DTAbstract;
-- DTHoomans physical traders;
+- DTLive physical traders;
 - representation transitions;
 - resident excursions;
 - abstract and materialized save/reload;

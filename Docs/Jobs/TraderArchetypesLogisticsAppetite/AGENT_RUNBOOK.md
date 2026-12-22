@@ -14,7 +14,7 @@
 1. **Strict Ownership:**
    - `psychopatzCore` receives only generic, DT-agnostic Trade UI hooks (`row.maxAcceptQty` clamp + muted/disabled `row.refused`/`row.refusedReason` display). Zero DT policy in Core.
    - `MarketSense` remains read-only (immutable prices/taxonomy + live price scale). Zero DT policy in MarketSense.
-   - `DynamicTrading` owns `TraderArchetypeRegistry`, `Definitions/TraderArchetypes/*.lua` (1 file per self-registering archetype), `TraderCapacity`, curated `StockGenerator`, `TraderAppetite`, `DTHoomans` parity, and shipped `Definitions/README_MODDING.md`.
+   - `DynamicTrading` owns `TraderArchetypeRegistry`, `Definitions/TraderArchetypes/*.lua` (1 file per self-registering archetype), `TraderCapacity`, curated `StockGenerator`, `TraderAppetite`, `DTLive` parity, and shipped `Definitions/README_MODDING.md`.
 2. **Clean Replacement Over Shims:** Delete superseded `Registries/SpecialtyRegistry.lua`, `Definitions/Specialties/*.lua`, and hardcoded `500.0` capacity defaults as callers migrate. Keep zero compatibility wrappers or dead fallback branches.
 3. **Kahlua2 & Modularity:** Zero bare `table.sort`, zero inline sort closures (use `PsychopatzCore.Util.sort` with module-level static comparators), zero hot-path allocations, flat network/storage payloads, cohesive `<= 350 LOC` modules, and strict `dt-market:*` loop guard preserved.
 4. **Canonical Test & Dual-Mode Discipline:**

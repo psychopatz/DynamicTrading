@@ -4,7 +4,7 @@
 
 Consolidate DynamicTrading so one provider-agnostic DTCommon trader-world runtime owns canonical trader lifecycle and commercial world behavior.
 
-DTAbstract and DTHoomans are representation and interaction adapters over the same trader identity, actor, stock and budget, journey intent, and settlement-visit history.
+DTAbstract and DTLive are representation and interaction adapters over the same trader identity, actor, stock and budget, journey intent, and settlement-visit history.
 
 ## Status
 
@@ -16,9 +16,9 @@ DTCommon owns population, route intent, commercial journey and location state, a
 
 DTAbstract owns abstract execution plus map, nearby, radio, and debug presentation.
 
-DTHoomans owns Hoomans body, caravan, faction, mobile-group execution, resident participant travel, and physical presentation and integration.
+DTLive owns Hoomans body, caravan, faction, mobile-group execution, resident participant travel, and physical presentation and integration.
 
-Deleted obsolete production modules include DTAbstract_Lifecycle, DTHoomans_CaravanLifecycle, DTAbstract_Handoff, DTAbstract_ProjectionServer, and DTAbstract_PresentationClient.
+Deleted obsolete production modules include DTAbstract_Lifecycle, DTLive_CaravanLifecycle, DTAbstract_Handoff, DTAbstract_ProjectionServer, and DTAbstract_PresentationClient.
 
 ## Validation summary
 

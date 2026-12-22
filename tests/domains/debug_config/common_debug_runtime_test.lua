@@ -422,11 +422,11 @@ T.suite("debug_config.common_debug_runtime", function()
         end
 
         function PNC.Persistence.CoreProvider.Materialize(source, core, spec)
-            T.equal(source.providerLease.provider, "DTHoomans",
+            T.equal(source.providerLease.provider, "DTLive",
                 "runtime did not switch provider before materialization")
             local nextActor, reason = Actors.Provider.Materialize(source, {
-                provider = "DTHoomans",
-                owner = "dthoomans:runtime",
+                provider = "DTLive",
+                owner = "dtlive:runtime",
                 bodyID = "body:handoff:runtime",
                 authority = "server",
                 now = spec.now,
@@ -441,8 +441,8 @@ T.suite("debug_config.common_debug_runtime", function()
 
         function PNC.Persistence.CoreProvider.Dematerialize(source, core, spec)
             local nextActor, reason = Actors.Provider.Dematerialize(source, {
-                provider = "DTHoomans",
-                owner = "dthoomans:runtime",
+                provider = "DTLive",
+                owner = "dtlive:runtime",
                 bodyID = source.providerLease.bodyID,
                 authority = "server",
                 now = spec.now,
@@ -468,18 +468,18 @@ T.suite("debug_config.common_debug_runtime", function()
             ), "BASELINE_DELTA", "fixture_capture"
         end
 
-        DTHoomans = {}
+        DTLive = {}
         local Runtime = T.load(
-            "DTHoomans", "server", "DTHoomans/DTHoomans_ProviderRuntime.lua")
+            "DTLive", "server", "DTLive/DTLive_ProviderRuntime.lua")
 
         local materialized, matResult = Runtime.MaterializeTrader(
             "trader:handoff:runtime", { now = 5 })
         T.truthy(materialized, matResult)
-        T.equal(materialized.providerLease.provider, "DTHoomans",
+        T.equal(materialized.providerLease.provider, "DTLive",
             "materialized provider mismatch")
         T.equal(materialized.providerLease.state, "materialized",
             "provider state not materialized")
-        T.equal(records["trader:handoff:runtime"].ca.provider, "DTHoomans",
+        T.equal(records["trader:handoff:runtime"].ca.provider, "DTLive",
             "trader policy did not follow provider")
         T.equal(records["trader:handoff:runtime"].p, actor.actorId,
             "physical binding was not set")
@@ -538,19 +538,19 @@ T.suite("debug_config.common_debug_runtime", function()
         PNC.Persistence.CoreProvider.Materialize = successfulMaterialize
 
         -- Simulate a later save/reload recovery edge: Core restored a materialized
-        -- DTHoomans lease, but Hoomans startup has conclusively reconciled the
+        -- DTLive lease, but Hoomans startup has conclusively reconciled the
         -- provider-owned record to abstract/missing with no live body.
         local recoveredActor = registry:Get(actor.actorId)
         local switched = assert(registry:SwitchProvider(actor.actorId, {
-            provider = "DTHoomans",
-            owner = "dthoomans:runtime",
+            provider = "DTLive",
+            owner = "dtlive:runtime",
             handoffFrom = "dtcommon:trader_world",
             authority = "server",
             now = 10,
         }))
         local materializedLease = assert(Actors.Provider.Materialize(switched, {
-            provider = "DTHoomans",
-            owner = "dthoomans:runtime",
+            provider = "DTLive",
+            owner = "dtlive:runtime",
             bodyID = "body:stale:restart",
             authority = "server",
             now = 10,
@@ -589,7 +589,7 @@ T.suite("debug_config.common_debug_runtime", function()
         ), "missing-body recovery did not commit logical inventory capture")
 
         -- A fresh Hoomans startup may already have hydrated this Core actor before
-        -- DynamicTrading asks DTHoomans to materialize it. That record is canonical
+        -- DynamicTrading asks DTLive to materialize it. That record is canonical
         -- Hoomans state, not a temporary DT projection, so the hotswap must preserve
         -- the same table across materialize/dematerialize.
         local hydratedRecord = {
@@ -644,7 +644,7 @@ T.suite("debug_config.common_debug_runtime", function()
         }
 
         PNC = nil
-        DTHoomans = nil
+        DTLive = nil
         ProjectHoomans = nil
         DTCommon = nil
         DTAbstract = {}
@@ -689,8 +689,8 @@ T.suite("debug_config.common_debug_runtime", function()
         T.truthy(registry, reason)
         T.equal(PNC, nil,
             "standalone DTAbstract unexpectedly required ProjectHoomans PNC")
-        T.equal(DTHoomans, nil,
-            "standalone DTAbstract unexpectedly required DTHoomans")
+        T.equal(DTLive, nil,
+            "standalone DTAbstract unexpectedly required DTLive")
 
         local function sortedKeys(map)
             local output = {}
@@ -1121,7 +1121,7 @@ T.suite("debug_config.common_debug_runtime", function()
         local materialized = Adapter.BuildConversationContext("trader:caravan-a", {
             now = 15,
         })
-        records["trader:caravan-a"].ca.provider = "DTHoomans"
+        records["trader:caravan-a"].ca.provider = "DTLive"
         records["trader:caravan-a"].ca.providerState = "materialized"
         records["trader:caravan-a"].ca.providerRevision = 3
         local released = Adapter.BuildConversationContext("trader:caravan-a", { now = 16 })

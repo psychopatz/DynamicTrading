@@ -123,7 +123,7 @@ Fresh-save native PZ:
 - map actor dot still appears;
 - Talk/trade still work;
 - eligible modded items beyond former 4096 boundary can be surfaced over time;
-- DTHoomans trader flow remains commercially equivalent.
+- DTLive trader flow remains commercially equivalent.
 
 Native acceptance must not be used to excuse missing developer-side performance evidence.
 

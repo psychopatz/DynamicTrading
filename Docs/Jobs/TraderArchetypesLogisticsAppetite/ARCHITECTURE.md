@@ -6,7 +6,7 @@
 | :--- | :--- | :--- | :--- |
 | **Immutable Item Intelligence** | **MarketSense** | Taxonomy (`category`, `subcategory`, flat tokens like `FirstAid`, `Smoking`, `Quality.Waste`, `LiquidHairDye`), immutable `intrinsicPrice`, live instance valuation, `SampleItems`, and active `GetPriceScaleFactor()` / policy scale. | Trader archetypes, stock curation, carrying weights, buy refusals, or settlement budgets. |
 | **Generic Trade UI Primitives** | **psychopatzCore** | Generic `PsychopatzTradeWindow` / `PsychopatzTradeEndpoint` support for optional `row.maxAcceptQty`, `row.refused == true`, and `row.refusedReason` display (muted/disabled `+` control). | Any DynamicTrading refusal logic, archetype names, or pricing formulas. |
-| **Unified Trader Archetypes, Logistics & Appetite** | **DynamicTrading** (`DTCommon`, `DTAbstract`, `DTHoomans`) | Self-registering `TraderArchetypeRegistry` (`common/`), `guaranteedStock`, `TraderCapacity`, curated weight-aware `StockGenerator`, MarketSense-indexed budgets/treasuries, 5-stage `TraderAppetite`, personal quirks, `.convo` buy-policy discovery, and `DTHoomans` occupation/visual parity. | Hardcoded vanilla-only item lists without MarketSense fallback, or shadow registries in `42.23/`. |
+| **Unified Trader Archetypes, Logistics & Appetite** | **DynamicTrading** (`DTCommon`, `DTAbstract`, `DTLive`) | Self-registering `TraderArchetypeRegistry` (`common/`), `guaranteedStock`, `TraderCapacity`, curated weight-aware `StockGenerator`, MarketSense-indexed budgets/treasuries, 5-stage `TraderAppetite`, personal quirks, `.convo` buy-policy discovery, and `DTLive` occupation/visual parity. | Hardcoded vanilla-only item lists without MarketSense fallback, or shadow registries in `42.23/`. |
 
 ---
 
@@ -106,9 +106,9 @@ Archetypes.Register("medic", {
 | **`roaming` Foot Caravan (1–3 members)** | `65 – 120` *(~25–40/member + duffel)* | `14 – 22` | `50% – 75%` |
 | **`resident` Settlement Trading Post** | `400 – 800` *(scales with settlement wealth)* | `24 – 40` | `45% – 75%` |
 
-- **Single `usedWeight` Source of Truth:** `usedWeight` is **always** `store:getWeight()` (the virtual merchant inventory's actual weight) across both `DTAbstract` and `DTHoomans`.
+- **Single `usedWeight` Source of Truth:** `usedWeight` is **always** `store:getWeight()` (the virtual merchant inventory's actual weight) across both `DTAbstract` and `DTLive`.
 - **`DTAbstract` Capacity Adapter:** Registers `getCapacity` on `DTCommon.Integrations` delegating to `DTCommon_TraderCapacity.ResolveMaxWeight(record, store)` (eliminating hardcoded `500.0`).
-- **`DTHoomans` Capacity Fix (`DTHoomans_CaravanService_Spec.lua`):** Returns `store:getWeight()` for `usedWeight` (never summing guards' personal equipped gear) and realistic `maxWeight` (`baseCargoPerMember + sum(wornBag.maxWeight)` without `(1 + red)` volume inflation; resident settlement traders use settlement depot capacity).
+- **`DTLive` Capacity Fix (`DTLive_CaravanService_Spec.lua`):** Returns `store:getWeight()` for `usedWeight` (never summing guards' personal equipped gear) and realistic `maxWeight` (`baseCargoPerMember + sum(wornBag.maxWeight)` without `(1 + red)` volume inflation; resident settlement traders use settlement depot capacity).
 - **Atomic Barter Sell-Capacity Pre-Check (`DTCommon_TraderService.lua`):** Add `validateTraderSellCapacity(stock, buySelections, sellSelections)` right beside `validateBuyCapacity`. Credits `releasedTraderWeight` from `buySelections` so balanced barter swaps succeed even when a trader is 95% full, and rejects overloaded sells cleanly with `"trader_capacity_exceeded"` before any inventory transfer begins.
 
 ---

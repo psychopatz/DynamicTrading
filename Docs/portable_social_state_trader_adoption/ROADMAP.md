@@ -39,7 +39,7 @@ After those phases:
 - rerun Core plus DTCommon plus DTAbstract with PNC disabled;
 - rerun trader social event, replay and idempotency tests;
 - rerun relationship-aware pricing and social-aware conversation tests;
-- rerun DTAbstract to DTHoomans to DTAbstract continuity with the new Hoomans single-persistence shape;
+- rerun DTAbstract to DTLive to DTAbstract continuity with the new Hoomans single-persistence shape;
 - prove no trader social state is duplicated into a DT-owned generic relationship store;
 - rerun CodeBuilder reconcile and determinism and the full DynamicTrading suite.
 

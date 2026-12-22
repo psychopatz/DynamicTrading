@@ -1,7 +1,7 @@
 # Roadmap — Trader Archetypes, Logistics & Appetite Pipeline (`DT-A1`–`DT-A5`)
 
 ## Parent Objective
-Replace flat trader specialties, hardcoded `500.0` carrying weights, uncurated sparse stock with absurd stacks, static out-of-scale budgets, and "buy everything" dumpster behavior with one unified, self-registering `common/` **TraderArchetypeRegistry** (`guaranteedStock` + `stockPolicy` + `buyPolicy` + `occupationHints` + `visual`), realistic tier-based weight logistics, MarketSense-indexed dynamic budgets, and a 5-stage server-authoritative **Trader Appetite (Wants & Refusals)** pipeline across `psychopatzCore` and `DynamicTrading` (`DTCommon`, `DTAbstract`, `DTHoomans`).
+Replace flat trader specialties, hardcoded `500.0` carrying weights, uncurated sparse stock with absurd stacks, static out-of-scale budgets, and "buy everything" dumpster behavior with one unified, self-registering `common/` **TraderArchetypeRegistry** (`guaranteedStock` + `stockPolicy` + `buyPolicy` + `occupationHints` + `visual`), realistic tier-based weight logistics, MarketSense-indexed dynamic budgets, and a 5-stage server-authoritative **Trader Appetite (Wants & Refusals)** pipeline across `psychopatzCore` and `DynamicTrading` (`DTCommon`, `DTAbstract`, `DTLive`).
 
 ## Explicit Non-Goals (Out of Scope for This Job)
 - Physical vehicle/trunk convoy inventories or generator refueling AI (capacity tiers are designed cleanly for future vehicle extension without building vehicle AI now).
@@ -42,7 +42,7 @@ Replace flat trader specialties, hardcoded `500.0` carrying weights, uncurated s
 - **Unified Capacity & Weight (`W1`–`W4`):**
   - Create `DTCommon_TraderCapacity.lua` defining tier `maxWeight` ranges (`survivor_junk`: `20–35`, `roaming` foot caravan: `65–120`, `resident` depot: `400–800`) and tier slot limits (`5–8`, `14–22`, `24–40`).
   - Register `getCapacity` in `DTAbstract_CommonIntegration.lua` (retiring hardcoded `500.0`).
-  - Fix `DTHoomans_CaravanService_Spec.lua` (`usedWeight = store:getWeight()`, real bag `maxWeight` without `(1 + red)` inflation, settlement depot capacity for `resident` traders).
+  - Fix `DTLive_CaravanService_Spec.lua` (`usedWeight = store:getWeight()`, real bag `maxWeight` without `(1 + red)` inflation, settlement depot capacity for `resident` traders).
   - Add `validateTraderSellCapacity(stock, buySelections, sellSelections)` in `DTCommon_TraderService.lua` crediting weight freed by `buySelections` and returning clean `"trader_capacity_exceeded"` when overloaded.
 - **Curated, Weight-Budgeted Stock & Realistic Stack Caps (`G1`–`G3`, `W3`):**
   - Upgrade `DTCommon_StockGenerator.lua` with Shelf 0 (`guaranteedStock` respecting MarketSense blacklists/pricing) → Specialty Core (50%) → Secondary (20%) → Survival Staples (15–20%) → Wealth-Gated Rares (10–15%), budgeted by both slot count and `maxWeight * fillTarget` (`50–75%`).
@@ -51,7 +51,7 @@ Replace flat trader specialties, hardcoded `500.0` carrying weights, uncurated s
   - Update `DTCommon_TraderRestock.lua` to top up `guaranteedStock` (`restock = true`) before rotating dynamic shelves.
   - Update `DTCommon_Config.lua` & `sandbox-options.txt` (default `StockItemsPerTrader = 18`, range `6..48`, add `TraderBuyStrictness` enum: `1 = Realistic`, `2 = Lenient`, `3 = Open`).
 - **Gate (`DT-A3`):**
-  - Tests proving: Field Medic always spawns with Bandages + medical staples (and skips blacklisted items cleanly), zero Hair Dye / Dog Bowls / Cake Slices on specialist roaming caravans, realistic stack caps (`<= 3` on tools/misc), `50–75%` weight utilization on `65–120` foot caravans, `validateTraderSellCapacity` barter weight credit, and `DTHoomans` `usedWeight == store:getWeight()`.
+  - Tests proving: Field Medic always spawns with Bandages + medical staples (and skips blacklisted items cleanly), zero Hair Dye / Dog Bowls / Cake Slices on specialist roaming caravans, realistic stack caps (`<= 3` on tools/misc), `50–75%` weight utilization on `65–120` foot caravans, `validateTraderSellCapacity` barter weight credit, and `DTLive` `usedWeight == store:getWeight()`.
   - `python3 tests/run_tests.py --suite all` PASS + local commit.
 
 ### Phase `DT-A4` — 5-Stage Server-Authoritative Trader Appetite Pipeline (`DTCommon_TraderAppetite.lua`)
@@ -71,12 +71,12 @@ Replace flat trader specialties, hardcoded `500.0` carrying weights, uncurated s
   - Tests proving: Field Medic refuses Manure (`GardeningCompost`), Hair Dye (`LiquidHairDye`), Cigarettes (`Smoking`, unless Smoker quirk), and Rotten Food; overstocked Apples clamp `maxAcceptQty` and refuse once full; starving Arms Dealer still accepts Food via Stage 5 override; server `ExecuteTradeBasket` rejects forged client requests for refused/over-cap items; `Realistic` vs. `Lenient` vs. `Open` modes behave distinctly.
   - `python3 tests/run_tests.py --suite all` PASS + local commit.
 
-### Phase `DT-A5` — Archetype Visuals, `DTHoomans` Generation Parity, `.convo` Buy Discovery & Full Closure
-**Repo:** `DynamicTrading` (`DTCommon`, `DTAbstract`, `DTHoomans`)
-- **Archetype Visuals & `DTHoomans` Parity (`A3`, `A4`):**
+### Phase `DT-A5` — Archetype Visuals, `DTLive` Generation Parity, `.convo` Buy Discovery & Full Closure
+**Repo:** `DynamicTrading` (`DTCommon`, `DTAbstract`, `DTLive`)
+- **Archetype Visuals & `DTLive` Parity (`A3`, `A4`):**
   - Update `DTCommon_TraderPresets.lua` so caravan merchant member specs apply `archetype.visual` clothing/visualProfile when present (falling back cleanly to default caravan outfit).
-  - Fix `DTHoomans_SettlementTrader.lua` to pass `worldManaged = true`, `worldRole = "resident"`, `settlementProfileID`, and `actorOccupation` into `Service.Create` (resolving occupation-matched or settlement-weighted archetype + depot capacity + price-scaled budget + 24–40 curated stock).
-  - Fix `DTHoomans_CaravanService_Finalize.lua` to pass `settlementProfileID` (and origin settlement) into `Service.Create` and apply `archetype.visual` onto spawned caravan merchants.
+  - Fix `DTLive_SettlementTrader.lua` to pass `worldManaged = true`, `worldRole = "resident"`, `settlementProfileID`, and `actorOccupation` into `Service.Create` (resolving occupation-matched or settlement-weighted archetype + depot capacity + price-scaled budget + 24–40 curated stock).
+  - Fix `DTLive_CaravanService_Finalize.lua` to pass `settlementProfileID` (and origin settlement) into `Service.Create` and apply `archetype.visual` onto spawned caravan merchants.
   - Show known trader archetype label in `DTCommon_TradePresentation.lua` title (`Trading - Cami (Field Medic)` respecting knowledge disclosure).
 - **`.convo` Buy-Policy Discovery (`EN` + `TL`):**
   - Add `"What are you buying?"` choice in `DTCommon_TraderConversation.lua` backed by `ConvoBlocks/social/trader_market_rumors.convo` (`EN` & `TL`), projecting `market.archetype_label`, `market.buying_summary`, `market.refusing_summary`, and `market.quirk_hint`.

@@ -277,7 +277,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
                 end,
             },
         }
-        DTHoomans = {}
+        DTLive = {}
 
         local Providers = T.load(
             "DTCommon",
@@ -289,9 +289,9 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         DTCommon.TraderService = {}
 
         local Provider = T.load(
-            "DTHoomans",
+            "DTLive",
             "server",
-            "DTHoomans/DTHoomans_TraderWorldProvider.lua"
+            "DTLive/DTLive_TraderWorldProvider.lua"
         )
         T.truthy(Provider, "Hoomans trader provider did not load")
 
@@ -300,7 +300,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         T.equal(
             item.provider,
             "PsychopatzCore",
-            "DTHoomans must not replace canonical settlement provider identity"
+            "DTLive must not replace canonical settlement provider identity"
         )
         T.equal(item.position.x, 1500, "community X mismatch")
         T.equal(item.position.y, 2600, "community Y mismatch")
@@ -312,22 +312,22 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
                 item,
                 10
             ),
-            "DTHoomans travel must accept canonical Core community identity"
+            "DTLive travel must accept canonical Core community identity"
         )
 
         local initSource = T.read(
-            "DTHoomans",
+            "DTLive",
             "server",
-            "DTHoomans/00_DTHoomans_Server_Init.lua"
+            "DTLive/00_DTLive_Server_Init.lua"
         )
         T.falsy(
             string.find(
                 initSource,
-                "DTHoomans_SettlementDirectoryProvider",
+                "DTLive_SettlementDirectoryProvider",
                 1,
                 true
             ),
-            "DTHoomans must not load a second settlement directory authority"
+            "DTLive must not load a second settlement directory authority"
         )
     end)
 
@@ -723,11 +723,11 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         T.truthy(type(MobileSettlement.RegisterArrivalListener) == "function",
             "real Hoomans service exposes the arrival observer")
 
-        DTHoomans = {}
+        DTLive = {}
         local Settlement = loadSource(
-            "DTHoomans", "server", "DTHoomans/DTHoomans_SettlementVisit.lua")
+            "DTLive", "server", "DTLive/DTLive_SettlementVisit.lua")
         T.truthy(Settlement.HoomansArrivalListenerRegistered,
-            "DTHoomans observes the real Hoomans arrival service")
+            "DTLive observes the real Hoomans arrival service")
         T.falsy(DTCommon.SettlementMarket.Get(community.id),
             "acceptance starts without a DT market")
         T.equal(#DTCommon.SettlementMarket.List(16), 0,
@@ -1612,7 +1612,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             { npcRecord.id }
         ), "bound trader fixture uses the Hoomans faction")
         DTCommon.CoreActorPolicy.Bind(record, "actor_m9d", {
-            provider = "DTHoomans",
+            provider = "DTLive",
             providerState = "materialized",
             providerBodyID = npcRecord.id,
             providerLeaseID = "lease_m9d",
@@ -1637,9 +1637,9 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         T.truthy(type(MobileSettlement.RegisterArrivalListener) == "function",
             "real Hoomans service exposes the arrival observer")
 
-        DTHoomans = {}
+        DTLive = {}
         local Settlement = loadSource(
-            "DTHoomans", "server", "DTHoomans/DTHoomans_SettlementVisit.lua")
+            "DTLive", "server", "DTLive/DTLive_SettlementVisit.lua")
         T.truthy(Settlement.HoomansArrivalListenerRegistered,
             "DT observes the real Hoomans arrival service")
         T.falsy(DTCommon.SettlementMarket.Get(community.id),
@@ -1843,7 +1843,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             }
         end
         local radioDefinition = loadSource(
-            "DTHoomans", "client", "DTHoomans/DTHoomans_RadioOS.lua")
+            "DTLive", "client", "DTLive/DTLive_RadioOS.lua")
         T.truthy(radioDefinition and radioProvider,
             "physical radio registers its production contact provider")
         local radioRows = radioDefinition.list(nil, { limit = 4 })
@@ -2157,11 +2157,11 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         require = savedRequire
 
         -- Load the same Hoomans-owned community/arrival bridge used by production.
-        DTHoomans = {}
+        DTLive = {}
         local Settlement = loadSource(
-            "DTHoomans", "server", "DTHoomans/DTHoomans_SettlementVisit.lua")
+            "DTLive", "server", "DTLive/DTLive_SettlementVisit.lua")
         local TraderBinding = loadSource(
-            "DTHoomans", "server", "DTHoomans/DTHoomans_SettlementTrader.lua")
+            "DTLive", "server", "DTLive/DTLive_SettlementTrader.lua")
         T.truthy(Settlement.ProvisionMarket, "market provisioning seam is available")
 
         T.falsy(DTCommon.SettlementMarket.Get(community.id),
@@ -3043,9 +3043,9 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         T.truthy(militaryBeforeQuote.unitPrice > farmBeforeQuote.unitPrice,
             "shortage settlement quote is locally higher before logistics")
 
-        DTHoomans = {}
+        DTLive = {}
         local Settlement = loadSource(
-            "DTHoomans", "server", "DTHoomans/DTHoomans_SettlementVisit.lua")
+            "DTLive", "server", "DTLive/DTLive_SettlementVisit.lua")
         local handler = registered[Settlement.ARRIVAL_ACTION]
         T.truthy(handler, "Hoomans registers the settlement arrival action")
         T.truthy(PNC.Travel.Arrivals.StrictActionTypes[Settlement.ARRIVAL_ACTION],
@@ -3638,10 +3638,10 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             },
             Travel = { Arrivals = { StrictActionTypes = {} } },
         }
-        DTHoomans = {}
+        DTLive = {}
 
         local Settlement = loadSource(
-            "DTHoomans", "server", "DTHoomans/DTHoomans_SettlementVisit.lua")
+            "DTLive", "server", "DTLive/DTLive_SettlementVisit.lua")
         T.truthy(registered[Settlement.ARRIVAL_ACTION],
             "Hoomans arrival handler is registered")
         T.truthy(PNC.Travel.Arrivals.StrictActionTypes[Settlement.ARRIVAL_ACTION],
@@ -4047,8 +4047,8 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             T.path("ProjectHoomans", "shared", "PNC/Core/")
         local SERVER =
             T.path("ProjectHoomans", "server", "PNC/")
-        local DTHOOMANS =
-            T.path("DTHoomans", "server", "DTHoomans/")
+        local DTLIVE =
+            T.path("DTLive", "server", "DTLive/")
 
         local worldHour = 420
         local globalData = {}
@@ -4132,7 +4132,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         PNC.CommunityDirector = PNC.CommunityDirector or { Internal = {} }
         PNC.Communities = PNC.Communities or {}
         T.load(SERVER .. "Communities/CommunityDirector/PNC_CommunityDirector_Core.lua")
-        T.load(DTHOOMANS .. "DTHoomans_SettlementTraderStaffing.lua")
+        T.load(DTLIVE .. "DTLive_SettlementTraderStaffing.lua")
 
         local H = PNC.CommunityDirector.Internal
         local Factions = PNC.Factions

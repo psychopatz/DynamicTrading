@@ -6,7 +6,7 @@
 
 ## Objective
 
-DynamicTrading and DTAbstract/DTHoomans must preserve meaningful social history of retired/dead traders when warranted, while allowing commercial/provider records and unreferenced historical identity to be reclaimed.
+DynamicTrading and DTAbstract/DTLive must preserve meaningful social history of retired/dead traders when warranted, while allowing commercial/provider records and unreferenced historical identity to be reclaimed.
 
 DT remains authoritative for stock, budgets, quotes, sessions, debts/contracts and commercial-role policy.
 

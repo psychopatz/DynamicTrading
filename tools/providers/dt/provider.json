@@ -29,7 +29,7 @@
       "repositoryKind": "dynamic_trading",
       "activationIDs": ["DTAbstract", "DynamicTrading", "DynamicTradingV2"],
       "requires": ["PsychopatzCore", "DTCommon"],
-      "conflicts": ["DTHoomans", "ProjectHoomans"],
+      "conflicts": ["DTLive", "ProjectHoomans"],
       "capabilities": [
         "semantic.conversation", "semantic.identity", "semantic.interaction",
         "trading.conversation", "trading.interaction", "trading.remote"
@@ -57,10 +57,10 @@
       }]
     },
     {
-      "providerID": "DTHoomans",
-      "displayName": "Dynamic Trading Hoomans",
+      "providerID": "DTLive",
+      "displayName": "Dynamic Trading Live",
       "repositoryKind": "dynamic_trading",
-      "activationIDs": ["DTHoomans"],
+      "activationIDs": ["DTLive"],
       "requires": ["PsychopatzCore", "ProjectHoomans", "DTCommon"],
       "conflicts": ["DTAbstract"],
       "capabilities": ["trading.conversation", "trading.interaction", "trading.physical"],
@@ -72,13 +72,13 @@
       "materializationModes": ["physical"],
       "optional": true,
       "luaModulePaths": ["${repository}/tools/providers/dt/lua/?.lua"],
-      "luaModule": "provider/DTHoomans",
-      "runtimeModules": ["DTHoomans"],
+      "luaModule": "provider/DTLive",
+      "runtimeModules": ["DTLive"],
       "runtimeBootstrap": [{
-        "id": "DTHoomans.shared",
-        "entrypoint": "${repository}/Contents/mods/DTHoomans/${runtime:DTHoomans}/media/lua/shared/DTHoomans/00_DTHoomans_Init.lua",
+        "id": "DTLive.shared",
+        "entrypoint": "${repository}/Contents/mods/DTLive/${runtime:DTLive}/media/lua/shared/DTLive/00_DTLive_Init.lua",
         "modulePaths": [
-          "${repository}/Contents/mods/DTHoomans/${runtime:DTHoomans}/media/lua/shared/?.lua"
+          "${repository}/Contents/mods/DTLive/${runtime:DTLive}/media/lua/shared/?.lua"
         ],
         "required": true
       }],

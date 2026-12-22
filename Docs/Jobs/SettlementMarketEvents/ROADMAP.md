@@ -187,7 +187,7 @@ M9 closes the verified post-M8 gap between a working engine and an actually driv
 - Use active Hoomans `community.id` as the market key; do not invent a second settlement identity.
 - Provision a missing `SettlementMarket` automatically for an eligible active settlement, idempotently and lazily for existing saves.
 - Resolve the initial market profile from existing Hoomans community/faction/archetype/tags through a bounded adapter; fall back to `default` when no reliable specialization is present.
-- Consume the **existing Hoomans-owned mobile settlement arrival** lifecycle so an arriving bound trader triggers one DT visit/exchange. `DTHoomans.Settlement.StartTraderTravel` may remain as an explicit API/test helper, but normal economy activation must not require it.
+- Consume the **existing Hoomans-owned mobile settlement arrival** lifecycle so an arriving bound trader triggers one DT visit/exchange. `DTLive.Settlement.StartTraderTravel` may remain as an explicit API/test helper, but normal economy activation must not require it.
 - If Project Hoomans lacks a generic observer contract for settlement arrival, add only the smallest reusable non-DT-specific listener/notification seam there; Hoomans must remain movement/lifecycle authority.
 
 #### Gate

@@ -5,10 +5,10 @@ local Policy = DTCommon.ModActivationPolicy
 
 Policy.CONFLICTS = {
     DTAbstract = {
-        "DTHoomans",
+        "DTLive",
         "ProjectHoomans",
     },
-    DTHoomans = {
+    DTLive = {
         "DTAbstract",
     },
 }

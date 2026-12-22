@@ -455,11 +455,11 @@ then
         order = 220,
         category = "dynamictrading",
         title = translate(
-            "DTHoomans_Debug_TraderManager_Title",
+            "DTLive_Debug_TraderManager_Title",
             "Trader Caravan Manager"
         ),
         description = translate(
-            "DTHoomans_Debug_TraderManager_Description",
+            "DTLive_Debug_TraderManager_Description",
             "List, process, locate, teleport, and open spawned trader caravans."
         ),
         available = Manager.CanUse,

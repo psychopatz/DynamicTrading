@@ -7,7 +7,7 @@ One trader must keep one canonical Core actorID across:
 - DTAbstract abstract state;
 - remote/radio contact;
 - DTCommon commerce;
-- DTHoomans physical materialization where present;
+- DTLive physical materialization where present;
 - dematerialization back to abstract state.
 
 Representation changes cannot create a new relationship or erase memory.

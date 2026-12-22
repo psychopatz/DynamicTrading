@@ -46,7 +46,7 @@ If docs disagree with current code, correct the docs.
 - Project Hoomans owns physical NPC identity, movement, settlement presence, faction/community membership, home resolution, generic excursion state, place/community identity, privacy-aware whereabouts projection, and lifecycle.
 - PsychopatzCore owns reusable coordinate/spatial-relation mechanics and canonical direction/distance tokens; it must not know traders, communities, or excursions.
 - PsychopatzCore owns reusable actors/inventory/currency/radio/world-knowledge infrastructure.
-- DTAbstract/DTHoomans are adapters/fronts, not separate market engines.
+- DTAbstract/DTLive are adapters/fronts, not separate market engines.
 
 Do not add a second NPC lifecycle or second intrinsic pricing system.
 
@@ -83,7 +83,7 @@ At start:
 - never create a new branch;
 - do not include unrelated dirty files in a market/event commit.
 
-The planning baseline had an unrelated modification to `DTHoomans_Conversation.lua`. Recheck; do not overwrite or absorb it.
+The planning baseline had an unrelated modification to `DTLive_Conversation.lua`. Recheck; do not overwrite or absorb it.
 
 M9/M10 also require Project Hoomans work. Before editing that repository, read its root `AGENTS.md`, inspect local/remote divergence/worktrees, and preserve unrelated semantic work. M10G also requires PsychopatzCore; read its root `AGENTS.md` and inspect local/remote/worktree state before edits. Never blindly push unrelated ahead history merely to publish one dependency.
 
@@ -147,7 +147,7 @@ For M9, prove call sites in production for all four runtime responsibilities:
 3. elapsed-time market recovery;
 4. at least one real event producer → `MarketEvents.Register`.
 
-The M9 flagship test must begin without manually calling `SettlementMarket.GetOrCreate`, `MarketEvents.Register`, `SettlementExchange.Execute`, `SettlementMarket.Recover`, or `DTHoomans.Settlement.StartTraderTravel` from the test body. It may drive the public Hoomans lifecycle with deterministic engine fixtures.
+The M9 flagship test must begin without manually calling `SettlementMarket.GetOrCreate`, `MarketEvents.Register`, `SettlementExchange.Execute`, `SettlementMarket.Recover`, or `DTLive.Settlement.StartTraderTravel` from the test body. It may drive the public Hoomans lifecycle with deterministic engine fixtures.
 
 Do not solve missing arrival wiring by moving travel authority into DynamicTrading. If Hoomans needs a reusable notification/listener seam, make the smallest generic Hoomans change and cover it with Hoomans regressions.
 

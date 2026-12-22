@@ -77,7 +77,7 @@ R0–R7 = earlier implementation work completed at source/offline level; R2/R3 n
 
 ## R0 — Fresh multi-repo audit and baselines (historical)
 
-Inspect git status/HEAD and current checkout of PsychopatzCore, ProjectHoomans, DynamicTrading, MarketSense, and test harnesses. Verify all six source PNGs and alpha holes against manifest, native B42 `drawSubTexture`/clipping/hit-test API, dependency and mod load order. Inspect Core `RadioDeviceState`, `RadioActions`, `RadioSignalHost`, `PortraitPanel`; Hoomans `WorldDiscovery.CallContact/RadioScan`, conversation UI; DTCommon `OpenTrader`, `RequestTrader`, `validateAccess`, DTHoomans NPC map and DTAbstract broken `Base.WalkieTalkie` detection. Baseline existing tests and add defensive reproductions. **Gate:** actual ownership/dependency map and test evidence, no speculative implementation.
+Inspect git status/HEAD and current checkout of PsychopatzCore, ProjectHoomans, DynamicTrading, MarketSense, and test harnesses. Verify all six source PNGs and alpha holes against manifest, native B42 `drawSubTexture`/clipping/hit-test API, dependency and mod load order. Inspect Core `RadioDeviceState`, `RadioActions`, `RadioSignalHost`, `PortraitPanel`; Hoomans `WorldDiscovery.CallContact/RadioScan`, conversation UI; DTCommon `OpenTrader`, `RequestTrader`, `validateAccess`, DTLive NPC map and DTAbstract broken `Base.WalkieTalkie` detection. Baseline existing tests and add defensive reproductions. **Gate:** actual ownership/dependency map and test evidence, no speculative implementation.
 
 ## R1 — Move shared art/tools/manifest into PsychopatzCore
 
@@ -103,7 +103,7 @@ DTCommon registers only the **trading app**, trader contact-action integration a
 
 Register remote-eligible trader provider/Scanner in Core with actual six vanilla walkie IDs and verified `RadioDeviceState`/real item/power/two-way checks. A valid abstract trader may be contacted and traded even when no NPC body exists. Include server-side bounded remote scanner results, no contact leakage, expired/turned-off radio denials, no fake signal data. **Gate:** Core+DTCommon+DTAbstract installation works without PNC; absent NPC remote trade permitted only with valid access.
 
-## R7 — DTHoomans physical trader/merchant adapter
+## R7 — DTLive physical trader/merchant adapter
 
 Register physical merchant actions in the shared Core UI without taking UI ownership. Hoomans ContextHub/conversation remains the path for actual face-to-face merchant trade; server checks a real nearby merchant NPC, role and interactability **at each snapshot/commit**. Radio contact card must never turn Hoomans physical trade into remote trade. Guard referral stays referral. Preserve direct in-person trading even without an active radio. **Gate:** near merchant permitted, far/no body/wrong role denied; combined installation works without duplicate options and shared V2 trade UI is used.
 

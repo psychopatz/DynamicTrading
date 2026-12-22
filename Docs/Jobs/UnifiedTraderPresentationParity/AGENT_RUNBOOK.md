@@ -2,7 +2,7 @@
 
 ## Mission
 
-Eliminate the remaining Dynamic Trading presentation/interaction split between DTAbstract and DTHoomans.
+Eliminate the remaining Dynamic Trading presentation/interaction split between DTAbstract and DTLive.
 
 The final system shares trader presentation, map decoration, debug UI, notification UX, and trader conversation content. Only provider presence/materialization differs.
 
@@ -38,8 +38,8 @@ Stop only for:
 ## Hard architecture rules
 
 - DTAbstract must not depend on ProjectHoomans or PNC.
-- DTAbstract and DTHoomans remain mutually exclusive.
-- DTHoomans requires ProjectHoomans.
+- DTAbstract and DTLive remain mutually exclusive.
+- DTLive requires ProjectHoomans.
 - Core owns provider-neutral actor/map/notification/conversation/debug-host primitives.
 - DTCommon owns trader-facing presentation/content/debug policy.
 - provider modules own presence/materialization only.
@@ -62,7 +62,7 @@ Do not migrate companion/combat/animation systems merely for visual similarity.
 
 ## Conversation discipline
 
-The current DTAbstract hardcoded trader graph is not the desired final authority if DTHoomans follows a different trader-content path.
+The current DTAbstract hardcoded trader graph is not the desired final authority if DTLive follows a different trader-content path.
 
 Audit existing Core semantic migration before moving code.
 

@@ -7,7 +7,7 @@ For each canonical trader actor:
 - marker identity is the canonical actorID;
 - trader decoration does not create a second marker;
 - DTAbstract actor marker comes from Core ActorMap;
-- DTHoomans uses the same Core actor marker where canonical projection exists.
+- DTLive uses the same Core actor marker where canonical projection exists.
 
 ## B. Map presentation
 
@@ -67,7 +67,7 @@ Must prove end-to-end:
 - destination/origin/news work;
 - faction/community presentation resolves;
 - goodbye/close lifecycle works;
-- DTAbstract and DTHoomans use the same trader content definition.
+- DTAbstract and DTLive use the same trader content definition.
 
 If Core semantic response infrastructure is available, shared trader semantic actions must use it rather than a parallel hardcoded selector.
 
@@ -79,7 +79,7 @@ DTAbstract:
 - no body materialization;
 - same shared presentation contracts.
 
-DTHoomans:
+DTLive:
 - ProjectHoomans required;
 - materialization allowed;
 - same shared trader presentation contracts.
@@ -116,7 +116,7 @@ PsychopatzCore:
 
 DynamicTrading:
 - full suite;
-- DTHoomans bridge;
+- DTLive bridge;
 - DTAbstract map/debug/talk;
 - exclusivity;
 - MarketSense gateway/stock regressions;
@@ -142,6 +142,6 @@ Fresh-save DTAbstract:
 - no duplicate marker;
 - no visible body.
 
-Fresh-save DTHoomans:
+Fresh-save DTLive:
 - same trader-facing presentation;
 - physical materialization preserved.

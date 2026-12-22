@@ -8,7 +8,7 @@
 
 Evidence: dt_trader_world_common_smoke.lua.
 
-Verified with no DTAbstract, DTHoomans, or PNC globals:
+Verified with no DTAbstract, DTLive, or PNC globals:
 
 - bounded trader population;
 - route selection;
@@ -45,9 +45,9 @@ Verified:
 Source audit confirms:
 
 - one commercial lifecycle tick in DTCommon;
-- no old DTAbstract or DTHoomans commercial lifecycle files;
+- no old DTAbstract or DTLive commercial lifecycle files;
 - no direct adopter implementation reference in DTCommon;
-- no direct DTAbstract and DTHoomans production cross-reference.
+- no direct DTAbstract and DTLive production cross-reference.
 
 Arrival effects route through DTCommon TraderWorld.
 
@@ -65,7 +65,7 @@ Verified:
 
 DTAbstract no longer owns destination selection, commercial arrival, cooldown, or provider handoff policy.
 
-## DTHoomans adapter
+## DTLive adapter
 
 Verified:
 
@@ -79,13 +79,13 @@ Verified:
 - physical trade presentation path;
 - Hoomans focused mobile-group, traversal, admission, excursion, and staffing regressions.
 
-DTHoomans retains Hoomans mechanics but does not own a parallel commercial lifecycle.
+DTLive retains Hoomans mechanics but does not own a parallel commercial lifecycle.
 
 ## Interaction and optional-adopter isolation
 
 Common contact construction, access integration, and trade-presentation registries are covered by DynamicTrading tests.
 
-Source search finds no PNC, DTHoomans, or DTAbstract implementation reference under DTCommon production Lua.
+Source search finds no PNC, DTLive, or DTAbstract implementation reference under DTCommon production Lua.
 
 The real ProjectHoomans cross-adopter hot-plug matrix passes all six sequences, including add/remove/re-add, capability isolation, grounded trader whereabouts, excursion lifecycle, persistence reconstruction, semantic pack hot-plug, and repeated-sync idempotence.
 
@@ -137,7 +137,7 @@ Five aggregate failures remain outside this job and are listed in PROGRESS.md.
 Still required in Project Zomboid:
 
 - standalone DTAbstract;
-- physical DTHoomans trader and caravan;
+- physical DTLive trader and caravan;
 - approach and materialize;
 - physical movement;
 - leave and dematerialize;

@@ -35,7 +35,7 @@ local function actions(spec)
         output[#output + 1] = {
             id = spec.tradeActionID,
             label = DTCommon.T and DTCommon.T(
-                spec.tradeLabelKey or "DTHoomans_Trade", "Trade")
+                spec.tradeLabelKey or "DTLive_Trade", "Trade")
                 or "Trade",
         }
     end

@@ -1,9 +1,9 @@
 name=Dynamic Trading Abstract
 id=DTAbstract
-description=Core-backed abstract trader simulation with canonical NPC identity, portrait, semantic conversation, trading, and social state without spawning visible NPC bodies. Mutually exclusive with ProjectHoomans and DTHoomans.
+description=Core-backed abstract trader simulation with canonical NPC identity, portrait, semantic conversation, trading, and social state without spawning visible NPC bodies. Mutually exclusive with ProjectHoomans and DTLive.
 author=Psychopatz
 category=features
 version=0.1.0
 versionMin=42.23
 require=PsychopatzCore,MarketSense,DTCommon
-incompatible=\DTHoomans,\ProjectHoomans
+incompatible=\DTLive,\ProjectHoomans

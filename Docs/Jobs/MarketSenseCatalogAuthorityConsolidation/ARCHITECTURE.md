@@ -32,7 +32,7 @@ There must be one canonical item-market knowledge authority.
 - settlement exchange/acquisition/disposal;
 - trader lifecycle.
 
-### DTAbstract / DTHoomans
+### DTAbstract / DTLive
 
 No MarketSense catalog ownership.
 

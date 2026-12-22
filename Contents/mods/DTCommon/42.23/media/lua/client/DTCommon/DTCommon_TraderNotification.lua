@@ -1,7 +1,7 @@
 -- Shared Dynamic Trading trader notification payloads.
 --
 -- Core owns the bounded toast queue and portrait widget.  This module owns
--- the trader-facing payload and actions so DTAbstract and DTHoomans cannot
+-- the trader-facing payload and actions so DTAbstract and DTLive cannot
 -- drift into separate notification contracts.
 
 DTCommon = DTCommon or {}

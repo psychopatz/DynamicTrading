@@ -817,7 +817,7 @@ function Service.ValidateTalkAccess(player, traderID, mode, actorID)
 end
 
 -- Grounded proximity-only gate for trading (parity across DTAbstract and
--- DTHoomans): remote radio calls can scout stock or summon a trader, never
+-- DTLive): remote radio calls can scout stock or summon a trader, never
 -- open a trade window or commit a trade basket from afar.
 function Service.ValidateTradeAccess(player, traderID, mode, actorID)
     if not authority() then return false, "server_authority_required" end

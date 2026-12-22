@@ -117,7 +117,7 @@ User-owned native fresh-save Project Zomboid validation:
 - queued/final debug notifications remain visible;
 - trader receives stock without the prior MarketSense-related stall;
 - map actor dot, Talk, and Trade continue to work;
-- DTHoomans commercial behavior remains equivalent;
+- DTLive commercial behavior remains equivalent;
 - eligible modded items beyond the former DT 4,096 boundary can participate.
 
 No developer-side blocker remains.

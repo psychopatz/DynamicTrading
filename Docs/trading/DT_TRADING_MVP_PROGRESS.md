@@ -59,7 +59,7 @@ T6 — user-run manual native SP/MP player trade loop, audit ON/OFF comparison, 
 
 ## T6 — open
 
-The native server boot, MarketSense adapter, bounded seed, and write/reload fixtures pass with activation order `PsychopatzCore → MarketSense → DTCommon → DTAbstract → ProjectHoomans → DTHoomans` and zero actionable errors. This proves loading, quote-boundary, first-time seed, and trader-stock persistence behavior. Native SP player settlement, native MP settlement/reconnect/replay, and measured snapshot/commit performance remain unverified.
+The native server boot, MarketSense adapter, bounded seed, and write/reload fixtures pass with activation order `PsychopatzCore → MarketSense → DTCommon → DTAbstract → ProjectHoomans → DTLive` and zero actionable errors. This proves loading, quote-boundary, first-time seed, and trader-stock persistence behavior. Native SP player settlement, native MP settlement/reconnect/replay, and measured snapshot/commit performance remain unverified.
 
 ## Current checkpoint — state-safe trade rows and bounded quote refresh
 

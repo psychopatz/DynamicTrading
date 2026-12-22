@@ -26,8 +26,8 @@ return {
                 responseAct = "TRADER_REFERRAL",
                 textTarget = "dynamic_trading/caravan/referral/guard",
                 runtime = {
-                    blockID = "dthoomans:caravan_referral",
-                    categoryID = "dthoomans:caravan_referral",
+                    blockID = "dtlive:caravan_referral",
+                    categoryID = "dtlive:caravan_referral",
                     categoryKey = "category.caravan_referral",
                     choiceID = "trader_referral",
                     entryKey = "opening",

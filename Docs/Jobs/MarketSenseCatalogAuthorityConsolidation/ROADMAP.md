@@ -119,7 +119,7 @@ User-owned fresh-save matrix:
 - queued/final notifications appear;
 - trader initial stock populates without the former catalog stall;
 - Trade/Talk/map remain functional;
-- DTHoomans commercial behavior remains equivalent;
+- DTLive commercial behavior remains equivalent;
 - eligible modded items beyond the former 4,096 boundary can participate.
 
 ## Stop condition

@@ -37,8 +37,8 @@ Therefore, adding another button to the ordinary inventory transfer path would n
 - `DTCommon_Client.lua` requests a trader snapshot and opens that custom panel.
 - `DTCommon_TraderService.lua` supports one-item buy/sell requests and a stock-version check, but not a multi-row quote or atomic basket transaction.
 - `DTCommon_TraderStock.lua` already has the correct integration seam for MarketSense pricing, but currently has a small fallback price and no trade-row eligibility model.
-- `DTHoomans_Server.lua` calls `PNC.API.Spawn` once and binds one NPC ID to the trader.
-- `DTHoomans_Context.lua` maps the NPC to a `Trade` context option, but does not open a Project Hoomans trading mode.
+- `DTLive_Server.lua` calls `PNC.API.Spawn` once and binds one NPC ID to the trader.
+- `DTLive_Context.lua` maps the NPC to a `Trade` context option, but does not open a Project Hoomans trading mode.
 - `DTCommon_Storage.lua` already uses PsychopatzCore's compact inventory serializer. This should remain the persistence boundary.
 
 The new DynamicTrading files are not yet represented in the current code graph, so these findings were verified directly from the working tree.

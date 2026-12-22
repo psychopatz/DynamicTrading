@@ -59,7 +59,7 @@ T.suite("market_economy.market_pricing_stock", function()
 
         -- Explicitly prove standalone Core + DynamicTrading integration WITHOUT ProjectHoomans (PNC = nil).
         PNC = nil
-        DTHoomans = nil
+        DTLive = nil
         DTCommon = {}
         PsychopatzCore = {
             RuntimeRole = {
@@ -80,7 +80,7 @@ T.suite("market_economy.market_pricing_stock", function()
         DiscoveryAdapter.Reset()
         CoreWKG.Reset({ maxFacts = 64, maxRefs = 8, now = mockHours })
 
-        -- Load standalone DTCommon pipeline via DTCommon modules (zero DTHoomans loaded).
+        -- Load standalone DTCommon pipeline via DTCommon modules (zero DTLive loaded).
         local dtRecords = {}
 
         T.load("DTCommon", "shared", "DTCommon/DTCommon_Constants.lua")
@@ -2606,7 +2606,7 @@ T.suite("market_economy.market_pricing_stock", function()
         }
 
         DTCommon = {}
-        DTHoomans = {}
+        DTLive = {}
         PsychopatzCore = {
             RuntimeRole = {
                 AllowsServerCode = function() return true end,
@@ -2702,9 +2702,9 @@ T.suite("market_economy.market_pricing_stock", function()
         local Pricing = T.load("DTCommon", "shared", "DTCommon/DTCommon_MarketPricing.lua")
         local Stock = T.load("DTCommon", "shared", "DTCommon/DTCommon_TraderStock.lua")
         local Projection = T.load(
-            "DTHoomans", "shared", "DTHoomans/DTHoomans_WorldEventProjection.lua")
+            "DTLive", "shared", "DTLive/DTLive_WorldEventProjection.lua")
         local Mobility = T.load(
-            "DTHoomans", "server", "DTHoomans/DTHoomans_CommercialMobility.lua")
+            "DTLive", "server", "DTLive/DTLive_CommercialMobility.lua")
 
         -- 1. regionID flows through DTCommon_CoreSettlementDirectoryProvider
         local rosewood = DTCommon.SettlementDirectory.Get("comm_rosewood")
@@ -2808,7 +2808,7 @@ T.suite("market_economy.market_pricing_stock", function()
         T.truthy(surplusPrice < baselinePrice,
             "agricultural_surplus lowers Food price pressure")
 
-        -- 3. bandit_bonanza projects caravanRisk penalty into DTHoomans_CommercialMobility.OpportunityScore
+        -- 3. bandit_bonanza projects caravanRisk penalty into DTLive_CommercialMobility.OpportunityScore
         local baselineMobilityScore = Mobility.OpportunityScore(
             { id = "faction_other", archetypeID = "trader" },
             { communityID = "comm_westpoint" },

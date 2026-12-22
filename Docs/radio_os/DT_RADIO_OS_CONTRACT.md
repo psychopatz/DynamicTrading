@@ -8,13 +8,13 @@ Previous DTCommon-owned Radio OS architecture was **superseded** on 2026-10-15.
 
 **PsychopatzCore** owns the radio device itself: six walkie shell skins and UI textures, manifest/device registry, rendering and clipping, usable radio inspection, reusable Home/Settings/Contacts shell, app and contact-provider registries, widgets/button states, navigation, input/focus/zoom, cached subtexture rendering, generic portrait slot, localization and extension API.
 
-**Core never hard-requires Project Hoomans, MarketSense, DTCommon, DTAbstract, DTHoomans or a specific NPC/merchant system.** Core may expose "Contacts" as a generic app but does not contain gameplay knowledge or grant permission to call/trade. Providers register bounded contacts/actions into Core. A future third-party mod must be able to register its own radio app with only a Core dependency.
+**Core never hard-requires Project Hoomans, MarketSense, DTCommon, DTAbstract, DTLive or a specific NPC/merchant system.** Core may expose "Contacts" as a generic app but does not contain gameplay knowledge or grant permission to call/trade. Providers register bounded contacts/actions into Core. A future third-party mod must be able to register its own radio app with only a Core dependency.
 
 **Project Hoomans** owns who a player knows, discovered NPCs/settlements/factions, identity and portrait data, actual communication and conversation effects. Extend current Hoomans WorldDiscovery `RadioScan`, `RadioAmbient` and `CallContact` contracts via a Core contact provider. Do NOT mistake their discovery transitions for full speech. If a genuine voice/chat action is not supported by existing Hoomans APIs, show it as unavailable until implemented in Hoomans, not in Core.
 
 **DTCommon** registers trader app/interface and connects a Core radio contact to the **existing** Dynamic Trading V2 commerce path; retains MarketSense pricing, stock, quotes, snapshot routing, basket, settlement and multiplayer authorization. No custom Radio OS graphics, no second merchant/shop window, and absolutely no DT-specific code in Core.
 
-**DTAbstract** implements remote radio trader discovery and access; can contact/trade with an abstract/virtual trader even without a spawned NPC *only when server-side eligibility and device/session checks pass*. **DTHoomans** implements physical merchant adapter; an in-person trade requires a valid, nearby interactable actual merchant NPC and proper Hoomans rules. The same Core contacts presentation may show NPCs but cannot bypass physical-trade distance simply because radio was opened. Preserve guard referral.
+**DTAbstract** implements remote radio trader discovery and access; can contact/trade with an abstract/virtual trader even without a spawned NPC *only when server-side eligibility and device/session checks pass*. **DTLive** implements physical merchant adapter; an in-person trade requires a valid, nearby interactable actual merchant NPC and proper Hoomans rules. The same Core contacts presentation may show NPCs but cannot bypass physical-trade distance simply because radio was opened. Preserve guard referral.
 
 Hoomans radio contacts and Hoomans in-person trading are different operations: a remote contact/discovery entry does not by itself authorize in-person merchant trading. Future truly remote NPC conversation features require separate explicit Hoomans authority, not automatic access to existing local dialogue.
 
@@ -51,7 +51,7 @@ Core radio device inspection is a shared utility and UI precondition. **Every co
 
 - **Hoomans** checks learned contact/discovery state, actor permissions, NPC identity, and actual supported call/dialogue constraints.
 - **DTAbstract** checks player radio (using Core's real device validation where appropriate), authorized remote trader, READY state and scoped session/request; no physical NPC required.
-- **DTHoomans** checks actual NPC merchant identity, role, presence/live interactability and distance for in-person trade, including snapshot and settlement; guard is referral-only.
+- **DTLive** checks actual NPC merchant identity, role, presence/live interactability and distance for in-person trade, including snapshot and settlement; guard is referral-only.
 - **DTCommon** checks these authorization results at RequestTrader/snapshot and ExecuteTradeBasket/commit; replay/stale credentials, forged IDs or changing from physical to abstract must not bypass access. Present code allows `record.a==1` via `TraderService.validateAccess` without independent actual-device validation, so audit and add regression coverage.
 
 Do not invent unguessable tokens if native primitives aren't verified. Use bounded server-maintained sessions or independently revalidate, with expiry/disconnect/revocation, and fail closed. Existing DTCommon Client.OpenTrader -> PNC.InventoryWindow.OpenTrade (when installed) or DTCommon fallback remains the trade handoff; no new transaction code is part of the Radio OS.
@@ -80,7 +80,7 @@ Walkie LCD holes span roughly 72–83×55–61 source pixels. This is insufficie
 
 ## Performance and acceptance
 
-No per-frame texture reload, full NPC/world scan or ModData chatter. Cache atlas handles, crop UVs and presentation list rows; use event-driven refresh and bounded pagination. Test Core standalone; Core+Hoomans; Core+DTAbstract/DTCommon; Core+DTHoomans/DTCommon/Hoomans; hybrid; future dummy plugin. Offline Lua/mocked GUI is not native Build42 SP/MP evidence. Check split-screen/player index and correct device selection, six skins, softkeys, portrait frame cost, race/stale sessions, old commerce regressions and native server denial. The roadmap defines gated verification.
+No per-frame texture reload, full NPC/world scan or ModData chatter. Cache atlas handles, crop UVs and presentation list rows; use event-driven refresh and bounded pagination. Test Core standalone; Core+Hoomans; Core+DTAbstract/DTCommon; Core+DTLive/DTCommon/Hoomans; hybrid; future dummy plugin. Offline Lua/mocked GUI is not native Build42 SP/MP evidence. Check split-screen/player index and correct device selection, six skins, softkeys, portrait frame cost, race/stale sessions, old commerce regressions and native server denial. The roadmap defines gated verification.
 
 ## Mandatory current presentation-quality gate (2026-10-15)
 

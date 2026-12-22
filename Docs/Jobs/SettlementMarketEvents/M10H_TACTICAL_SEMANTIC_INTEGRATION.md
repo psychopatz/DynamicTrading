@@ -26,7 +26,7 @@ Audit baseline:
 
 - PsychopatzCore local/main = origin/main at `5c5998087b4c7a91d0e57f9667dc911cf1eb061f`;
 - Project Hoomans local/main = origin/main at `ac4fa3f8dae5890057190cfa0694690188010f1f`; the Semantic Scene Observatory/runtime-acceptance work is published and the worktree is clean;
-- DynamicTrading local/main = origin/main at `704943d121ddb625586acd9a8f11c9d3fb7778ae`, with the unrelated local `DTHoomans_Conversation.lua` edit preserved.
+- DynamicTrading local/main = origin/main at `704943d121ddb625586acd9a8f11c9d3fb7778ae`, with the unrelated local `DTLive_Conversation.lua` edit preserved.
 
 ### Existing semantic danger path
 

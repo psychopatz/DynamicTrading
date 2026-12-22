@@ -500,12 +500,12 @@ Hoomans chooses/travels/arrives
     ↓
 generic arrival notification/listener
     ↓
-DTHoomans resolves bound DT trader + community.id
+DTLive resolves bound DT trader + community.id
     ↓
 MarkSettlementVisit(exchange=true)
 ```
 
-`DTHoomans.Settlement.StartTraderTravel` may remain as an explicit API/debug/test helper, but ordinary gameplay must not depend on DT starting the journey. If Hoomans lacks an observer API, add the smallest reusable non-DT-specific observer seam there rather than making DT own movement.
+`DTLive.Settlement.StartTraderTravel` may remain as an explicit API/debug/test helper, but ordinary gameplay must not depend on DT starting the journey. If Hoomans lacks an observer API, add the smallest reusable non-DT-specific observer seam there rather than making DT own movement.
 
 ### 16.3 Recovery runtime
 

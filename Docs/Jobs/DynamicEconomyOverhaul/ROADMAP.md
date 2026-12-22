@@ -1,7 +1,7 @@
 # Roadmap — Dynamic Economy Overhaul (`DT-E1`–`DT-E5`)
 
 ## Parent Objective
-Deliver a living, mod-agnostic, modder-extensible, player-reactive trading economy across `MarketSense` (read-only sampling), `psychopatzCore` (2 tiny generic Trade UI hooks), and `DynamicTrading` (`DTCommon` `common/` + `42.23/`, `DTAbstract`, `DTHoomans`), closing all verified defects and split systems in `AUDIT.md` (`A1`–`D5` and `S1`–`S10`) with full SP + Dedicated MP + Standalone (`PNC == nil`) + Expanded (`ProjectHoomans`) parity.
+Deliver a living, mod-agnostic, modder-extensible, player-reactive trading economy across `MarketSense` (read-only sampling), `psychopatzCore` (2 tiny generic Trade UI hooks), and `DynamicTrading` (`DTCommon` `common/` + `42.23/`, `DTAbstract`, `DTLive`), closing all verified defects and split systems in `AUDIT.md` (`A1`–`D5` and `S1`–`S10`) with full SP + Dedicated MP + Standalone (`PNC == nil`) + Expanded (`ProjectHoomans`) parity.
 
 ## Explicit Non-Goals (Out of Scope for This Job)
 - Generator physical refueling AI / settlement fuel-depot world interactions (only the reusable `DTCommon.FluidService` primitive + `FluidCommerceRegistry` are built here).
@@ -62,7 +62,7 @@ Deliver a living, mod-agnostic, modder-extensible, player-reactive trading econo
   - `python3 tests/run_tests.py --suite all` PASS + local commit.
 
 ### Phase `DT-E4` — Gameloop Layer, `.convo` Market Rumors, Radio OS & Trade UI Feedback + Full Closure
-**Repo:** `DynamicTrading` (`DTCommon`, `DTAbstract`, `DTHoomans`)
+**Repo:** `DynamicTrading` (`DTCommon`, `DTAbstract`, `DTLive`)
 - **Wanted Orders & Presentation (`DTCommon_WantedOrders.lua`, `DTCommon_MarketEventPresentation.lua`, `DTCommon_TradePresentation.lua`, `DTCommon_RadioOS.lua`, `DTCommon_ConvoDSLAdapter.lua`):**
   - Generate 2–3 dynamic Wanted tags/items per settlement/trader (from highest demand, active shortages, and caravan upkeep) paying elevated buyback (`85%–115%` bounded by no-arbitrage).
   - Parameterize `MarketEventPresentation` headlines/descriptions and surface active market alerts + Wanted opportunities in Radio OS.

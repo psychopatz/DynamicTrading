@@ -1,5 +1,5 @@
 -- Unified, provider-neutral commercial destination scoring for DynamicTrading.
--- Shared by BOTH DTAbstract (standalone) and DTHoomans (expanded) so traders
+-- Shared by BOTH DTAbstract (standalone) and DTLive (expanded) so traders
 -- evaluate towns/settlements using the exact same market, risk, distance,
 -- revisit-cooldown, and low-stock restock factors.
 -- Extensible via CommercialRouting.RegisterFactor(id, fn).
@@ -290,7 +290,7 @@ if not Routing._builtinsRegistered then
         local stockRatio = type(ctx.options) == "table" and tonumber(ctx.options.stockRatio) or nil
         if stockRatio == nil or stockRatio >= Routing.LOW_STOCK_THRESHOLD then return 0 end
         local target = ctx.target
-        local settlementMod = DTHoomans and DTHoomans.Settlement or nil
+        local settlementMod = DTLive and DTLive.Settlement or nil
         local isPlayerBase = (target and target.playerOwned == true)
             or (settlementMod and type(settlementMod.IsPlayerOwnedSettlement) == "function"
                 and settlementMod.IsPlayerOwnedSettlement(target) == true)
@@ -314,7 +314,7 @@ if not Routing._builtinsRegistered then
     end)
 end
 
--- Core entry point shared by DTAbstract, DTHoomans, and DTCommon.TraderWorld.
+-- Core entry point shared by DTAbstract, DTLive, and DTCommon.TraderWorld.
 function Routing.ScoreDestination(traderID, record, target, context)
     context = type(context) == "table" and context or {}
     local settlementID = target and (target.settlementID or target.communityID) or nil
@@ -349,7 +349,7 @@ function Routing.ScoreDestination(traderID, record, target, context)
     return clamp(score, -Routing.MAX_SCORE, Routing.MAX_SCORE)
 end
 
--- Compatibility signature matching DTHoomans.CommercialMobility.OpportunityScore.
+-- Compatibility signature matching DTLive.CommercialMobility.OpportunityScore.
 function Routing.OpportunityScore(faction, target, context)
     context = type(context) == "table" and context or {}
     context.faction = faction

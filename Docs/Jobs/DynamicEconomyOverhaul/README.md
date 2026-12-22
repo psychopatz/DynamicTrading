@@ -6,7 +6,7 @@ Overhaul DynamicTrading's item/stock generation, price regulation, emergent scar
 ## Participating Repositories (Strict Dependency Order)
 1. **MarketSense** (`/home/psychopatz/Zomboid/Workshop/MarketSense`) — Read-only catalog indexing/sampling upgrade (`SampleItems` + subcategory/tag/rarity index in `MS_ItemsRegistry_Query.lua` and `MS_PublicAPI.lua`). Completed in `DT-E1` (`026739c`). Zero DynamicTrading gameplay policy belongs in MarketSense.
 2. **psychopatzCore** (`/home/psychopatz/Zomboid/Workshop/psychopatzCore`) — Reused infrastructure (`StoreManager`, `WorldCatalog`, `PsychopatzInventory`, `RuntimeRole`, `WorldReadiness`, `TickBus`, `Transport`, `Util.sort`, `ConvoDSL`, `ScopedWorldEvents`) plus two tiny, generic, DT-agnostic Trade UI hooks in `DT-E5` (`endpoint.quoteRowTotal` callback and optional `row.priceTagText`/`row.priceTooltip` display fields in `PsychopatzTradeEndpoint` / `PsychopatzTradeWindow`).
-3. **DynamicTrading** (`/home/psychopatz/Zomboid/Workshop/DynamicTrading`) — Primary owner (`DTCommon` `common/` + `42.23/`, `DTAbstract` standalone `PNC == nil`, `DTHoomans` expanded).
+3. **DynamicTrading** (`/home/psychopatz/Zomboid/Workshop/DynamicTrading`) — Primary owner (`DTCommon` `common/` + `42.23/`, `DTAbstract` standalone `PNC == nil`, `DTLive` expanded).
 
 ## Locked User Design Decisions
 1. **World-Event & Scarcity-Driven Inflation:** No arbitrary time-tax. Prices move organically from real supply/demand pressure, trade volume, and modular world/market events (e.g., Player 1 dumping Cabbage triggers an `item_glut:Base.Cabbage` crash; overbuying Antibiotics or Fuel triggers a shortage spike).

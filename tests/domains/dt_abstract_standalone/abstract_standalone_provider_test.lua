@@ -339,7 +339,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
 
         DTAbstract = DTAbstract or {}
         local abstract = T.load("DTAbstract", "shared", "DTAbstract/DTAbstract_CoreProvider.lua")
-        local hoomans = T.load("DTHoomans", "shared", "DTHoomans/DTHoomans_CoreProvider.lua")
+        local hoomans = T.load("DTLive", "shared", "DTLive/DTLive_CoreProvider.lua")
 
         local core = { Actors = Actors }
 
@@ -382,7 +382,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
         storeData.t[traderID] = traderRecord
 
         -- ---------------------------------------------------------------------------
-        -- 2. Handoff to physical provider (DTHoomans)
+        -- 2. Handoff to physical provider (DTLive)
         -- ---------------------------------------------------------------------------
         local currentActor = actorRegistry:Get(actorID)
         local released, relReason = abstract.Release(currentActor, core, {
@@ -415,14 +415,14 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
         T.truthy(materialized, matReason)
         currentActor = actorRegistry:Commit(actorID, materialized.actor, currentActor.revision)
         T.equal(bodyCount, 1, "exactly one physical body exists")
-        T.equal(currentActor.providerLease.provider, "DTHoomans", "current provider is DTHoomans")
+        T.equal(currentActor.providerLease.provider, "DTLive", "current provider is DTLive")
         T.equal(currentActor.providerLease.state, "materialized", "current state is materialized")
 
         -- Sync DT trader record
         DTCommon.TraderService.SetProviderLease(traderID, currentActor.providerLease)
         traderRecord.p = materialized.bodyID
         T.equal(traderRecord.ca.actorID, actorID, "same canonical actor ID preserved")
-        T.equal(traderRecord.ca.provider, "DTHoomans", "provider updated to DTHoomans")
+        T.equal(traderRecord.ca.provider, "DTLive", "provider updated to DTLive")
         T.equal(traderRecord.b, 1500, "merchant budget preserved untouched")
         T.equal(traderRecord.v, 3, "merchant stock version preserved untouched")
 
@@ -2019,21 +2019,21 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
         T.equal(reason, "incompatible_mod_active:ProjectHoomans",
             "ProjectHoomans conflict reason")
 
-        active = { DTHoomans = true }
+        active = { DTLive = true }
         ok, reason = Policy.Check("DTAbstract")
-        T.falsy(ok, "DTAbstract must reject DTHoomans")
-        T.equal(reason, "incompatible_mod_active:DTHoomans",
-            "DTHoomans conflict reason")
+        T.falsy(ok, "DTAbstract must reject DTLive")
+        T.equal(reason, "incompatible_mod_active:DTLive",
+            "DTLive conflict reason")
 
         active = { DTAbstract = true }
-        ok, reason = Policy.Check("DTHoomans")
-        T.falsy(ok, "DTHoomans must reject DTAbstract")
+        ok, reason = Policy.Check("DTLive")
+        T.falsy(ok, "DTLive must reject DTAbstract")
         T.equal(reason, "incompatible_mod_active:DTAbstract",
             "DTAbstract conflict reason")
 
         local namespace = {}
         local enabled, applyReason, conflictID =
-            Policy.Apply(namespace, "DTHoomans")
+            Policy.Apply(namespace, "DTLive")
         T.falsy(enabled, "runtime guard must fail closed")
         T.falsy(namespace.Enabled,
             "runtime guard marks conflicting provider disabled")

@@ -27,7 +27,7 @@ DTAbstract remains a lightweight interaction/representation adapter.
 
 ## Repository safety
 
-Preserve the two unrelated unstaged mod.info edits currently present in DTAbstract and DTHoomans.
+Preserve the two unrelated unstaged mod.info edits currently present in DTAbstract and DTLive.
 
 ## Execution
 

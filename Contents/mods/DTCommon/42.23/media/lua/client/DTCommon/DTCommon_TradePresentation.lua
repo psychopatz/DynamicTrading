@@ -1,6 +1,6 @@
 -- Unified Dynamic Trading client trade presentation.
 -- Uses PsychopatzCore.UI.TradeWindow for ALL providers (DTAbstract and
--- DTHoomans) so there is zero split trade UI.
+-- DTLive) so there is zero split trade UI.
 
 DTCommon = DTCommon or {}
 

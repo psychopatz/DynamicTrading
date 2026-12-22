@@ -114,7 +114,7 @@ Query evidence with `architecture_audit finding <repo> <finding-id> --context 4`
 | `ARC-677862BA4F` | `CROSS_SUBSYSTEM_COUPLING` | MEDIUM | HIGH (82%) | TraderWorldProvider | Contents/mods/DTAbstract/42.20/media/lua/server/DTAbstract/DTAbstract_TraderWorldProvider.lua directly depends on 5 foreign subsystems. |
 | `ARC-9FF2923294` | `LARGE_MODULE` | MEDIUM | HIGH (92%) | Trader | Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_TraderService.lua has 1041 code lines; review responsibility density. |
 | `ARC-C6D10AB1E7` | `LARGE_MODULE` | MEDIUM | HIGH (92%) | TraderConversation | Contents/mods/DTCommon/42.20/media/lua/client/DTCommon/DTCommon_TraderConversation.lua has 1064 code lines; review responsibility density. |
-| `ARC-CF92BCD681` | `LARGE_MODULE` | MEDIUM | HIGH (92%) | Caravan | Contents/mods/DTHoomans/42.20/media/lua/server/DTHoomans/DTHoomans_CaravanService.lua has 801 code lines; review responsibility density. |
+| `ARC-CF92BCD681` | `LARGE_MODULE` | MEDIUM | HIGH (92%) | Caravan | Contents/mods/DTLive/42.20/media/lua/server/DTLive/DTLive_CaravanService.lua has 801 code lines; review responsibility density. |
 | `ARC-0819381ECA` | `LARGE_FUNCTION` | MEDIUM | HIGH (90%) | ResidentExcursion | onExcursion spans 169 lines. |
 | `ARC-57BEC71C99` | `LARGE_FUNCTION` | MEDIUM | HIGH (90%) | Trader | ensureWindowType spans 187 lines. |
 | `ARC-5973569898` | `LARGE_FUNCTION` | MEDIUM | HIGH (90%) | (composition) | onClientCommand spans 126 lines. |
@@ -138,7 +138,7 @@ Generated artifacts, tooling, and reference sources are indexed but excluded fro
 |---|---|---:|
 | `ARC-C6D10AB1E7` | `Contents/mods/DTCommon/42.20/media/lua/client/DTCommon/DTCommon_TraderConversation.lua` | 1064 |
 | `ARC-9FF2923294` | `Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_TraderService.lua` | 1041 |
-| `ARC-CF92BCD681` | `Contents/mods/DTHoomans/42.20/media/lua/server/DTHoomans/DTHoomans_CaravanService.lua` | 801 |
+| `ARC-CF92BCD681` | `Contents/mods/DTLive/42.20/media/lua/server/DTLive/DTLive_CaravanService.lua` | 801 |
 
 ## Largest functions
 
@@ -148,11 +148,11 @@ Generated artifacts, tooling, and reference sources are indexed but excluded fro
 | `ARC-652349FEB5` | `Conversation.BuildSpec` | `Contents/mods/DTCommon/42.20/media/lua/client/DTCommon/DTCommon_TraderConversation.lua` | 767 | 322 |
 | `ARC-6EF2127621` | `Service.ExecuteTradeBasket` | `Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_TraderService.lua` | 836 | 214 |
 | `ARC-57BEC71C99` | `ensureWindowType` | `Contents/mods/DTCommon/42.20/media/lua/client/DTCommon/DTCommon_TraderManager.lua` | 193 | 187 |
-| `ARC-0819381ECA` | `onExcursion` | `Contents/mods/DTHoomans/42.20/media/lua/server/DTHoomans/DTHoomans_ResidentExcursion.lua` | 183 | 169 |
+| `ARC-0819381ECA` | `onExcursion` | `Contents/mods/DTLive/42.20/media/lua/server/DTLive/DTLive_ResidentExcursion.lua` | 183 | 169 |
 | `ARC-FE301B810F` | `Factory.Create` | `Contents/mods/DTCommon/42.20/media/lua/server/DTCommon/DTCommon_CoreTraderCandidateFactory.lua` | 130 | 157 |
-| `ARC-972930669F` | `finalize` | `Contents/mods/DTHoomans/42.20/media/lua/server/DTHoomans/DTHoomans_CaravanService.lua` | 623 | 147 |
+| `ARC-972930669F` | `finalize` | `Contents/mods/DTLive/42.20/media/lua/server/DTLive/DTLive_CaravanService.lua` | 623 | 147 |
 | `ARC-C00D38EE8C` | `Exchange.Execute` | `Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_SettlementExchange.lua` | 62 | 141 |
-| `ARC-EAB1E8BC3F` | `Runtime.MaterializeTrader` | `Contents/mods/DTHoomans/42.20/media/lua/server/DTHoomans/DTHoomans_ProviderRuntime.lua` | 175 | 137 |
+| `ARC-EAB1E8BC3F` | `Runtime.MaterializeTrader` | `Contents/mods/DTLive/42.20/media/lua/server/DTLive/DTLive_ProviderRuntime.lua` | 175 | 137 |
 | `ARC-B7B5B47951` | `Import.Rebind` | `Contents/mods/DTAbstract/42.20/media/lua/server/DTAbstract/DTAbstract_PreSurvivorWorldImport.lua` | 47 | 134 |
 | `ARC-5973569898` | `onClientCommand` | `Contents/mods/DTAbstract/42.20/media/lua/server/DTAbstract/DTAbstract_Server.lua` | 206 | 126 |
 

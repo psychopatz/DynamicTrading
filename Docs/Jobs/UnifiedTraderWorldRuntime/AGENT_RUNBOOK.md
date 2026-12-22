@@ -4,7 +4,7 @@
 
 Consolidate DynamicTrading onto one provider-agnostic DTCommon trader-world authority.
 
-The previous DTAbstract production recovery is accepted foundation. The current goal is broader: eliminate the remaining parallel commercial/world lifecycle split between DTAbstract and DTHoomans.
+The previous DTAbstract production recovery is accepted foundation. The current goal is broader: eliminate the remaining parallel commercial/world lifecycle split between DTAbstract and DTLive.
 
 After each accepted chunk:
 
@@ -29,9 +29,9 @@ Before editing Core/Hoomans, read that repository's root `AGENTS.md` and inspect
 ## Mandatory architecture rules
 
 - DTCommon owns one canonical trader-world/commercial lifecycle.
-- DTAbstract and DTHoomans are adapters, not peer trader simulations.
+- DTAbstract and DTLive are adapters, not peer trader simulations.
 - Core owns generic actor/world/journey/provider mechanisms only.
-- DTHoomans keeps Hoomans body/faction/caravan/NPC specifics.
+- DTLive keeps Hoomans body/faction/caravan/NPC specifics.
 - DTAbstract keeps abstract/map/nearby/radio/debug presentation specifics.
 - Stock/budget remain DTCommon-owned.
 - One trader means one trader record + one Core actor.
@@ -62,7 +62,7 @@ Do not delete Hoomans-specific mechanics merely because commercial authority mov
 
 ## Test discipline
 
-Must prove common domain with fake provider, DTAbstract provider, DTHoomans provider, exactly-once arrival, provider transition invariants, standalone without Hoomans, split client/server presentation where relevant, save/reload, and performance bounds.
+Must prove common domain with fake provider, DTAbstract provider, DTLive provider, exactly-once arrival, provider transition invariants, standalone without Hoomans, split client/server presentation where relevant, save/reload, and performance bounds.
 
 Do not claim unification merely because both adapters call the same trade endpoint while still owning separate lifecycle ticks.
 

@@ -50,7 +50,7 @@ read Next Chunk -> inspect repo/dependency state -> reproduce/prove one defect
 | DynamicTrading/DTCommon | Price adapter, quote/settlement policy, trader stock, session/access contract, server-side trade validation | Second item pricing heuristic database; NPC inventory UI |
 | ProjectHoomans | Existing player inventory row/UI primitives and trade-mode presentation/endpoint, NPC identity and inventory constraints | Independent trade economy or server-side commercial settlement |
 | PsychopatzCore | Generic inventory transfers, portable serialization, currency semantics and transaction primitives | DynamicTrading-specific trader pricing/rules |
-| DTHoomans / DTAbstract | Physical or remote entry/access adapters | Separate copies of quotes, stock or settlement |
+| DTLive / DTAbstract | Physical or remote entry/access adapters | Separate copies of quotes, stock or settlement |
 
 Minimal changes in companion repositories are allowed when required by an **actual integration defect**, with their own focused regressions. Prefer DTCommon-owned pricing/session/quote logic; keep Hoomans' trade endpoint thin. Do not add a DynamicTrading dependency to MarketSense or PsychopatzCore.
 

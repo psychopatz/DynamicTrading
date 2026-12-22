@@ -6,9 +6,9 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
     T.test("caravan_contract", function()
         -- uses shared kernel T
         local source = table.concat({
-            T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService.lua"),
-            T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Spec.lua"),
-            T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Finalize.lua"),
+            T.read("DTLive", "server", "DTLive/DTLive_CaravanService.lua"),
+            T.read("DTLive", "server", "DTLive/DTLive_CaravanService_Spec.lua"),
+            T.read("DTLive", "server", "DTLive/DTLive_CaravanService_Finalize.lua"),
         }, "\n")
         T.contains(source, "MaterializeCoreGroup",
             "caravan delegates physical representation to Hoomans")
@@ -93,8 +93,8 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
     T.test("caravan_storage_and_mobility", function()
         -- Smoke test for optimized caravan travel scoring (DTCommon_CaravanStorage retired in Phase 4).
         local dtCommon = "/home/psychopatz/Zomboid/Workshop/DynamicTrading/Contents/mods/DTCommon/" .. T.runtime("DTCommon") .. "/media/lua/shared/?.lua"
-        local dtHoomans = "/home/psychopatz/Zomboid/Workshop/DynamicTrading/Contents/mods/DTHoomans/" .. T.runtime("DTCommon") .. "/media/lua/server/?.lua"
-        package.path = dtCommon .. ";" .. dtHoomans .. ";" .. package.path
+        local dtLive = "/home/psychopatz/Zomboid/Workshop/DynamicTrading/Contents/mods/DTLive/" .. T.runtime("DTCommon") .. "/media/lua/server/?.lua"
+        package.path = dtCommon .. ";" .. dtLive .. ";" .. package.path
 
         local function assertEqual(actual, expected, msg)
             if actual ~= expected then
@@ -106,7 +106,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         end
 
         DTCommon = DTCommon or {}
-        -- Optimized DTHoomans_CommercialMobility travel scoring (distance decay, revisit cooldown, low-stock restock bias, cache)
+        -- Optimized DTLive_CommercialMobility travel scoring (distance decay, revisit cooldown, low-stock restock bias, cache)
         local listCalls = 0
         DTCommon.SettlementMarket = {
             Get = function()
@@ -119,7 +119,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
                 return {}, { activeEventCount = 1 }
             end,
         }
-        local Mobility = require "DTHoomans/DTHoomans_CommercialMobility"
+        local Mobility = require "DTLive/DTLive_CommercialMobility"
         local faction = { id = "f1", mobile = { x = 0, y = 0, recentSettlements = { "town_recent" } } }
         local ctx = { at = 50, stockRatio = 0.2 }
 
@@ -259,23 +259,23 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
     T.test("m10c_caravan_mobility", function()
         -- uses shared kernel T
         local caravanSource = table.concat({
-            T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService.lua"),
-            T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Spec.lua"),
-            T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Finalize.lua"),
+            T.read("DTLive", "server", "DTLive/DTLive_CaravanService.lua"),
+            T.read("DTLive", "server", "DTLive/DTLive_CaravanService_Spec.lua"),
+            T.read("DTLive", "server", "DTLive/DTLive_CaravanService_Finalize.lua"),
         }, "\n")
         local lifecyclePath = T.repository
-            .. "/Contents/mods/DTHoomans/" .. T.runtime("DTCommon") .. "/media/lua/server/DTHoomans/"
-            .. "DTHoomans_CaravanLifecycle.lua"
+            .. "/Contents/mods/DTLive/" .. T.runtime("DTCommon") .. "/media/lua/server/DTLive/"
+            .. "DTLive_CaravanLifecycle.lua"
         local lifecycleFile = io.open(lifecyclePath, "r")
         T.falsy(lifecycleFile,
-            "parallel DTHoomans caravan lifecycle file has been removed")
+            "parallel DTLive caravan lifecycle file has been removed")
         if lifecycleFile then lifecycleFile:close() end
         local initSource = T.read(
-            "DTHoomans", "server",
-            "DTHoomans/00_DTHoomans_Server_Init.lua")
+            "DTLive", "server",
+            "DTLive/00_DTLive_Server_Init.lua")
         local scorerSource = T.read(
-            "DTHoomans", "server",
-            "DTHoomans/DTHoomans_CommercialMobility.lua")
+            "DTLive", "server",
+            "DTLive/DTLive_CommercialMobility.lua")
 
         T.contains(caravanSource,
             'mobilityIntent = state.mobilityIntent',
@@ -292,9 +292,9 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             "production caravans remain under strategic Hoomans control")
         T.falsy(string.find(caravanSource, "leader stays at the base", 1, true),
             "base-less caravan source has no hidden leader/base contract")
-        T.falsy(string.find(initSource, "DTHoomans_CaravanLifecycle", 1, true),
+        T.falsy(string.find(initSource, "DTLive_CaravanLifecycle", 1, true),
             "server composition does not load a parallel caravan lifecycle")
-        T.contains(initSource, "DTHoomans/DTHoomans_CommercialMobility",
+        T.contains(initSource, "DTLive/DTLive_CommercialMobility",
             "production server composition loads the economic scorer")
         T.contains(scorerSource, "RegisterOpportunityScorer",
             "economic scorer uses the generic Hoomans registration seam")
@@ -351,11 +351,11 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
                 end,
             },
         }
-        DTHoomans = {}
+        DTLive = {}
         T.load(
-            "DTHoomans", "server",
-            "DTHoomans/DTHoomans_CommercialMobility.lua")
-        T.equal(DTHoomans.CommercialMobility.MigrateExistingCaravans(), 1,
+            "DTLive", "server",
+            "DTLive/DTLive_CommercialMobility.lua")
+        T.equal(DTLive.CommercialMobility.MigrateExistingCaravans(), 1,
             "existing DT caravans receive the intent lazily and idempotently")
         T.equal(PNC.Factions.Registry.byID.old_caravan.mobile.mobilityIntent,
             "dynamic_trading_managed",
@@ -861,21 +861,21 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
                         settlementID = communityHome.id,
                         name = communityHome.name or communityHome.id,
                         position = copy(communityHome.home),
-                        provider = "DTHoomans",
+                        provider = "DTLive",
                         enabled = true,
                     },
                     {
                         settlementID = communityMarket.id,
                         name = communityMarket.name or communityMarket.id,
                         position = copy(communityMarket.home),
-                        provider = "DTHoomans",
+                        provider = "DTLive",
                         enabled = true,
                     },
                     {
                         settlementID = communityAltMarket.id,
                         name = communityAltMarket.name or communityAltMarket.id,
                         position = copy(communityAltMarket.home),
-                        provider = "DTHoomans",
+                        provider = "DTLive",
                         enabled = true,
                     },
                 }
@@ -893,14 +893,14 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         local Excursions = loadSource(
             "ProjectHoomans", "server",
             "PNC/Communities/PNC_CommunityExcursionService.lua")
-        DTHoomans = {}
+        DTLive = {}
         local Settlement = loadSource(
-            "DTHoomans", "server", "DTHoomans/DTHoomans_SettlementVisit.lua")
-        DTCommon.TraderProviders.Register("DTHoomans", {
+            "DTLive", "server", "DTLive/DTLive_SettlementVisit.lua")
+        DTCommon.TraderProviders.Register("DTLive", {
             priority = 200,
             canTravelTo = function(_, _, settlement)
                 return settlement
-                    and settlement.provider == "DTHoomans"
+                    and settlement.provider == "DTLive"
                     and settlement.settlementID ~= communityHome.id
             end,
             scoreDestination = function(_, _, settlement)
@@ -908,7 +908,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
                     and 8 or 0
             end,
         })
-        DTHoomans.TraderWorldProvider = {
+        DTLive.TraderWorldProvider = {
             ResolveSettlementTarget = function(_, settlementID)
                 if settlementID == communityMarket.id then
                     return {
@@ -938,9 +938,9 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             end,
         }
         loadSource(
-            "DTHoomans", "server", "DTHoomans/DTHoomans_SettlementTrader.lua")
+            "DTLive", "server", "DTLive/DTLive_SettlementTrader.lua")
         local Resident = loadSource(
-            "DTHoomans", "server", "DTHoomans/DTHoomans_ResidentExcursion.lua")
+            "DTLive", "server", "DTLive/DTLive_ResidentExcursion.lua")
         T.truthy(Resident.Registered, "resident policy registers with Hoomans")
         T.truthy(genericHandlers.community_excursion_settlement,
             "Hoomans owns the resident settlement arrival handler")
@@ -1503,8 +1503,8 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         T.addPackagePaths({
             { "ProjectHoomans", "server" },
             { "ProjectHoomans", "shared" },
-            { "DTHoomans", "server" },
-            { "DTHoomans", "shared" },
+            { "DTLive", "server" },
+            { "DTLive", "shared" },
             { "DTCommon", "shared" },
         })
         T.load("ProjectHoomans", "shared", "PNC/Core/Base/PNC_Core.lua")
@@ -1730,11 +1730,11 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
                 RegisterArrivalHandler = function() return true end,
             },
         }
-        DTHoomans = {}
+        DTLive = {}
         local Settlement = loadSource(
-            "DTHoomans", "server", "DTHoomans/DTHoomans_SettlementVisit.lua")
+            "DTLive", "server", "DTLive/DTLive_SettlementVisit.lua")
         local Mobility = loadSource(
-            "DTHoomans", "server", "DTHoomans/DTHoomans_CommercialMobility.lua")
+            "DTLive", "server", "DTLive/DTLive_CommercialMobility.lua")
         T.truthy(Mobility.Registered,
             "Dynamic Trading registers only its bounded economic scorer")
 

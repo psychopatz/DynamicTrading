@@ -42,7 +42,7 @@ end
 function Adapter.Materialize()
     -- DTAbstract is the permanently bodyless provider. Moving the same actor
     -- to a physical representation requires an explicit provider handoff
-    -- (for example to DTHoomans), never an in-provider materialize transition.
+    -- (for example to DTLive), never an in-provider materialize transition.
     return nil, "abstract_provider_permanently_abstract"
 end
 

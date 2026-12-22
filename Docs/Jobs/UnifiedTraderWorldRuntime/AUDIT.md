@@ -10,7 +10,7 @@ This document now records the post-implementation ownership audit.
 
 **The commercial trader-world lifecycle is unified under DTCommon.**
 
-DTAbstract and DTHoomans no longer own parallel population, destination, arrival, cooldown, or exchange lifecycles. They expose representation, movement, and presentation capabilities through registered seams.
+DTAbstract and DTLive no longer own parallel population, destination, arrival, cooldown, or exchange lifecycles. They expose representation, movement, and presentation capabilities through registered seams.
 
 ## Final ownership
 
@@ -44,7 +44,7 @@ Retains:
 
 It no longer contains a commercial lifecycle or provider handoff orchestrator.
 
-### DTHoomans
+### DTLive
 
 Retains:
 
@@ -62,7 +62,7 @@ Its settlement arrivals and resident commercial state feed the common DTCommon l
 Deleted production modules:
 
 - DTAbstract_Lifecycle.lua
-- DTHoomans_CaravanLifecycle.lua
+- DTLive_CaravanLifecycle.lua
 - DTAbstract_Handoff.lua
 - DTAbstract_ProjectionServer.lua
 - DTAbstract_PresentationClient.lua
@@ -73,14 +73,14 @@ The former DTAbstract projection source was replaced by one provider-agnostic Dy
 
 Current source audit finds:
 
-- zero DTAbstract to DTHoomans production references;
-- zero DTHoomans to DTAbstract production references;
-- zero PNC, DTHoomans, or DTAbstract implementation references in DTCommon production Lua;
+- zero DTAbstract to DTLive production references;
+- zero DTLive to DTAbstract production references;
+- zero PNC, DTLive, or DTAbstract implementation references in DTCommon production Lua;
 - one commercial lifecycle tick in DTCommon_TraderWorldRuntime;
 - one separate bounded representation-maintenance tick in DTCommon_TraderRepresentationRuntime;
 - no old lifecycle, handoff, or adopter-owned projection files.
 
-Remaining calls from DTHoomans into DTCommon are explicit adapter-to-domain calls, such as reporting an authoritative Hoomans settlement arrival to the common arrival API.
+Remaining calls from DTLive into DTCommon are explicit adapter-to-domain calls, such as reporting an authoritative Hoomans settlement arrival to the common arrival API.
 
 ## Representation and recovery audit
 

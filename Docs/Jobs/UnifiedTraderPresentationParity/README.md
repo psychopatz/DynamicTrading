@@ -2,14 +2,14 @@
 
 ## Objective
 
-Make DTAbstract and DTHoomans use the same Dynamic Trading presentation, interaction, debug, map, notification, and conversation contracts.
+Make DTAbstract and DTLive use the same Dynamic Trading presentation, interaction, debug, map, notification, and conversation contracts.
 
 The only intended behavioral difference is presence/materialization and the
 presence-aware feedback surface:
 
 - DTAbstract: canonical Core actor/trader remains abstract, never creates a
   visible world NPC body, and uses the compact actor toast for contact feedback.
-- DTHoomans: the same canonical actor/trader may be materialized through
+- DTLive: the same canonical actor/trader may be materialized through
   ProjectHoomans; the physical NPC and shared manager/log provide feedback
   without a redundant lifecycle toast.
 
@@ -46,7 +46,7 @@ This goal is complete only when:
 6. one shared actor/trader notification payload supports compact abstract-mode
    feedback while physical-mode lifecycle feedback remains NPC/manager based;
 7. obsolete DTAbstract presentation substitutes are removed;
-8. obsolete DTHoomans Dynamic Trading presentation duplicates are removed;
+8. obsolete DTLive Dynamic Trading presentation duplicates are removed;
 9. provider-specific code is limited to presence/materialization and unavoidable provider transport;
 10. regression, Kahlua, source-removal, and native acceptance gates pass.
 
@@ -63,7 +63,7 @@ Reference adopter / migration surface:
 
 ProjectHoomans is a reference adopter, not a runtime dependency of DTAbstract.
 
-DTAbstract remains mutually exclusive with both ProjectHoomans and DTHoomans.
+DTAbstract remains mutually exclusive with both ProjectHoomans and DTLive.
 
 ## Status
 

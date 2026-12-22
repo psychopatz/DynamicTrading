@@ -263,7 +263,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
                 n = "Physical Merchant",
                 ca = {
                     actorID = "actor:presentation:p",
-                    provider = "DTHoomans",
+                    provider = "DTLive",
                 },
             },
         }
@@ -299,7 +299,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             "commercial actor binding changed")
         T.equal(rows[1].provider, "DTAbstract",
             "commercial provider metadata changed")
-        T.equal(rows[2].provider, "DTHoomans",
+        T.equal(rows[2].provider, "DTLive",
             "physical provider metadata changed")
         T.equal(scans, 1,
             "initial commercial presentation scan count changed")
@@ -460,7 +460,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         T.equal(abstractCall.presenceMode, "abstract",
             "abstract mode remains explicit at the shared boundary")
 
-        local registered = Generation.RegisterProvider("DTHoomans", {
+        local registered = Generation.RegisterProvider("DTLive", {
             GenerateForFaction = function(spec)
                 liveCall = spec
                 return true, "generated", { npcIDs = { "npc:live" } }
@@ -469,7 +469,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         T.truthy(registered, "live provider adapter registers")
 
         local liveOK, liveReason, live = Generation.GenerateForFaction({
-            provider = "DTHoomans",
+            provider = "DTLive",
             presenceMode = "live",
             factionID = "faction:live",
             nativeSpec = { groupSize = 1 },
@@ -484,7 +484,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             "shared facade forwards the faction identity")
 
         local autoOK, autoReason = Generation.GenerateForFaction({
-            provider = "DTHoomans",
+            provider = "DTLive",
             presenceMode = "auto",
             factionID = "faction:auto",
             nativeSpec = {},
@@ -494,7 +494,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             "auto mode is delegated to the materialization provider")
 
         local invalid, invalidReason = Generation.GenerateForFaction({
-            provider = "DTHoomans",
+            provider = "DTLive",
             presenceMode = "unsupported",
         })
         T.falsy(invalid, "unsupported presence mode is rejected")
@@ -510,12 +510,12 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             "missing live provider has a stable reason")
 
         local caravanSource = table.concat({
-            T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService.lua"),
-            T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Spec.lua"),
-            T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Finalize.lua"),
+            T.read("DTLive", "server", "DTLive/DTLive_CaravanService.lua"),
+            T.read("DTLive", "server", "DTLive/DTLive_CaravanService_Spec.lua"),
+            T.read("DTLive", "server", "DTLive/DTLive_CaravanService_Finalize.lua"),
         }, "\n")
         T.contains(caravanSource, "TraderGeneration.GenerateForFaction",
-            "DTHoomans routes faction generation through the shared facade")
+            "DTLive routes faction generation through the shared facade")
 
         local abstractSource = T.read(
             "DTAbstract", "server",
@@ -612,7 +612,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         local projection = {
             actorID = "npc_dt_test_1",
             displayName = "Elena Parker",
-            provider = "DTHoomans",
+            provider = "DTLive",
             providerState = "materialized",
             factionID = "faction_maple",
             factionName = "Maple Enclave",
@@ -647,7 +647,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
                     n = "Caravan Trader",
                     ca = {
                         actorID = projection.actorID,
-                        provider = "DTHoomans",
+                        provider = "DTLive",
                         providerState = "materialized",
                         factionID = "faction_maple",
                         factionName = "Maple Enclave",
@@ -840,22 +840,22 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             "DTAbstract remains independent of Project Hoomans")
 
         local physicalSource = table.concat({
-            T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService.lua"),
-            T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Spec.lua"),
-            T.read("DTHoomans", "server", "DTHoomans/DTHoomans_CaravanService_Finalize.lua"),
+            T.read("DTLive", "server", "DTLive/DTLive_CaravanService.lua"),
+            T.read("DTLive", "server", "DTLive/DTLive_CaravanService_Spec.lua"),
+            T.read("DTLive", "server", "DTLive/DTLive_CaravanService_Finalize.lua"),
         }, "\n")
         T.contains(physicalSource, "GenerateCanonicalGroup",
-            "DTHoomans requests the shared Core group transaction")
+            "DTLive requests the shared Core group transaction")
         T.contains(physicalSource, "MaterializeCoreGroup",
-            "DTHoomans only materializes the Core actor projection")
+            "DTLive only materializes the Core actor projection")
         T.contains(physicalSource, "canonical.memberSpecs",
-            "DTHoomans passes canonical member specs to Hoomans")
+            "DTLive passes canonical member specs to Hoomans")
         local generationSource = T.read(
             "DTCommon", "shared", "DTCommon/DTCommon_TraderGeneration.lua")
         T.contains(generationSource, "GenerateCanonicalGroup",
             "shared generation exposes one canonical Core entry point")
         T.falsy(string.find(physicalSource, "GUARD_WEAPONS", 1, true),
-            "DTHoomans has no duplicate guard loadout")
+            "DTLive has no duplicate guard loadout")
     end)
 
     T.test("trader_representation_runtime", function()
@@ -1311,7 +1311,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         T.addPackagePaths()
 
         DTAbstract = nil
-        DTHoomans = nil
+        DTLive = nil
         PNC = nil
 
         local now = 10
@@ -1529,7 +1529,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         T.equal(data.t[traderID].b, budget,
             "common lifecycle changed trader budget")
 
-        -- Provider set is open/registered rather than a hard-coded DTAbstract/DTHoomans
+        -- Provider set is open/registered rather than a hard-coded DTAbstract/DTLive
         -- list. A newly registered provider lease is accepted.
         Providers.Register("FixtureProviderTwo", { priority = 100 })
         local leasePolicy, leaseReason = Policy.SetProviderLease(data.t[traderID], {
@@ -1548,7 +1548,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         T.truthy(touches > 0 and transmissions > 0,
             "common lifecycle did not persist state")
         T.equal(DTAbstract, nil, "common lifecycle required DTAbstract global")
-        T.equal(DTHoomans, nil, "common lifecycle required DTHoomans global")
+        T.equal(DTLive, nil, "common lifecycle required DTLive global")
         T.equal(PNC, nil, "common lifecycle required PNC global")
     end)
 

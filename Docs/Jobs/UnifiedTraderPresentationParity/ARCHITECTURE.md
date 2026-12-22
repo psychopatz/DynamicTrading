@@ -2,18 +2,18 @@
 
 ## Core rule
 
-DTAbstract and DTHoomans represent the same logical Dynamic Trading trader system.
+DTAbstract and DTLive represent the same logical Dynamic Trading trader system.
 
 Only presence differs:
 
 - DTAbstract: canonical Core actor and trader exist, but no visible body is materialized.
-- DTHoomans: the same shared contracts apply, but the provider may materialize a ProjectHoomans body.
+- DTLive: the same shared contracts apply, but the provider may materialize a ProjectHoomans body.
 
 Presentation, identity, map, debug, notification payload, and trader conversation
 content must not fork by provider. Visibility policy may still follow presence:
 
 - DTAbstract uses compact actor notifications because no world NPC body exists.
-- DTHoomans relies on the visible, interactable NPC plus manager/log feedback and
+- DTLive relies on the visible, interactable NPC plus manager/log feedback and
   does not emit a redundant trader lifecycle toast.
 
 ## Ownership
@@ -67,7 +67,7 @@ Not allowed as final architecture:
 - its own notification widget;
 - its own trader conversation definition.
 
-### DTHoomans owns only physical-provider behavior
+### DTLive owns only physical-provider behavior
 
 Allowed:
 - materialization;
@@ -171,7 +171,7 @@ Required:
 Keep the existing modal notification window for detailed system reports.
 
 Dynamic Trading uses the compact actor toast for DTAbstract spawned/arrived/nearby/
-discovered feedback. DTHoomans keeps the same payload contract available but
+discovered feedback. DTLive keeps the same payload contract available but
 does not show lifecycle toasts when a physical trader is present.
 
 ## Conversation architecture
@@ -193,9 +193,9 @@ DTCommon owns:
 
 Provider adapters resolve only authorization and target anchoring.
 
-DTAbstract and DTHoomans both call the same DTCommon trader conversation-open contract.
+DTAbstract and DTLive both call the same DTCommon trader conversation-open contract.
 
-Do not keep a DTAbstract-only static graph if DTHoomans uses a different content path.
+Do not keep a DTAbstract-only static graph if DTLive uses a different content path.
 
 If ProjectHoomans contains provider-neutral trader conversation pieces, move them to DTCommon or Core according to ownership. Do not migrate Hoomans-only companion/social/combat behavior.
 
@@ -236,9 +236,9 @@ Parity must not add significant overhead.
 ## Exclusivity
 
 Keep:
-- DTAbstract + DTHoomans forbidden;
+- DTAbstract + DTLive forbidden;
 - DTAbstract + ProjectHoomans forbidden;
-- DTHoomans requires ProjectHoomans.
+- DTLive requires ProjectHoomans.
 
 ## Cleanup rule
 

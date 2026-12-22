@@ -121,7 +121,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
             .. "/Contents/mods/DTAbstract/" .. T.runtime("DTCommon") .. "/media/lua/shared/DTAbstract/"
             .. "DTAbstract_CoreProvider.lua")
         local hoomans = T.load(
-            "DTHoomans", "shared", "DTHoomans/DTHoomans_CoreProvider.lua")
+            "DTLive", "shared", "DTLive/DTLive_CoreProvider.lua")
 
         local core = { Actors = Actors }
         local registry = Actors.NewRegistry()
@@ -244,7 +244,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
         -- Physical provider takes the same lease and actor without rerolling state.
         previous = actor
         actor, reason = hoomans.Acquire(actor, core, {
-            owner = "dthoomans:c5",
+            owner = "dtlive:c5",
             authority = "server",
             expectedRevision = actor.providerLease.revision,
             now = 4,
@@ -256,7 +256,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
         local bodyCount = 0
         local body
         local rejected, rejectedReason = hoomans.Materialize(actor, core, {
-            owner = "dthoomans:c5",
+            owner = "dtlive:c5",
             authority = "server",
             expectedRevision = actor.providerLease.revision,
             now = 5,
@@ -279,7 +279,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
             "failed projection does not strand materialized lease")
 
         local materialized, materializeReason = hoomans.Materialize(actor, core, {
-            owner = "dthoomans:c5",
+            owner = "dtlive:c5",
             authority = "server",
             expectedRevision = actor.providerLease.revision,
             now = 6,
@@ -302,7 +302,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
         T.equal(actor.providerLease.state, "materialized", "physical lease state")
         T.equal(bodyCount, 1, "one physical body exists")
         local duplicateBody, duplicateBodyReason = hoomans.Materialize(actor, core, {
-            owner = "dthoomans:c5",
+            owner = "dtlive:c5",
             authority = "server",
             expectedRevision = actor.providerLease.revision,
             bodyFactory = function()
@@ -317,7 +317,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
 
         previous = actor
         local dematerialized, dematerializeReason = hoomans.Dematerialize(actor, core, {
-            owner = "dthoomans:c5",
+            owner = "dtlive:c5",
             authority = "server",
             expectedRevision = actor.providerLease.revision,
             body = body,
@@ -338,7 +338,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
 
         previous = actor
         actor, reason = hoomans.Release(actor, core, {
-            owner = "dthoomans:c5",
+            owner = "dtlive:c5",
             authority = "server",
             expectedRevision = actor.providerLease.revision,
             now = 8,
@@ -486,10 +486,10 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
                 end,
             },
         }
-        DTHoomans = { MOD_ID = "DTHoomans", SPAWN_COMMAND = "SpawnTrader" }
+        DTLive = { MOD_ID = "DTLive", SPAWN_COMMAND = "SpawnTrader" }
         Events = { OnClientCommand = { Add = function() end } }
 
-        T.load("DTHoomans", "server", "DTHoomans/DTHoomans_Server.lua")
+        T.load("DTLive", "server", "DTLive/DTLive_Server.lua")
         DTCommon.Integrations = {
             ApplyCapacity = function() return nil, nil, "unhandled" end,
             ResolveDisplayName = function() return nil, "unhandled" end,
@@ -501,7 +501,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
                     return true, false, "access_denied"
                 end
                 local allowed, reason =
-                    DTHoomans.ValidateTraderAccess(current, currentRecord)
+                    DTLive.ValidateTraderAccess(current, currentRecord)
                 return true, allowed, reason
             end,
         }
@@ -627,7 +627,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
                 if string.find(k, "^PsychopatzCore/")
                     or string.find(k, "^DTCommon/")
                     or string.find(k, "^DTAbstract/")
-                    or string.find(k, "^DTHoomans/")
+                    or string.find(k, "^DTLive/")
                     or string.find(k, "^PNC/")
                 then
                     package.loaded[k] = nil
@@ -640,8 +640,8 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
             local DTCOMMON_SHARED = T.path("DTCommon", "shared", "")
             local DTCOMMON_SERVER = T.path("DTCommon", "server", "")
             local DTABSTRACT_SERVER = T.path("DTAbstract", "server", "")
-            local DTHOOMANS_SHARED = T.path("DTHoomans", "shared", "")
-            local DTHOOMANS_SERVER = T.path("DTHoomans", "server", "")
+            local DTLIVE_SHARED = T.path("DTLive", "shared", "")
+            local DTLIVE_SERVER = T.path("DTLive", "server", "")
             local PNC_SERVER = T.path("ProjectHoomans", "server", "")
             package.path = table.concat({
                 CORE_COMMON .. "?.lua",
@@ -650,8 +650,8 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
                 DTCOMMON_SHARED .. "?.lua",
                 DTCOMMON_SERVER .. "?.lua",
                 DTABSTRACT_SERVER .. "?.lua",
-                DTHOOMANS_SHARED .. "?.lua",
-                DTHOOMANS_SERVER .. "?.lua",
+                DTLIVE_SHARED .. "?.lua",
+                DTLIVE_SERVER .. "?.lua",
                 PNC_SERVER .. "?.lua",
                 package.path,
             }, ";")
@@ -745,7 +745,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
             PNC = nil
             DTCommon = nil
             DTAbstract = nil
-            DTHoomans = nil
+            DTLive = nil
 
             require "PsychopatzCore/00_PsychopatzCore_Init"
             local CoreActors = require "PsychopatzCore/Actors/PsychopatzActors"
@@ -828,7 +828,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
         end
 
         -- =========================================================================
-        -- PROFILE B: Expanded DynamicTrading + ProjectHoomans (DTHoomans) — SP & MP
+        -- PROFILE B: Expanded DynamicTrading + ProjectHoomans (DTLive) — SP & MP
         -- =========================================================================
         local function runExpandedProfile(mode)
             local env = buildEnv(mode, true)
@@ -904,7 +904,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
                     if force then
                         caravanTicks = caravanTicks + 1
                         local anchor = PsychopatzCore.WorldReadiness.GetAnchor()
-                        DTHoomans.Caravan.Spawn(anchor.x + 50, anchor.y + 50, anchor.z, nil, nil, {
+                        DTLive.Caravan.Spawn(anchor.x + 50, anchor.y + 50, anchor.z, nil, nil, {
                             traderID = "dt.trader.caravan.world_1",
                             worldManaged = true,
                             presenceMode = "auto",
@@ -915,7 +915,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
                 PublishProjectionIfDirty = function() return true end,
             }
 
-            local Caravan = require "DTHoomans/DTHoomans_CaravanService"
+            local Caravan = require "DTLive/DTLive_CaravanService"
 
             Events.OnServerStarted.Fire()
             if env.isDedicated then
@@ -929,7 +929,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
             T.equal(PsychopatzCore.WorldReadiness.GetStage(), "SIMULATION_ACTIVE",
                 mode .. " Expanded: reaches SIMULATION_ACTIVE")
 
-            -- ProjectHoomans PopulationDirector publishes WorldSeedCommitted -> DTHoomans materializes caravan!
+            -- ProjectHoomans PopulationDirector publishes WorldSeedCommitted -> DTLive materializes caravan!
             PNC.WorldPopulation.Events.WorldSeedCommitted.Publish({
                 worldAgeHours = 18.0,
                 factionCount = 2,
@@ -937,7 +937,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
                 groupCount = 1,
             })
 
-            T.equal(caravanTicks, 1, mode .. " Expanded: WorldSeedCommitted triggered DTHoomans caravan materialization")
+            T.equal(caravanTicks, 1, mode .. " Expanded: WorldSeedCommitted triggered DTLive caravan materialization")
             local persisted = savedTraders["dt.trader.caravan.world_1"]
             T.truthy(persisted ~= nil, mode .. " Expanded: caravan trader record persisted")
             T.equal(persisted.g, "caravan_faction_1", mode .. " Expanded: caravan bound to faction")

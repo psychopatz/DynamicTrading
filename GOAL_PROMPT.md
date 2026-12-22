@@ -5,7 +5,7 @@ Paste the command below into a Luna/Codex session with access to the current Dyn
 ```text
 /goal
 
-Continue unattended development of the CURRENT Dynamic Trading V2 rewrite (DTCommon + DTHoomans + DTAbstract) on the checked-out source. Focus exclusively on a fully working, MarketSense-driven BASIC trading loop. Do NOT inspect or reuse Dynamic Trading Legacy's manual price/item registry.
+Continue unattended development of the CURRENT Dynamic Trading V2 rewrite (DTCommon + DTLive + DTAbstract) on the checked-out source. Focus exclusively on a fully working, MarketSense-driven BASIC trading loop. Do NOT inspect or reuse Dynamic Trading Legacy's manual price/item registry.
 
 Read in this exact order:
 1. Docs/trading/DT_TRADING_AGENT_RUNBOOK.md

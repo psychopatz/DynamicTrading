@@ -876,7 +876,7 @@ function World.ReconcileProviders()
     local fallbackAbstract = Providers and Providers.Get("DTAbstract") or nil
     Service.ForEach(function(traderID, record)
         local provider, providerID, policy = activeProvider(record)
-        -- Mid-save hotswap: if a trader's physical provider (e.g. DTHoomans) is no longer
+        -- Mid-save hotswap: if a trader's physical provider (e.g. DTLive) is no longer
         -- loaded, seamlessly rebind the record to DTAbstract without losing stock/budget/archetype.
         if not provider and providerID and providerID ~= "DTAbstract" and fallbackAbstract
             and policy and policy.actorID and tostring(policy.actorID) ~= ""

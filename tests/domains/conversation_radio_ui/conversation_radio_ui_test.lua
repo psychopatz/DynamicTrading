@@ -233,9 +233,9 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             },
         }
 
-        T.load("DTHoomans", "client", "DTHoomans/DTHoomans_Context.lua")
+        T.load("DTLive", "client", "DTLive/DTLive_Context.lua")
 
-        local Client = DTHoomans.Client
+        local Client = DTLive.Client
         Client.RefreshTraderMap()
         T.equal(Client.GetTraderID("merchant_one"), "dt_caravan_one",
             "merchant maps to its trader")
@@ -542,7 +542,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
                 end,
             },
         }
-        DTHoomans = {
+        DTLive = {
             Caravan = {
                 ResolveTraderDisplayName = function(record)
                     return record.n .. " Canonical"
@@ -557,7 +557,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         }
         getSpecificPlayer = function() return player end
 
-        T.load("DTHoomans", "client", "DTHoomans/DTHoomans_RadioOS.lua")
+        T.load("DTLive", "client", "DTLive/DTLive_RadioOS.lua")
         T.truthy(registered, "physical provider registers with Core")
         local page = registered.list(registered, { offset = 0, limit = 12 })
         T.equal(page.total, 1, "only one nearby physical merchant is listed")
@@ -603,7 +603,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
 
         local SemanticExecution = require "worker/SemanticExecution"
         local Abstract = require "provider/DTAbstract"
-        local Hoomans = require "provider/DTHoomans"
+        local Hoomans = require "provider/DTLive"
 
         local function callbacks()
             return {
@@ -644,12 +644,12 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             callbacks()
         )
         T.truthy(physical, physicalReason)
-        T.equal(physical:describe().providerID, "DTHoomans",
-            "DTHoomans adapter lost provider identity")
+        T.equal(physical:describe().providerID, "DTLive",
+            "DTLive adapter lost provider identity")
         T.equal(physical:describe().materializationMode, "physical",
-            "DTHoomans adapter is not physical")
+            "DTLive adapter is not physical")
         T.equal(physical:submitFrame({ id = "choice-1" }).frame.id, "choice-1",
-            "DTHoomans adapter did not delegate Core frame callback")
+            "DTLive adapter did not delegate Core frame callback")
 
         local missing, missingReason = Abstract.New(nil, {}, {})
         T.equal(missing, nil, "adapter accepted missing Core execution contract")

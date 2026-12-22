@@ -4,7 +4,7 @@
 
 **DEVELOPER COMPLETE — native SP/MP acceptance remains user-owned.**
 
-The U0–U7 implementation is complete in the DynamicTrading worktree. DTCommon now owns one canonical trader-world/commercial lifecycle. DTAbstract and DTHoomans are provider/presentation adapters rather than parallel commercial simulations.
+The U0–U7 implementation is complete in the DynamicTrading worktree. DTCommon now owns one canonical trader-world/commercial lifecycle. DTAbstract and DTLive are provider/presentation adapters rather than parallel commercial simulations.
 
 Native Project Zomboid acceptance is still required before release or publish.
 
@@ -39,21 +39,21 @@ Deleted obsolete production ownership:
 - DTAbstract_ProjectionServer.lua
 - DTAbstract_PresentationClient.lua
 
-### DTHoomans adapter
+### DTLive adapter
 
-DTHoomans retains Hoomans-specific caravan, faction, member, body, mobile-group, resident-excursion participant travel, physical access, and trade presentation mechanics. Canonical community geography is supplied by PsychopatzCore SurvivorWorld.
+DTLive retains Hoomans-specific caravan, faction, member, body, mobile-group, resident-excursion participant travel, physical access, and trade presentation mechanics. Canonical community geography is supplied by PsychopatzCore SurvivorWorld.
 
 Commercial destination, location, arrival, visit, exchange, and cooldown state route through DTCommon.
 
 Deleted obsolete production ownership:
 
-- DTHoomans_CaravanLifecycle.lua
+- DTLive_CaravanLifecycle.lua
 
 ## Verified invariants
 
-- no direct DTAbstract to DTHoomans production references;
-- no direct DTHoomans to DTAbstract production references;
-- no PNC, DTHoomans, or DTAbstract implementation references under DTCommon production Lua;
+- no direct DTAbstract to DTLive production references;
+- no direct DTLive to DTAbstract production references;
+- no PNC, DTLive, or DTAbstract implementation references under DTCommon production Lua;
 - one commercial lifecycle tick: DTCommon_TraderWorldRuntime;
 - representation maintenance is a separate bounded DTCommon tick;
 - native physical caravans are not auto-dematerialized;
@@ -102,14 +102,14 @@ The trader-world-specific cross-adopter failure found during implementation was 
 Two unrelated unstaged edits remain preserved and must not be included in this goal commit:
 
 - Contents/mods/DTAbstract/42.20/mod.info
-- Contents/mods/DTHoomans/42.20/mod.info
+- Contents/mods/DTLive/42.20/mod.info
 
 ## Remaining acceptance
 
 User-owned native Project Zomboid validation:
 
 - standalone DTAbstract;
-- DTHoomans physical traders and caravans;
+- DTLive physical traders and caravans;
 - approach, materialize, move, leave, dematerialize;
 - resident trader excursion;
 - save and reload while abstract and materialized;

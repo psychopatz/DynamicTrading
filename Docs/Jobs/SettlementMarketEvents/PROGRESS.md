@@ -73,7 +73,7 @@ Published implementation-validation head used for M10H-H:
 
 The unrelated local edit remains preserved and outside all M10H commits:
 
-`Contents/mods/DTHoomans/42.20/media/lua/shared/DTHoomans/DTHoomans_Conversation.lua`
+`Contents/mods/DTLive/42.20/media/lua/shared/DTLive/DTLive_Conversation.lua`
 
 ## Accepted foundation — M0 through M10G
 
@@ -370,7 +370,7 @@ Clean published archive paired with published Core/Hoomans:
 
 - full DynamicTrading suite: **41/41 PASS**.
 
-The unrelated local `DTHoomans_Conversation.lua` modification was never staged, reset, stashed, overwritten or committed.
+The unrelated local `DTLive_Conversation.lua` modification was never staged, reset, stashed, overwritten or committed.
 
 ## Performance and architecture evidence
 
