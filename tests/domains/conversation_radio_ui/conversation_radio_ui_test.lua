@@ -1640,7 +1640,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
 
         -- Load ProjectHoomans ConvoEngine Registry if sibling repo exists
         local phRoot = "/home/psychopatz/Zomboid/Workshop/ProjectHoomans/Contents/mods/ProjectHoomans"
-        local probe = io.open(phRoot .. "/common/media/lua/shared/PNC/ConvoEngine/Registry.lua", "r")
+        local probe = io.open(phRoot .. "/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/PNC/ConvoEngine/Registry.lua", "r")
         if probe then
             probe:close()
             package.path = phRoot .. "/common/media/lua/shared/?.lua;" .. package.path
