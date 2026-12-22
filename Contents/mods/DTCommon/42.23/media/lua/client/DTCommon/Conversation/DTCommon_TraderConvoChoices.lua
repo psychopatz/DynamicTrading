@@ -10,6 +10,10 @@ local SemanticFoundation = require "PsychopatzCore/ConvoEngine/Foundation"
 local TopicRegistry = require "PsychopatzCore/ConvoEngine/TopicRegistry"
 local DTConvoPack = require "DTCommon/Conversation/Pack"
 local SocialLines = require "PsychopatzCore/Conversation/PsychopatzConversationSocialLines"
+local Stories = require "PsychopatzCore/ConvoEngine/DialogueStories"
+local SocialBonds = require "PsychopatzCore/Actors/PsychopatzSocialBonds"
+pcall(require, "PsychopatzCore/Dialogue/Stories/social_core_stories")
+pcall(require, "DTCommon/Dialogue/Stories/trader_social")
 
 if DTConvoPack and type(DTConvoPack.Register) == "function" then
     DTConvoPack.Register()
@@ -365,6 +369,68 @@ function Choices.BuildLandingChoices(liveCtx, params)
                 choices[#choices + 1] = rc
             end
         end
+    end
+
+    if not isGuardSpeaker and Stories and type(Stories.OpenInSession) == "function" then
+        local function openTraderStory(storyID, sessionObj)
+            local conv = PsychopatzCore and PsychopatzCore.Conversation or nil
+            local host = conv and type(conv.GetActiveHost) == "function" and conv.GetActiveHost(actorID) or nil
+            local sess = sessionObj or (host and host.session) or (conv and conv.instance and conv.instance.session)
+            if not sess then return false end
+            local storyCtx = SocialBonds.BuildDialogueContext({
+                actorID = actorID,
+                role = role,
+                relationship = relationship,
+                bond = relationship and relationship.bond,
+                channel = mode == "radio" and "radio" or "in_person",
+                factionName = ctx.factionName,
+                listener = { name = ctx.playerSelfLabel },
+            })
+            return Stories.OpenInSession(sess, storyID, storyCtx, {
+                actorID = actorID,
+                targetKey = "player:local",
+                returnNode = "landing",
+                allowBackout = true,
+                onAction = function(actID)
+                    if actID == "trade" then
+                        local client = DTCommon and DTCommon.Client
+                        if client and type(client.OpenTrader) == "function" then
+                            client.OpenTrader(traderID, {
+                                mode = "trade", accessMode = mode,
+                                actorID = actorID, npcID = actorID, provider = provider,
+                            })
+                            return true
+                        end
+                    elseif actID == "summon_caravan" then
+                        Topics.RequestRouteToPlayer(traderID)
+                        return true
+                    end
+                    return false
+                end,
+            })
+        end
+        choices[#choices + 1] = {
+            id = "dt.story.market_talk",
+            text = "Talk market and supply routes",
+            utterance = "How's the market looking out on the roads?",
+            log = false,
+            suppressNextPrompt = true,
+            action = function(_, sessionObj)
+                openTraderStory("dt.trader.market_negotiation", sessionObj)
+            end,
+            order = 46,
+        }
+        choices[#choices + 1] = {
+            id = "dt.story.road_checkin",
+            text = "Catch up - how are you holding up?",
+            utterance = "How are you holding up out there?",
+            log = false,
+            suppressNextPrompt = true,
+            action = function(_, sessionObj)
+                openTraderStory("core.social.bond_checkin", sessionObj)
+            end,
+            order = 47,
+        }
     end
 
     if not isGuardSpeaker then
