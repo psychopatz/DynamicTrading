@@ -570,7 +570,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
         require "DTCommon/Registries/FluidCommerceRegistry"
         T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/Fluids")
         local Presets = T.load(
-            "DTCommon", "common", "DTCommon/DTCommon_TraderPresets.lua")
+            "DTCommon", "shared", "DTCommon/DTCommon_TraderPresets.lua")
 
         local trader = Actors.Archetypes:Get("general")
         local guard = Actors.Archetypes:Get("guard.shotgun")
