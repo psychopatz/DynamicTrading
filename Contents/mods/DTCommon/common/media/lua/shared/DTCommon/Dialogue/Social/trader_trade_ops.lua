@@ -206,6 +206,30 @@ Dialogue.Define({
 
         ["dt.trader.referral"] = {
             {
+                id = "dt_ref_kin",
+                when = { bondClass = { "family", "lover" }, isEstranged = false },
+                lines = {
+                    "Go talk to our merchant, {listener.vocative} - tell them you're with me and they'll treat you right.",
+                    "I'm just pulling watch, {listener.vocative}. Flag our trader down for the good stock.",
+                },
+            },
+            {
+                id = "dt_ref_warm",
+                when = { stance = "positive" },
+                lines = {
+                    "I'm just on security duty - head over to our merchant, they've got fresh gear packed.",
+                    "Good seeing you - our trader's got the pack open if you're looking to barter.",
+                },
+            },
+            {
+                id = "dt_ref_neg",
+                when = { stance = "negative" },
+                lines = {
+                    "Wrong person. Take your business to the merchant and keep your hands visible.",
+                    "I'm security, not a clerk. Deal with our trader or move along.",
+                },
+            },
+            {
                 id = "dt_ref_radio",
                 when = { channel = "radio" },
                 lines = {
@@ -433,32 +457,71 @@ Dialogue.Define({
 
         ["dt.trader.about_you_prompt"] = {
             {
-                id = "dt_ay_warm",
-                when = { familiarity = { min = 45 } },
-                lines = { "Sure thing - what do you want to know about me?" },
+                id = "dt_ay_kin",
+                when = { bondClass = { "family", "lover" }, isEstranged = false },
+                lines = {
+                    "You already know half my stories, {listener.vocative} - what else are you curious about?",
+                    "Ask away, {listener.vocative}. Nothing to hide from you.",
+                },
             },
             {
-                id = "dt_ay_cautious",
-                when = { familiarity = { max = 14 } },
-                lines = { "Depends on what you're asking. What about me?" },
+                id = "dt_ay_warm",
+                when = { stance = "positive" },
+                lines = {
+                    "Sure thing - what do you want to know about me?",
+                    "Always happy to chat with a straight shooter. Ask away.",
+                },
+            },
+            {
+                id = "dt_ay_neg",
+                when = { stance = "negative" },
+                lines = {
+                    "Depends on why you're asking. Make it quick.",
+                    "Not big on sharing my life story with everyone on the road. What do you want?",
+                },
             },
             {
                 id = "dt_ay_default",
                 tier = "fallback",
-                lines = { "What do you want to know about me?" },
+                lines = {
+                    "What do you want to know about me?",
+                    "Go ahead - ask what you want to know.",
+                },
             },
         },
 
         ["dt.trader.identity_prompt"] = {
             {
+                id = "dt_idp_kin",
+                when = { bondClass = { "family", "lover" }, isEstranged = false },
+                lines = {
+                    "Very funny - you know who I am, {listener.vocative}.",
+                    "Didn't forget my name already, did you?",
+                },
+            },
+            {
                 id = "dt_idp_warm",
-                when = { familiarity = { min = 25 } },
-                lines = { "Tell me your name first, and I'll give you mine." },
+                when = { stance = "positive" },
+                lines = {
+                    "Tell me your name first, and I'll gladly give you mine.",
+                    "Fair swap - give me your name and I'll tell you who you're trading with.",
+                },
+            },
+            {
+                id = "dt_idp_neg",
+                when = { stance = "negative" },
+                lines = {
+                    "Names cost trust out here. Give me yours first.",
+                    "Not handing out my name to strangers. Who's asking?",
+                },
             },
             {
                 id = "dt_idp_default",
                 tier = "fallback",
-                lines = { "Who's asking? Tell me your name first." },
+                lines = {
+                    "Who's asking? Tell me your name first.",
+                    "Start with your name and I'll tell you mine.",
+                },
             },
         },
     },
