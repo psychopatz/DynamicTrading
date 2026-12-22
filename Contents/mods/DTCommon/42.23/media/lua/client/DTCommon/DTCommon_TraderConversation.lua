@@ -360,7 +360,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
         spec.factionName = (faction and faction.factionName) or (knowledge and knowledge.factionName) or nil
         spec.factionPresentation = (knowledge and knowledge.factionPresentation)
             or (faction and (faction.presentation or faction.banner)) or nil
-        spec.factionEmblem = (faction and faction.emblem) or nil
+        spec.factionBanner = (faction and faction.banner) or nil
         spec.factionColor = (faction and faction.color) or nil
     end
 

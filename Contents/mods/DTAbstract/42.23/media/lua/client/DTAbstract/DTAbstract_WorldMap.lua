@@ -14,7 +14,7 @@ local MarkerDiagnostics = require
     "PsychopatzCore/UI/Map/PsychopatzMapMarkerDiagnostics"
 local MapHost = require "PsychopatzCore/UI/Map/PsychopatzMapHost"
 local BannerRenderer = require
-    "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"
+    "PsychopatzCore/UI/Components/PsychopatzFactionBannerRenderer"
 require "DTCommon/DTCommon_TraderPresentation"
 
 WorldMap.Enabled = WorldMap.Enabled ~= false
@@ -115,7 +115,7 @@ function WorldMap.GetDiscoveryMarkers(showAll)
                     factionKnown = factionKnown,
                     factionName = entity.factionName,
                     factionPresentation = entity.factionPresentation,
-                    factionEmblem = entity.factionEmblem,
+                    factionBanner = entity.factionBanner,
                     factionColor = entity.factionColor,
                 }) or nil
             markers[#markers + 1] = {
@@ -135,7 +135,7 @@ function WorldMap.GetDiscoveryMarkers(showAll)
                 factionKnown = factionKnown,
                 factionName = entity.factionName,
                 factionPresentation = entity.factionPresentation,
-                factionEmblem = entity.factionEmblem,
+                factionBanner = entity.factionBanner,
                 banner = banner,
                 approximate = entity.approximate == true,
                 color = color,
@@ -259,7 +259,7 @@ function WorldMap.Render(map)
                     local bw, bh = 18, 26
                     BannerRenderer.DrawBanner(
                         map,
-                        banner.emblem,
+                        banner.banner,
                         uiX - bw / 2,
                         uiY - bh / 2,
                         bw,
@@ -268,7 +268,7 @@ function WorldMap.Render(map)
                             alpha = color.a or 1,
                             accentColor = banner.accentColor or color,
                             fallbackGlyph = banner.glyph,
-                            useEmblemBackground = true,
+                            useBannerBackground = true,
                         }
                     )
                     labelY = uiY + bh / 2 + 4
