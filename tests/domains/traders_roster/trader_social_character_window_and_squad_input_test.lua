@@ -249,6 +249,18 @@ T.suite("traders_roster.trader_social_character_window_and_squad_input", functio
         T.equal(squadRes.responses[3].speakerID, "guard_3", "third squad member chimes in")
         T.falsy(string.find(tostring(squadRes.responses[3].speakerName), "SecretGuard", 1, true), "unknown guard never leaks SecretGuard")
     end)
+
+    T.test("sandbox_translations_contain_no_invalid_java_percent_format_specifiers", function()
+        local enPath = T.layerRoot("runtime_shared") .. "Translate/EN/Sandbox.json"
+        local tlPath = T.layerRoot("runtime_shared") .. "Translate/TL/Sandbox.json"
+        for _, path in ipairs({ enPath, tlPath }) do
+            local fh = io.open(path, "r")
+            T.truthy(fh ~= nil, "Sandbox.json exists: " .. tostring(path))
+            local text = fh:read("*a")
+            fh:close()
+            T.falsy(string.find(text, "%)", 1, true), "no unescaped %) Java Formatter crash in " .. tostring(path))
+        end
+    end)
 end)
 
 return T.finish("traders_roster.trader_social_character_window_and_squad_input")

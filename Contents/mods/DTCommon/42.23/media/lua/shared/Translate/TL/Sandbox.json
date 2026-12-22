@@ -8,7 +8,7 @@
     "Sandbox_DTCommon.SeparateTraderPool_tooltip": "Kapag naka-on, hiwalay ang populasyon ng mangangalakal sa general survivor group pool.",
     "Sandbox_DTCommon.StockItemsPerTrader": "Bilang ng Paninda Bawat Mangangalakal",
     "Sandbox_DTCommon.StockItemsPerTrader_tooltip": "Bilang ng iba't ibang item ng MarketSense na ibebenta ng bagong mangangalakal.",
-    "Sandbox_DTCommon.ModdedItemMixPercent": "Bahagi ng Modded Items (%)",
+    "Sandbox_DTCommon.ModdedItemMixPercent": "Bahagi ng Modded Items (Porsyento)",
     "Sandbox_DTCommon.ModdedItemMixPercent_tooltip": "Target na porsyento ng mga slot na nakalaan sa mga kwalipikadong Workshop modded items.",
     "Sandbox_DTCommon.BroadcastPlayerNamesInMarketNews": "Ipakita ang Pangalan ng Player sa Balita",
     "Sandbox_DTCommon.BroadcastPlayerNamesInMarketNews_tooltip": "Kapag naka-on sa multiplayer, maaaring banggitin ng balita sa merkado ang pangalan ng player na nagpabago ng presyo.",
