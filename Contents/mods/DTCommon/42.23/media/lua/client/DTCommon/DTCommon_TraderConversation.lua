@@ -304,7 +304,30 @@ function Conversation.BuildSpec(traderID, actorID, options)
             fallback = "Stranger", includeRole = true, provider = semanticOptions.provider,
         }) or nil
 
-    local spec = {
+    local spec
+    local function resolveLiveMemberInputs(targetActorID)
+        local liveID = tostring(targetActorID or (spec and spec.npcID) or actorID)
+        local liveRecord = Context.RecordFor(traderID) or record
+        local liveProj = Context.ResolveActorReference(liveID) or projection
+        local liveKnow = Context.ActorKnowledge(liveID, liveProj, options, liveRecord) or knowledge
+        local liveCanonical = Context.DisplayName(liveProj, liveRecord, options.displayName)
+        local liveName = TraderReferral.FormatPublicLabel(
+            liveKnow and liveKnow.knownName or liveCanonical,
+            liveKnow and liveKnow.nameKnown == true,
+            liveKnow,
+            { fallback = "Stranger" }
+        )
+        local liveRole = Context.RoleFor(liveProj, options)
+        if leaderID ~= "" and liveID ~= leaderID and (liveRole == "trader" or liveRole == "member" or liveRole == "") then
+            liveRole = "guard"
+        end
+        local liveSemOpts = {}
+        for k, v in pairs(semanticOptions) do liveSemOpts[k] = v end
+        liveSemOpts.role = liveRole
+        return liveID, liveName, liveProj, liveRecord, liveSemOpts, liveKnow
+    end
+
+    spec = {
         namespace = DTCommon.TRADER_NAMESPACE or "DT.trader",
         npcID = actorID, sourceActorID = sourceActorID, npcName = name, publicName = publicLabel,
         choicePartVisible = (options.sceneMode ~= "squad"),
@@ -333,13 +356,16 @@ function Conversation.BuildSpec(traderID, actorID, options)
         actorConversation = {
             id = DTCommon.TRADER_NAMESPACE or "DT.trader",
             createService = function(view)
-                return Policy.CreateService(view, traderID, actorID, name, projection, Context.RecordFor(traderID) or record, semanticOptions, knowledge)
+                local liveID, liveName, liveProj, liveRecord, liveSemOpts, liveKnow = resolveLiveMemberInputs()
+                return Policy.CreateService(view, traderID, liveID, liveName, liveProj, liveRecord, liveSemOpts, liveKnow)
             end,
             buildContext = function()
-                return Policy.ContextFor(traderID, actorID, name, projection, Context.RecordFor(traderID) or record, semanticOptions, knowledge)
+                local liveID, liveName, liveProj, liveRecord, liveSemOpts, liveKnow = resolveLiveMemberInputs()
+                return Policy.ContextFor(traderID, liveID, liveName, liveProj, liveRecord, liveSemOpts, liveKnow)
             end,
             onResult = function(_, _, result)
-                return Policy.HandleSemanticResult(traderID, actorID, projection, Context.RecordFor(traderID) or record, result)
+                local liveID, _, liveProj, liveRecord = resolveLiveMemberInputs()
+                return Policy.HandleSemanticResult(traderID, liveID, liveProj, liveRecord, result)
             end,
         },
         extensionParts = {
@@ -430,6 +456,141 @@ function Conversation.BuildSpec(traderID, actorID, options)
                 return true
             end
             if #squadMembers >= 2 then
+                local function buildKnownSquadParticipants()
+                    local out = {}
+                    for i = 1, #squadMembers do
+                        local m = squadMembers[i]
+                        local mid = m and tostring(m.actorID or "") or ""
+                        if mid ~= "" then
+                            local mk = TraderReferral and type(TraderReferral.GetKnowledge) == "function"
+                                and TraderReferral.GetKnowledge(mid) or nil
+                            local knownName = (mk and mk.nameKnown == true and mk.knownName)
+                                or (mk and mk.nicknameKnown == true and mk.knownNickname)
+                                or nil
+                            if type(knownName) == "string" and knownName ~= "" then
+                                local first = string.match(knownName, "^(%S+)") or knownName
+                                out[#out + 1] = {
+                                    id = mid,
+                                    name = knownName,
+                                    fullName = knownName,
+                                    firstName = first,
+                                }
+                            end
+                        end
+                    end
+                    return out
+                end
+                conversationContext.groupParticipants = buildKnownSquadParticipants()
+                conversationContext.squadInputMode = "single"
+                spec.multiline = true
+                spec.maxInputLines = 4
+                spec.maxInputHeight = 96
+                spec.initialMode = "single"
+                spec.modeButtons = {
+                    {
+                        id = "single",
+                        mode = "single",
+                        title = { key = "UI_PsychopatzConversation_LLM_ModeNearest", fallback = "SINGLE NPC" },
+                        image = "media/ui/MP/mp_ui_emptyServer.png",
+                    },
+                    {
+                        id = "squad",
+                        mode = "squad",
+                        title = { key = "UI_PsychopatzConversation_LLM_ModeSquad", fallback = "WHOLE SQUAD" },
+                        image = "media/ui/MP/mp_ui_playerCount.png",
+                    },
+                }
+                spec.onModeChanged = function(_, nextMode)
+                    conversationContext.squadInputMode = (nextMode == "squad") and "squad" or "single"
+                    conversationContext.groupParticipants = buildKnownSquadParticipants()
+                    return true
+                end
+                local function resolveMentionedSquadMembers(rawText)
+                    local lower = " " .. string.lower(tostring(rawText or "")) .. " "
+                    local mentioned = {}
+                    local seenMention = {}
+                    local knownList = buildKnownSquadParticipants()
+                    conversationContext.groupParticipants = knownList
+                    for i = 1, #knownList do
+                        local p = knownList[i]
+                        local aliases = { p.firstName, p.name }
+                        for a = 1, #aliases do
+                            local al = string.lower(tostring(aliases[a] or ""))
+                            if al ~= "" and (string.find(lower, "@" .. al, 1, true)
+                                or string.find(lower, " " .. al .. " ", 1, true)
+                                or string.find(lower, " " .. al .. ",", 1, true)
+                                or string.find(lower, " " .. al .. "?", 1, true)
+                                or string.find(lower, " " .. al .. "!", 1, true))
+                            then
+                                if not seenMention[p.id] then
+                                    seenMention[p.id] = true
+                                    mentioned[#mentioned + 1] = p.id
+                                end
+                                break
+                            end
+                        end
+                    end
+                    return mentioned
+                end
+                spec.actorConversation.submitMulti = function(view, value)
+                    local mentioned = resolveMentionedSquadMembers(value)
+                    local modeNow = tostring(conversationContext.squadInputMode or "single")
+                    if modeNow ~= "squad" and #mentioned == 0 then
+                        return false
+                    end
+                    local targetIDs = {}
+                    if #mentioned > 0 then
+                        for i = 1, math.min(3, #mentioned) do
+                            targetIDs[#targetIDs + 1] = mentioned[i]
+                        end
+                    else
+                        local activeID = tostring(
+                            (view and view.squadStage and view.squadStage.activeActorID)
+                            or spec.npcID
+                            or actorID
+                        )
+                        if activeID ~= "" then targetIDs[#targetIDs + 1] = activeID end
+                        for i = 1, #squadMembers do
+                            local mid = tostring(squadMembers[i] and squadMembers[i].actorID or "")
+                            if mid ~= "" and mid ~= activeID then
+                                targetIDs[#targetIDs + 1] = mid
+                                if #targetIDs >= 3 then break end
+                            end
+                        end
+                    end
+                    if #targetIDs == 0 then return false end
+                    local responses = {}
+                    for i = 1, #targetIDs do
+                        local mid = targetIDs[i]
+                        local liveID, liveName, liveProj, liveRecord, liveSemOpts, liveKnow = resolveLiveMemberInputs(mid)
+                        local svc = Policy.CreateService(view, traderID, liveID, liveName, liveProj, liveRecord, liveSemOpts, liveKnow)
+                        local mCtx = Policy.ContextFor(traderID, liveID, liveName, liveProj, liveRecord, liveSemOpts, liveKnow)
+                        if svc and type(svc.Submit) == "function" then
+                            local res = svc:Submit(value, mCtx, {})
+                            if type(res) == "table" and res.accepted == true then
+                                Policy.HandleSemanticResult(traderID, liveID, liveProj, liveRecord, res)
+                                local memberLabel = Squad.ResolveMemberName(
+                                    traderID, liveID, liveRecord,
+                                    (leaderID ~= "" and liveID == leaderID),
+                                    semanticOptions.provider
+                                ) or liveName
+                                for r = 1, #(res.responses or {}) do
+                                    local respItem = res.responses[r]
+                                    local rText = type(respItem) == "table" and (respItem.text or respItem.fallback) or tostring(respItem or "")
+                                    if type(rText) == "string" and rText ~= "" then
+                                        responses[#responses + 1] = {
+                                            text = rText,
+                                            fallback = rText,
+                                            speakerID = liveID,
+                                            speakerName = memberLabel,
+                                        }
+                                    end
+                                end
+                            end
+                        end
+                    end
+                    return true, { actorID = targetIDs[1], responses = responses }
+                end
                 local function cycleSquadStage(view, delta)
                     local currentID = tostring(
                         (view and view.squadStage and view.squadStage.activeActorID)

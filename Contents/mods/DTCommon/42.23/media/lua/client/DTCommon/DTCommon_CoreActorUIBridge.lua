@@ -237,6 +237,13 @@ function Bridge.Install()
             local factionName = rec.factionName or rec.faction or ca.factionName or nil
             local traits = normalizeTraits(rec.traits or ca.traits, actorID)
             local gossipSections = buildMarketGossipSections(rec)
+            local socialClient = PsychopatzCore and PsychopatzCore.ActorSocialClient or nil
+            local socialState = socialClient and type(socialClient.GetState) == "function"
+                and socialClient.GetState(actorID) or nil
+            if not socialState and socialClient and type(socialClient.RequestSnapshot) == "function" then
+                pcall(socialClient.RequestSnapshot, actorID)
+                socialState = type(socialClient.GetState) == "function" and socialClient.GetState(actorID) or nil
+            end
             return {
                 displayName = tostring(rec.n or rec.displayName or "Trader"),
                 archetype = humanize(roleRaw, "Trader"),
@@ -248,6 +255,7 @@ function Bridge.Install()
                 dossierSections = gossipSections,
                 statusLabel = humanize(statusRaw, "Idle"),
                 portraitSpec = portraitSpec,
+                socialState = socialState,
                 extraInfoRows = traderPlayerInfoRows(rec),
             }
         end)
