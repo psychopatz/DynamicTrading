@@ -1,5 +1,5 @@
 -- DynamicTrading road-news and radio broadcast rumor pool.
--- Hand-converted from trader_small_talk.convo (weather merged into Core env_hooks.lua).
+-- Self-registering Lua Dialogue pack.lua).
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 

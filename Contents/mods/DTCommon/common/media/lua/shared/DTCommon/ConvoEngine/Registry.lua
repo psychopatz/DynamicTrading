@@ -1,4 +1,6 @@
--- Hand-maintained Dynamic Trading ConvoEngine runtime registry.
+-- Dynamic Trading ConvoEngine runtime registry.
+-- Spoken topics live in DTCommon/Conversation/Pack.lua (TopicRegistry slices)
+-- and dialogue pools live in DTCommon/Dialogue/**/*.lua (self-registering).
 DTCommon = DTCommon or {}
 DTCommon.ConvoEngine = DTCommon.ConvoEngine or {}
 local Registry = DTCommon.ConvoEngine.Registry or {}
@@ -6,10 +8,7 @@ DTCommon.ConvoEngine.Registry = Registry
 Registry.OWNER = "DTCommon"
 Registry.REGISTRY_NAMESPACE = "DTCommon.ConvoEngine.Registry"
 Registry.REGISTRY_MODULE = "DTCommon/ConvoEngine/Registry"
-Registry.SCHEMA = "pnc.conversation.model.v1"
 Registry.VERSION = 1
-Registry.CONTENT_FINGERPRINT = "0c0dd14df241eb4b742a95ede0729f2131a3ac66d66cb1497ea50aff9d9e9e39"
-Registry.WHOLE_MODEL_FINGERPRINT = "bb22b990a614888d5403a3113377d52bba82953f9222d69bfc491df6a6db09c2"
 Registry.PHRASE_FAMILIES = {}
 Registry.PLAYER_CHOICES = {}
 Registry.PATTERNS = {}
@@ -23,99 +22,6 @@ Registry.CONVO_PLANS = {}
 Registry.CONVO_RESPONSE_TEMPLATES = {}
 Registry.CONVO_REPLY_INDEX = {}
 Registry.UI = {}
-local function appendContent(loaded)
-    if type(loaded) ~= "table" then return end
-    for key, value in pairs(loaded) do Registry.PHRASE_FAMILIES[key] = value end
-end
-local function appendContentChoices(loaded)
-    if type(loaded) ~= "table" then return end
-    for key, value in pairs(loaded) do Registry.PLAYER_CHOICES[key] = value end
-end
-local function appendPatterns(loaded)
-    if type(loaded) ~= "table" then return end
-    for _, value in ipairs(loaded) do Registry.PATTERNS[#Registry.PATTERNS + 1] = value end
-end
-local function appendResponses(loaded)
-    if type(loaded) ~= "table" then return end
-    for _, value in ipairs(loaded) do Registry.RESPONSE_POOLS[#Registry.RESPONSE_POOLS + 1] = value end
-end
-local function appendFlows(loaded)
-    if type(loaded) ~= "table" then return end
-    for _, value in ipairs(loaded) do Registry.FLOWS[#Registry.FLOWS + 1] = value end
-end
-local function appendPacks(loaded)
-    if type(loaded) ~= "table" then return end
-    for _, value in ipairs(loaded) do Registry.PACKS[#Registry.PACKS + 1] = value end
-end
-local function appendConvoPlans(loaded)
-    if type(loaded) ~= "table" then return end
-    for _, value in ipairs(loaded) do
-        if type(value) == "table" and value.id then
-            Registry.CONVO_PLANS[tostring(value.id)] = value
-            local payload = value.payload
-            local metadata = type(payload) == "table" and payload.metadata or nil
-            local templateID = type(metadata) == "table" and metadata.responseTemplateID or nil
-            if type(templateID) == "string" and templateID ~= "" then
-                Registry.CONVO_RESPONSE_TEMPLATES[templateID] = true
-            end
-            if type(value.exchangeFamily) == "table" or (type(payload) == "table" and payload.say ~= nil) then
-                Registry.CONVO_RESPONSE_TEMPLATES[tostring(value.id)] = true
-            end
-            local replies = type(value.exchangeFamily) == "table" and value.exchangeFamily.replies or nil
-            if type(replies) == "table" then
-                for outcomeName, _ in pairs(replies) do
-                    local outcomeTemplateID = tostring(value.id) .. "." .. tostring(outcomeName)
-                    Registry.CONVO_RESPONSE_TEMPLATES[outcomeTemplateID] = true
-                    Registry.CONVO_REPLY_INDEX[outcomeTemplateID] = {
-                        plan = value,
-                        outcome = tostring(outcomeName),
-                    }
-                end
-            end
-            local outputs = type(payload) == "table" and payload.outputs or nil
-            if type(outputs) == "table" then
-                for _, output in pairs(outputs) do
-                    local outputTemplate = type(output) == "table" and output.contentTemplateID or nil
-                    if type(outputTemplate) == "string" and outputTemplate ~= "" then
-                        Registry.CONVO_RESPONSE_TEMPLATES[outputTemplate] = true
-                    end
-                end
-            end
-            if value.kind == "behavior" or value.kind == "beat" then
-                local view = {}
-                if type(payload) == "table" then
-                    for pk, pv in pairs(payload) do view[pk] = pv end
-                end
-                view.id = value.id
-                if value.owner ~= nil then view.owner = value.owner end
-                if value.domain ~= nil then view.domain = value.domain end
-                if value.domainPath ~= nil then view.domainPath = value.domainPath end
-                if value.when ~= nil then view.when = value.when end
-                if value.kind == "behavior" then
-                    if view.version == nil then view.version = 1 end
-                    if view.mode == nil then view.mode = "beat" end
-                    if view.baseRelevance == nil then view.baseRelevance = 0.5 end
-                    Registry.BEHAVIORS[#Registry.BEHAVIORS + 1] = view
-                else
-                    if view.version == nil then view.version = 1 end
-                    if view.baseRelevance == nil then view.baseRelevance = 0.5 end
-                    if view.cooldownTurns == nil then view.cooldownTurns = 0 end
-                    if view.maxTurns == nil then view.maxTurns = 6 end
-                    Registry.BEATS[#Registry.BEATS + 1] = view
-                end
-            end
-        end
-    end
-end
-local function appendUI(loaded)
-    if type(loaded) ~= "table" then return end
-    for _, value in ipairs(loaded) do Registry.UI[#Registry.UI + 1] = value end
-end
--- Legacy Packs/Dialogue/Trading, Dialogue/Trading, and UI/Dialogue/Trading shards
--- were retired in favor of DTCommon/Conversation/Pack.lua (TopicRegistry vertical slices).
-for key, family in pairs(Registry.PHRASE_FAMILIES) do
-    if type(family) == "table" and family.id then Registry.PHRASE_FAMILIES[key] = family end
-end
 function Registry.FamilyFor(templateID, style)
     local family = Registry.PHRASE_FAMILIES[tostring(templateID or "")]
     if type(family) ~= "table" then return nil end

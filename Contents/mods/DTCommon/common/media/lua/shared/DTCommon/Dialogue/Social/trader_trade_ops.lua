@@ -1,5 +1,5 @@
 -- DynamicTrading trade reply, guard watch, occupation, and referral pools.
--- Hand-converted from trader_trading.convo with 1993 Knox Country voice,
+-- Self-registering Lua Dialogue pack.
 -- auto-priority, rich variety, and weak-signal/trait predicates.
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"

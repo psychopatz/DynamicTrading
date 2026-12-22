@@ -1,4 +1,4 @@
--- DynamicTrading insult reactions (hand-converted from trader_social_ext.convo;
+-- DynamicTrading insult reactions (hand-converted from trader_social_extDialogue;
 -- removed Fallout slang "caps" in favor of grounded 1993 Knox Country phrasing).
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"

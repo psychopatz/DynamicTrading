@@ -1,5 +1,5 @@
 -- DynamicTrading squad ambient greetings & NPC-NPC caravan banter.
--- Hand-converted from squad_ambient.convo (feeds DialogueCircle directly).
+-- Self-registering Lua Dialogue pack.
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 

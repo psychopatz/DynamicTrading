@@ -1,5 +1,5 @@
 -- DynamicTrading market rumors & buying policy pools.
--- Hand-converted from trader_market_rumors.convo with expanded variety.
+-- Self-registering Lua Dialogue pack.
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 

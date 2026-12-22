@@ -1,4 +1,4 @@
--- DynamicTrading shared NLU policy & .convo response dispatch (all surfaces).
+-- DynamicTrading shared NLU policy & Dialogue response dispatch (all surfaces).
 -- Kahlua2-safe Lua 5.1.
 
 DTCommon = DTCommon or {}

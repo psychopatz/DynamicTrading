@@ -164,7 +164,7 @@ DTCommon.RegisterFluidCommerce("Biodiesel", {
 
 ## 5. Extend Trader Market Rumor Dialogue (`Dialogue`)
 
-Add a self-registering Lua pack under `Contents/mods/MyMod/common/media/lua/shared/MyMod/Dialogue/my_rumors.lua` (PZ Build 42 loads it automatically; no manifest or `ConvoDSL` registration needed):
+Add a self-registering Lua pack under `Contents/mods/MyMod/common/media/lua/shared/MyMod/Dialogue/my_rumors.lua` (PZ Build 42 loads it automatically; no manifest or `Dialogue` registration needed):
 ```lua
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 
