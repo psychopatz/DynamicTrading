@@ -9,6 +9,55 @@ Dialogue.Define({
     pools = {
         ["actor.opening.lead"] = {
             {
+                id = "dt_open_trader_family_ip",
+                when = { role = "trader", bondClass = "family", relBond = { "parent", "child", "sibling", "family" }, isEstranged = false, channel = "in_person" },
+                lines = {
+                    "Well look who wandered up to my pack - good to see family still breathing! Need anything from the stock?",
+                    "Hey {listener.vocative}! You don't have to stand in line like a customer - what do you need?",
+                    "Always a relief catching family out on the road. Come take a look at what I've got.",
+                },
+            },
+            {
+                id = "dt_open_trader_family_radio",
+                when = { role = "trader", bondClass = "family", relBond = { "parent", "child", "sibling", "family" }, isEstranged = false, channel = "radio" },
+                lines = {
+                    "Copy that - glad to hear family on this band! You holding up alright?",
+                    "Reading you clear, {listener.vocative}. Need supplies, or just checking in?",
+                },
+            },
+            {
+                id = "dt_open_trader_estranged_ip",
+                when = { role = "trader", bondClass = "family", isEstranged = true, channel = "in_person" },
+                lines = {
+                    "Don't expect a family discount. State what you're buying and keep moving.",
+                    "Yeah, I know who you are. Business is business - what do you want?",
+                },
+            },
+            {
+                id = "dt_open_trader_lover_ip",
+                when = { role = "trader", relBond = { "lover", "spouse" }, channel = "in_person" },
+                lines = {
+                    "Best customer on the road just walked up. Missed you - want to look over the pack?",
+                    "Hey love. Set aside a couple things I figured you'd like.",
+                },
+            },
+            {
+                id = "dt_open_trader_lover_radio",
+                when = { role = "trader", relBond = { "lover", "spouse" }, channel = "radio" },
+                lines = {
+                    "Copy, love - best voice I've heard on this frequency all week. What do you need?",
+                    "Reading you loud and clear. Stay safe out there - want me to swing by with supplies?",
+                },
+            },
+            {
+                id = "dt_open_trader_nemesis_ip",
+                when = { role = "trader", relBond = "nemesis", channel = "in_person" },
+                lines = {
+                    "You've got nerve showing your face at my caravan. Keep your hands off the goods.",
+                    "I haven't forgotten what you pulled. Make it quick before I call the guards.",
+                },
+            },
+            {
                 id = "dt_open_trader_forthcoming_ip",
                 when = { role = "trader", traits = { "Forthcoming" }, channel = "in_person", stance = { "neutral", "positive" } },
                 lines = {

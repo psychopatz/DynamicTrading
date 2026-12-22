@@ -188,10 +188,29 @@ function Conversation.BuildSpec(traderID, actorID, options)
         signalInfo = signalInfo,
     }
 
+    local playerObj = options.player or (type(getPlayer) == "function" and getPlayer() or nil)
+    local playerSelfLabel = nil
+    if playerObj then
+        if type(playerObj.getDescriptor) == "function" then
+            local okD, desc = pcall(playerObj.getDescriptor, playerObj)
+            if okD and desc then
+                local fn = type(desc.getForename) == "function" and desc:getForename() or nil
+                local ln = type(desc.getSurname) == "function" and desc:getSurname() or nil
+                if fn and fn ~= "" then
+                    playerSelfLabel = (ln and ln ~= "") and (tostring(fn) .. " " .. tostring(ln)) or tostring(fn)
+                end
+            end
+        end
+        if not playerSelfLabel and type(playerObj.getFullName) == "function" then
+            local okN, full = pcall(playerObj.getFullName, playerObj)
+            if okN and type(full) == "string" and full ~= "" then playerSelfLabel = full end
+        end
+    end
+
     local switchToMemberFn = nil
     local conversationContext = {
         actorID = actorID, sourceActorID = sourceActorID, traderID = traderID, npcID = actorID,
-        npcName = name, provider = semanticOptions.provider, providerState = semanticOptions.providerState,
+        npcName = name, playerSelfLabel = playerSelfLabel, provider = semanticOptions.provider, providerState = semanticOptions.providerState,
         factionID = faction.factionID, factionName = faction.factionName,
         factionArchetypeID = faction.factionArchetypeID, factionPresentation = faction.factionPresentation,
         communityID = faction.communityID, conversationMode = effectiveMode, mode = effectiveMode,
@@ -227,7 +246,11 @@ function Conversation.BuildSpec(traderID, actorID, options)
         landingID = "landing",
         greetingCategory = "greeting",
         useSemanticGreetingBlock = false,
-        greetingFallback = DialogueLines.OpeningReply(role, effectiveMode, relationship, actorID, signalInfo, actorTraits),
+        greetingFallback = DialogueLines.OpeningReply(role, effectiveMode, relationship, actorID, signalInfo, actorTraits, {
+            bond = relationship and relationship.bond,
+            factionName = faction and faction.factionName,
+            listener = { name = playerSelfLabel },
+        }),
         seed = actorID,
         actionFilter = function(action)
             return action.sourceKind == "dynamic_trading" or string.find(tostring(action.id or ""), "^DT%.") ~= nil

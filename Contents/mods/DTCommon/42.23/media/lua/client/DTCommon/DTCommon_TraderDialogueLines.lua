@@ -81,24 +81,71 @@ local function normalizeActorRole(role)
     return r
 end
 
+local function buildTraderDialogueContext(role, mode, relationship, seed, signalInfo, traits, extra)
+    local rel = type(relationship) == "table" and relationship or {}
+    local tone = Lines.ClassifyTone(rel)
+    local stance = (tone == "friendly" and "positive")
+        or ((tone == "hostile" or tone == "cautious") and "negative")
+        or "neutral"
+    local envSvc = PsychopatzCore and PsychopatzCore.Environment or nil
+    local snap = (envSvc and type(envSvc.Get) == "function") and envSvc.Get(false) or nil
+    local temp = snap and tonumber(snap.temperatureC) or nil
+    local timeBand = snap and tostring(snap.timeBand or "") or ""
+    local SocialBonds = PsychopatzCore and PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds
+    if not SocialBonds then
+        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzSocialBonds")
+        if ok and type(loaded) == "table" then SocialBonds = loaded end
+    end
+    local envSpec = {
+        timeBand = timeBand ~= "" and timeBand or nil,
+        foggy = snap and snap.isFoggy == true or false,
+        raining = snap and (snap.isRaining == true or snap.isStorm == true) or false,
+        snowing = snap and snap.isSnowing == true or false,
+        cold = temp ~= nil and temp <= 4,
+        isNightOrDusk = snap and (snap.isNight == true or timeBand == "dusk" or timeBand == "night") or false,
+    }
+    extra = type(extra) == "table" and extra or {}
+    if SocialBonds and type(SocialBonds.BuildDialogueContext) == "function" then
+        local ctx, tokens = SocialBonds.BuildDialogueContext({
+            actorID = seed,
+            role = normalizeActorRole(role),
+            traits = traits,
+            relationship = rel,
+            bond = extra.bond or rel.bond,
+            listener = extra.listener,
+            stance = (rel.bond and SocialBonds.IsActive(rel.bond)) and nil or stance,
+            channel = (tostring(mode or "") == "radio") and "radio" or "in_person",
+            signalQuality = signalInfo and signalInfo.quality or nil,
+            env = envSpec,
+            factionName = extra.factionName,
+        })
+        return ctx, tokens
+    end
+    return {
+        actorID = seed,
+        roleID = normalizeActorRole(role),
+        traits = traits,
+        channelMedium = (tostring(mode or "") == "radio") and "radio" or "in_person",
+        signalQuality = signalInfo and signalInfo.quality or nil,
+        stance = stance,
+        trust = tonumber(rel.trust) or 0,
+        approval = tonumber(rel.approval) or 0,
+        respect = tonumber(rel.respect) or 0,
+        familiarity = tonumber(rel.familiarity) or 0,
+        foggy = envSpec.foggy,
+        raining = envSpec.raining,
+        snowing = envSpec.snowing,
+        cold = envSpec.cold,
+        isNightOrDusk = envSpec.isNightOrDusk,
+    }, nil
+end
+
 local function selectFromDialogue(poolID, role, mode, relationship, seed, signalInfo)
     local ce = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
     local dlg = ce and ce.Dialogue or nil
     if dlg and type(dlg.HasPool) == "function" and dlg.HasPool(poolID) then
-        local tone = Lines.ClassifyTone(relationship)
-        local stance = (tone == "friendly" and "positive")
-            or ((tone == "hostile" or tone == "cautious") and "negative")
-            or "neutral"
-        local text = dlg.Select(poolID, {
-            actorID = seed,
-            roleID = normalizeActorRole(role),
-            channelMedium = (tostring(mode or "") == "radio") and "radio" or "in_person",
-            signalQuality = signalInfo and signalInfo.quality or nil,
-            stance = stance,
-            trust = type(relationship) == "table" and tonumber(relationship.trust) or 0,
-            approval = type(relationship) == "table" and tonumber(relationship.approval) or 0,
-            familiarity = type(relationship) == "table" and tonumber(relationship.familiarity) or 0,
-        }, nil, seed)
+        local dCtx, tokens = buildTraderDialogueContext(role, mode, relationship, seed, signalInfo)
+        local text = dlg.Select(poolID, dCtx, tokens, seed)
         if type(text) == "string" and text ~= "" then return text end
     end
     return nil
@@ -151,32 +198,9 @@ local POST_TRADE_NO_DEAL = {
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 
-function Lines.OpeningReply(role, mode, relationship, seed, signalInfo, traits)
-    local rel = type(relationship) == "table" and relationship or {}
-    local tone = Lines.ClassifyTone(rel)
-    local stance = (tone == "friendly" and "positive")
-        or ((tone == "hostile" or tone == "cautious") and "negative")
-        or "neutral"
-    local envSvc = PsychopatzCore and PsychopatzCore.Environment or nil
-    local snap = (envSvc and type(envSvc.Get) == "function") and envSvc.Get(false) or nil
-    local temp = snap and tonumber(snap.temperatureC) or nil
-    local timeBand = snap and tostring(snap.timeBand or "") or ""
-    local composed = Dialogue.Compose("actor.opening", {
-        actorID = seed,
-        roleID = normalizeActorRole(role),
-        traits = traits,
-        channelMedium = (tostring(mode or "") == "radio") and "radio" or "in_person",
-        signalQuality = signalInfo and signalInfo.quality or nil,
-        stance = stance,
-        trust = tonumber(rel.trust) or 0,
-        approval = tonumber(rel.approval) or 0,
-        familiarity = tonumber(rel.familiarity) or 0,
-        foggy = snap and snap.isFoggy == true or false,
-        raining = snap and (snap.isRaining == true or snap.isStorm == true) or false,
-        snowing = snap and snap.isSnowing == true or false,
-        cold = temp ~= nil and temp <= 4,
-        isNightOrDusk = snap and (snap.isNight == true or timeBand == "dusk" or timeBand == "night") or false,
-    })
+function Lines.OpeningReply(role, mode, relationship, seed, signalInfo, traits, extra)
+    local dCtx = buildTraderDialogueContext(role, mode, relationship, seed, signalInfo, traits, extra)
+    local composed = Dialogue.Compose("actor.opening", dCtx)
     if composed and type(composed.reply) == "string" and composed.reply ~= "" then
         return composed.reply
     end

@@ -7,6 +7,22 @@ Dialogue.Define({
     pools = {
         ["actor.farewell.npc"] = {
             {
+                id = "dt_fw_trader_family",
+                when = { role = "trader", bondClass = "family", isEstranged = false },
+                lines = {
+                    "Watch yourself out there - don't make me worry. Flag my caravan down anytime.",
+                    "Stay safe! You know I'll keep the good stock set aside for you.",
+                },
+            },
+            {
+                id = "dt_fw_trader_lover",
+                when = { role = "trader", relBond = { "lover", "spouse" } },
+                lines = {
+                    "Stay safe out there, love. I'll find you on the next run.",
+                    "Take care of yourself until I swing back through.",
+                },
+            },
+            {
                 id = "dt_fw_trader_warm",
                 when = { role = "trader", stance = "positive" },
                 lines = {
