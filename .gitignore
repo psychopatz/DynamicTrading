@@ -11,3 +11,4 @@ __pycache__/
 *.log
 upload_staging/
 workshop_update.vdf
+.cache/

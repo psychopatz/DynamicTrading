@@ -17,6 +17,7 @@ local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
 local World = Actors.World
 local ActorInventory = require "PsychopatzCore/Actors/PsychopatzActorInventory"
 local Json = require "PsychopatzCore/Serialization/PsychopatzJson"
+T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 local Presets = require "DTCommon/DTCommon_TraderPresets"
 
 local CARAVAN_COUNT = 60
