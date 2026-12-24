@@ -47,6 +47,13 @@ PopulationRegistry.Register("dt.caravan", {
         cooldownHours = 12,
         speedTilesPerHour = 55,
     },
+    onCommitted = function(canonicalGroup, plan, ctx)
+        local tw = DTCommon and DTCommon.TraderWorld or nil
+        if tw and type(tw.AdoptCanonicalCaravanGroup) == "function" then
+            return tw.AdoptCanonicalCaravanGroup(canonicalGroup, plan, ctx)
+        end
+        return nil, "trader_world_unavailable"
+    end,
 })
 
 -- Plug DynamicTrading's unified commercial opportunity scoring directly into

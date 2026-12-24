@@ -971,7 +971,89 @@ function World.EnsurePopulation(now, spawnBudget, precomputedManaged)
     return summary
 end
 
-function World.Tick(force, now)
+-- Unified canonical caravan adoption hook called by Core PopulationRegistry's
+-- `dt.caravan` `onCommitted` callback so PopulationDirector-generated caravans
+-- (in ProjectHoomans/DTLive) and DTAbstract caravans share ONE trader/Radio-OS path.
+function World.AdoptCanonicalCaravanGroup(canonicalGroup, plan, ctx)
+    if not authority() or type(canonicalGroup) ~= "table" then
+        return nil, "invalid_canonical_caravan"
+    end
+    if not Service or type(Service.Create) ~= "function" then
+        return nil, "trader_service_unavailable"
+    end
+    local memberIDs = (type(canonicalGroup.memberIds) == "table" and canonicalGroup.memberIds)
+        or (type(canonicalGroup.memberActorIDs) == "table" and canonicalGroup.memberActorIDs)
+        or (type(plan) == "table" and type(plan.memberActorIDs) == "table" and plan.memberActorIDs)
+        or {}
+    local leaderID = tostring(
+        canonicalGroup.leaderActorID
+            or (type(plan) == "table" and plan.leaderActorID)
+            or memberIDs[1]
+            or ""
+    )
+    if leaderID == "" then return nil, "leader_actor_required" end
+
+    local existingID = nil
+    if type(Service.ForEach) == "function" then
+        Service.ForEach(function(tid, rec)
+            if existingID or type(rec) ~= "table" then return end
+            local ca = type(rec.ca) == "table" and rec.ca or {}
+            if tostring(ca.actorID or "") == leaderID or tostring(rec.l or "") == leaderID then
+                existingID = tid
+            end
+        end)
+    end
+    if existingID then return existingID, "already_adopted" end
+
+    local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+    local gen = sw and sw.Generation or nil
+    local factionID = tostring(canonicalGroup.factionID or (type(plan) == "table" and plan.factionID) or "")
+    local traderID = (gen and type(gen.EntityID) == "function")
+        and gen.EntityID("trader", factionID ~= "" and factionID or leaderID, "dt", 1, "caravan")
+        or ("tr_pop_" .. tostring(leaderID))
+
+    local displayName = nil
+    local actors = PsychopatzCore and PsychopatzCore.Actors or nil
+    local actorReg = actors and actors.DefaultRegistry or nil
+    local coreActor = actorReg and type(actorReg.Get) == "function" and actorReg:Get(leaderID) or nil
+    if coreActor and type(coreActor.identity) == "table" and coreActor.identity.displayName then
+        displayName = coreActor.identity.displayName
+    elseif PNC and PNC.Registry and type(PNC.Registry.Get) == "function" then
+        local rec = PNC.Registry.Get(leaderID)
+        if type(rec) == "table" then
+            displayName = (type(rec.identity) == "table" and rec.identity.displayName)
+                or rec.displayName or rec.name
+        end
+    end
+
+    local hasLiveProvider = Providers and Providers.Get and Providers.Get("DTLive") ~= nil and PNC ~= nil
+    local providerID = hasLiveProvider and "DTLive" or "DTAbstract"
+    local createdID, record = Service.Create({
+        traderID = traderID,
+        displayName = displayName,
+        caravanID = "caravan_" .. (factionID ~= "" and factionID or leaderID),
+        abstractAccessEnabled = true,
+        actorID = leaderID,
+        provider = providerID,
+        providerState = "abstract",
+        worldManaged = true,
+        worldRole = World.DEFAULT_ROLE,
+        lifecycleState = "idle",
+    })
+    if not createdID or not record then
+        return nil, "trader_create_failed"
+    end
+    if hasLiveProvider and type(Service.BindFaction) == "function" then
+        Service.BindFaction(createdID, factionID, leaderID, memberIDs)
+    elseif type(Service.BindActorGroup) == "function" then
+        Service.BindActorGroup(createdID, factionID, leaderID, memberIDs)
+    end
+    World.MarkProjectionDirty()
+    return createdID, "adopted"
+end
+
+function World.Tick(force, now, options)
+    options = type(options) == "table" and options or {}
     local summary = {
         managed = 0, activeCount = 0, spawned = 0, departed = 0,
         advanced = 0, arrived = 0, skipped = nil,
@@ -999,9 +1081,11 @@ function World.Tick(force, now)
         end
     end
     local managed = World.ListManaged(World.DEFAULT_ROLE)
+    local spawnBudget = tonumber(options.spawnBudget)
+        or (force == true and World.GetMaxRoamingTraders() or 1)
     local population = World.EnsurePopulation(
         now,
-        force == true and World.GetMaxRoamingTraders() or 1,
+        spawnBudget,
         managed
     )
     summary.spawned = population.spawned or 0

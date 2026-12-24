@@ -71,6 +71,44 @@ T.suite("traders_roster.caravan_pacing_referral_and_plugin", function()
         T.contains(abstractRtSrc, 'delegated_to_hoomans',
             "DTAbstract delegates world bootstrap when ProjectHoomans is active")
     end)
+
+    T.test("abstract_dtlive_generation_routes_to_provider_and_extracts_native_position", function()
+        T.addPackagePaths()
+        local TraderGen = require "DTCommon/DTCommon_TraderGeneration"
+        local Runtime = require "DTCommon/DTCommon_TraderWorldRuntime"
+        local Gossip = require "PsychopatzCore/WorldKnowledge/PsychopatzGossip"
+        require "DTCommon/Definitions/Gossip/MarketGossip"
+
+        T.equal(Runtime.INITIAL_ABSTRACT_CARAVAN_BUDGET, 3,
+            "onSimulationReady seeds 3 abstract caravans immediately for Radio OS signals")
+        T.truthy(Gossip.GetTopic("dt.market.item_crash"),
+            "MarketGossip self-registers dt.market.item_crash into Core Gossip")
+        T.truthy(Gossip.GetTopic("dt.player.fair_dealer"),
+            "MarketGossip self-registers dt.player.fair_dealer into Core Gossip")
+
+        -- Verify presenceMode='abstract' does NOT bypass registered provider or fail with position_required
+        local receivedSpec = nil
+        TraderGen.RegisterProvider("TestLiveProvider", {
+            GenerateForFaction = function(spec)
+                receivedSpec = spec
+                return true, "ok", { createdCount = 3 }
+            end,
+        })
+        local ok, reason = TraderGen.GenerateForFaction({
+            provider = "TestLiveProvider",
+            presenceMode = "abstract",
+            factionID = "fc_test_1",
+            nativeSpec = { x = 10900, y = 9800, z = 0, groupSize = 3 },
+        })
+        TraderGen.UnregisterProvider("TestLiveProvider")
+        T.equal(ok, true, "abstract DTLive generation routes cleanly to provider instead of position_required: " .. tostring(reason))
+        T.truthy(receivedSpec and receivedSpec.position and receivedSpec.position.x == 10900 and receivedSpec.position.y == 9800,
+            "GenerateForFaction normalizes position from nativeSpec")
+
+        local caravanEntrySrc = T.read("DTCommon", "common_shared", "DTCommon/Definitions/Population/CaravanEntry.lua")
+        T.contains(caravanEntrySrc, "AdoptCanonicalCaravanGroup",
+            "CaravanEntry onCommitted adopts PopulationDirector caravans into DTCommon TraderWorld")
+    end)
 end)
 
 return T.finish("traders_roster.caravan_pacing_referral_and_plugin")

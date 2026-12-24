@@ -154,17 +154,27 @@ function Generation.GenerateForFaction(spec)
     local second
     local third
     if not normalized then return nil, reason end
+    if normalized.position == nil and type(normalized.nativeSpec) == "table"
+        and tonumber(normalized.nativeSpec.x) ~= nil
+        and tonumber(normalized.nativeSpec.y) ~= nil
+    then
+        normalized.position = {
+            x = tonumber(normalized.nativeSpec.x),
+            y = tonumber(normalized.nativeSpec.y),
+            z = tonumber(normalized.nativeSpec.z) or 0,
+        }
+    end
+    adapter = Generation.Adapters[normalized.providerID]
+    if adapter and type(adapter.GenerateForFaction) == "function" then
+        ok, first, second, third = pcall(
+            adapter.GenerateForFaction, normalized)
+        if not ok then return nil, "provider_generation_exception" end
+        return first, second, third
+    end
     if normalized.presenceMode == Generation.PRESENCE_ABSTRACT then
         return abstractGeneration(normalized)
     end
-    adapter = Generation.Adapters[normalized.providerID]
-    if not adapter or type(adapter.GenerateForFaction) ~= "function" then
-        return nil, "provider_generation_unavailable"
-    end
-    ok, first, second, third = pcall(
-        adapter.GenerateForFaction, normalized)
-    if not ok then return nil, "provider_generation_exception" end
-    return first, second, third
+    return nil, "provider_generation_unavailable"
 end
 
 return Generation

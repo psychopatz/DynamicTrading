@@ -23,7 +23,9 @@ local function worldAge()
     return 0
 end
 
-function Runtime.Tick(force, now)
+Runtime.INITIAL_ABSTRACT_CARAVAN_BUDGET = 3
+
+function Runtime.Tick(force, now, options)
     now = tonumber(now) or worldAge()
     if force ~= true and Runtime.NextTickAt
         and now < Runtime.NextTickAt
@@ -36,7 +38,7 @@ function Runtime.Tick(force, now)
     end
     Runtime.NextTickAt = now + math.max(
         0.1, tonumber(World.INTERVAL_HOURS) or 1)
-    Runtime.LastSummary = World.Tick(force, now)
+    Runtime.LastSummary = World.Tick(force, now, options)
     return Runtime.LastSummary
 end
 
@@ -86,7 +88,10 @@ local function onSimulationReady()
         return
     end
     local now = worldAge()
-    Runtime.Tick(true, now)
+    -- Seed 3 abstract caravans immediately on world boot (< 15 ms, zero live
+    -- body freeze) so Radio OS has live signals right away while trickling up
+    -- to MaxRoamingTraders on subsequent hourly ticks.
+    Runtime.Tick(true, now, { spawnBudget = Runtime.INITIAL_ABSTRACT_CARAVAN_BUDGET })
     Runtime.PublishProjectionIfDirty(true)
 end
 
