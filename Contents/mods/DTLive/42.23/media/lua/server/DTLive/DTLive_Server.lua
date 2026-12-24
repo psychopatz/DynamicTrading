@@ -4,10 +4,14 @@ DTLive = DTLive or {}
 -- merchant role, live body and distance all come from Project Hoomans; the
 -- client-side Core contact list is never an authorization source.
 function DTLive.ValidateTraderAccess(player, record, mode, requestedNPCID)
+    local ca = type(record) == "table" and type(record.ca) == "table" and record.ca or nil
     local npcID = requestedNPCID
-        or record and (record.p or record.l) or nil
+        or (record and (record.p or record.l))
+        or (ca and ca.actorID)
+        or nil
     local registry = PNC and PNC.Registry or nil
     local factions = PNC and PNC.Factions or nil
+    local accessMode = tostring(mode or "")
     local body
     local affiliation
     local px
@@ -16,24 +20,52 @@ function DTLive.ValidateTraderAccess(player, record, mode, requestedNPCID)
     local ny
     local ok
     local dead
-    if not player or not npcID or not registry
-        or type(registry.GetLiveZombie) ~= "function"
-    then
+    if not player or not record or not npcID then
         return false, "merchant_not_present"
     end
-    if type(registry.Get) == "function" then
-        local npcRecord = registry.Get(npcID)
-        if type(npcRecord) == "table" then
-            if npcRecord.recruited == true or npcRecord.colonyOwned == true then
-                return false, "merchant_is_colonist"
-            end
-            local verifier = PNC and PNC.Identity and PNC.Identity.Verifier or nil
-            if verifier and type(verifier.IsColonyOwnedNPC) == "function"
-                and verifier.IsColonyOwnedNPC(npcRecord) == true
-            then
-                return false, "merchant_is_colonist"
+    local npcRecord = registry and type(registry.Get) == "function"
+        and registry.Get(npcID) or nil
+    if type(npcRecord) == "table" then
+        if npcRecord.alive == false then
+            return false, "merchant_unavailable"
+        end
+        if npcRecord.recruited == true or npcRecord.colonyOwned == true then
+            return false, "merchant_is_colonist"
+        end
+        local verifier = PNC and PNC.Identity and PNC.Identity.Verifier or nil
+        if verifier and type(verifier.IsColonyOwnedNPC) == "function"
+            and verifier.IsColonyOwnedNPC(npcRecord) == true
+        then
+            return false, "merchant_is_colonist"
+        end
+    end
+
+    -- Remote Radio OS hailing works identically for abstract DTLive caravans
+    -- (260-520 tiles away, no live zombie body yet) and materialized caravans.
+    if accessMode == "radio" then
+        if tostring(record.s or DTCommon.STATUS_READY) == tostring(DTCommon.STATUS_AWAY or "AWAY") then
+            return false, "trader_away"
+        end
+        local target = tostring(npcID)
+        local matchesTrader = target == tostring(record.p or "")
+            or target == tostring(record.l or "")
+            or target == tostring(ca and ca.actorID or "")
+        if not matchesTrader and type(record.m) == "table" then
+            for i = 1, #record.m do
+                if tostring(record.m[i]) == target then
+                    matchesTrader = true
+                    break
+                end
             end
         end
+        if not matchesTrader then
+            return false, "conversation_actor_invalid"
+        end
+        return true
+    end
+
+    if not registry or type(registry.GetLiveZombie) ~= "function" then
+        return false, "merchant_not_present"
     end
     ok, body = pcall(registry.GetLiveZombie, npcID)
     if not ok then body = nil end

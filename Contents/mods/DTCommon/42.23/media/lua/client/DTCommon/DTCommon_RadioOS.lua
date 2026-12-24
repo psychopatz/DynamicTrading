@@ -515,11 +515,14 @@ local function listUnifiedTraderSignals()
                     local ca = record and record.ca or nil
                     local actorID = ca and ca.actorID or nil
                     local npcID = record and (record.p or record.l) or actorID
-                    -- Unified dispatch: route physical traders through DTLive
-                    -- when materialized, abstract traders through DTAbstract,
-                    -- and never bypass DTLive via raw OpenTrader("talk").
-                    if tonumber(record and record.a) ~= 1
-                        and DTLive and DTLive.Client
+                    -- Unified dispatch: when DTLive is active, route ALL ready
+                    -- traders (both abstract record.a==1 and materialized live
+                    -- caravans) through DTLive.Client.RequestTraderConversation
+                    -- with mode="radio" so every hail opens the unified Core
+                    -- radio-anchored inline UI (never falling through to raw
+                    -- OpenTrader("talk")). Only use DTAbstract standalone when
+                    -- DTLive is not active.
+                    if DTLive and DTLive.Client
                         and type(DTLive.Client.RequestTraderConversation) == "function"
                     then
                         return DTLive.Client.RequestTraderConversation(key, {
@@ -542,12 +545,6 @@ local function listUnifiedTraderSignals()
                                 channelFreqKhz = freqKhz,
                             })
                         end
-                    end
-                    if DTCommon and DTCommon.Client
-                        and type(DTCommon.Client.OpenTrader) == "function"
-                    then
-                        DTCommon.Client.OpenTrader(key, { mode = "talk" })
-                        return true
                     end
                     return false, "conversation_unavailable"
                 end,

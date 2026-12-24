@@ -109,6 +109,45 @@ T.suite("traders_roster.caravan_pacing_referral_and_plugin", function()
         T.contains(caravanEntrySrc, "AdoptCanonicalCaravanGroup",
             "CaravanEntry onCommitted adopts PopulationDirector caravans into DTCommon TraderWorld")
     end)
+
+    T.test("dtlive_radio_hail_accepts_abstract_caravans_and_uses_unified_radio_mode", function()
+        T.addPackagePaths()
+        local prevPNC = _G.PNC
+        _G.PNC = {
+            Registry = {
+                Get = function(id) return { id = id, alive = true, recruited = false } end,
+                GetLiveZombie = function() return nil end, -- abstract caravan 300 tiles away (no live body!)
+            },
+        }
+        require "DTCommon/DTCommon_Constants"
+        require "DTLive/DTLive_Server"
+
+        local abstractCaravanRecord = {
+            a = 1,
+            s = DTCommon.STATUS_READY,
+            l = "npc_caravan_leader_1",
+            m = { "npc_caravan_leader_1", "npc_guard_1" },
+            ca = { actorID = "npc_caravan_leader_1", provider = "DTLive" },
+        }
+        local fakePlayer = { getX = function() return 10638 end, getY = function() return 10255 end }
+
+        local okRadio, reasonRadio = DTLive.ValidateTraderAccess(
+            fakePlayer, abstractCaravanRecord, "radio", "npc_caravan_leader_1"
+        )
+        T.equal(okRadio, true,
+            "DTLive radio hail must authorize abstract caravans without requiring a 6-tile live body: " .. tostring(reasonRadio))
+
+        local okPhys, reasonPhys = DTLive.ValidateTraderAccess(
+            fakePlayer, abstractCaravanRecord, "physical", "npc_caravan_leader_1"
+        )
+        T.equal(okPhys, false, "physical mode still strictly requires live body within 6 tiles: " .. tostring(reasonPhys))
+
+        local radioOSSrc = T.read("DTCommon", "client", "DTCommon/DTCommon_RadioOS.lua")
+        T.falsy(string.find(radioOSSrc, 'tonumber%(record and record%.a%) ~= 1'),
+            "DTCommon_RadioOS must route record.a == 1 DTLive abstract caravans to DTLive instead of OpenTrader('talk')")
+
+        _G.PNC = prevPNC
+    end)
 end)
 
 return T.finish("traders_roster.caravan_pacing_referral_and_plugin")

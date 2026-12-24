@@ -140,13 +140,18 @@ function Client.HandleTraderConversationResult(args)
         return false, "shared_conversation_unavailable"
     end
     local view = traderConversationView(traderID)
+    local service = DTCommon and DTCommon.TraderService or nil
+    local rec = service and type(service.GetRecord) == "function"
+        and service.GetRecord(traderID) or nil
+    local effMode = args.mode or pending and pending.mode or "physical"
+    local providerState = (rec and tonumber(rec.a) == 1) and "abstract" or "materialized"
     local opened, reason = Conversation.Open(
         traderID,
         actorID,
         {
-            mode = args.mode or pending and pending.mode or "physical",
+            mode = effMode,
             provider = "DTLive",
-            providerState = "materialized",
+            providerState = providerState,
             displayName = pending and pending.displayName
                 or view and view.name,
             channelFreqKhz = pending and pending.channelFreqKhz or nil,

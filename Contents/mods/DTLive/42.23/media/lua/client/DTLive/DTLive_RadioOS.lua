@@ -101,6 +101,84 @@ local function portraitDescriptor(npcID)
     return ok and type(descriptor) == "table" and descriptor or nil
 end
 
+local REMOTE_PROVIDER_ID = "dynamictrading:live_remote_traders"
+
+local remoteSpec = {
+    talkActionID = "dynamictrading:talk",
+    talkMode = "radio",
+    capabilities = { remote = true, talk = true },
+    eligible = function(_, record)
+        if type(record) ~= "table"
+            or tostring(record.s or DTCommon.STATUS_READY)
+                ~= tostring(DTCommon.STATUS_READY)
+        then
+            return false
+        end
+        local ca = type(record.ca) == "table" and record.ca or nil
+        local npcID = record.p or record.l or (ca and ca.actorID)
+        npcID = npcID and tostring(npcID) or ""
+        if npcID == "" then return false end
+        local body = liveBody(npcID)
+        local current = player()
+        -- Nearby physical traders are already listed by physical_traders;
+        -- remote_traders lists abstract or distant DTLive caravans for radio hailing.
+        if tonumber(record.a) ~= 1 and body and current and nearby(body, current) then
+            return false
+        end
+        return true, {
+            title = displayName(record, npcID),
+            capabilities = {
+                npcID = npcID,
+                actorID = (ca and ca.actorID) or npcID,
+            },
+        }
+    end,
+}
+
+local remoteDefinition = {
+    id = REMOTE_PROVIDER_ID,
+    ownerModID = "DTLive",
+    order = 28,
+    isAvailable = function(context)
+        return context and context.active == true
+    end,
+    list = function(context, page)
+        return Contacts.List(remoteSpec, context, page)
+    end,
+    invoke = function(context, contactID, actionID)
+        if tostring(actionID or "") ~= tostring(remoteSpec.talkActionID) then
+            return false, "action_unsupported"
+        end
+        local row = Contacts.Find(remoteSpec, contactID, context)
+        if not row then return false, "trader_unavailable" end
+        local caps = row.capabilities or {}
+        local npcID = caps.npcID or caps.actorID
+        local actorID = caps.actorID or npcID
+        local current = player()
+        if not npcID or not current
+            or not DTLive.Client
+            or type(DTLive.Client.RequestTraderConversation) ~= "function"
+        then
+            return false, "hoomans_conversation_unavailable"
+        end
+        local freqKhz = DTCommon and DTCommon.RadioOS
+            and type(DTCommon.RadioOS.GetFrequencyKhz) == "function"
+            and DTCommon.RadioOS.GetFrequencyKhz(contactID) or nil
+        return DTLive.Client.RequestTraderConversation(contactID, {
+            mode = "radio",
+            actorID = actorID,
+            npcID = npcID,
+            displayName = row.title,
+            channelFreqKhz = freqKhz,
+        })
+    end,
+}
+
+if OS.UnregisterContactProvider then
+    OS.UnregisterContactProvider(REMOTE_PROVIDER_ID)
+end
+OS.RegisterContactProvider(remoteDefinition)
+
 local spec = {
     tradeActionID = "dynamictrading:physical_trade",
     talkActionID = "dynamictrading:physical_talk",
