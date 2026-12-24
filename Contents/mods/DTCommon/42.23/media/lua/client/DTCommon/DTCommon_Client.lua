@@ -335,12 +335,16 @@ then
             if traderID == "" or actorID == "" then
                 return false, "trader_actor_required"
             end
+            local opts = type(outcome.options) == "table" and outcome.options or {}
             return Conv.Open(traderID, actorID, {
-                mode = outcome.medium == "radio" and "radio" or (outcome.options and outcome.options.mode or "nearby"),
+                mode = outcome.medium == "radio" and "radio" or (opts.mode or "nearby"),
                 provider = pd.provider or outcome.provider,
                 providerState = pd.providerState or outcome.providerState,
                 displayName = outcome.displayName or pd.displayName,
                 channelFreqKhz = outcome.channelFreqKhz,
+                nearbyLive = opts.nearbyLive == true,
+                nearbyDistance = opts.nearbyDistance,
+                physicalNearby = opts.physicalNearby == true,
             })
         end,
     })

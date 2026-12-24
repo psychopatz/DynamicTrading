@@ -1,17 +1,16 @@
--- Unified DynamicTrading Radio OS App, SignalProvider & ContactProvider.
+-- Unified DynamicTrading Radio OS SignalProvider & ContactProvider.
 --
 -- Single source of truth for BOTH DTAbstract and DTLive (live + abstract,
 -- READY + AWAY + EN ROUTE + WAITING). Registers ONE Core ActorChannelSource
 -- (`dynamictrading:traders`) via PsychopatzCore.RadioOS.RegisterActorChannelSource
--- and routes all hails straight through PsychopatzCore.ActorInteraction.
--- Zero split contact providers, zero hardcoded provider forks.
+-- so traders appear cleanly in the unified Radio OS CONTACTS directory and FM
+-- dial (no redundant dedicated TRD app on the home faceplate).
+-- Routes all hails straight through PsychopatzCore.ActorInteraction.
 -- Kahlua2-safe Lua 5.1 (zero bare table.sort).
 
 local loaded, OS = pcall(require,
     "PsychopatzCore/UI/Radio/OS/PsychopatzRadioOS")
-if not loaded or type(OS) ~= "table"
-    or type(OS.RegisterApp) ~= "function"
-then
+if not loaded or type(OS) ~= "table" then
     return nil
 end
 
@@ -20,15 +19,16 @@ pcall(require, "PsychopatzCore/UI/Radio/OS/PsychopatzRadioOSActorBridge")
 DTCommon = DTCommon or {}
 DTCommon.RadioOS = DTCommon.RadioOS or {}
 
-local APP_ID = "dynamictrading:traders"
+local LEGACY_APP_ID = "dynamictrading:traders"
 local SOURCE_ID = "dynamictrading:traders"
 local TALK_ACTION_ID = "dynamictrading:talk"
 local TRADE_ACTION_ID = "dynamictrading:trade"
-local MAX_ROWS = 64
-local VISIBLE_ROWS = 5
-local PAGE_SIZE = 12
-local MAX_PROVIDER_PAGES = math.ceil(MAX_ROWS / PAGE_SIZE) + 1
 local PHYSICAL_NEARBY_RADIUS_SQ = 36
+local NEARBY_LIVE_CONFUSION_RADIUS_SQ = 18 * 18
+
+if type(OS.UnregisterApp) == "function" then
+    OS.UnregisterApp(LEGACY_APP_ID)
+end
 
 local coreLoaded, CoreClient = pcall(require,
     "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient")
@@ -39,25 +39,6 @@ end
 local function T(key, fallback)
     if DTCommon.T then return DTCommon.T(key, fallback) end
     return fallback or key
-end
-
-local function sortList(list, cmp)
-    local util = PsychopatzCore and PsychopatzCore.Util or nil
-    if util and type(util.sort) == "function" then
-        util.sort(list, cmp)
-    else
-        table.sort(list, cmp)
-    end
-end
-
-local function _sortTraderRow(left, right)
-    local leftTitle = string.lower(tostring(left.title or left.id))
-    local rightTitle = string.lower(tostring(right.title or right.id))
-    if leftTitle == rightTitle then
-        return tostring(left.providerID) .. ":" .. tostring(left.id)
-            < tostring(right.providerID) .. ":" .. tostring(right.id)
-    end
-    return leftTitle < rightTitle
 end
 
 function DTCommon.RadioOS.GetFrequencyKhz(traderID)
@@ -154,273 +135,6 @@ function DTCommon.RadioOS.TuneToTrader(window, traderID)
     return tuned
 end
 
-local function isTraderProvider(provider)
-    return provider and string.sub(tostring(provider.id or ""), 1, 15)
-        == "dynamictrading:"
-end
-
-local function rowKey(row)
-    return tostring(row and row.providerID or "") .. ":"
-        .. tostring(row and row.id or "")
-end
-
-local function refresh(window, context)
-    local state = window.customState
-    local previous = state.traderRows
-        and state.traderRows[state.traderIndex or 1] or nil
-    local previousKey = previous and rowKey(previous) or nil
-    local rows = {}
-    local seen = {}
-    for _, provider in ipairs(OS.ListContactProviders(context)) do
-        if isTraderProvider(provider) then
-            local offset = 0
-            for _ = 1, MAX_PROVIDER_PAGES do
-                if #rows >= MAX_ROWS then break end
-                local ok, page = OS.ListContacts(provider.id, context, {
-                    offset = offset,
-                    limit = PAGE_SIZE,
-                    sort = "title",
-                })
-                if not ok or not page then break end
-                local entries = page.contacts or {}
-                for _, entry in ipairs(entries) do
-                    if #rows >= MAX_ROWS then break end
-                    local key = rowKey(entry)
-                    if not seen[key] then
-                        seen[key] = true
-                        rows[#rows + 1] = entry
-                    end
-                end
-                local nextOffset = tonumber(page.nextOffset)
-                if #entries == 0 or not nextOffset or nextOffset <= offset then
-                    break
-                end
-                offset = math.floor(nextOffset)
-            end
-        end
-        if #rows >= MAX_ROWS then break end
-    end
-    sortList(rows, _sortTraderRow)
-    state.traderRows = rows
-    state.traderRevision = OS.GetRegistryRevision()
-    local selectedIndex
-    if previousKey then
-        for index, row in ipairs(rows) do
-            if rowKey(row) == previousKey then
-                selectedIndex = index
-                break
-            end
-        end
-    end
-    state.traderIndex = selectedIndex or math.max(1, math.min(#rows,
-        tonumber(state.traderIndex) or 1))
-end
-
-local function ensureRows(context, window)
-    local state = window.customState
-    if state.traderRows == nil
-        or state.traderRevision ~= OS.GetRegistryRevision()
-    then
-        refresh(window, context)
-    end
-    return state.traderRows
-end
-
-local function formatDenied(reason)
-    local template = T("DTCommon_Radio_TradeDenied", "TRADE DENIED: %s")
-    local ok, value = pcall(string.format, template, tostring(reason))
-    return ok and value or template
-end
-
-local function marketStatus(row)
-    local events = row and row.marketEvents
-    local event = type(events) == "table" and events[1] or nil
-    local headline
-    local template
-    local ok
-    local value
-    if not event then
-        local sid = row and (row.settlementID or row.currentSettlementID or row.homeSettlementID) or nil
-        if sid and type(DTCommon.RadioOS.BuildMarketAlertSummary) == "function" then
-            local lines = DTCommon.RadioOS.BuildMarketAlertSummary(sid)
-            if type(lines) == "table" and lines[1] then
-                return tostring(lines[1])
-            end
-        end
-        return T("DTCommon_Radio_NoMarketNews", "NO MARKET NEWS")
-    end
-    headline = event.displayHeadline
-        or (event.headlineKey and T(event.headlineKey, event.eventType or "MARKET EVENT"))
-        or event.eventType or "MARKET EVENT"
-    template = T("DTCommon_Radio_MarketEvent", "MARKET NEWS: %s")
-    ok, value = pcall(string.format, template, tostring(headline))
-    return ok and value or template
-end
-
-local function headerSubtitle(state, selected)
-    return state.statusText or (selected and marketStatus(selected)
-        or T("DTCommon_Radio_Ready", "TRADER SCANNER"))
-end
-
-local function render(context, window, screen)
-    local state = window.customState
-    local rows = ensureRows(context, window)
-    local color = window:screenColors()
-    local selected = rows[state.traderIndex or 1]
-    local header = window:drawScreenHeader(
-        T("DTCommon_Radio_TraderScanner", "TRADERS"),
-        headerSubtitle(state, selected))
-    if #rows == 0 then
-        window:drawTextClipped(T("DTCommon_Radio_NoTraders", "NO TRADERS"),
-            header.metrics.x, header.contentY, header.metrics.width, color)
-        return
-    end
-    local index = math.max(1, math.min(#rows, state.traderIndex or 1))
-    state.traderIndex = index
-    local layout = window:screenListLayout(#rows, VISIBLE_ROWS, index, header)
-    local first = layout.first
-    for offset = 0, layout.visible - 1 do
-        local row = rows[first + offset]
-        local rect = window:screenRowRect(layout, offset)
-        if not row or not rect then break end
-        local isSelected = (first + offset == index)
-        local title = tostring(row.title or row.id)
-        local freqKhz = DTCommon.RadioOS.GetFrequencyKhz(row.id)
-        local mhz = freqKhz and (freqKhz / 1000) or nil
-        local routeTag = traderRouteStatus(row.id)
-        local sig = traderSignalSummary(context, row.id)
-        local suffix = ""
-        if routeTag then
-            suffix = "  " .. routeTag
-        elseif mhz then
-            suffix = string.format("  %.1f", mhz)
-            if sig and sig.bearing and sig.bearing ~= "HERE" then
-                suffix = suffix .. " " .. tostring(sig.bearing)
-            end
-        end
-        local displayLabel = title .. suffix
-        if type(window.drawListRow) == "function" then
-            window:drawListRow(rect, displayLabel, "icon_trader", isSelected, layout.metrics)
-        else
-            if isSelected then
-                window:drawRect(rect.x, rect.y, rect.w, rect.h, 0.24,
-                    color.r * 0.45, color.g * 0.55, color.b * 0.45)
-            end
-            local rowColor = isSelected and color
-                or { r = color.r * 0.68, g = color.g * 0.68,
-                    b = color.b * 0.68, a = 1 }
-            window:drawTextClipped(displayLabel,
-                rect.x + math.max(2, math.floor(layout.metrics.scale)), rect.y,
-                rect.w - math.max(2, math.floor(layout.metrics.scale)) * 2,
-                rowColor)
-        end
-    end
-end
-
-local function onMove(context, window, delta)
-    local rows = ensureRows(context, window)
-    if #rows == 0 then return false end
-    local state = window.customState
-    state.traderIndex = ((state.traderIndex - 1 + delta) % #rows) + 1
-    return true
-end
-
-local function preferredRadioAction(entry)
-    local actions = entry and entry.actions or nil
-    if type(actions) ~= "table" or #actions == 0 then return nil end
-    for _, act in ipairs(actions) do
-        local id = act and tostring(act.id or "") or ""
-        if id == TALK_ACTION_ID then return act end
-    end
-    return actions[1]
-end
-
-local function onSelect(context, window)
-    local rows = ensureRows(context, window)
-    local entry = rows[window.customState.traderIndex]
-    local action = preferredRadioAction(entry)
-    if not entry or not action then
-        window.customState.statusText = T(
-            "DTCommon_Radio_Unavailable", "TRADING UNAVAILABLE")
-        return false
-    end
-    local signals = OS and OS.Signals
-    if signals and type(signals.EmitRadioNoise) == "function" then
-        signals.EmitRadioNoise(context, "hail")
-    end
-    if signals and type(signals.DrainBattery) == "function" then
-        signals.DrainBattery(context, 0.008)
-    end
-    local accepted, reason = OS.InvokeContact(entry.providerID, context,
-        entry.id, action.id, entry)
-    window.customState.statusText = accepted
-        and T("DTCommon_Radio_RequestSent", "HAILING TRADER...")
-        or formatDenied(reason)
-    return accepted
-end
-
-local function hitTest(context, window, x, y)
-    local rows = ensureRows(context, window)
-    if #rows == 0 or type(window.screenListLayout) ~= "function" then
-        return nil
-    end
-    local state = window.customState
-    local selected = rows[state.traderIndex or 1]
-    local header = window:headerLayout(headerSubtitle(state, selected))
-    local layout = window:screenListLayout(#rows, VISIBLE_ROWS,
-        state.traderIndex or 1, header)
-    for offset = 0, layout.visible - 1 do
-        local rect = window:screenRowRect(layout, offset)
-        if window:isInside(rect, x, y) then
-            local tuneOnly = x >= (rect.x + rect.w * 0.75)
-            return { index = layout.first + offset, tuneOnly = tuneOnly }
-        end
-    end
-    return nil
-end
-
-local function onScreenClick(context, window, value)
-    local index = type(value) == "table" and tonumber(value.index) or nil
-    if index then window.customState.traderIndex = index end
-    if type(value) == "table" and value.tuneOnly == true then
-        local rows = ensureRows(context, window)
-        local entry = rows[window.customState.traderIndex]
-        if entry then
-            return DTCommon.RadioOS.TuneToTrader(window, entry.id)
-        end
-    end
-    return onSelect(context, window)
-end
-
-local appDefinition = {
-    id = APP_ID,
-    ownerModID = "DTCommon",
-    label = T("DTCommon_Radio_TraderScanner", "TRADERS"),
-    icon = "icon_trader",
-    order = 40,
-    open = function(context, window)
-        window.customState.traderRows = nil
-        window.customState.traderIndex = 1
-        window.customState.statusText = nil
-        refresh(window, context)
-        return "custom"
-    end,
-    render = render,
-    hitTest = hitTest,
-    onScreenClick = onScreenClick,
-    onMove = onMove,
-    onSelect = onSelect,
-    isAvailable = function(context)
-        return context and context.active == true
-    end,
-}
-
-if OS.UnregisterApp then OS.UnregisterApp(APP_ID) end
-OS.RegisterApp(appDefinition)
-
--- ============================================================================
--- Single Unified Core Radio OS ActorChannelSource (DTAbstract + DTLive)
--- ============================================================================
 local function currentPlayer(context)
     if context and context.player then return context.player end
     if type(getSpecificPlayer) == "function" then
@@ -524,14 +238,17 @@ local function resolveLivePortrait(npcID)
     return okSpec and type(spec) == "table" and spec or nil
 end
 
-local function isPhysicallyNearby(player, x, y, liveBody)
-    if not player or not liveBody or x == nil or y == nil then return false end
-    if type(player.getX) ~= "function" or type(player.getY) ~= "function" then return false end
+local function liveDistanceSq(player, x, y, liveBody)
+    if not player or not liveBody or x == nil or y == nil then return nil end
+    if type(player.getX) ~= "function" or type(player.getY) ~= "function" then return nil end
     local okX, px = pcall(player.getX, player)
     local okY, py = pcall(player.getY, player)
-    if not okX or not okY or not tonumber(px) or not tonumber(py) then return false end
+    if not okX or not okY or not tonumber(px) or not tonumber(py) then return nil end
+    local pz = type(player.getZ) == "function" and tonumber(select(2, pcall(player.getZ, player))) or 0
+    local nz = type(liveBody.getZ) == "function" and tonumber(select(2, pcall(liveBody.getZ, liveBody))) or 0
+    if math.abs((pz or 0) - (nz or 0)) >= 1 then return nil end
     local dx, dy = tonumber(px) - x, tonumber(py) - y
-    return (dx * dx + dy * dy) <= PHYSICAL_NEARBY_RADIUS_SQ
+    return dx * dx + dy * dy, tonumber(px), tonumber(py)
 end
 
 local function listUnifiedTraders(context)
@@ -565,7 +282,9 @@ local function listUnifiedTraders(context)
 
         local npcID = tostring(record.p or record.l or actorID)
         local x, y, liveBody = resolveUnifiedTraderCoords(record)
-        local physicalNearby = isPhysicallyNearby(player, x, y, liveBody)
+        local dSq = liveDistanceSq(player, x, y, liveBody)
+        local physicalNearby = dSq ~= nil and dSq <= PHYSICAL_NEARBY_RADIUS_SQ
+        local nearbyLive = dSq ~= nil and dSq <= NEARBY_LIVE_CONFUSION_RADIUS_SQ
         local title = "Unknown Trader"
         if pres and type(pres.ResolvePublicName) == "function" then
             title = pres.ResolvePublicName(key, actorID, record, { fallback = "Unknown Trader" })
@@ -577,7 +296,7 @@ local function listUnifiedTraders(context)
         local actions = {
             {
                 id = TALK_ACTION_ID,
-                label = T("DTCommon_Radio_Talk", "Talk"),
+                label = T("DTCommon_Radio_Talk", "Hail"),
             },
         }
         if physicalNearby then
@@ -606,10 +325,13 @@ local function listUnifiedTraders(context)
             capabilities = {
                 remote = true,
                 physical = physicalNearby,
+                nearbyLive = nearbyLive,
+                nearbyDistance = dSq and math.sqrt(dSq) or nil,
                 talk = true,
                 actorID = actorID,
                 npcID = npcID,
             },
+            _liveBody = liveBody,
             onLock = function()
                 local disc = DTAbstract and DTAbstract.NearbyDiscovery
                 if disc and type(disc.MarkDiscovered) == "function" then
@@ -622,15 +344,31 @@ local function listUnifiedTraders(context)
     return entries
 end
 
-local function hailTrader(entry, freqKhz, sigMeta)
+local function hailTrader(entry, freqKhz, sigMeta, context)
     local coreIX = PsychopatzCore and PsychopatzCore.ActorInteraction
         or (pcall(require, "PsychopatzCore/Actors/PsychopatzActorInteraction")
             and PsychopatzCore and PsychopatzCore.ActorInteraction)
     if not coreIX or type(coreIX.Request) ~= "function" then
         return false, "actor_interaction_unavailable"
     end
-    local isPhysical = entry.capabilities and entry.capabilities.physical == true
-    local mode = isPhysical and "physical" or "radio"
+    local caps = type(entry.capabilities) == "table" and entry.capabilities or {}
+    local nearbyLive = caps.nearbyLive == true
+    local nearbyDistance = tonumber(caps.nearbyDistance)
+    -- If the live trader is standing right next to us (<= 18 tiles), turn their
+    -- body toward us when their belt radio crackles!
+    if nearbyLive and entry._liveBody then
+        local p = currentPlayer(context)
+        if p and type(p.getX) == "function" and type(p.getY) == "function" then
+            local okP, px, py = pcall(function() return tonumber(p:getX()), tonumber(p:getY()) end)
+            if okP and px and py then
+                if type(entry._liveBody.faceLocationF) == "function" then
+                    pcall(entry._liveBody.faceLocationF, entry._liveBody, px, py)
+                elseif type(entry._liveBody.faceLocation) == "function" then
+                    pcall(entry._liveBody.faceLocation, entry._liveBody, px, py)
+                end
+            end
+        end
+    end
     return coreIX.Request({
         domain = "dtcommon:trader",
         targetID = entry.traderID or entry.id,
@@ -638,11 +376,16 @@ local function hailTrader(entry, freqKhz, sigMeta)
         actorID = entry.actorID,
         npcID = entry.npcID or entry.actorID,
         action = "talk",
-        medium = mode,
-        mode = mode,
+        medium = "radio",
+        mode = "radio",
         displayName = entry.title,
         channelFreqKhz = freqKhz,
         signalInfo = sigMeta,
+        options = {
+            nearbyLive = nearbyLive,
+            nearbyDistance = nearbyDistance,
+            physicalNearby = caps.physical == true,
+        },
     })
 end
 
@@ -656,13 +399,13 @@ if type(OS.RegisterActorChannelSource) == "function" then
         signalPrefix = "dt:trader:",
         freqNamespace = "dynamictrading:traders",
         hailActionID = TALK_ACTION_ID,
-        hailActionLabel = T("DTCommon_Radio_Talk", "Talk"),
+        hailActionLabel = T("DTCommon_Radio_Talk", "Hail"),
         isAvailable = function(context)
             return context == nil or context.active ~= false
         end,
         listActors = listUnifiedTraders,
         onHail = hailTrader,
-        onInvoke = function(entry, actionID, freqKhz, sigMeta)
+        onInvoke = function(entry, actionID, freqKhz, sigMeta, _snapshot, context)
             actionID = tostring(actionID or "")
             if actionID == TRADE_ACTION_ID then
                 local client = DTCommon and DTCommon.Client or nil
@@ -677,7 +420,7 @@ if type(OS.RegisterActorChannelSource) == "function" then
                 return opened == true, reason
             end
             if actionID == TALK_ACTION_ID then
-                return hailTrader(entry, freqKhz, sigMeta)
+                return hailTrader(entry, freqKhz, sigMeta, context)
             end
             return false, "action_unsupported"
         end,
@@ -687,4 +430,4 @@ end
 DTCommon.RadioOS.ListUnifiedTraders = listUnifiedTraders
 DTCommon.RadioOS.HailTrader = hailTrader
 
-return appDefinition
+return DTCommon.RadioOS

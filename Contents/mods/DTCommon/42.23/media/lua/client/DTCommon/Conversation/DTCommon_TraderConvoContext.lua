@@ -331,6 +331,8 @@ function Context.ResolveChannel(options, signalInfo, freqKhz)
         surface = options and options.surface or (mode == "radio" and "inline_radio" or nil),
         channelFreqKhz = freqKhz,
         signalInfo = signalInfo,
+        nearbyLive = options and options.nearbyLive == true or false,
+        nearbyDistance = options and options.nearbyDistance or nil,
     })
 end
 

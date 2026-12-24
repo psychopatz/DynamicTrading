@@ -43,6 +43,12 @@ local function processPendingOpens()
         else
             local options = Context.CopyOptions(pending.options)
             options._pendingRetry = true
+            -- For radio inline calls, if Core actor projection hasn't arrived
+            -- after ~10 ticks (e.g. live caravan not yet synced into CoreClient),
+            -- allow record-backed opening so the radio call never silently drops.
+            if tostring(options.mode or "") == "radio" and pending.attempts >= 10 then
+                options._allowRadioRecordFallback = true
+            end
             local opened, reason = Conversation.Open(pending.traderID, pending.actorID, options)
             if opened ~= nil or reason ~= "core_actor_projection_pending" then
                 Conversation.PendingOpens[key] = nil
@@ -137,23 +143,35 @@ function Conversation.BuildSpec(traderID, actorID, options)
 
     local record = Context.RecordFor(traderID)
     if not record then return nil, "trader_not_found" end
+    local ca = record.ca or {}
+    local effectiveMode = tostring(options.mode or "radio")
     local sourceActorID = actorID
     local projection, resolution = Context.ResolveActorReference(actorID)
     if not projection then
-        if CoreClient and type(CoreClient.RequestActorsIfDue) == "function" then
+        if effectiveMode == "radio" and options._allowRadioRecordFallback == true then
+            projection = {
+                actorID = actorID,
+                displayName = options.displayName or record.n or "Trader",
+                role = "trader",
+                provider = options.provider or ca.provider or "DynamicTrading",
+                providerState = options.providerState or ca.providerState or "abstract",
+            }
+        elseif CoreClient and type(CoreClient.RequestActorsIfDue) == "function" then
             CoreClient.RequestActorsIfDue(1000)
             return nil, "core_actor_projection_pending"
         elseif CoreClient and type(CoreClient.RequestActors) == "function" then
             CoreClient.RequestActors()
             return nil, "core_actor_projection_pending"
+        else
+            return nil, "actor_identity_unresolved"
         end
-        return nil, "actor_identity_unresolved"
     end
     actorID = tostring(resolution and resolution.canonicalActorID or projection.actorID or actorID)
-    local portrait = CoreClient.GetPortraitSpec(projection)
-    if not portrait then return nil, "core_actor_portrait_unavailable" end
-
-    local ca = record.ca or {}
+    local portrait = CoreClient and type(CoreClient.GetPortraitSpec) == "function"
+        and CoreClient.GetPortraitSpec(projection) or nil
+    if not portrait and effectiveMode ~= "radio" then
+        return nil, "core_actor_portrait_unavailable"
+    end
     local knowledge = Context.ActorKnowledge(actorID, projection, options, record)
     local canonicalName = Context.DisplayName(projection, record, options.displayName)
     local identity = knowledge.identity or (knowledge.nameKnown ~= false and Context.IdentityParts(projection, record, canonicalName) or nil)
@@ -167,7 +185,6 @@ function Conversation.BuildSpec(traderID, actorID, options)
     local canonicalFaction = Context.FactionContext(projection, record)
     local faction = Context.VisibleFaction(projection, record, knowledge)
     local roster, rosterIndex = Context.RosterFor(record, actorID, options.roster)
-    local effectiveMode = tostring(options.mode or "radio")
 
     local activeRadioWin = (PsychopatzCore and PsychopatzCore.RadioOS and type(PsychopatzCore.RadioOS.GetOpenWindow) == "function")
         and PsychopatzCore.RadioOS.GetOpenWindow(0) or nil
@@ -269,7 +286,49 @@ function Conversation.BuildSpec(traderID, actorID, options)
         choices = Choices.BuildIdentityExchange(conversationContext, knowledge, canonicalName, canonicalParts, options),
     }
 
-    if channel.isRemote and options.radioGuardPickup == true and leaderID ~= "" and leaderID ~= actorID then
+    if channel.isRemote and channel.nearbyLive == true then
+        landing.nodes.landing.npc = "I can literally see you holding that radio right over there. Walk over if you want to talk business."
+        local prevChoices = landing.nodes.landing.choices
+        landing.nodes.landing.choices = function(liveCtx, session)
+            local list = type(prevChoices) == "function" and prevChoices(liveCtx, session) or (prevChoices or {})
+            local out = {
+                {
+                    id = "dt.radio.nearby_testing",
+                    text = "Just testing the radio.",
+                    utterance = "Relax, just checking the frequency.",
+                    order = 2,
+                    response = "Well it works. Come talk to me in person if you're actually buying.",
+                },
+                {
+                    id = "dt.radio.nearby_trade_handoff",
+                    text = "Fair point - let's trade.",
+                    utterance = "Fair point - let's do business face-to-face.",
+                    log = false,
+                    suppressNextPrompt = true,
+                    order = 3,
+                    action = function()
+                        local core = PsychopatzCore and PsychopatzCore.Conversation or nil
+                        if core and type(core.CloseInline) == "function" then
+                            core.CloseInline("handoff_trade")
+                        end
+                        local client = DTCommon and DTCommon.Client or nil
+                        if client and type(client.OpenTrader) == "function" then
+                            return client.OpenTrader(traderID, {
+                                mode = "trade",
+                                accessMode = "physical",
+                                actorID = actorID,
+                                npcID = actorID,
+                                provider = semanticOptions.provider,
+                            })
+                        end
+                        return false
+                    end,
+                },
+            }
+            for i = 1, #list do out[#out + 1] = list[i] end
+            return out
+        end
+    elseif channel.isRemote and options.radioGuardPickup == true and leaderID ~= "" and leaderID ~= actorID then
         local pickup = TraderReferral.PerformRadioGuardPickup(conversationContext, record, actorID, leaderID, {
             provider = semanticOptions.provider, relationship = relationship, resolveActor = Context.ResolveActorReference,
         })
