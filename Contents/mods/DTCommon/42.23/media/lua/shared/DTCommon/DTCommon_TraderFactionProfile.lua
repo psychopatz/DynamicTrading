@@ -29,6 +29,30 @@ local PROFILE = {
         civilian = true,
     },
     defaultRole = "civilian",
+    defaultArchetypeID = "general",
+    roster = {
+        "trader", "guard", "guard", "medic",
+        "mechanic", "scavenger", "laborer",
+    },
+    roleArchetypes = {
+        leader    = { "quartermaster", "general" },
+        trader    = { "general", "quartermaster", "provisioner", "arms", "medic", "mechanic", "outfitter", "tech" },
+        guard     = { "guard.shotgun", "guard.sidearm" },
+        medic     = "medic",
+        mechanic  = "mechanic",
+        scavenger = "scavenger",
+        laborer   = { "builder", "general" },
+        civilian  = "general",
+    },
+    kitModifiers = {
+        slotBias = {
+            meleeWeapon = { add = 10 },
+        },
+        kit = {
+            water = { pool = "water.bottle", preferredContainer = "bag", chance = 100 },
+            medical = { pool = "medical.basic", preferredContainer = "bag", chance = 95 },
+        },
+    },
     policyDefaults = {
         aggression = 0.20,
         retaliation = 0.40,

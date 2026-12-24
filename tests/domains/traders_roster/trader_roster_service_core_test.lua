@@ -577,10 +577,10 @@ T.suite("traders_roster.trader_roster_service_core", function()
         T.truthy(trader, "Core trader archetype registered")
         T.truthy(guard, "Core guard archetype registered")
         T.equal(guard.role, "guard", "guard role preserved")
-        T.equal(guard.inventory.items[1].fullType, "Base.DoubleBarrelShotgun",
-            "guard weapon uses shared item contract")
-        T.equal(guard.inventory.items[2].quantity, 12,
-            "guard ammunition uses shared quantity contract")
+        T.equal(guard.inventory.kit.rangedWeapon.item, "Base.DoubleBarrelShotgun",
+            "guard weapon uses canonical kit contract")
+        T.equal(guard.inventory.kit.rangedWeapon.grants[1].stack, 12,
+            "guard ammunition uses canonical kit grant quantity")
         T.equal(Actors.Archetypes:Get("guard.shotgun").id,
             "guard.shotgun", "canonical Core guard archetype ID")
 

@@ -567,8 +567,9 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         }) do
             local def = Presets.Get(archID)
             T.truthy(def, "archetype exists: " .. archID)
-            local items = def.inventory and def.inventory.items or {}
-            T.truthy(#items >= 2, "archetype has items: " .. archID)
+            local plan = Actors.Archetypes:ResolvePlan(archID, { identitySeed = "slot-check:" .. archID })
+            local items = plan and plan.starterItems or {}
+            T.truthy(#items >= 2, "archetype resolves starter items: " .. archID)
             for _, it in ipairs(items) do
                 if it.wornSlot then
                     T.falsy(INVALID_SLOTS[it.wornSlot],

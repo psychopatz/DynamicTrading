@@ -173,11 +173,12 @@ local function generateIdentity(archetypeID, identitySeed, actorID)
     }
 end
 
-function Presets.Resolve(archetypeID, memberIndex, identitySeed, actorID, archetypeOverride, settlementProfileID)
+function Presets.Resolve(archetypeID, memberIndex, identitySeed, actorID, archetypeOverride, settlementProfileID, options)
     local reg = ensureCoreBuiltins()
     if not reg or type(reg.ResolvePlan) ~= "function" then
         return nil, "core_archetype_registry_unavailable"
     end
+    options = type(options) == "table" and options or {}
     memberIndex = math.max(1, math.floor(tonumber(memberIndex) or 1))
     local resolvedID = string.lower(tostring(archetypeID or ""))
     if memberIndex == 1 and (resolvedID == "" or resolvedID == "trader") then
@@ -186,17 +187,6 @@ function Presets.Resolve(archetypeID, memberIndex, identitySeed, actorID, archet
         resolvedID = Presets.ArchetypeIDForMember(memberIndex, nil)
     end
     local generatedIdentity = generateIdentity(resolvedID, identitySeed, actorID)
-    local corePlan, planErr = reg:ResolvePlan(resolvedID, {
-        actorId = actorID,
-        identitySeed = identitySeed,
-        identity = generatedIdentity,
-    })
-    if not corePlan then
-        return nil, planErr or "archetype_not_found"
-    end
-    local coreDef = corePlan.definition or {}
-    local role = (memberIndex == 1) and "trader" or (coreDef.role or "guard")
-    local identity = corePlan.identity or {}
     local rolledTraits = nil
     pcall(require, "DTCommon/DTCommon_TradeTraits")
     local coreTraits = PsychopatzCore and PsychopatzCore.ActorTraits or nil
@@ -209,6 +199,23 @@ function Presets.Resolve(archetypeID, memberIndex, identitySeed, actorID, archet
             groups = { "trade_style", "trade_temperament", "trade_focus" },
         })
     end
+    local roleHint = (memberIndex == 1) and "trader" or "guard"
+    local corePlan, planErr = reg:ResolvePlan(resolvedID, {
+        actorId = actorID,
+        identitySeed = identitySeed,
+        identity = generatedIdentity,
+        factionType = options.factionType or DTCommon.TRADER_PROFILE_ID or "DT.trader",
+        factionRole = roleHint,
+        traits = rolledTraits,
+        worldAgeHours = options.worldAgeHours,
+        groupUsed = options.groupUsed,
+    })
+    if not corePlan then
+        return nil, planErr or "archetype_not_found"
+    end
+    local coreDef = corePlan.definition or {}
+    local role = (memberIndex == 1) and "trader" or (coreDef.role or "guard")
+    local identity = corePlan.identity or {}
     return {
         schemaVersion = Presets.SCHEMA_VERSION,
         role = role,
@@ -225,6 +232,7 @@ function Presets.Resolve(archetypeID, memberIndex, identitySeed, actorID, archet
         startingItems = corePlan.starterItems,
         inventoryAuthority = "canonical",
         equipment = corePlan.equipment,
+        weaponMode = corePlan.weaponMode,
         source = {
             ownerMod = "DynamicTrading",
             archetypeID = corePlan.archetypeID,
@@ -252,6 +260,7 @@ function Presets.BuildMembers(spec)
         seed,
         spec.settlementProfileID
     )
+    local groupUsed = { outfits = {}, weapons = {}, bags = {} }
     for index = 1, count do
         local actorID = type(spec.actorIDs) == "table" and spec.actorIDs[index] or nil
         actorID = tostring(actorID or (prefix .. ":member:" .. tostring(index)))
@@ -260,7 +269,11 @@ function Presets.BuildMembers(spec)
         local member, reason = Presets.Resolve(
             archID, index, memberSeed, actorID,
             (index == 1) and traderArchID or nil,
-            spec.settlementProfileID
+            spec.settlementProfileID,
+            {
+                worldAgeHours = spec.worldAgeHours,
+                groupUsed = groupUsed,
+            }
         )
         if not member then return nil, reason end
         member.extensions = member.extensions or {}
