@@ -5,7 +5,6 @@ require "DTCommon/DTCommon_TraderPresentation"
 require "DTCommon/DTCommon_TraderConversation"
 require "DTLive/DTLive_Client"
 require "DTLive/DTLive_TradePresentation"
-require "DTLive/DTLive_RadioOS"
 require "DTLive/DTLive_DebugAdapter"
 
 -- Project Hoomans owns the learned-identity adapter used by Core's shared

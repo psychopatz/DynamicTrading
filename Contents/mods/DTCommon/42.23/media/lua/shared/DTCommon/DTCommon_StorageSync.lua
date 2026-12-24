@@ -61,12 +61,32 @@ local function isPureClient()
         and role.IsPureClient() == true or false
 end
 
-local function projectTrader(rec)
+local function resolveProjectedCoords(id, rec, ca)
+    if tonumber(rec.x) ~= nil and tonumber(rec.y) ~= nil then
+        return tonumber(rec.x), tonumber(rec.y)
+    end
+    local providers = DTCommon and DTCommon.TraderProviders or nil
+    local provID = ca and ca.provider or nil
+    if providers and provID and type(providers.Get) == "function" then
+        local prov = providers.Get(provID)
+        if prov and type(prov.getPosition) == "function" then
+            local ok, pos = pcall(prov.getPosition, id, rec)
+            if ok and type(pos) == "table" and tonumber(pos.x) ~= nil and tonumber(pos.y) ~= nil then
+                return tonumber(pos.x), tonumber(pos.y)
+            end
+        end
+    end
+    return nil, nil
+end
+
+local function projectTrader(id, rec)
     if type(rec) ~= "table" then return nil end
     local ca = type(rec.ca) == "table" and rec.ca or {}
+    local px, py = resolveProjectedCoords(id, rec, ca)
     return {
         n = rec.n, r = rec.r, c = rec.c, b = rec.b, s = rec.s, v = rec.v,
         p = rec.p, g = rec.g, l = rec.l, m = rec.m, a = rec.a,
+        x = px, y = py,
         ca = {
             schemaVersion = ca.schemaVersion or 1,
             actorID = ca.actorID,
@@ -86,6 +106,7 @@ local function projectTrader(rec)
             journeyID = ca.journeyID,
             journeyState = ca.journeyState,
             retiredAt = ca.retiredAt,
+            route = ca.route,
         },
     }
 end
@@ -104,7 +125,7 @@ function Sync.BuildProjection(channel)
         end
         local entries = {}
         for id, rec in pairs(data.t or {}) do
-            entries[id] = projectTrader(rec)
+            entries[id] = projectTrader(id, rec)
         end
         local payload = { channel = "traders", v = data.v, r = data.r, t = entries }
         Sync._cachedTradersKey = key

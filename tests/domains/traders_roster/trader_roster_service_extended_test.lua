@@ -1293,8 +1293,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         local Providers = DTCommon.TraderProviders
         local Integrations = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_IntegrationRegistry.lua")
-        local Contacts = T.load(
-            "DTCommon", "client", "DTCommon/DTCommon_TraderContacts.lua")
+        local RadioBridge = require "PsychopatzCore/UI/Radio/OS/PsychopatzRadioOSActorBridge"
 
         -- Client-side modules are loaded without engine events; this smoke only locks
         -- their bounded cadence constants.
@@ -1317,9 +1316,9 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             "provider registry capacity bound changed")
         T.equal(Integrations.MAX_ADAPTERS, 16,
             "integration adapter capacity bound changed")
-        T.equal(Contacts.MAX_CONTACTS, 64,
+        T.equal(RadioBridge.MAX_ENTRIES, 64,
             "contact enumeration bound changed")
-        T.equal(Contacts.MAX_PAGE_SIZE, 12,
+        T.equal(RadioBridge.MAX_PAGE_SIZE, 12,
             "contact page bound changed")
         T.equal(Projection.MAX_ENTRIES, 256,
             "actor projection entry bound changed")

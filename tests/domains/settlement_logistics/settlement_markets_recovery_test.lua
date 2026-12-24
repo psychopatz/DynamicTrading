@@ -1831,27 +1831,32 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         T.equal(#synced.facts, 1,
             "WorldKnowledge publishes one bounded market-event fact")
 
-        -- Exercise the physical Radio OS provider, which consumes the same bounded
+        -- Exercise the unified Radio OS trader source, which consumes the same bounded
         -- MarketEventPresentation projection as the WorldKnowledge path.
+        local radioSource = nil
         package.preload["PsychopatzCore/UI/Radio/OS/PsychopatzRadioOS"] = function()
             return {
-                UnregisterContactProvider = function() end,
-                RegisterContactProvider = function(definition)
-                    radioProvider = definition
+                RegisterApp = function() return true end,
+                UnregisterApp = function() return true end,
+                RegisterActorChannelSource = function(id, spec)
+                    if id == "dynamictrading:traders" then radioSource = spec end
                     return true
                 end,
             }
         end
+        package.preload["PsychopatzCore/UI/Radio/OS/PsychopatzRadioOSActorBridge"] = function()
+            return {}
+        end
         local radioDefinition = loadSource(
-            "DTLive", "client", "DTLive/DTLive_RadioOS.lua")
-        T.truthy(radioDefinition and radioProvider,
-            "physical radio registers its production contact provider")
-        local radioRows = radioDefinition.list(nil, { limit = 4 })
-        T.equal(#radioRows.contacts, 1,
-            "physical radio lists the bound Hoomans trader")
-        T.equal(radioRows.contacts[1].marketEvents[1].eventType,
+            "DTCommon", "client", "DTCommon/DTCommon_RadioOS.lua")
+        T.truthy(radioDefinition and radioSource,
+            "unified radio registers its single production trader channel source")
+        local radioRows = radioSource.listActors({ player = player, active = true })
+        T.equal(#radioRows, 1,
+            "unified radio lists the bound Hoomans trader")
+        T.equal(radioRows[1].marketEvents[1].eventType,
             "category_shortage",
-            "physical radio presents the active production event")
+            "unified radio presents the active production event")
 
         -- Reload the authoritative DT persistence readers over ModStorage binary shards
         -- and prove that market, event, and exact stock state survive.

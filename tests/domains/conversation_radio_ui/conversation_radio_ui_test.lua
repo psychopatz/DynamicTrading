@@ -418,10 +418,10 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
     end)
 
     T.test("radio_os_physical_provider", function()
-        -- uses shared kernel T
-        local registered
+        -- Unified single Radio OS trader source (DTCommon_RadioOS -> OS.RegisterActorChannelSource).
+        local registeredSource
         local opened
-        local talked
+        local requestedIX
         local legacyTalkCalled = false
         local player = {
             getX = function() return 100 end,
@@ -430,13 +430,30 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
 
         package.preload["PsychopatzCore/UI/Radio/OS/PsychopatzRadioOS"] = function()
             return {
-                UnregisterContactProvider = function() end,
-                RegisterContactProvider = function(provider) registered = provider end,
+                RegisterApp = function() return true end,
+                UnregisterApp = function() return true end,
+                RegisterActorChannelSource = function(id, spec)
+                    if id == "dynamictrading:traders" then registeredSource = spec end
+                    return true
+                end,
             }
         end
+        package.preload["PsychopatzCore/UI/Radio/OS/PsychopatzRadioOSActorBridge"] = function()
+            return {}
+        end
+        PsychopatzCore = {
+            ActorInteraction = {
+                Request = function(spec)
+                    requestedIX = spec
+                    return true, "ix_req_1"
+                end,
+            },
+        }
 
         DTCommon = {
             STATUS_READY = "READY",
+            STATUS_AWAY = "AWAY",
+            STATUS_RETIRED = "RETIRED",
             T = function(_, fallback) return fallback end,
             TraderService = {
                 ForEach = function(callback)
@@ -447,34 +464,19 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
                         p = "merchant_near",
                         g = "faction_near",
                     })
-                    callback("settlement_far", {
-                        n = "Far Settlement",
-                        s = "READY",
-                        a = 0,
+                    callback("caravan_away", {
+                        n = "Away Caravan",
+                        s = "AWAY",
+                        a = 1,
                         p = "merchant_far",
                         g = "faction_far",
                     })
-                    callback("caravan_near", {
-                        n = "Remote Caravan",
-                        s = "READY",
+                    callback("retired_dead", {
+                        n = "Dead Trader",
+                        s = "RETIRED",
                         a = 1,
-                        p = "merchant_caravan",
-                        g = "faction_caravan",
+                        p = "merchant_dead",
                     })
-                    callback("guard_binding", {
-                        n = "Guard Binding",
-                        s = "READY",
-                        a = 0,
-                        p = "guard_near",
-                        g = "faction_near",
-                    })
-                end,
-                GetRecord = function(id)
-                    if id == "settlement_near" then
-                        return { s = "READY", a = 0, p = "merchant_near",
-                            g = "faction_near" }
-                    end
-                    return nil
                 end,
             },
             Client = {
@@ -496,53 +498,17 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
                 isDead = function() return false end,
             },
             merchant_far = {
-                getX = function() return 200 end,
-                getY = function() return 200 end,
-                isDead = function() return false end,
-            },
-            merchant_caravan = {
-                getX = function() return 101 end,
-                getY = function() return 101 end,
-                isDead = function() return false end,
-            },
-            guard_near = {
-                getX = function() return 101 end,
-                getY = function() return 101 end,
+                getX = function() return 300 end,
+                getY = function() return 300 end,
                 isDead = function() return false end,
             },
         }
 
         PNC = {
-            NPCSelection = {
-                BuildEntry = function(body, record, snapshot)
-                    return {
-                        id = record.id,
-                        zombie = body,
-                        record = record,
-                        snapshot = snapshot,
-                    }
-                end,
-            },
-            Conversation = {},
             Registry = {
                 GetLiveZombie = function(id) return bodies[id] end,
                 Get = function(id)
-                    return {
-                        id = id,
-                        identitySeed = 7,
-                        presenceState = "live",
-                    }
-                end,
-            },
-            Factions = {
-                GetNPCAffiliation = function(id)
-                    if id == "guard_near" then
-                        return { role = "guard", factionID = "faction_near" }
-                    end
-                    if id == "merchant_caravan" then
-                        return { role = "trader", factionID = "faction_caravan" }
-                    end
-                    return { role = "trader", factionID = "faction_near" }
+                    return { id = id, identitySeed = 7, presenceState = "live", x = 300, y = 300 }
                 end,
             },
             CharacterWindowShared = {
@@ -551,54 +517,43 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
                 end,
             },
         }
-        DTLive = {
-            Caravan = {
-                ResolveTraderDisplayName = function(record)
-                    return record.n .. " Canonical"
-                end,
-            },
-            Client = {
-                RequestTraderConversation = function(traderID, options)
-                    talked = { traderID = traderID, options = options }
-                    return true, "access_requested"
-                end,
-            },
-        }
         getSpecificPlayer = function() return player end
 
-        T.load("DTLive", "client", "DTLive/DTLive_RadioOS.lua")
-        T.truthy(registered, "physical provider registers with Core")
-        local page = registered.list(registered, { offset = 0, limit = 12 })
-        T.equal(page.total, 1, "only one nearby physical merchant is listed")
-        T.equal(page.contacts[1].id, "settlement_near",
-            "abstract, far and guard bindings are excluded")
-        T.truthy(page.contacts[1].portraitDescriptor,
-            "verified local merchant may provide a portrait descriptor")
-        T.equal(page.contacts[1].capabilities.npcID, "merchant_near",
-            "contact retains the verified merchant target")
+        T.load("DTCommon", "client", "DTCommon/DTCommon_RadioOS.lua")
+        PsychopatzCore = PsychopatzCore or {}
+        PsychopatzCore.ActorInteraction = {
+            Request = function(spec)
+                requestedIX = spec
+                return true, "ix_req_1"
+            end,
+        }
+        T.truthy(registeredSource, "unified trader channel source registers with Core Radio OS")
+        local rows = registeredSource.listActors({ player = player, active = true })
+        T.equal(#rows, 2, "lists READY and AWAY traders, excluding RETIRED")
+        local nearRow, awayRow
+        for _, r in ipairs(rows) do
+            if r.id == "settlement_near" then nearRow = r end
+            if r.id == "caravan_away" then awayRow = r end
+        end
+        T.truthy(nearRow and nearRow.capabilities.physical == true and nearRow.portraitDescriptor ~= nil,
+            "nearby physical trader retains portrait & physical capability")
+        T.truthy(awayRow and awayRow.capabilities.physical == false and awayRow.x == 300 and awayRow.y == 300,
+            "away trader stays exposed with real non-GLOBAL coordinates")
 
-        local accepted = registered.invoke(registered, "settlement_near",
-            "dynamictrading:physical_trade")
-        T.truthy(accepted, "physical action delegates to V2 OpenTrader")
-        T.equal(opened.id, "settlement_near", "action keeps trader identity")
-        T.equal(opened.options.mode, "trade", "action uses existing trade mode")
-        T.equal(opened.options.npcID, "merchant_near",
-            "action carries the verified nearby merchant")
-        local talkAccepted = registered.invoke(registered, "settlement_near",
-            "dynamictrading:physical_talk")
-        T.truthy(talkAccepted, "physical Talk requests shared conversation")
-        T.truthy(talked and talked.traderID,
-            "physical Talk did not reach shared conversation adapter")
-        T.equal(talked.traderID, "settlement_near",
-            "Talk keeps canonical trader identity")
-        T.equal(talked.options.mode, "physical",
-            "Talk carries physical provider mode")
-        T.equal(talked.options.npcID, "merchant_near",
-            "Talk carries the verified nearby Hoomans body")
-        T.falsy(legacyTalkCalled,
-            "physical RadioOS Talk must not invoke legacy DT TalkService")
-        T.falsy(registered.invoke(registered, "settlement_near", "bad_action"),
-            "provider rejects unsupported actions")
+        local accepted = registeredSource.onInvoke(nearRow, "dynamictrading:trade", 96200, {})
+        T.truthy(accepted, "physical trade delegates to DTCommon.Client.OpenTrader")
+        T.equal(opened.id, "settlement_near", "trade keeps trader identity")
+        T.equal(opened.options.mode, "trade", "trade uses trade mode")
+        T.equal(opened.options.npcID, "merchant_near", "trade carries verified merchant npcID")
+
+        local talkAccepted = registeredSource.onInvoke(awayRow, "dynamictrading:talk", 96400, {})
+        T.truthy(talkAccepted and requestedIX ~= nil, "Talk routes through unified Core ActorInteraction")
+        T.equal(requestedIX.domain, "dtcommon:trader", "uses unified dtcommon:trader policy domain")
+        T.equal(requestedIX.traderID, "caravan_away", "keeps canonical trader identity")
+        T.equal(requestedIX.medium, "radio", "remote/away trader uses radio medium")
+        T.falsy(legacyTalkCalled, "must not invoke legacy DT TalkService")
+        T.falsy(registeredSource.onInvoke(nearRow, "bad_action", 96200, {}),
+            "source rejects unsupported actions")
     end)
 
     T.test("radio_identity_reveal_and_medium_convo_parity", function()
