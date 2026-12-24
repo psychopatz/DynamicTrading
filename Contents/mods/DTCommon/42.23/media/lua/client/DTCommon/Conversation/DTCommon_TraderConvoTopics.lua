@@ -408,4 +408,15 @@ function Topics.RequestRouteToPlayer(traderID)
     return "Checking my map for your coordinates..."
 end
 
+function Topics.CancelRendezvous(traderID)
+    local client = DTCommon and DTCommon.Client or nil
+    if client and type(client.CancelRendezvous) == "function" then
+        if client.CancelRendezvous(traderID) then
+            return "Calling off the detour..."
+        end
+        return "Can't reach them to cancel right now."
+    end
+    return "Can't reach them to cancel right now."
+end
+
 return Topics

@@ -330,25 +330,59 @@ local function hasActiveRadio(player)
     return ok and device ~= nil
 end
 
--- `a` is a server-created capability for an abstract/radio trader. Ordinary
--- remote access still requires a real active player radio. A nearby contact
--- is a separate capability: its provider adapter must prove that the
--- canonical trader position is inside the provider's proximity radius.
--- Trade (`allowRadio = false`) NEVER falls back to remote radio access.
+local function isTraderRetired(record)
+    if type(record) ~= "table" then return true end
+    local status = tostring(record.s or DTCommon.STATUS_READY)
+    if status == tostring(DTCommon.STATUS_RETIRED or "RETIRED") then
+        return true
+    end
+    local ca = type(record.ca) == "table" and record.ca or nil
+    if ca and (tostring(ca.lifecycleState or "") == "retired"
+        or tostring(ca.availabilityReason or "") == "actor_retired")
+    then
+        return true
+    end
+    return false
+end
+
+-- Unified access validation for ALL traders (abstract & materialized live,
+-- READY & AWAY/traveling). Radio acts strictly as a communication & summon
+-- bridge (`allowRadio = true`); Trade (`allowRadio = false`) stays grounded
+-- and proximity-gated across both DTAbstract and DTLive.
 local function validateAccess(player, record, mode, actorID, options)
     local allowRadio = not (type(options) == "table" and options.allowRadio == false)
-    local policyOK, policyReason = Policy.IsAvailable(record)
-    if not policyOK then return false, policyReason end
+    if isTraderRetired(record) then
+        return false, "actor_retired"
+    end
+    local effectiveMode = tostring(mode or "")
     local status = tostring(record and record.s or DTCommon.STATUS_READY)
-    if status ~= tostring(DTCommon.STATUS_READY) then
-        return false, "trader_unavailable"
+    local isAway = status == tostring(DTCommon.STATUS_AWAY or "AWAY")
+    if not (allowRadio and effectiveMode == "radio" and isAway) then
+        local policyOK, policyReason = Policy.IsAvailable(record)
+        if not policyOK then return false, policyReason end
+        if status ~= tostring(DTCommon.STATUS_READY) and not (allowRadio and effectiveMode == "radio") then
+            return false, "trader_unavailable"
+        end
     end
 
-    local effectiveMode = mode
     if not allowRadio and tonumber(record and record.a) == 1
-        and (effectiveMode == nil or effectiveMode == "" or effectiveMode == "trade" or effectiveMode == "radio")
+        and (effectiveMode == "" or effectiveMode == "trade" or effectiveMode == "radio")
     then
         effectiveMode = "nearby"
+    end
+
+    -- Unified radio talk/summon bridge: identical for abstract & live traders,
+    -- READY & AWAY (as long as living, non-retired, and player has an active radio).
+    if allowRadio and effectiveMode == "radio" then
+        if not hasActiveRadio(player) then
+            return false, "radio_required"
+        end
+        local handled, allowed, reason =
+            Integrations.ValidateTraderAccess(player, record, "radio", actorID)
+        if handled and allowed ~= true and reason ~= "merchant_not_present" then
+            return false, reason or "access_denied"
+        end
+        return true
     end
 
     local handled, allowed, reason =
@@ -360,25 +394,12 @@ local function validateAccess(player, record, mode, actorID, options)
         if handled then return false, reason or "trade_proximity_required" end
         return false, "nearby_access_unavailable"
     end
-    if tostring(effectiveMode or "") == "nearby"
-        and tonumber(record and record.a) == 1
-    then
+    if effectiveMode == "nearby" and tonumber(record and record.a) == 1 then
         if handled then return false, reason end
         return false, "nearby_access_unavailable"
     end
-    if handled and tonumber(record and record.a) ~= 1 then
-        return false, reason
-    end
-    if handled and reason ~= "merchant_not_present"
-        and reason ~= "access_denied"
-        and reason ~= "merchant_position_unavailable"
-    then
-        return false, reason
-    end
-
-    if allowRadio and tonumber(record and record.a) == 1 then
-        if not hasActiveRadio(player) then return false, "radio_required" end
-        return true
+    if handled then
+        return false, reason or "access_denied"
     end
     return false, "access_denied"
 end
@@ -807,12 +828,8 @@ function Service.ValidateTalkAccess(player, traderID, mode, actorID)
     local record = Service.GetRecord(traderID)
     if not record then return false, "trader_not_found" end
     mode = tostring(mode or "")
-    if mode == "radio" and tonumber(record.a) ~= 1 then
-        return false, "radio_talk_unavailable"
-    end
-    if mode == "physical" and tonumber(record.a) == 1 then
-        return false, "physical_talk_unavailable"
-    end
+    -- Live and abstract traders share the exact same radio & in-person talk
+    -- contract (no `record.a` split).
     return validateAccess(player, record, mode, actorID, { allowRadio = true })
 end
 
@@ -1370,6 +1387,24 @@ function Service.ExecuteTradeBasket(player, request)
                 end
             end
         end
+    end
+
+    -- Record gross trade turnover (buyTotal + sellTotal) toward any active Core
+    -- ActorRendezvous contract so pure barter ($0 net cash) fulfills the detour!
+    local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
+    if rv and type(rv.RecordProgress) == "function" then
+        local grossVolume = math.max(0, tonumber(buyTotal) or 0) + math.max(0, tonumber(sellTotal) or 0)
+        local nowHours = 0
+        local signals = PsychopatzCore and PsychopatzCore.EngineSignals or nil
+        if signals and type(signals.GetWorldAgeHours) == "function" then
+            nowHours = tonumber(signals.GetWorldAgeHours()) or 0
+        end
+        local actorRef = (record and record.ca and record.ca.actorID) or traderID
+        pcall(rv.RecordProgress, actorRef, grossVolume, nowHours, {
+            traderID = traderID,
+            player = player,
+            grossVolume = grossVolume,
+        })
     end
 
     if Policy and type(Policy.RecordTradeEvent) == "function" then

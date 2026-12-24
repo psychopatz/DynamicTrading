@@ -701,6 +701,124 @@ function World.SetIdle(traderID, spec)
     return true
 end
 
+local function actorRendezvous()
+    local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
+    if rv then return rv end
+    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzActorRendezvous")
+    return (ok and type(loaded) == "table") and loaded or nil
+end
+
+local function hasTimeWasterRumor(record)
+    local ca = type(record) == "table" and type(record.ca) == "table" and record.ca or nil
+    local rumors = ca and type(ca.knownRumors) == "table" and ca.knownRumors or nil
+    if rumors then
+        for i = 1, #rumors do
+            if type(rumors[i]) == "table" and tostring(rumors[i].event or "") == "dt.player.time_waster" then
+                return true
+            end
+        end
+    end
+    local gossip = PsychopatzCore and PsychopatzCore.Gossip or nil
+    if gossip and type(gossip.GetRecent) == "function" then
+        local recent = gossip.GetRecent({ event = "dt.player.time_waster", limit = 4 })
+        if type(recent) == "table" and #recent > 0 then
+            return true
+        end
+    end
+    return false
+end
+
+local function playerIdentityInfo(player)
+    local pKey = "player:local"
+    local pName = nil
+    if player then
+        if Policy and type(Policy.PlayerKeys) == "function" then
+            local keys = Policy.PlayerKeys(player)
+            if type(keys) == "table" and keys[1] then pKey = tostring(keys[1]) end
+        end
+        if type(player.getDisplayName) == "function" then
+            local ok, v = pcall(player.getDisplayName, player)
+            if ok and v and tostring(v) ~= "" then pName = tostring(v) end
+        end
+        if not pName and type(player.getUsername) == "function" then
+            local ok, v = pcall(player.getUsername, player)
+            if ok and v and tostring(v) ~= "" then pName = tostring(v) end
+        end
+    end
+    return pKey, pName
+end
+
+local function computeMinRendezvousValue(dist)
+    local scale = 1.0
+    local gw = DTCommon and DTCommon.MarketSenseGateway or nil
+    if gw and type(gw.GetPriceScaleFactor) == "function" then
+        local ok, s = pcall(gw.GetPriceScaleFactor)
+        if ok and tonumber(s) and tonumber(s) > 0 then scale = tonumber(s) end
+    end
+    local base = math.max(40, math.floor((tonumber(dist) or 0) * 0.15))
+    return math.max(20, math.floor(base * scale + 0.5))
+end
+
+function World.MarkRendezvousArrived(traderID, now, opts)
+    if not authority() then return nil, "server_authority_required" end
+    local record = Service and Service.GetRecord and Service.GetRecord(traderID) or nil
+    if not record then return nil, "trader_not_found" end
+    local policy = policyFor(record)
+    now = worldAge(now)
+    policy.lifecycleState = "waiting"
+    policy.journeyState = "waiting"
+    policy.journeyKind = "rendezvous"
+    if type(policy.route) ~= "table" then
+        policy.route = {
+            active = true,
+            kind = "rendezvous",
+            journeyID = policy.journeyID,
+        }
+    end
+    policy.route.active = true
+    policy.route.waiting = true
+    policy.route.arrivedAt = now
+    savePolicy(record, policy)
+    World.MarkProjectionDirty()
+    local rv = actorRendezvous()
+    if rv and type(rv.MarkArrived) == "function" then
+        rv.MarkArrived(policy.actorID or traderID, now, opts)
+    end
+    World.EmitJourneyEvent("arrived_rendezvous", {
+        traderID = traderID,
+        journeyID = policy.journeyID,
+        waiting = true,
+    })
+    return true, "rendezvous_waiting"
+end
+
+function World.CancelRendezvous(traderID, spec)
+    if not authority() then return nil, "server_authority_required" end
+    spec = type(spec) == "table" and spec or {}
+    local record = Service and Service.GetRecord and Service.GetRecord(traderID) or nil
+    if not record then return nil, "trader_not_found" end
+    local policy = policyFor(record)
+    local now = worldAge(spec.now)
+    local rv = actorRendezvous()
+    local status = "cancelled_polite"
+    if rv and type(rv.CancelContract) == "function" then
+        local _, cancelStatus = rv.CancelContract(policy.actorID or traderID, now, spec)
+        if cancelStatus then status = cancelStatus end
+    end
+    policy.lifecycleState = "idle"
+    policy.journeyState = "cancelled"
+    policy.journeyKind = nil
+    policy.route = nil
+    policy.destinationSettlementID = nil
+    savePolicy(record, policy)
+    World.MarkProjectionDirty()
+    World.EmitJourneyEvent("cancelled_rendezvous", {
+        traderID = traderID,
+        status = status,
+    })
+    return { traderID = traderID, status = status }, status
+end
+
 function World.RouteToPosition(traderID, position, spec)
     if not authority() then return nil, "server_authority_required" end
     spec = type(spec) == "table" and spec or {}
@@ -738,6 +856,34 @@ function World.RouteToPosition(traderID, position, spec)
             dist = math.sqrt(dx * dx + dy * dy)
         end
     end
+
+    -- Unified Core ActorRendezvous willingness & time-waster refusal evaluation
+    -- (identical across DTAbstract and DTLive).
+    local rv = actorRendezvous()
+    local pKey, pName = playerIdentityInfo(spec.player)
+    local actorID = tostring(policy.actorID or traderID)
+    if rv and type(rv.EvaluateSummon) == "function" and spec.force ~= true then
+        local rel = nil
+        if spec.player and Policy and type(Policy.QuerySocialProjection) == "function" then
+            local okP, proj = pcall(Policy.QuerySocialProjection, record, spec.player)
+            if okP and type(proj) == "table" then rel = proj end
+        end
+        local eval = rv.EvaluateSummon({
+            actorID = actorID,
+            playerKey = pKey,
+            nowHours = now,
+            distance = dist,
+            relationship = rel,
+            isEnRoute = policy.lifecycleState == "traveling"
+                or tostring(record.s or "") == tostring(DTCommon.STATUS_AWAY or "AWAY"),
+            hasTimeWasterRumor = hasTimeWasterRumor(record),
+            retired = tostring(record.s or "") == tostring(DTCommon.STATUS_RETIRED or "RETIRED"),
+        })
+        if eval and eval.accepted ~= true then
+            return nil, tostring(eval.reason or "summon_refused")
+        end
+    end
+
     local journeyID = spec.journeyID
         or ("rendezvous:" .. tostring(traderID) .. ":" .. tostring(math.floor(now * 100)))
 
@@ -753,22 +899,41 @@ function World.RouteToPosition(traderID, position, spec)
 
     policy.provider = policy.provider or providerID
     policy.worldManaged = true
-    policy.lifecycleState = "traveling"
+    local alreadyWaiting = type(moved) == "table" and tostring(moved.status or "") == "waiting"
+    policy.lifecycleState = alreadyWaiting and "waiting" or "traveling"
     policy.journeyID = type(moved) == "table" and moved.journeyID or journeyID
     policy.journeyKind = "rendezvous"
     policy.journeyState = type(moved) == "table" and moved.status or "en_route"
     policy.destinationSettlementID = nil
     policy.cooldownUntil = 0
     local speed = tonumber(provider.DEFAULT_SPEED) or 60
-    local etaHours = dist > 0 and (dist / math.max(1, speed)) or 0
+    local etaHours = alreadyWaiting and 0 or (dist > 0 and (dist / math.max(1, speed)) or 0)
     policy.route = {
         active = true,
+        waiting = alreadyWaiting,
         kind = "rendezvous",
         journeyID = policy.journeyID,
         destination = destPos,
         etaHours = math.floor(etaHours * 10 + 0.5) / 10,
     }
     savePolicy(record, policy)
+    if rv and type(rv.StartContract) == "function" then
+        rv.StartContract({
+            contractID = policy.journeyID,
+            actorID = actorID,
+            targetID = traderID,
+            playerKey = pKey,
+            playerName = pName,
+            domain = "dynamic_trading",
+            destination = destPos,
+            detourDistance = dist,
+            nowHours = now,
+            minExpectedValue = computeMinRendezvousValue(dist),
+        })
+        if alreadyWaiting and type(rv.MarkArrived) == "function" then
+            rv.MarkArrived(actorID, now)
+        end
+    end
     World.MarkProjectionDirty()
     World.EmitJourneyEvent("departed", {
         traderID = traderID,
@@ -821,18 +986,8 @@ function World.AdvanceTrader(traderID, now)
                 or (type(result) == "table" and tostring(result.kind or "") == "RENDEZVOUS")
                 or (destination == nil and policy.route and policy.route.active == true)
             if isRendezvous and not destination then
-                policy.lifecycleState = "idle"
-                policy.journeyState = "arrived"
-                policy.journeyKind = nil
-                policy.destinationSettlementID = nil
-                policy.route = nil
-                savePolicy(record, policy)
-                World.MarkProjectionDirty()
-                World.EmitJourneyEvent("arrived_rendezvous", {
-                    traderID = traderID,
-                    journeyID = type(result) == "table" and result.journeyID or policy.journeyID,
-                })
-                return "arrived", "rendezvous_arrived"
+                World.MarkRendezvousArrived(traderID, now)
+                return "arrived", "rendezvous_waiting"
             end
             local arrived, arriveReason = World.Arrive(
                 traderID, destination, {
@@ -854,6 +1009,12 @@ function World.AdvanceTrader(traderID, now)
 
     if policy.cooldownUntil and now < policy.cooldownUntil then
         return "cooldown"
+    end
+    local rv = actorRendezvous()
+    if rv and type(rv.IsActorHeld) == "function"
+        and rv.IsActorHeld(policy.actorID or traderID, now) == true
+    then
+        return "held"
     end
     if type(provider.isConversationHeld) == "function" then
         local okHold, held = pcall(provider.isConversationHeld, traderID, record, now)
@@ -1064,6 +1225,10 @@ function World.Tick(force, now, options)
     end
     now = worldAge(now)
 
+    local rv = actorRendezvous()
+    if rv and type(rv.EvaluateAllExpiries) == "function" then
+        rv.EvaluateAllExpiries(now)
+    end
     summary.reconciliation = World.ReconcileProviders()
     local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
     if sw and sw.ResourceUpkeep
@@ -1165,6 +1330,82 @@ function World.Tick(force, now, options)
     end
     World.LastTickSummary = summary
     return summary
+end
+
+-- Subscribe once to Core ActorRendezvous outcomes for DynamicTrading contracts
+-- so wasted detours commit real social grievances + dt.player.time_waster gossip
+-- and release the waiting caravan back onto its normal commercial route.
+local _rvMod = actorRendezvous()
+if _rvMod and type(_rvMod.SubscribeOutcomes) == "function" and not World._rvOutcomeSubscribed then
+    World._rvOutcomeSubscribed = true
+    _rvMod.SubscribeOutcomes("dtcommon.trader_rendezvous", function(outcomeKind, contract, details)
+        if type(contract) ~= "table" or contract.domain ~= "dynamic_trading" then return end
+        local tid = tostring(contract.targetID or "")
+        local rec = tid ~= "" and Service and type(Service.GetRecord) == "function"
+            and Service.GetRecord(tid) or nil
+        if not rec then return end
+        local pol = policyFor(rec)
+        if outcomeKind == "wasted" or outcomeKind == "fulfilled" then
+            pol.lifecycleState = "idle"
+            pol.journeyState = outcomeKind
+            pol.journeyKind = nil
+            pol.route = nil
+            savePolicy(rec, pol)
+            World.MarkProjectionDirty()
+            if outcomeKind == "wasted" then
+                -- Record grievance into Core SocialAuthority & spread time-waster rumor
+                local actors = PsychopatzCore and PsychopatzCore.Actors or nil
+                local auth = actors and actors.SocialAuthority or nil
+                local actorID = pol.actorID or contract.actorID
+                if auth and type(auth.RecordAuthorizedEvent) == "function" and actorID then
+                    pcall(auth.RecordAuthorizedEvent, actorID, PsychopatzCore, {
+                        targetKey = contract.playerKey,
+                        eventID = "dt:rv_wasted:" .. tostring(contract.contractID),
+                        type = "trade.price_grievance",
+                        approvalDelta = (details and details.reason == "no_show") and -10 or -8,
+                        respectDelta = -5,
+                        familiarityDelta = 1,
+                        authority = "server",
+                        authorized = true,
+                        createdAt = contract.resolvedAtHours or worldAge(),
+                        worldAgeHours = contract.resolvedAtHours or worldAge(),
+                        tags = { trade = true, time_waster = true, dynamic_trading = true },
+                    })
+                end
+                local dtGossip = rawget(DTCommon, "Gossip")
+                if not dtGossip then
+                    local okG, modG = pcall(require, "DTCommon/DTCommon_GossipDefinitions")
+                    if okG and type(modG) == "table" then dtGossip = modG end
+                end
+                if dtGossip and type(dtGossip.EmitPlayerReputation) == "function" then
+                    pcall(dtGossip.EmitPlayerReputation,
+                        "player_time_waster",
+                        contract.playerName or "a drifter",
+                        pol.currentSettlementID or pol.lastSettlementID or pol.homeSettlementID,
+                        contract.resolvedAtHours or worldAge())
+                end
+            elseif outcomeKind == "fulfilled" then
+                local actors = PsychopatzCore and PsychopatzCore.Actors or nil
+                local auth = actors and actors.SocialAuthority or nil
+                local actorID = pol.actorID or contract.actorID
+                if auth and type(auth.RecordAuthorizedEvent) == "function" and actorID then
+                    pcall(auth.RecordAuthorizedEvent, actorID, PsychopatzCore, {
+                        targetKey = contract.playerKey,
+                        eventID = "dt:rv_fulfilled:" .. tostring(contract.contractID),
+                        type = "commercial_trade",
+                        approvalDelta = 2,
+                        respectDelta = 1,
+                        familiarityDelta = 1,
+                        authority = "server",
+                        authorized = true,
+                        createdAt = contract.resolvedAtHours or worldAge(),
+                        worldAgeHours = contract.resolvedAtHours or worldAge(),
+                        tags = { trade = true, rendezvous_fulfilled = true, dynamic_trading = true },
+                    })
+                end
+            end
+        end
+    end)
 end
 
 function World.LastSummary()

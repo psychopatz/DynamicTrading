@@ -391,11 +391,15 @@ function Conversation.BuildSpec(traderID, actorID, options)
     end
 
     -- SquadStage is strictly a bodyless standalone fill-in surface; physical
-    -- providers always converse via live world bodies.
-    -- Never load/construct SquadStage descriptors on remote radio calls either.
-    local isBodylessProvider = tostring(semanticOptions.provider or "") == "DTAbstract"
-        or tostring(ca.provider or "") == "DTAbstract"
-    local wantsSquad = isBodylessProvider and (not channel.isRemote) and (options.sceneMode == "squad"
+    -- providers always converse via live world bodies. Driven from the shared
+    -- TraderProviders registry kind (never hardcoded physical provider names).
+    local prov = tostring(semanticOptions.provider or ca.provider or "")
+    local provReg = DTCommon and DTCommon.TraderProviders or nil
+    local provDef = prov ~= "" and provReg and type(provReg.Get) == "function"
+        and provReg.Get(prov) or nil
+    local isBodylessRepresentation = (provDef and provDef.kind == "abstract")
+        or (not provDef and prov == "DTAbstract")
+    local wantsSquad = isBodylessRepresentation and (not channel.isRemote) and (options.sceneMode == "squad"
         or (effectiveMode == "nearby" and options.fullView == true))
     if wantsSquad then
         local Squad = require "DTCommon/Conversation/DTCommon_TraderConvoSquad"

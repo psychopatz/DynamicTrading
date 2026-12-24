@@ -148,6 +148,48 @@ T.suite("traders_roster.caravan_pacing_referral_and_plugin", function()
 
         _G.PNC = prevPNC
     end)
+
+    T.test("away_traders_remain_exposed_retired_blocked_and_rendezvous_refusal_works", function()
+        T.addPackagePaths()
+        require "DTCommon/DTCommon_Constants"
+        local Gossip = require "PsychopatzCore/WorldKnowledge/PsychopatzGossip"
+        require "DTCommon/Definitions/Gossip/MarketGossip"
+        local Rendezvous = require "PsychopatzCore/Actors/PsychopatzActorRendezvous"
+        Rendezvous.ResetForTests()
+
+        T.equal(DTCommon.STATUS_RETIRED, "RETIRED", "STATUS_RETIRED separated from STATUS_AWAY")
+        T.truthy(Gossip.GetTopic("dt.player.time_waster"),
+            "MarketGossip self-registers dt.player.time_waster topic into Core Gossip")
+
+        -- Verify STATUS_AWAY is allowed on DTLive radio hailing while STATUS_RETIRED is blocked
+        local prevPNC = _G.PNC
+        _G.PNC = {
+            Registry = {
+                Get = function(id) return { id = id, alive = true, recruited = false } end,
+                GetLiveZombie = function() return nil end,
+            },
+        }
+        require "DTLive/DTLive_Server"
+        local fakePlayer = { getX = function() return 1000 end, getY = function() return 1000 end }
+        local awayRec = { a = 1, s = DTCommon.STATUS_AWAY, l = "npc_away_1", ca = { actorID = "npc_away_1" } }
+        local retiredRec = { a = 1, s = DTCommon.STATUS_RETIRED, l = "npc_ret_1", ca = { actorID = "npc_ret_1" } }
+
+        local okAway, rAway = DTLive.ValidateTraderAccess(fakePlayer, awayRec, "radio", "npc_away_1")
+        T.equal(okAway, true, "AWAY traveling trader remains hailable over radio: " .. tostring(rAway))
+        local okRet, rRet = DTLive.ValidateTraderAccess(fakePlayer, retiredRec, "radio", "npc_ret_1")
+        T.equal(okRet, false, "RETIRED trader is blocked on radio")
+        T.equal(rRet, "actor_retired", "clear actor_retired reason")
+        _G.PNC = prevPNC
+
+        -- Verify cancel_rendezvous & gross-volume progress wiring in DTCommon
+        local choicesSrc = T.read("DTCommon", "client", "DTCommon/Conversation/DTCommon_TraderConvoChoices.lua")
+        T.contains(choicesSrc, "cancel_rendezvous", "radio conversation offers polite cancel_rendezvous while en route")
+        local svcSrc = T.read("DTCommon", "shared", "DTCommon/DTCommon_TraderService.lua")
+        T.contains(svcSrc, "rv.RecordProgress", "ExecuteTradeBasket records gross trade turnover toward rendezvous")
+        local worldSrc = T.read("DTCommon", "shared", "DTCommon/DTCommon_TraderWorld.lua")
+        T.contains(worldSrc, "dt.player.time_waster", "wasted rendezvous emits dt.player.time_waster reputation gossip")
+        Rendezvous.ResetForTests()
+    end)
 end)
 
 return T.finish("traders_roster.caravan_pacing_referral_and_plugin")

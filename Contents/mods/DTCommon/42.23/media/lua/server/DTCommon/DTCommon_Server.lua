@@ -240,6 +240,8 @@ local function handleRouteToPlayer(player, args)
         x = px,
         y = py,
         z = pz,
+    }, {
+        player = player,
     })
     if not routed then
         log("WARN", "route_to_player_failed trader=" .. traderID
@@ -272,8 +274,71 @@ local function handleRouteToPlayer(player, args)
     return true, routed
 end
 
+local function handleCancelRendezvous(player, args)
+    local traderID = tostring(args.traderID or "")
+    if traderID == "" or not TraderWorld or type(TraderWorld.CancelRendezvous) ~= "function" then
+        send(player, "RouteToPlayerResult", {
+            accepted = false,
+            cancelled = true,
+            traderID = traderID,
+            reason = "cancel_unavailable",
+        })
+        return false, "cancel_unavailable"
+    end
+    local res, status = TraderWorld.CancelRendezvous(traderID, { player = player })
+    send(player, "RouteToPlayerResult", {
+        accepted = res ~= nil,
+        cancelled = true,
+        traderID = traderID,
+        reason = tostring(status or "cancelled_polite"),
+    })
+    return res ~= nil, status
+end
+
 DTCommon.Server = DTCommon.Server or {}
 DTCommon.Server.HandleRouteToPlayer = handleRouteToPlayer
+DTCommon.Server.HandleCancelRendezvous = handleCancelRendezvous
+
+-- Register ONE unified Core ActorInteraction server policy for ALL DynamicTrading
+-- traders (both DTAbstract and DTLive, READY and AWAY, materialized and abstract).
+local okIX, CoreInteraction = pcall(require, "PsychopatzCore/Actors/PsychopatzActorInteraction")
+if okIX and type(CoreInteraction) == "table" and type(CoreInteraction.RegisterPolicy) == "function" then
+    CoreInteraction.RegisterPolicy("dtcommon:trader", {
+        ownerMod = "DynamicTrading",
+        priority = 100,
+        requirePlayerRadio = true,
+        enforceRadioRange = false,
+        matches = function(args)
+            if type(args) ~= "table" then return false end
+            if tostring(args.domain or "") == "dtcommon:trader" then return true end
+            local tid = tostring(args.traderID or args.targetID or "")
+            return tid ~= "" and Service and type(Service.GetRecord) == "function"
+                and Service.GetRecord(tid) ~= nil
+        end,
+        validate = function(player, args, ctx)
+            local traderID = tostring(args.traderID or args.targetID or "")
+            local record = Service and type(Service.GetRecord) == "function"
+                and Service.GetRecord(traderID) or nil
+            if not record then return false, "trader_not_found" end
+            local mode = tostring(args.mode or ctx.medium or "radio")
+            local reqActorID = args.actorID or args.npcID
+            local okAcc, accReason = Service.ValidateTalkAccess(player, traderID, mode, reqActorID)
+            if okAcc ~= true then
+                return false, accReason or "access_denied"
+            end
+            local ca = type(record.ca) == "table" and record.ca or {}
+            local resolvedActorID = tostring(reqActorID or ca.actorID or record.p or record.l or "")
+            return true, "authorized", {
+                traderID = traderID,
+                targetID = traderID,
+                actorID = resolvedActorID ~= "" and resolvedActorID or nil,
+                provider = tostring(ca.provider or (DTLive and "DTLive" or "DTAbstract")),
+                providerState = tostring(ca.providerState or (tonumber(record.a) == 1 and "abstract" or "materialized")),
+                displayName = record.n,
+            }
+        end,
+    })
+end
 
 local function onClientCommand(module, command, player, args)
     if module ~= DTCommon.MOD_ID then return end
@@ -282,6 +347,8 @@ local function onClientCommand(module, command, player, args)
         queueDebugSpawn(player, args)
     elseif command == "RouteToPlayer" then
         handleRouteToPlayer(player, args)
+    elseif command == "CancelRendezvous" then
+        handleCancelRendezvous(player, args)
     elseif command == "RequestTrader" then
         log("INFO", "snapshot_request trader=" .. tostring(args.traderID))
         local snapshot, reason = Service.Snapshot(

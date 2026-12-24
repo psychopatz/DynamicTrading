@@ -108,20 +108,22 @@ local remoteSpec = {
     talkMode = "radio",
     capabilities = { remote = true, talk = true },
     eligible = function(_, record)
-        if type(record) ~= "table"
-            or tostring(record.s or DTCommon.STATUS_READY)
-                ~= tostring(DTCommon.STATUS_READY)
+        if type(record) ~= "table" then return false end
+        local st = tostring(record.s or DTCommon.STATUS_READY)
+        local ca = type(record.ca) == "table" and record.ca or nil
+        if st == tostring(DTCommon.STATUS_RETIRED or "RETIRED")
+            or (ca and (tostring(ca.lifecycleState or "") == "retired"
+                or tostring(ca.availabilityReason or "") == "actor_retired"))
         then
             return false
         end
-        local ca = type(record.ca) == "table" and record.ca or nil
         local npcID = record.p or record.l or (ca and ca.actorID)
         npcID = npcID and tostring(npcID) or ""
         if npcID == "" then return false end
         local body = liveBody(npcID)
         local current = player()
         -- Nearby physical traders are already listed by physical_traders;
-        -- remote_traders lists abstract or distant DTLive caravans for radio hailing.
+        -- remote_traders lists abstract, away, or distant DTLive caravans for radio hailing.
         if tonumber(record.a) ~= 1 and body and current and nearby(body, current) then
             return false
         end

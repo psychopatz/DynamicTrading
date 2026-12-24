@@ -448,17 +448,32 @@ function Choices.BuildLandingChoices(liveCtx, params)
     if not isGuardSpeaker then
         local liveRec = Context.RecordFor(traderID) or record
         local route = liveRec and liveRec.ca and liveRec.ca.route or nil
-        local enRoute = type(route) == "table" and (route.active == true or route.target ~= nil or route.destination ~= nil)
+        local waitingRv = type(route) == "table" and route.waiting == true
+        local enRoute = type(route) == "table" and not waitingRv
+            and (route.active == true or route.target ~= nil or route.destination ~= nil)
         choices[#choices + 1] = {
             id = "summon_trader",
-            text = enRoute and "Heading your way (en route)" or "Can you head my way?",
+            text = waitingRv and "Waiting at your coordinates"
+                or (enRoute and "Heading your way (en route)" or "Can you head my way?"),
             utterance = "Can you head my way?",
-            enabled = not enRoute,
-            tooltip = enRoute and "Already travelling to your coordinates." or nil,
+            enabled = (not enRoute) and (not waitingRv),
+            tooltip = waitingRv and "Already arrived at your rendezvous point - go meet them to trade."
+                or (enRoute and "Already travelling to your coordinates." or nil),
             when = { capability = "remoteSummon" },
             response = function() return Topics.RequestRouteToPlayer(traderID) end,
             order = 55,
         }
+        if enRoute then
+            choices[#choices + 1] = {
+                id = "cancel_rendezvous",
+                text = "Actually, call off the meet (don't come)",
+                utterance = "Call it off - don't head my way after all.",
+                tooltip = "Politely cancel the detour before they arrive (avoids wasting their time).",
+                when = { capability = "remoteSummon" },
+                response = function() return Topics.CancelRendezvous(traderID) end,
+                order = 56,
+            }
+        end
         -- Gamified haggle choices: hovering highlights live green acceptance
         -- zones on Core's unified 2D Relationship Graph.
         local haggleSvc = rawget(DTCommon, "Haggle")

@@ -854,11 +854,12 @@ function Provider.reconcileRecord(traderID, record)
         and type(actorRegistry.GetLifecycleState) == "function"
         and actorRegistry:GetLifecycleState(actorID) or nil
     if not actor and lifecycleStatus == "RETIRED" then
+        local retiredStatus = (DTCommon and DTCommon.STATUS_RETIRED) or "RETIRED"
         local changed = ca.available ~= false
             or ca.availabilityReason ~= "actor_retired"
             or ca.providerState ~= "released"
             or ca.lifecycleState ~= "retired"
-            or record.s ~= ((DTCommon and DTCommon.STATUS_AWAY) or "AWAY")
+            or record.s ~= retiredStatus
         local lifecycleBridge = DTCommon and DTCommon.ActorLifecycle or nil
         if lifecycleBridge and type(lifecycleBridge.OnActorRetired) == "function" then
             lifecycleBridge.OnActorRetired(actorID, {
@@ -873,7 +874,7 @@ function Provider.reconcileRecord(traderID, record)
             ca.lifecycleState = "retired"
             ca.journeyID = nil
             ca.journeyState = nil
-            record.s = (DTCommon and DTCommon.STATUS_AWAY) or "AWAY"
+            record.s = retiredStatus
         end
         return true, changed and "changed" or "unchanged"
     end

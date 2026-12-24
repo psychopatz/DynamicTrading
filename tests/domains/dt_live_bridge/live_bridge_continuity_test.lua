@@ -497,7 +497,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
         T.equal(extDT.ca.availabilityReason, "actor_retired",
             "reconcileRecord uses actor_retired instead of core_actor_missing")
         T.equal(extDT.ca.lifecycleState, "retired", "reconcileRecord sets lifecycleState = retired")
-        T.equal(extDT.s, DTCommon.STATUS_AWAY, "reconcileRecord marks trader AWAY")
+        T.equal(extDT.s, DTCommon.STATUS_RETIRED, "reconcileRecord marks dead/retired trader RETIRED (not AWAY)")
 
         worldHours = worldHours + 24
         GC.RunFull(registry, { authority = "server", now = worldHours, worldKnowledge = WKG })

@@ -46,9 +46,23 @@ local function traderRouteStatus(traderID)
     local service = DTCommon and DTCommon.TraderService or nil
     local rec = service and type(service.GetRecord) == "function"
         and service.GetRecord(tostring(traderID or "")) or nil
-    local route = rec and rec.ca and rec.ca.route or nil
-    if type(route) == "table" and (route.target or route.destination or route.active == true) then
+    if type(rec) ~= "table" then return nil end
+    local ca = type(rec.ca) == "table" and rec.ca or nil
+    local route = ca and ca.route or nil
+    if type(route) == "table" then
+        if route.waiting == true then return "WAITING" end
+        if route.target or route.destination or route.active == true then
+            return "EN ROUTE"
+        end
+    end
+    if ca and tostring(ca.lifecycleState or "") == "waiting" then
+        return "WAITING"
+    end
+    if ca and tostring(ca.lifecycleState or "") == "traveling" then
         return "EN ROUTE"
+    end
+    if tostring(rec.s or "") == tostring(DTCommon.STATUS_AWAY or "AWAY") then
+        return "AWAY"
     end
     return nil
 end
@@ -452,13 +466,19 @@ local function listUnifiedTraderSignals()
     end
 
     local readyStatus = tostring(DTCommon.STATUS_READY or "READY")
-    local awayStatus = tostring(DTCommon.STATUS_AWAY or "AWAY")
+    local retiredStatus = tostring(DTCommon.STATUS_RETIRED or "RETIRED")
     local ids = {}
     local byID = {}
     service.ForEach(function(traderID, record)
         if type(record) == "table" then
             local status = tostring(record.s or readyStatus)
-            if status ~= awayStatus then
+            local ca = type(record.ca) == "table" and record.ca or nil
+            local isRetired = status == retiredStatus
+                or (ca and (tostring(ca.lifecycleState or "") == "retired"
+                    or tostring(ca.availabilityReason or "") == "actor_retired"))
+            -- Expose BOTH READY and AWAY (en route / traveling) traders on Radio OS;
+            -- exclude only permanently RETIRED / dead actors.
+            if not isRetired then
                 local key = tostring(traderID)
                 ids[#ids + 1] = key
                 byID[key] = record
@@ -515,13 +535,26 @@ local function listUnifiedTraderSignals()
                     local ca = record and record.ca or nil
                     local actorID = ca and ca.actorID or nil
                     local npcID = record and (record.p or record.l) or actorID
-                    -- Unified dispatch: when DTLive is active, route ALL ready
-                    -- traders (both abstract record.a==1 and materialized live
-                    -- caravans) through DTLive.Client.RequestTraderConversation
-                    -- with mode="radio" so every hail opens the unified Core
-                    -- radio-anchored inline UI (never falling through to raw
-                    -- OpenTrader("talk")). Only use DTAbstract standalone when
-                    -- DTLive is not active.
+                    -- Unified Core ActorInteraction dispatch (identical for
+                    -- DTAbstract & DTLive, READY & AWAY, abstract & live).
+                    local coreIX = PsychopatzCore and PsychopatzCore.ActorInteraction or nil
+                    if coreIX and type(coreIX.Request) == "function"
+                        and type(coreIX._openers) == "table"
+                        and coreIX._openers["dtcommon:trader"] ~= nil
+                    then
+                        return coreIX.Request({
+                            domain = "dtcommon:trader",
+                            targetID = key,
+                            traderID = key,
+                            actorID = actorID or npcID,
+                            npcID = npcID or actorID,
+                            action = "talk",
+                            medium = "radio",
+                            mode = "radio",
+                            displayName = title,
+                            channelFreqKhz = freqKhz,
+                        })
+                    end
                     if DTLive and DTLive.Client
                         and type(DTLive.Client.RequestTraderConversation) == "function"
                     then

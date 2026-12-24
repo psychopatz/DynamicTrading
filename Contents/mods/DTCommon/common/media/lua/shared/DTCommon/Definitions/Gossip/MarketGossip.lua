@@ -41,6 +41,11 @@ Gossip.RegisterTopic("dt.player.fair_dealer", {
     domain = "reputation",
     defaultSentiment = "positive",
 })
+Gossip.RegisterTopic("dt.player.time_waster", {
+    label = "Wasted Caravan Detour Reputation",
+    domain = "reputation",
+    defaultSentiment = "negative",
+})
 
 local TEMPLATES = {
     {
@@ -169,6 +174,30 @@ local TEMPLATES = {
         arguments = { "culprit", "settlement" },
         condition = hasCulprit,
         fallbackText = "{culprit} deals straight at {settlement}. Good customer if they roll by your camp.",
+        weight = 35,
+    },
+    {
+        id = "dt_player_time_waster_1",
+        event = "dt.player.time_waster",
+        mod = "DynamicTrading",
+        sentiment = "negative",
+        tone = "annoyed",
+        tags = { "reputation", "time_waster", "rendezvous" },
+        arguments = { "culprit", "settlement" },
+        condition = hasCulprit,
+        fallbackText = "Word is {culprit} dragged a caravan off the highway near {settlement} for nothing - don't detour for them.",
+        weight = 40,
+    },
+    {
+        id = "dt_player_time_waster_2",
+        event = "dt.player.time_waster",
+        mod = "DynamicTrading",
+        sentiment = "negative",
+        tone = "blunt",
+        tags = { "reputation", "time_waster", "rendezvous" },
+        arguments = { "culprit", "settlement" },
+        condition = hasCulprit,
+        fallbackText = "Save your boots around {culprit} - called a trader out to {settlement} and barely bought a thing.",
         weight = 35,
     },
 }

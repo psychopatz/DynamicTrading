@@ -33,6 +33,9 @@ local function coordinate(value, method)
 end
 
 local function validateAccess(player, record, mode)
+    if tostring(mode or "") == "radio" then
+        return true
+    end
     if tostring(mode or "") ~= "nearby" then
         return false, "merchant_not_present"
     end

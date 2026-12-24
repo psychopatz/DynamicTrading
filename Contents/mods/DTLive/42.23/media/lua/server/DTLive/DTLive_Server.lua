@@ -41,10 +41,15 @@ function DTLive.ValidateTraderAccess(player, record, mode, requestedNPCID)
     end
 
     -- Remote Radio OS hailing works identically for abstract DTLive caravans
-    -- (260-520 tiles away, no live zombie body yet) and materialized caravans.
+    -- (260-520 tiles away), materialized caravans, and AWAY/en-route caravans
+    -- (only permanently RETIRED / dead actors are blocked).
     if accessMode == "radio" then
-        if tostring(record.s or DTCommon.STATUS_READY) == tostring(DTCommon.STATUS_AWAY or "AWAY") then
-            return false, "trader_away"
+        local st = tostring(record.s or DTCommon.STATUS_READY)
+        if st == tostring(DTCommon.STATUS_RETIRED or "RETIRED")
+            or (ca and (tostring(ca.lifecycleState or "") == "retired"
+                or tostring(ca.availabilityReason or "") == "actor_retired"))
+        then
+            return false, "actor_retired"
         end
         local target = tostring(npcID)
         local matchesTrader = target == tostring(record.p or "")

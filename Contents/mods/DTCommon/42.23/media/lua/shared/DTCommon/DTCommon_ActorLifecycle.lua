@@ -353,7 +353,7 @@ local function markRecordRetired(record, at)
         record.ca.available = false
         record.ca.availabilityReason = "actor_retired"
     end
-    record.s = (DTCommon and DTCommon.STATUS_AWAY) or "AWAY"
+    record.s = (DTCommon and DTCommon.STATUS_RETIRED) or "RETIRED"
     record.ca = type(record.ca) == "table" and record.ca or {}
     record.ca.providerState = "released"
     record.ca.lifecycleState = "retired"

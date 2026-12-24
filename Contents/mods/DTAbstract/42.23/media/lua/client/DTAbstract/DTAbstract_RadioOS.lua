@@ -25,12 +25,17 @@ local spec = {
     end,
     eligible = function(_, record)
         if type(record) ~= "table" then return false end
-        local hasIdentity = (record.ca and tostring(record.ca.actorID or "") ~= "")
+        local st = tostring(record.s or DTCommon.STATUS_READY)
+        local ca = type(record.ca) == "table" and record.ca or nil
+        if st == tostring(DTCommon.STATUS_RETIRED or "RETIRED")
+            or (ca and (tostring(ca.lifecycleState or "") == "retired"
+                or tostring(ca.availabilityReason or "") == "actor_retired"))
+        then
+            return false
+        end
+        local hasIdentity = (ca and tostring(ca.actorID or "") ~= "")
             or tostring(record.p or record.l or "") ~= ""
-        return tonumber(record.a) == 1
-            and tostring(record.s or DTCommon.STATUS_READY)
-                == tostring(DTCommon.STATUS_READY)
-            and hasIdentity
+        return tonumber(record.a) == 1 and hasIdentity
     end,
 }
 

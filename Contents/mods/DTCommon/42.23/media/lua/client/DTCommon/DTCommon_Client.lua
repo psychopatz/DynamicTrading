@@ -180,16 +180,40 @@ function Client.RequestRouteToPlayer(traderID)
     return true
 end
 
+function Client.CancelRendezvous(traderID)
+    local current = player()
+    traderID = tostring(traderID or "")
+    if traderID == "" or not current or type(sendClientCommand) ~= "function" then
+        return false, "cancel_request_unavailable"
+    end
+    sendClientCommand(current, DTCommon.MOD_ID or "DTCommon", "CancelRendezvous", {
+        traderID = traderID,
+    })
+    return true
+end
+
+local REFUSAL_LINES = {
+    time_waster_cooldown = "Last time you dragged my crew out there for nothing. Find us in town if you actually want to trade.",
+    time_waster_distrust = "Word on the road says you waste traders' time. I'm not pulling off our route for you.",
+    hostile = "Not a chance. Keep your distance.",
+    low_trust = "Don't know you well enough to walk off the highway into your yard. Catch us in town.",
+    too_far = "You're way too far off our road right now. Hail us again when we're closer.",
+}
+
 function Client.HandleRouteToPlayerResult(args)
     args = type(args) == "table" and args or {}
     local traderID = tostring(args.traderID or "")
     local accepted = args.accepted == true
     local text
-    if accepted then
+    if args.cancelled == true then
+        text = accepted
+            and "Copy that - calling off the detour. Catch you down the road."
+            or "Too late to call it off now."
+    elseif accepted then
         local dist = tonumber(args.distance) or 0
         local eta = tonumber(args.etaHours) or 0
         text = string.format(
-            "Copy - heading your way (~%dm, ETA ~%.1fh).",
+            "Copy - heading your way (~%dm, ETA ~%.1fh). Make it worth the trip.",
             math.floor(dist + 0.5), eta
         )
         log("INFO", "route_to_player_result trader=" .. traderID
@@ -197,7 +221,8 @@ function Client.HandleRouteToPlayerResult(args)
             .. " eta=" .. tostring(eta))
     else
         local reason = tostring(args.reason or "route_failed")
-        text = "Can't head your way right now (" .. reason:gsub("_", " ") .. ")."
+        text = REFUSAL_LINES[reason]
+            or ("Can't head your way right now (" .. reason:gsub("_", " ") .. ").")
         log("WARN", "route_to_player_result trader=" .. traderID
             .. " accepted=false reason=" .. reason)
     end
@@ -282,6 +307,43 @@ if Events and Events.OnServerCommand
     and type(Events.OnServerCommand.Add) == "function"
 then
     Events.OnServerCommand.Add(onServerCommand)
+end
+
+-- Register ONE unified Core ActorInteraction client opener for ALL DynamicTrading
+-- traders (DTAbstract + DTLive, live + abstract, READY + AWAY) so radio hails
+-- open the exact same Core device-anchored inline UI with zero provider branching.
+local okIXClient, CoreInteraction = pcall(require, "PsychopatzCore/Actors/PsychopatzActorInteraction")
+if okIXClient and type(CoreInteraction) == "table"
+    and type(CoreInteraction.RegisterClientOpener) == "function"
+then
+    CoreInteraction.RegisterClientOpener("dtcommon:trader", {
+        ownerMod = "DynamicTrading",
+        priority = 100,
+        matches = function(outcome)
+            return type(outcome) == "table"
+                and (outcome.domain == "dtcommon:trader" or outcome.policyID == "dtcommon:trader")
+        end,
+        open = function(outcome)
+            local Conv = DTCommon and DTCommon.TraderConversation
+                or (pcall(require, "DTCommon/DTCommon_TraderConversation") and DTCommon.TraderConversation)
+            if not Conv or type(Conv.Open) ~= "function" then
+                return false, "trader_conversation_unavailable"
+            end
+            local pd = type(outcome.policyData) == "table" and outcome.policyData or {}
+            local traderID = tostring(pd.traderID or outcome.targetID or "")
+            local actorID = tostring(pd.actorID or outcome.actorID or "")
+            if traderID == "" or actorID == "" then
+                return false, "trader_actor_required"
+            end
+            return Conv.Open(traderID, actorID, {
+                mode = outcome.medium == "radio" and "radio" or (outcome.options and outcome.options.mode or "nearby"),
+                provider = pd.provider or outcome.provider,
+                providerState = pd.providerState or outcome.providerState,
+                displayName = outcome.displayName or pd.displayName,
+                channelFreqKhz = outcome.channelFreqKhz,
+            })
+        end,
+    })
 end
 
 return Client

@@ -19,6 +19,7 @@ local EVENT_TO_GOSSIP_TOPIC = {
     category_shortage = "dt.market.category_inflation",
     player_greedy = "dt.player.greedy",
     player_fair_dealer = "dt.player.fair_dealer",
+    player_time_waster = "dt.player.time_waster",
 }
 
 DTGossip.MAX_HOPS = 3
