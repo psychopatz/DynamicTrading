@@ -1329,6 +1329,49 @@ function Service.ExecuteTradeBasket(player, request)
             end
         end
     end
+    -- Shared caravan squad gear adoption: if the player sold a strictly superior
+    -- bag, armor, or weapon to a physical DTLive caravan, let the squad member who
+    -- benefits most adopt it (visibly equipping it & expanding caravan carry weight).
+    if #(sellRows or {}) > 0 and PNC and PNC.Inventory
+        and type(PNC.Inventory.ReconcileSquadLoadout) == "function"
+        and PNC.Registry and type(PNC.Registry.Get) == "function"
+    then
+        local squadMembers = {}
+        local seenM = {}
+        local memberIDs = type(record.m) == "table" and record.m or {}
+        for i = 1, #memberIDs do
+            local mid = tostring(memberIDs[i] or "")
+            if mid ~= "" and not seenM[mid] then
+                seenM[mid] = true
+                local rec = PNC.Registry.Get(mid)
+                if rec and rec.alive ~= false then
+                    squadMembers[#squadMembers + 1] = rec
+                end
+            end
+        end
+        local leaderID = tostring(record.p or record.l or "")
+        if leaderID ~= "" and not seenM[leaderID] then
+            local rec = PNC.Registry.Get(leaderID)
+            if rec and rec.alive ~= false then
+                squadMembers[#squadMembers + 1] = rec
+            end
+        end
+        if #squadMembers > 0 then
+            for i = 1, #sellRows do
+                local row = sellRows[i]
+                if type(row) == "table" and row.fullType then
+                    pcall(PNC.Inventory.ReconcileSquadLoadout, squadMembers, {
+                        type = row.fullType,
+                        stack = 1,
+                    }, "caravan_trade_upgrade", {
+                        minDeltaRatio = 0.20,
+                        addToRecipientInventory = true,
+                    })
+                end
+            end
+        end
+    end
+
     if Policy and type(Policy.RecordTradeEvent) == "function" then
         pcall(Policy.RecordTradeEvent, record, player, {
             requestID = requestID,

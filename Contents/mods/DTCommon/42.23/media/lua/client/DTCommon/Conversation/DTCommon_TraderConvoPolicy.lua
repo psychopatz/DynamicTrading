@@ -27,6 +27,66 @@ if SocialNLU and type(SocialNLU.Register) == "function" then
     SocialNLU.Register()
 end
 
+local okTR, CoreTradeRegistry = pcall(require, "PsychopatzCore/Actors/PsychopatzActorTradeRegistry")
+if okTR and type(CoreTradeRegistry) == "table" and type(CoreTradeRegistry.Register) == "function" then
+    CoreTradeRegistry.Register("dt.merchant", {
+        kind = "merchant",
+        label = "Trade with Merchant",
+        ownerMod = "DynamicTrading",
+        priority = 100,
+        matches = function(ctx)
+            if type(ctx) ~= "table" then return false end
+            local actorID = ctx.actorID or ctx.npcID
+            local traderID = ctx.traderID or (actorID and Context.TraderForNPC(actorID))
+            if not traderID then return false end
+            local role = string.lower(tostring(ctx.traderRole or ctx.role or ""))
+            if role == "guard" or role == "caravan_guard" then return false end
+            return true, { traderID = traderID }
+        end,
+        open = function(ctx, opts, meta)
+            local client = DTCommon and DTCommon.Client
+            local traderID = (meta and meta.traderID) or (ctx and ctx.traderID)
+            if not client or type(client.OpenTrader) ~= "function" or not traderID then
+                return false, "dt_client_unavailable"
+            end
+            return client.OpenTrader(traderID, {
+                mode = "trade",
+                accessMode = (opts and opts.accessMode) or (ctx and ctx.conversationMode) or "in_person",
+                actorID = ctx and (ctx.actorID or ctx.npcID),
+                npcID = ctx and (ctx.npcID or ctx.actorID),
+                provider = ctx and ctx.provider,
+            })
+        end,
+    })
+
+    CoreTradeRegistry.Register("dt.caravan_guard_referral", {
+        kind = "referral",
+        label = "Ask about the Merchant",
+        ownerMod = "DynamicTrading",
+        priority = 90,
+        matches = function(ctx)
+            if type(ctx) ~= "table" then return false end
+            local actorID = ctx.actorID or ctx.npcID
+            local traderID = ctx.traderID or (actorID and Context.TraderForNPC(actorID))
+            if not traderID then return false end
+            local role = string.lower(tostring(ctx.traderRole or ctx.role or ""))
+            return (role == "guard" or role == "caravan_guard"), { traderID = traderID }
+        end,
+        open = function(ctx, _opts, meta)
+            local traderID = (meta and meta.traderID) or (ctx and ctx.traderID)
+            local rec = traderID and Context.RecordFor(traderID) or nil
+            local ref = TraderReferral.PerformGuardToMerchantReferral(
+                ctx, rec, ctx and (ctx.actorID or ctx.npcID), {
+                    provider = ctx and ctx.provider,
+                    relationship = ctx and ctx.relationship,
+                    resolveActor = Context.ResolveActorReference,
+                }
+            )
+            return true, ref
+        end,
+    })
+end
+
 -- Adopter consequence hook: tracks hostility/goodwill on DynamicTrading
 -- traders without modifying PsychopatzCore.
 if SocialActRegistry and type(SocialActRegistry.RegisterConsequenceHook) == "function" then

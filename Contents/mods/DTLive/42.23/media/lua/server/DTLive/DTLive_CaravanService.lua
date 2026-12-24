@@ -214,19 +214,23 @@ function Caravan.Spawn(x, y, z, onComplete, onAccepted, options)
     return request
 end
 
+-- Never pass force=true here: forcing all MaxRoamingTraders (8 caravans = 24 bodies)
+-- synchronously on Frame 0 stalls startup and pops the OS "Not Responding" dialog.
+-- Trickle at most 1 abstract caravan on world seed and let the periodic world tick
+-- fill remaining roaming capacity smoothly over time.
 function Caravan.OnWorldSeedCommitted(summary)
     local worldRuntime = DTCommon and DTCommon.TraderWorldRuntime or nil
     if worldRuntime and type(worldRuntime.Tick) == "function" then
         local util = PsychopatzCore and PsychopatzCore.Util or nil
         if util and type(util.safeBoundary) == "function" then
             util.safeBoundary("DTLive.WorldSeedCommitted.TraderWorldTick", function()
-                worldRuntime.Tick(true, Spec.WorldAge())
+                worldRuntime.Tick(false, Spec.WorldAge())
                 if type(worldRuntime.PublishProjectionIfDirty) == "function" then
                     worldRuntime.PublishProjectionIfDirty(true)
                 end
             end)
         else
-            worldRuntime.Tick(true, Spec.WorldAge())
+            worldRuntime.Tick(false, Spec.WorldAge())
             if type(worldRuntime.PublishProjectionIfDirty) == "function" then
                 worldRuntime.PublishProjectionIfDirty(true)
             end

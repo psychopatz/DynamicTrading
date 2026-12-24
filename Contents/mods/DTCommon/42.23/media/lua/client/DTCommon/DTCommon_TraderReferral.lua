@@ -180,16 +180,45 @@ function Referral.SubmitThirdParty(sourceActorID, subjectActorID, facts, options
     return true
 end
 
+local PLACEHOLDER_MERCHANT_NAMES = {
+    [""] = true,
+    ["caravan"] = true,
+    ["caravan trader"] = true,
+    ["trader"] = true,
+    ["merchant"] = true,
+    ["unknown"] = true,
+    ["unknown survivor"] = true,
+    ["stranger"] = true,
+}
+
+local function sanitizeLeaderName(raw)
+    local text = tostring(raw or "")
+    text = string.match(text, "^%s*(.-)%s*$") or ""
+    if PLACEHOLDER_MERCHANT_NAMES[string.lower(text)] then
+        return ""
+    end
+    local first = firstNameFrom(text)
+    if PLACEHOLDER_MERCHANT_NAMES[string.lower(tostring(first or ""))] then
+        return ""
+    end
+    return first
+end
+
 function Referral.ResolveCanonicalLeaderName(record, resolveActorFn)
     local ca = type(record) == "table" and record.ca or {}
     local leaderID = tostring(ca.actorID or (record and record.l) or "")
     local proj = (leaderID ~= "" and type(resolveActorFn) == "function")
         and resolveActorFn(leaderID) or nil
-    local raw = (proj and (proj.displayName or proj.name))
-        or (ca and ca.displayName)
-        or (record and record.n)
-        or ""
-    return firstNameFrom(raw), leaderID
+    local c1 = proj and (proj.forename or proj.displayName or proj.name) or nil
+    local c2 = ca and ca.displayName or nil
+    local c3 = record and record.n or nil
+    local clean1 = sanitizeLeaderName(c1)
+    if clean1 ~= "" then return clean1, leaderID end
+    local clean2 = sanitizeLeaderName(c2)
+    if clean2 ~= "" then return clean2, leaderID end
+    local clean3 = sanitizeLeaderName(c3)
+    if clean3 ~= "" then return clean3, leaderID end
+    return "", leaderID
 end
 
 function Referral.PerformGuardToMerchantReferral(context, record, activeActorID, options)

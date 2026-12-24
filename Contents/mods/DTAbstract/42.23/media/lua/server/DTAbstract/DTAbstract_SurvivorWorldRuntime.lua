@@ -109,6 +109,19 @@ function Runtime.Ensure(spec)
         end
     end
 
+    -- When ProjectHoomans is active, PopulationDirector is the single world-seed
+    -- authority — do not run a competing DTAbstract world bootstrap that seeds
+    -- duplicate communities/groups around spawn.
+    if rawget(_G, "PNC") ~= nil and spec.forceBootstrap ~= true then
+        registry = registry or SurvivorWorld.ActivateRuntime({
+            worldSeed = SurvivorWorld.Generation.ResolveWorldSeed({
+                seedString = engineSeedString(),
+            }),
+        })
+        Runtime.Registry = registry
+        return registry, "delegated_to_hoomans"
+    end
+
     local anchor = Runtime.ResolveAnchor(spec)
     if not anchor then
         registry = registry or SurvivorWorld.ActivateRuntime({

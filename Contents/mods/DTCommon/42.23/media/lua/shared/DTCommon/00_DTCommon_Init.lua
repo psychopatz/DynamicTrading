@@ -14,6 +14,7 @@ require "DTCommon/Registries/MarketEventRegistry"
 require "DTCommon/Registries/FluidCommerceRegistry"
 require "DTCommon/DTCommon_ModActivationPolicy"
 require "DTCommon/DTCommon_TraderFactionProfile"
+pcall(require, "DTCommon/Definitions/Population/CaravanEntry")
 local TradingFactionNames = require "DTCommon/Definitions/Factions/Trader"
 DTCommon.TradingFactionNames = TradingFactionNames
 local okProfiles, coreProfiles = pcall(

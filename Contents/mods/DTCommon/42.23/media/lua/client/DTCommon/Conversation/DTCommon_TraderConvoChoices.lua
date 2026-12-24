@@ -362,11 +362,23 @@ function Choices.BuildLandingChoices(liveCtx, params)
             signalInfo = ctx.signalInfo,
             knowledge = know,
         }
+        local GUARD_BLOCKED_TOPICS = {
+            ["dt.market_rumors"] = true,
+            ["dt.buying_policy"] = true,
+            ["dt.stock_query"] = true,
+            ["dt.road_news"] = true,
+            ["dt.whereabouts"] = true,
+            ["dt.destination"] = true,
+            ["dt.origin"] = true,
+            ["dt.haggle"] = true,
+        }
         local regChoices = TopicRegistry.BuildChoices("DynamicTrading", builtCtx)
         for i = 1, #regChoices do
             local rc = regChoices[i]
             if rc.topicID ~= "dt.summon" and rc.topicID ~= "dt.companion" and rc.topicID ~= "dt.identity_occupation" then
-                choices[#choices + 1] = rc
+                if not (isGuardSpeaker and GUARD_BLOCKED_TOPICS[rc.topicID] == true) then
+                    choices[#choices + 1] = rc
+                end
             end
         end
     end

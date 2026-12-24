@@ -162,14 +162,26 @@ function Finalize.Commit(pendingSpawns, state, generated)
         local m = mSvc and type(mSvc.Get) == "function" and mSvc.Get(state.settlementID) or nil
         if m and m.profileID then originProfileID = m.profileID end
     end
+    local merchantDisplayName = (type(merchant) == "table"
+        and ((type(merchant.identity) == "table" and merchant.identity.displayName)
+            or merchant.displayName or merchant.name))
+        or nil
+    if merchantDisplayName == nil or tostring(merchantDisplayName) == "" then
+        local caravanMod = DTLive and DTLive.Caravan or nil
+        if caravanMod and type(caravanMod.ResolveNPCName) == "function" then
+            merchantDisplayName = caravanMod.ResolveNPCName(merchantID)
+        end
+    end
     local record
     traderID, record = Service.Create({
         traderID = traderID,
+        displayName = merchantDisplayName,
         caravanID = "caravan_" .. tostring(faction.id),
         abstractAccessEnabled = true,
         actorID = merchantID,
         provider = "DTLive",
-        providerState = "materialized",
+        providerState = tostring(state.presenceMode or "abstract") == "live"
+            and "materialized" or "abstract",
         worldManaged = state.worldManaged == true,
         worldRole = state.worldManaged == true and "roaming" or nil,
         settlementProfileID = originProfileID or "default",

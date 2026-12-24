@@ -899,17 +899,17 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
             }
 
             local caravanTicks = 0
+            local caravanTickForce = nil
             DTCommon.TraderWorldRuntime = {
                 Tick = function(force)
-                    if force then
-                        caravanTicks = caravanTicks + 1
-                        local anchor = PsychopatzCore.WorldReadiness.GetAnchor()
-                        DTLive.Caravan.Spawn(anchor.x + 50, anchor.y + 50, anchor.z, nil, nil, {
-                            traderID = "dt.trader.caravan.world_1",
-                            worldManaged = true,
-                            presenceMode = "auto",
-                        })
-                    end
+                    caravanTickForce = force == true
+                    caravanTicks = caravanTicks + 1
+                    local anchor = PsychopatzCore.WorldReadiness.GetAnchor()
+                    DTLive.Caravan.Spawn(anchor.x + 300, anchor.y + 300, anchor.z, nil, nil, {
+                        traderID = "dt.trader.caravan.world_1",
+                        worldManaged = true,
+                        presenceMode = "abstract",
+                    })
                     return { spawned = 1 }
                 end,
                 PublishProjectionIfDirty = function() return true end,

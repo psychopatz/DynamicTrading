@@ -12,8 +12,10 @@ local Service = DTCommon and DTCommon.TraderService
 
 Provider.ID = "DTLive"
 Provider.MOBILITY_INTENT = "dynamic_trading_managed"
-Provider.MIN_DISTANCE = 45
-Provider.MAX_DISTANCE = 90
+-- Respect anti-pop-in distance (>= 250 tiles) matching Core PopulationRegistry
+-- & ProjectHoomans PopulationDirector so caravans never flood the starting block.
+Provider.MIN_DISTANCE = 260
+Provider.MAX_DISTANCE = 520
 
 local function authority()
     return DTCommon and DTCommon.Storage
@@ -152,10 +154,12 @@ function Provider.spawnTrader(spec)
     end
     if x == nil or y == nil then return nil, "no_player" end
     local debugSpawn = spec.debug == true
+    -- Non-debug roaming caravans start abstract and materialize cleanly via
+    -- ProjectHoomans Presence when the player travels near them (zero startup freeze).
     local request, reason = caravan.Spawn(
         x, y, z, nil, nil, {
             debug = debugSpawn,
-            presenceMode = debugSpawn and "live" or "auto",
+            presenceMode = debugSpawn and "live" or "abstract",
             traderID = traderID,
             worldManaged = true,
             mobilityIntent = Provider.MOBILITY_INTENT,
