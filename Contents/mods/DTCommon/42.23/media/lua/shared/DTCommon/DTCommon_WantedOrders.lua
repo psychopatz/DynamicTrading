@@ -6,6 +6,7 @@
 DTCommon = DTCommon or {}
 DTCommon.WantedOrders = DTCommon.WantedOrders or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Wanted = DTCommon.WantedOrders
 
 Wanted.VERSION = 1
@@ -17,8 +18,7 @@ local function _sortScoreDesc(a, b)
 end
 
 local function sortList(list, cmp)
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    if type(sorter) == "function" then sorter(list, cmp) else table.sort(list, cmp) end
+    PC_Util.sort(list, cmp)
 end
 
 local function prettyLabel(selector, fallback)

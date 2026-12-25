@@ -2,6 +2,7 @@
 -- typed data; this module resolves active scope and time, but never rewrites
 -- trader stock or contains event-ID-specific economic branches.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local function _sortAsc(a, b) return a < b end
 DTCommon = DTCommon or {}
 
@@ -64,7 +65,7 @@ local function sortedKeys(value)
             keys[#keys + 1] = key
         end
     end
-    table.sort(keys, _sortAsc)
+    PC_Util.sort(keys, _sortAsc)
     return keys
 end
 

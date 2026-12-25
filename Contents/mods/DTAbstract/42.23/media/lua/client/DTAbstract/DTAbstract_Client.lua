@@ -1,6 +1,12 @@
 DTAbstract = DTAbstract or {}
 DTAbstract.Client = DTAbstract.Client or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
+local function compareCandidateByID(left, right)
+    return tostring(left.id) < tostring(right.id)
+end
+
 local function hasRadio(player)
     if not DTAbstract.RequireRadio then return true end
     local radioState = PsychopatzCore and PsychopatzCore.RadioDeviceState
@@ -48,9 +54,7 @@ local function addRadioOption(playerNum, context)
             }
         end
     end)
-    table.sort(candidates, function(left, right)
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(candidates, compareCandidateByID)
     for _, candidate in ipairs(candidates) do
         context:addOption(
             DTCommon.T("DTAbstract_Radio_ContactCaravanTrader",

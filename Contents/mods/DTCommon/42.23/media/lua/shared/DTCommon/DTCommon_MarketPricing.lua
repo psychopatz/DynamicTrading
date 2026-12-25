@@ -2,6 +2,7 @@
 -- MarketSense remains the intrinsic valuation and taxonomy authority; this
 -- module only supplies DynamicTrading-owned pressure and event factors.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local function _sortAsc(a, b) return a < b end
 DTCommon = DTCommon or {}
 
@@ -53,12 +54,7 @@ local function sortedKeys(value)
             keys[#keys + 1] = key
         end
     end
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    if type(sorter) == "function" then
-        sorter(keys, _sortAsc)
-    else
-        table.sort(keys, _sortAsc)
-    end
+    PC_Util.sort(keys, _sortAsc)
     return keys
 end
 

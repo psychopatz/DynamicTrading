@@ -6,6 +6,7 @@
 DTCommon = DTCommon or {}
 DTCommon.FluidCommerceRegistry = DTCommon.FluidCommerceRegistry or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Registry = DTCommon.FluidCommerceRegistry
 
 Registry.VERSION = 1
@@ -40,12 +41,7 @@ function Registry.Register(fluidType, definition)
     }
     if isNew then
         ORDERED_IDS[#ORDERED_IDS + 1] = key
-        local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-        if type(sorter) == "function" then
-            sorter(ORDERED_IDS, _sortAsc)
-        else
-            table.sort(ORDERED_IDS, _sortAsc)
-        end
+        PC_Util.sort(ORDERED_IDS, _sortAsc)
     end
     return true, key
 end

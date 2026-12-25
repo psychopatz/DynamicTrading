@@ -7,7 +7,12 @@
 DTCommon = DTCommon or {}
 DTCommon.PlacePresentation = DTCommon.PlacePresentation or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local PlacePresentation = DTCommon.PlacePresentation
+
+local function compareResolverByPriority(left, right)
+    return left.priority > right.priority
+end
 
 PlacePresentation.Resolvers = PlacePresentation.Resolvers or {}
 
@@ -58,9 +63,7 @@ function PlacePresentation.Resolve(placeID, context)
             priority = entry.priority,
         }
     end
-    table.sort(list, function(left, right)
-        return left.priority > right.priority
-    end)
+    PC_Util.sort(list, compareResolverByPriority)
 
     for _, entry in ipairs(list) do
         local ok, name = pcall(entry.fn, str, context)

@@ -6,7 +6,12 @@
 
 DTCommon = DTCommon or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Directory = DTCommon.SettlementDirectory or {}
+
+local function compareSettlementByID(a, b)
+    return a.settlementID < b.settlementID
+end
 DTCommon.SettlementDirectory = Directory
 
 Directory.SCHEMA_VERSION = 1
@@ -149,9 +154,7 @@ function Directory.List(options)
         end
     end
 
-    table.sort(list, function(a, b)
-        return a.settlementID < b.settlementID
-    end)
+    PC_Util.sort(list, compareSettlementByID)
     return list
 end
 

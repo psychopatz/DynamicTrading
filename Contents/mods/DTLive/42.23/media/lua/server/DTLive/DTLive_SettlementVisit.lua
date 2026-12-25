@@ -11,6 +11,7 @@ then return end
 DTLive = DTLive or {}
 DTLive.Settlement = DTLive.Settlement or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Settlement = DTLive.Settlement
 local Service = DTCommon and DTCommon.TraderService
 local TraderWorld = DTCommon and DTCommon.TraderWorld
@@ -241,7 +242,7 @@ local function arrivalMemberIDs(details)
             end
         end
     end
-    table.sort(output, _sortAsc)
+    PC_Util.sort(output, _sortAsc)
     while #output > 24 do table.remove(output) end
     return output
 end

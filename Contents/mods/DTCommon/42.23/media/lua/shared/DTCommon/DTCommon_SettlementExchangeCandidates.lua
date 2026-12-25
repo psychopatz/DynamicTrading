@@ -1,6 +1,16 @@
 -- Bounded MarketSense-backed candidate selection for settlement exchange.
 
 local function _sortAsc(a, b) return a < b end
+local function sortWithCore(list, comp)
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    if type(sorter) ~= "function" then
+        local ok, util = pcall(require, "PsychopatzCore/Collections/PC_Util")
+        sorter = ok and util and util.sort or nil
+    end
+    if type(sorter) == "function" then
+        sorter(list, comp)
+    end
+end
 local function _sortCandidate(left, right) return left.fullType < right.fullType end
 DTCommon = DTCommon or {}
 
@@ -26,8 +36,7 @@ local function sortedKeys(value)
             keys[#keys + 1] = key
         end
     end
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    if type(sorter) == "function" then sorter(keys, _sortAsc) else table.sort(keys, _sortAsc) end
+    sortWithCore(keys, _sortAsc)
     return keys
 end
 
@@ -128,8 +137,7 @@ function Candidates.PlanDisposals(plan, store, context)
         end
         record = iterator()
     end
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    if type(sorter) == "function" then sorter(candidates, _sortCandidate) else table.sort(candidates, _sortCandidate) end
+    sortWithCore(candidates, _sortCandidate)
     local remaining = Exchange.MAX_DISPOSAL_UNITS
     for index = 1, #candidates do
         if remaining <= 0 then break end

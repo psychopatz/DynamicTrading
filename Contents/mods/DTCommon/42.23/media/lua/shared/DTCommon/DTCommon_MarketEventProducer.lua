@@ -6,6 +6,7 @@
 
 DTCommon = DTCommon or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Producer = DTCommon.MarketEventProducer or {}
 DTCommon.MarketEventProducer = Producer
 
@@ -22,8 +23,7 @@ Producer.COOLDOWN_HOURS = 12
 local function _sortAsc(a, b) return tostring(a) < tostring(b) end
 
 local function sortList(list)
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    if type(sorter) == "function" then sorter(list, _sortAsc) else table.sort(list, _sortAsc) end
+    PC_Util.sort(list, _sortAsc)
 end
 
 local function authority()

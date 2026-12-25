@@ -5,7 +5,15 @@
 DTCommon = DTCommon or {}
 DTCommon.Integrations = DTCommon.Integrations or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Registry = DTCommon.Integrations
+
+local function compareAdapterByPriority(left, right)
+    if left.priority ~= right.priority then
+        return left.priority > right.priority
+    end
+    return tostring(left.id) < tostring(right.id)
+end
 
 Registry.TraderAdapters = Registry.TraderAdapters or {}
 Registry.MAX_ADAPTERS = 16
@@ -56,12 +64,7 @@ function Registry.ListTraderAdapters()
     for _, adapter in pairs(Registry.TraderAdapters) do
         output[#output + 1] = adapter
     end
-    table.sort(output, function(left, right)
-        if left.priority ~= right.priority then
-            return left.priority > right.priority
-        end
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(output, compareAdapterByPriority)
     return output
 end
 

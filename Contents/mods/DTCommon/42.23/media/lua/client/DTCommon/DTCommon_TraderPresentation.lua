@@ -7,7 +7,22 @@
 DTCommon = DTCommon or {}
 DTCommon.TraderPresentation = DTCommon.TraderPresentation or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Presentation = DTCommon.TraderPresentation
+
+local function compareRowByTraderID(left, right)
+    return tostring(left.traderID) < tostring(right.traderID)
+end
+
+local function compareRosterEntry(left, right)
+    if left.traderID == right.traderID then
+        if left.isLeader ~= right.isLeader then
+            return left.isLeader == true
+        end
+        return left.actorID < right.actorID
+    end
+    return left.traderID < right.traderID
+end
 
 Presentation.RECORD_CACHE_SECONDS = 2
 Presentation.RecordCache = Presentation.RecordCache or {
@@ -85,10 +100,7 @@ local function listTraderRecords(force, now)
                 end
             end)
         end
-        table.sort(rows, function(left, right)
-            return tostring(left.traderID)
-                < tostring(right.traderID)
-        end)
+        PC_Util.sort(rows, compareRowByTraderID)
         cache.rows = rows
         cache.at = now
         cache.revision = revision
@@ -393,15 +405,7 @@ function Presentation.ListTraderViews(force, now)
             end
         end
     end
-    table.sort(output, function(left, right)
-        if left.traderID == right.traderID then
-            if left.isLeader ~= right.isLeader then
-                return left.isLeader
-            end
-            return left.actorID < right.actorID
-        end
-        return left.traderID < right.traderID
-    end)
+    PC_Util.sort(output, compareRosterEntry)
     local byActor = {}
     for _, row in ipairs(output) do
         if not byActor[row.actorID] then

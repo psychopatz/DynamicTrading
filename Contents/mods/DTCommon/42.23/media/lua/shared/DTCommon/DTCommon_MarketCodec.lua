@@ -3,6 +3,7 @@
 -- typed interned events (with params).
 
 DTCommon = DTCommon or {}
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local MarketCodec = DTCommon.MarketCodec or {}
 DTCommon.MarketCodec = MarketCodec
 
@@ -19,12 +20,7 @@ local function _sortCooldown(a, b)
 end
 
 local function sortList(list, cmp)
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    if type(sorter) == "function" then
-        sorter(list, cmp)
-    else
-        table.sort(list, cmp)
-    end
+    PC_Util.sort(list, cmp)
 end
 
 local function worldCatalog()

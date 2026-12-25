@@ -3,6 +3,16 @@
 -- DTCommon.TraderService and MarketSense remains the catalog authority.
 
 local function _sortAsc(a, b) return a < b end
+local function sortWithCore(list, comp)
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    if type(sorter) ~= "function" then
+        local ok, util = pcall(require, "PsychopatzCore/Collections/PC_Util")
+        sorter = ok and util and util.sort or nil
+    end
+    if type(sorter) == "function" then
+        sorter(list, comp)
+    end
+end
 DTCommon = DTCommon or {}
 
 local Registry = DTCommon.SettlementMarket or {}
@@ -76,12 +86,7 @@ local function sortedKeys(value)
             keys[#keys + 1] = key
         end
     end
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    if type(sorter) == "function" then
-        sorter(keys, _sortAsc)
-    else
-        table.sort(keys, _sortAsc)
-    end
+    sortWithCore(keys, _sortAsc)
     return keys
 end
 
@@ -468,8 +473,7 @@ function Registry.List(limit)
     for key, _ in pairs(data.markets or {}) do
         if type(key) == "string" then keys[#keys + 1] = key end
     end
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    if type(sorter) == "function" then sorter(keys, _sortAsc) else table.sort(keys, _sortAsc) end
+    sortWithCore(keys, _sortAsc)
     for index = 1, math.min(#keys, limit) do
         local market = copyMarket(data.markets[keys[index]], keys[index])
         if market then output[#output + 1] = market end

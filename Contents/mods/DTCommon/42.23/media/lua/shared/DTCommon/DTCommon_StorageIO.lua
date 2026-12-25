@@ -8,6 +8,7 @@ DTCommon.StorageIO = S
 local SM = require "PsychopatzCore/Storage/PsychopatzStoreManager"
 local BE = require "PsychopatzCore/Storage/PsychopatzStorageBackend"
 local P = require "PsychopatzCore/Storage/PsychopatzBinaryPrimitives"
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local TC = require "DTCommon/DTCommon_TraderCodec"
 local MC = require "DTCommon/DTCommon_MarketCodec"
 
@@ -102,12 +103,12 @@ function S.saveTraders(data, forceFull)
     local skip = { skipIfUnchanged = true }
     for b = 0, TC.TRADER_BUCKETS - 1 do
         if seen[b] and coldB[b] then
-            local cList = coldB[b]; table.sort(cList, sortById)
+            local cList = coldB[b]; PC_Util.sort(cList, sortById)
             local ok, err = SM.commitShard(S.STORE_TRADERS, "cold", b, function(w) TC.writeColdBucket(w, cList) end, skip)
             if not ok then return false, err end
         end
         if seen[b] and hotB[b] then
-            local hList = hotB[b]; table.sort(hList, sortById)
+            local hList = hotB[b]; PC_Util.sort(hList, sortById)
             local ok, err = SM.commitShard(S.STORE_TRADERS, "hot", b, function(w) TC.writeHotBucket(w, hList) end, skip)
             if not ok then return false, err end
         end

@@ -5,6 +5,7 @@
 DTCommon = DTCommon or {}
 DTCommon.TraderPresets = DTCommon.TraderPresets or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Presets = DTCommon.TraderPresets
 local ACTOR_IDENTITY_EXTENSION = "PsychopatzCore.ActorIdentity"
 local EXT_TRADE = "dt.trade"
@@ -21,12 +22,7 @@ local function _sortByID(a, b)
 end
 
 local function safeSort(list, cmp)
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    if type(sorter) == "function" then
-        sorter(list, cmp)
-    else
-        table.sort(list, cmp)
-    end
+    PC_Util.sort(list, cmp)
     return list
 end
 

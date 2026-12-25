@@ -4,6 +4,7 @@
 
 DTCommon = DTCommon or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Presentation = DTCommon.MarketEventPresentation or {}
 DTCommon.MarketEventPresentation = Presentation
 
@@ -136,12 +137,7 @@ function Presentation.Summary(settlementID, record, options)
         output.events[#output.events + 1] = eventSummary(
             active[index], context)
     end
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    if type(sorter) == "function" then
-        sorter(output.events, _sortEventSummaryDesc)
-    else
-        table.sort(output.events, _sortEventSummaryDesc)
-    end
+    PC_Util.sort(output.events, _sortEventSummaryDesc)
     while #output.events > MAX_EVENTS do
         output.events[#output.events] = nil
     end

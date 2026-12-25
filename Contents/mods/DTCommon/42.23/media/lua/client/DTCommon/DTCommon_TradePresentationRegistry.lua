@@ -4,7 +4,15 @@
 DTCommon = DTCommon or {}
 DTCommon.TradePresentations = DTCommon.TradePresentations or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Registry = DTCommon.TradePresentations
+
+local function comparePresentationByPriority(left, right)
+    if left.priority ~= right.priority then
+        return left.priority > right.priority
+    end
+    return tostring(left.id) < tostring(right.id)
+end
 Registry.ByID = Registry.ByID or {}
 Registry.MAX_PRESENTATIONS = 16
 
@@ -42,12 +50,7 @@ function Registry.List()
     for _, definition in pairs(Registry.ByID) do
         output[#output + 1] = definition
     end
-    table.sort(output, function(left, right)
-        if left.priority ~= right.priority then
-            return left.priority > right.priority
-        end
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(output, comparePresentationByPriority)
     return output
 end
 

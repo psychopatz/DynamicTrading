@@ -7,6 +7,7 @@ DTCommon.TraderCodec = TraderCodec
 
 local InvBinary = require "PsychopatzCore/Storage/PsychopatzInventoryBinaryCodec"
 local P = require "PsychopatzCore/Storage/PsychopatzBinaryPrimitives"
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 
 TraderCodec.TRADER_BUCKETS = 8
 TraderCodec.MAX_RETIRED_TRADERS = 64
@@ -62,12 +63,7 @@ function TraderCodec.pruneRetiredTraders(traders)
         end
     end
     if #retired <= TraderCodec.MAX_RETIRED_TRADERS then return 0 end
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    if type(sorter) == "function" then
-        sorter(retired, _sortRetired)
-    else
-        table.sort(retired, _sortRetired)
-    end
+    PC_Util.sort(retired, _sortRetired)
     local drop = #retired - TraderCodec.MAX_RETIRED_TRADERS
     for i = 1, drop do traders[retired[i].id] = nil end
     return drop

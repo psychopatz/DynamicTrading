@@ -6,6 +6,7 @@
 DTCommon = DTCommon or {}
 DTCommon.MarketEventRegistry = DTCommon.MarketEventRegistry or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Registry = DTCommon.MarketEventRegistry
 
 Registry.VERSION = 3
@@ -18,12 +19,7 @@ local function _sortAsc(a, b)
 end
 
 local function sortList(list)
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    if type(sorter) == "function" then
-        sorter(list, _sortAsc)
-    else
-        table.sort(list, _sortAsc)
-    end
+    PC_Util.sort(list, _sortAsc)
 end
 
 local function interpolate(template, params, settlementID)

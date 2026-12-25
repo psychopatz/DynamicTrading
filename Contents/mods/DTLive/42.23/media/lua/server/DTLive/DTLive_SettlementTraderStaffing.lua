@@ -21,7 +21,15 @@ then return end
 PNC = PNC or {}
 PNC.SettlementTraderStaffing = PNC.SettlementTraderStaffing or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Staffing = PNC.SettlementTraderStaffing
+
+local function compareCandidateByPriorityAndID(left, right)
+    if left.priority ~= right.priority then
+        return left.priority < right.priority
+    end
+    return left.npcID < right.npcID
+end
 local Factions = PNC.Factions
 local Core = PNC.Core
 
@@ -184,12 +192,7 @@ local function promotionCandidate(factionID)
             }
         end
     end
-    table.sort(candidates, function(left, right)
-        if left.priority ~= right.priority then
-            return left.priority < right.priority
-        end
-        return left.npcID < right.npcID
-    end)
+    PC_Util.sort(candidates, compareCandidateByPriorityAndID)
     return candidates[1] and candidates[1].npcID or nil
 end
 

@@ -3,6 +3,16 @@
 -- apply prices, recover pressure, or mutate trader stock.
 
 local function _sortAsc(a, b) return a < b end
+local function sortWithCore(list, comp)
+    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
+    if type(sorter) ~= "function" then
+        local ok, util = pcall(require, "PsychopatzCore/Collections/PC_Util")
+        sorter = ok and util and util.sort or nil
+    end
+    if type(sorter) == "function" then
+        sorter(list, comp)
+    end
+end
 DTCommon = DTCommon or {}
 
 local Schema = DTCommon.MarketSchema or {}
@@ -87,12 +97,7 @@ local function sortedStringKeys(value)
             keys[#keys + 1] = key
         end
     end
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    if type(sorter) == "function" then
-        sorter(keys, _sortAsc)
-    else
-        table.sort(keys, _sortAsc)
-    end
+    sortWithCore(keys, _sortAsc)
     return keys
 end
 

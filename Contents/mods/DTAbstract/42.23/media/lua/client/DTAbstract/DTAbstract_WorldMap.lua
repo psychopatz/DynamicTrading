@@ -7,7 +7,15 @@
 DTAbstract = DTAbstract or {}
 DTAbstract.WorldMap = DTAbstract.WorldMap or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local WorldMap = DTAbstract.WorldMap
+
+local function compareMarkerByKindAndID(left, right)
+    if tostring(left.kind) ~= tostring(right.kind) then
+        return tostring(left.kind) < tostring(right.kind)
+    end
+    return tostring(left.id) < tostring(right.id)
+end
 local CoreClient = require
     "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
 local MarkerDiagnostics = require
@@ -179,12 +187,7 @@ function WorldMap.GetDiscoveryMarkers(showAll)
         end
     end
 
-    table.sort(markers, function(left, right)
-        if tostring(left.kind) ~= tostring(right.kind) then
-            return tostring(left.kind) < tostring(right.kind)
-        end
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(markers, compareMarkerByKindAndID)
     -- Keep directory/provider copying and sorting out of the frame loop.
     -- TTL also refreshes in-place settlement changes without a revision API.
     WorldMap.DiscoveryMarkerCache = {

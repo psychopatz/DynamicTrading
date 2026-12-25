@@ -5,7 +5,27 @@
 DTCommon = DTCommon or {}
 DTCommon.TraderProviders = DTCommon.TraderProviders or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Registry = DTCommon.TraderProviders
+
+local _activeCapabilityField = nil
+
+local function compareProviderByPriority(left, right)
+    if left.priority ~= right.priority then
+        return left.priority > right.priority
+    end
+    return tostring(left.id) < tostring(right.id)
+end
+
+local function compareProviderByCapability(left, right)
+    local field = _activeCapabilityField
+    local leftPriority = tonumber(field and left[field]) or left.priority or 0
+    local rightPriority = tonumber(field and right[field]) or right.priority or 0
+    if leftPriority ~= rightPriority then
+        return leftPriority > rightPriority
+    end
+    return tostring(left.id) < tostring(right.id)
+end
 
 Registry.ByID = Registry.ByID or {}
 Registry.Revision = Registry.Revision or 0
@@ -79,12 +99,7 @@ local function sortedProviders()
     for _, definition in pairs(Registry.ByID) do
         output[#output + 1] = definition
     end
-    table.sort(output, function(left, right)
-        if left.priority ~= right.priority then
-            return left.priority > right.priority
-        end
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(output, compareProviderByPriority)
     Registry._cachedList = output
     Registry._cachedListRevision = Registry.Revision
     return output
@@ -122,15 +137,9 @@ function Registry.Select(capability, context)
             candidates[#candidates + 1] = definition
         end
     end
-    table.sort(candidates, function(left, right)
-        local field = capability ~= "" and (capability .. "Priority") or nil
-        local leftPriority = tonumber(field and left[field]) or left.priority or 0
-        local rightPriority = tonumber(field and right[field]) or right.priority or 0
-        if leftPriority ~= rightPriority then
-            return leftPriority > rightPriority
-        end
-        return tostring(left.id) < tostring(right.id)
-    end)
+    _activeCapabilityField = capability ~= "" and (capability .. "Priority") or nil
+    PC_Util.sort(candidates, compareProviderByCapability)
+    _activeCapabilityField = nil
     return candidates[1]
 end
 
