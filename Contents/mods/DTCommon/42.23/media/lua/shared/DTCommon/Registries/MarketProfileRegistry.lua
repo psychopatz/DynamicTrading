@@ -7,6 +7,7 @@ DTCommon = DTCommon or {}
 DTCommon.MarketProfiles = DTCommon.MarketProfiles or {}
 
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local PC_Registry = require "PsychopatzCore/Collections/PC_Registry"
 local Profiles = DTCommon.MarketProfiles
 
 Profiles.VERSION = 2
@@ -14,7 +15,11 @@ Profiles.DEFAULT_ID = "default"
 Profiles.RECOVERY_RATE_PER_HOUR = 0.1
 Profiles.MAX_CATEGORIES = 32
 
-local DEFINITIONS = {}
+local REG = PC_Registry.GetOrCreate("DynamicTrading.MarketProfiles", {
+    onDuplicate = "replace",
+    orderBy = "id_asc",
+})
+Profiles.Registry = REG
 
 local function sortList(list)
     PC_Util.sort(list, PC_Util.compareStringAsc)
@@ -71,28 +76,32 @@ local function normalize(value, profileID)
     }
 end
 
-function Profiles.Register(profileID, definition)
+function Profiles.Register(profileID, definition, opts)
     local key = tostring(profileID or "")
     if key == "" or type(definition) ~= "table" then
         return false, "market_profile_invalid"
     end
-    DEFINITIONS[key] = normalize(definition, key)
+    local ok, res = REG:Register(key, normalize(definition, key), opts)
+    if not ok then return false, res end
     return true, key
+end
+
+function Profiles.Extend(profileID, patch, opts)
+    local key = tostring(profileID or "")
+    if key == "" or type(patch) ~= "table" then
+        return false, "market_profile_invalid"
+    end
+    return REG:Extend(key, patch, opts)
 end
 
 local function getDefinition(profileID)
     local requested = text(profileID, Profiles.DEFAULT_ID)
-    local source = DEFINITIONS[requested]
-    local fallback = false
-    if not source then
-        source = DEFINITIONS[Profiles.DEFAULT_ID]
-        requested = Profiles.DEFAULT_ID
-        fallback = true
-    end
+    local source, usedFallback = REG:GetOrFallback(requested, Profiles.DEFAULT_ID)
+    if usedFallback then requested = Profiles.DEFAULT_ID end
     if not source then
         return { version = Profiles.VERSION, profileID = Profiles.DEFAULT_ID, wealth = 0.5, categories = {} }, true
     end
-    return normalize(source, requested), fallback
+    return normalize(source, requested), usedFallback
 end
 
 local function copyCategories(value)
@@ -137,9 +146,9 @@ function Profiles.BuildMarketDefinition(profileID, overrides)
 end
 
 function Profiles.List()
+    local ids = REG:Ids()
     local output = {}
-    for key in pairs(DEFINITIONS) do output[#output + 1] = key end
-    sortList(output)
+    for i = 1, #ids do output[i] = ids[i] end
     return output
 end
 

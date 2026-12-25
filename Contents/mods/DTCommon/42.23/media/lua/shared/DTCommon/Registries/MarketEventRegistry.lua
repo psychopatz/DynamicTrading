@@ -6,17 +6,16 @@
 DTCommon = DTCommon or {}
 DTCommon.MarketEventRegistry = DTCommon.MarketEventRegistry or {}
 
-local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local PC_Registry = require "PsychopatzCore/Collections/PC_Registry"
 local Registry = DTCommon.MarketEventRegistry
 
 Registry.VERSION = 3
 
-local ARCHETYPES = {}
-local ORDERED_IDS = {}
-
-local function sortList(list)
-    PC_Util.sort(list, PC_Util.compareStringAsc)
-end
+local REG = PC_Registry.GetOrCreate("DynamicTrading.MarketEvents", {
+    onDuplicate = "replace",
+    orderBy = "id_asc",
+})
+Registry.Registry = REG
 
 local function interpolate(template, params, settlementID)
     local out = tostring(template or "")
@@ -31,12 +30,11 @@ local function interpolate(template, params, settlementID)
     return out
 end
 
-function Registry.Register(id, definition)
+function Registry.Register(id, definition, opts)
     local key = tostring(id or "")
     if key == "" or type(definition) ~= "table" then
         return false, "archetype_invalid"
     end
-    local isNew = ARCHETYPES[key] == nil
     local copy = {}
     for k, v in pairs(definition) do copy[k] = v end
     copy.id = key
@@ -44,37 +42,35 @@ function Registry.Register(id, definition)
     copy.convoTopic = tostring(copy.convoTopic or copy.type)
     copy.importance = math.max(0, math.min(5, math.floor(tonumber(copy.importance) or 1)))
     copy.defaultCause = tostring(copy.defaultCause or key)
-    ARCHETYPES[key] = copy
-    if isNew then
-        ORDERED_IDS[#ORDERED_IDS + 1] = key
-        sortList(ORDERED_IDS)
-    end
+    local ok, res = REG:Register(key, copy, opts)
+    if not ok then return false, res end
     return true, key
+end
+
+function Registry.Extend(id, patch, opts)
+    local key = tostring(id or "")
+    if key == "" or type(patch) ~= "table" then return false, "archetype_invalid" end
+    return REG:Extend(key, patch, opts)
 end
 
 function Registry.Get(id)
     local key = tostring(id or "")
-    return key ~= "" and ARCHETYPES[key] or nil
+    return key ~= "" and REG:Get(key) or nil
 end
 
 function Registry.List()
-    local out = {}
-    for i = 1, #ORDERED_IDS do
-        out[#out + 1] = ARCHETYPES[ORDERED_IDS[i]]
-    end
-    return out
+    return REG:List()
 end
 
 function Registry.ListIDs()
+    local ids = REG:Ids()
     local out = {}
-    for i = 1, #ORDERED_IDS do
-        out[#out + 1] = ORDERED_IDS[i]
-    end
+    for i = 1, #ids do out[i] = ids[i] end
     return out
 end
 
 function Registry.ResolveHeadline(eventType, params, settlementID)
-    local arch = ARCHETYPES[tostring(eventType or "")]
+    local arch = REG:Get(tostring(eventType or ""))
     local fallback = (arch and arch.headlineFallback)
         or (tostring(eventType or "Market update"))
     local template = fallback
@@ -88,7 +84,7 @@ function Registry.ResolveHeadline(eventType, params, settlementID)
 end
 
 function Registry.BuildEvent(archetypeID, targetKey, eventID, scope, startsAt, endsAt, extra)
-    local arch = ARCHETYPES[tostring(archetypeID or "")]
+    local arch = REG:Get(tostring(archetypeID or ""))
     if not arch then return nil, "market_event_archetype_unknown" end
     extra = type(extra) == "table" and extra or {}
     local keyStr = tostring(targetKey or "")
