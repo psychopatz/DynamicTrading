@@ -888,17 +888,6 @@ function Provider.reconcileRecord(traderID, record)
         or nil
     local changed = false
 
-    -- Upgrade legacy placeholder names ("Roaming Trader 1/2") to canonical actor name
-    if actor and type(record.n) == "string"
-        and string.sub(record.n, 1, 14) == "Roaming Trader"
-    then
-        local canonicalName = resolveActorDisplayName(actor)
-        if canonicalName and canonicalName ~= "" and canonicalName ~= record.n then
-            record.n = canonicalName
-            changed = true
-        end
-    end
-
     if not available then
         if ca.available ~= false
             or ca.availabilityReason ~= reason

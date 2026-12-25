@@ -153,11 +153,8 @@ local function provisionMarket(community)
     if type(community) ~= "table" or not text(community.id) then
         return nil, "settlement_required"
     end
-    -- Older isolated bridge harnesses do not load the market module. Keep the
-    -- explicit legacy helper usable there; production DTCommon always exposes
-    -- the registry and therefore takes the provisioning path below.
     if not markets or type(markets.GetOrCreate) ~= "function" then
-        return true, false
+        return nil, "settlement_market_unavailable"
     end
     profileID = marketProfileForCommunity(community)
     market, createdOrReason = markets.GetOrCreate(

@@ -3583,6 +3583,11 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         DTCommon = {
             Storage = { IsAuthority = function() return true end },
+            SettlementMarket = {
+                GetOrCreate = function(settlementID, options)
+                    return { id = settlementID, options = options }, true
+                end,
+            },
             TraderService = {
                 GetRecord = function(traderID)
                     if traderID == "dt_caravan_1" then

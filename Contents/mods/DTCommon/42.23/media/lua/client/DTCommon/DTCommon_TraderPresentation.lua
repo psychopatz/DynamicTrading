@@ -131,7 +131,7 @@ local TRADER_COLOR = {
 -- Single knowledge-gated public name resolver shared by Radio OS, Contacts,
 -- Nearby Discovery notifications, Squad Stage nameplates, and Conversations.
 -- Strictly uses PsychopatzCore.ActorKnowledgeClient (actual introductions /
--- disclosures) — never trusts raw record.n OR SurvivorWorldClient's legacy
+-- disclosures) — never trusts raw record.n OR SurvivorWorldClient's
 -- discovery.phase >= 3 shortcut (which leaks names just for spotting a group).
 function Presentation.ResolvePublicName(traderID, actorID, record, options)
     options = type(options) == "table" and options or {}

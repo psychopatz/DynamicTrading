@@ -41,7 +41,7 @@ local MINIMUM_MEMBERS = 3
 local UNASSIGNED_ROLES = {
     civilian = true,
 }
--- Bounded work per pass. Promotions are rare (one per legacy settlement), and a
+-- Bounded work per pass. Promotions are rare (one per unstaffed settlement), and a
 -- truncated pass is reported instead of silently exceeding the budget.
 local MAX_PROMOTIONS_PER_PASS = 32
 -- Preference order when a settlement has no unassigned member: the least
@@ -302,7 +302,7 @@ local function onStaffingReady()
     Staffing.Reconcile()
 end
 
--- Legacy settlements only need this once per world start. The pass is cheap
+-- Unstaffed settlements only need this once per world start. The pass is cheap
 -- when every settlement is already staffed (one role scan per faction).
 if not Staffing.StartHookRegistered then
     local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil

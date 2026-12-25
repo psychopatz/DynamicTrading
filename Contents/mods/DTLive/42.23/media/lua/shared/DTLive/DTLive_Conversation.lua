@@ -110,7 +110,7 @@ function Integration.RoleForNPC(npcID)
 end
 
 -- Trader/guard conversations run through Core's unified ConversationHost +
--- DTCommon_TraderConversation (no legacy TextCatalog category/block bridge).
+-- DTCommon_TraderConversation (no TextCatalog category/block bridge).
 function Integration.Register()
     Integration._registered = true
     return true, "unified_host"
