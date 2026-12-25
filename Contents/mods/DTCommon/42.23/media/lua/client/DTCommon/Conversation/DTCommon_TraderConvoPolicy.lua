@@ -307,6 +307,16 @@ function Policy.BuildPolicy(traderID, defaultContext)
                 if effectiveContext.signalInfo == nil then effectiveContext.signalInfo = defaultContext.signalInfo end
             end
             local response = Policy.ResponseFor(traderID, ir, effectiveContext)
+            local sigInfo = type(effectiveContext) == "table" and effectiveContext.signalInfo or nil
+            local perfMeta = {
+                branch = response.branch,
+                act = ir and (ir.speechAct or ir.intent),
+                channelMedium = effectiveContext and effectiveContext.conversationMode or "radio",
+                signalQuality = type(sigInfo) == "table" and tonumber(sigInfo.quality) or nil,
+                voiceRegister = effectiveContext and effectiveContext.voiceRegister
+                    or ((effectiveContext and (effectiveContext.traderRole == "guard" or effectiveContext.traderRole == "caravan_guard"))
+                        and "tactical" or "mercantile"),
+            }
             return {
                 schemaVersion = 1,
                 kind = "dynamictrading_trader_decision",
@@ -316,7 +326,10 @@ function Policy.BuildPolicy(traderID, defaultContext)
                 intent = ir and ir.intent,
                 speechAct = ir and ir.speechAct,
                 action = response.action,
-                response = { text = response.text },
+                response = {
+                    text = response.text,
+                    performance = perfMeta,
+                },
                 diagnostics = {
                     pattern = patternID(ir),
                     stateSequence = state and state.sequence,

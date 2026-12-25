@@ -125,9 +125,21 @@ function Conversation.BuildSpec(traderID, actorID, options)
 
     local playerSelfLabel = resolvePlayerSelfLabel(options.player or (type(getPlayer) == "function" and getPlayer() or nil))
     local switchToMemberFn = nil
+    local actorIsFemale = (portrait and portrait.isFemale ~= nil) and (portrait.isFemale == true)
+        or (projection and projection.isFemale ~= nil and projection.isFemale == true)
+        or (projection and type(projection.appearance) == "table" and projection.appearance.isFemale == true)
+        or false
+    local actorIdentitySeed = (projection and (projection.identitySeed or (type(projection.identity) == "table" and projection.identity.seed)))
+        or (portrait and portrait.identitySeed)
+        or nil
+    local actorVoiceProfile = (projection and projection.voiceProfile)
+        or (portrait and portrait.voiceProfile)
+        or nil
     local conversationContext = {
         actorID = actorID, sourceActorID = sourceActorID, traderID = traderID, npcID = actorID,
         npcName = name, playerSelfLabel = playerSelfLabel, provider = semanticOptions.provider, providerState = semanticOptions.providerState,
+        isFemale = actorIsFemale, identitySeed = actorIdentitySeed, voiceProfile = actorVoiceProfile,
+        voiceRegister = (role == "guard" or role == "caravan_guard") and "tactical" or "mercantile",
         factionID = faction.factionID, factionName = faction.factionName,
         factionArchetypeID = faction.factionArchetypeID, factionPresentation = faction.factionPresentation,
         communityID = faction.communityID, conversationMode = effectiveMode, mode = effectiveMode,
