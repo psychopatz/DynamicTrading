@@ -28,7 +28,7 @@ Actors.Archetypes:Extend("provisioner", {
                 prefers = { "cat:Food", "cat:Beverage", "tag:FoodNonPerishable", "tag:BeverageWater", "tag:Cooking" },
                 accepts = { "tag:GardeningSeed", "tag:GardeningSeedPacket", "cat:Container", "tag:MaterialFireSource", "tag:FirstAid" },
                 refuses = {
-                    "tag:Quality.Waste", "tag:GardeningCompost", "tag:LiquidHairDye",
+                    "tag:Trade.Unsellable", "tag:GardeningCompost", "tag:LiquidHairDye",
                     "tag:LiquidBlood", "tag:Smoking", "tag:BrokenWeapon",
                 },
                 acceptOffTrade = false,

@@ -30,7 +30,7 @@ Actors.Archetypes:Extend("medic", {
                 prefers = { "cat:Medical", "tag:FirstAid", "tag:LiquidMedical", "tag:BeverageWater" },
                 accepts = { "cat:Food", "cat:Container", "tag:ElectronicsBattery", "tag:LiteratureRecipe" },
                 refuses = {
-                    "tag:Quality.Waste", "tag:GardeningCompost", "tag:GardeningFertilizer",
+                    "tag:Trade.Unsellable", "tag:GardeningCompost", "tag:GardeningFertilizer",
                     "tag:Smoking", "tag:LiquidHairDye", "tag:LiquidBlood", "tag:BrokenWeapon", "tag:FoodPetFood",
                 },
                 acceptOffTrade = false,

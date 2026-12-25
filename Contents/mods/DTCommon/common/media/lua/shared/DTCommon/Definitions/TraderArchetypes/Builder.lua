@@ -27,7 +27,7 @@ Actors.Archetypes:Extend("builder", {
                 prefers = { "cat:Building", "tag:ToolCarpentry", "tag:ToolMasonry", "tag:ResourceHardware", "tag:ResourceMetal", "tag:MaterialWood" },
                 accepts = { "cat:Tool", "cat:Resource", "tag:FoodNonPerishableCanned", "tag:BeverageWater", "tag:FirstAid" },
                 refuses = {
-                    "tag:Quality.Waste", "tag:LiquidHairDye", "tag:LiquidBlood",
+                    "tag:Trade.Unsellable", "tag:LiquidHairDye", "tag:LiquidBlood",
                     "tag:FoodPetFood", "tag:Smoking",
                 },
                 acceptOffTrade = false,

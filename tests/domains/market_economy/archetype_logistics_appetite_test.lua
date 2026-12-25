@@ -249,7 +249,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
             makeItem("Base.DogFood", "Food", "Pet", 8, 0.3, { "FoodPetFood" }),
             makeItem("Base.CakeSlice", "Food", "Perishable", 6, 0.2, { "FoodPerishable", "FoodPerishableBaking" }),
             makeItem("Base.Hammer", "Tool", "Carpentry", 40, 1.0, { "Tool", "ToolCarpentry" }, { stock = { min = 1, max = 20 } }),
-            makeItem("Base.Katana", "Weapon", "LongBlade", 500, 2.0, { "Weapon", "WeaponMelee", "Rarity.Legendary" }, { rarity = "Legendary", stock = { min = 1, max = 10 } }),
+            makeItem("Base.Katana", "Weapon", "LongBlade", 500, 2.0, { "Weapon", "WeaponMelee", "Rarity.UltraRare" }, { rarity = "UltraRare", stock = { min = 1, max = 10 } }),
         }
         installCatalogMock(catalog, 100)
         local Gen = require("DTCommon/DTCommon_StockGenerator")
@@ -541,7 +541,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
                 allowFreshPerishables = false,
                 allowNoveltyJunk = false,
             },
-            buyPolicy = { prefers = { "cat:Medical" }, refuses = { "tag:Quality.Waste" } },
+            buyPolicy = { prefers = { "cat:Medical" }, refuses = { "tag:Trade.Unsellable" } },
             budgetMultiplier = 1.2,
         })
 

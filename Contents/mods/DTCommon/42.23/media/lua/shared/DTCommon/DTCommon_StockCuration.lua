@@ -9,7 +9,9 @@ DTCommon.StockCuration = DTCommon.StockCuration or {}
 local Curation = DTCommon.StockCuration
 
 Curation.NOVELTY_JUNK_TAGS = {
-    ["Quality.Waste"] = true,
+    ["Trade.Unsellable"] = true,
+    ["Trade.Novelty"] = true,
+    ["Hazard.Broken"] = true,
     LiquidHairDye = true,
     LiquidBlood = true,
     FoodPetFood = true,
@@ -18,6 +20,7 @@ Curation.NOVELTY_JUNK_TAGS = {
 }
 
 Curation.UNIVERSAL_SURVIVAL_TAGS = {
+    "Trade.Staple",
     "FoodNonPerishable",
     "BeverageWater",
     "FirstAid",
@@ -92,6 +95,10 @@ function Curation.IsAllowedForStock(row, archetype)
     local allowFresh = stockPolicy ~= nil and stockPolicy.allowFreshPerishables == true
     local tagSet = collectTagSet(row)
 
+    if tagSet["Trade.Unsellable"] == true or tagSet["Hazard.Broken"] == true then
+        return false, "unsellable"
+    end
+
     if not allowNovelty then
         for blockedTag in pairs(Curation.NOVELTY_JUNK_TAGS) do
             if tagSet[blockedTag] == true then
@@ -101,7 +108,8 @@ function Curation.IsAllowedForStock(row, archetype)
     end
 
     if not allowFresh then
-        if tagSet["FoodPerishable"] == true
+        if tagSet["Trade.Perishable"] == true
+            or tagSet["FoodPerishable"] == true
             or Curation.HasTagPrefix(tagSet, "FoodPerishable")
             or tostring(row.subcategory or "") == "Perishable"
         then
@@ -119,8 +127,8 @@ function Curation.RoleStackCap(row, fullType)
     local cat = tostring(type(row) == "table" and row.category or "")
     local ft = tostring(fullType or (type(row) == "table" and row.fullType) or "")
 
-    -- UltraRare / Legendary always 1
-    if tagSet["Rarity.Legendary"] == true or tagSet["Rarity.UltraRare"] == true then
+    -- UltraRare always 1
+    if tagSet["Rarity.UltraRare"] == true then
         return 1, 1
     end
     -- Rare or weapons: 1-2

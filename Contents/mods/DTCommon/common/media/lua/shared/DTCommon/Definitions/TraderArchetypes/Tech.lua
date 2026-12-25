@@ -27,7 +27,7 @@ Actors.Archetypes:Extend("tech", {
                 prefers = { "cat:Electronics", "tag:ElectronicsBattery", "tag:ElectronicsRadio", "tag:ElectronicsGenerator", "tag:SkillBook", "tag:LiteratureRecipe" },
                 accepts = { "cat:Tool", "tag:ResourceParts", "tag:ResourceMetal", "tag:BeverageWater", "tag:FoodNonPerishableCanned" },
                 refuses = {
-                    "tag:Quality.Waste", "tag:GardeningCompost", "tag:GardeningFertilizer",
+                    "tag:Trade.Unsellable", "tag:GardeningCompost", "tag:GardeningFertilizer",
                     "tag:LiquidHairDye", "tag:LiquidBlood", "tag:FoodPetFood", "tag:Smoking",
                 },
                 acceptOffTrade = false,

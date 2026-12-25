@@ -27,7 +27,7 @@ Actors.Archetypes:Extend("quartermaster", {
                 prefers = { "cat:Tool", "cat:Resource", "cat:Container", "cat:Building", "tag:ResourceHardware" },
                 accepts = { "tag:FoodNonPerishable", "tag:BeverageWater", "tag:FirstAid", "tag:LiquidFuel", "tag:ProtectiveGear" },
                 refuses = {
-                    "tag:Quality.Waste", "tag:GardeningCompost", "tag:LiquidHairDye",
+                    "tag:Trade.Unsellable", "tag:GardeningCompost", "tag:LiquidHairDye",
                     "tag:LiquidBlood", "tag:FoodPetFood", "tag:Smoking",
                 },
                 acceptOffTrade = false,

@@ -26,7 +26,7 @@ Actors.Archetypes:Extend("scavenger", {
             buyPolicy = {
                 prefers = { "cat:Resource", "cat:Tool", "tag:ResourceParts", "tag:MaterialFireSource", "tag:LiteratureRecipe" },
                 accepts = { "cat:Food", "cat:Beverage", "cat:Medical", "cat:Container", "cat:Electronics", "cat:Literature" },
-                refuses = { "tag:Quality.Waste", "tag:LiquidBlood" },
+                refuses = { "tag:Trade.Unsellable", "tag:LiquidBlood" },
                 acceptOffTrade = true,
                 salvageBroken = true,
                 maxHoldMultiplier = 1.0,

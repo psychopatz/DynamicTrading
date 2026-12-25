@@ -66,7 +66,7 @@ T.suite("market_economy.pricing_slippage_fluid", function()
             price = 20,
             stock = { min = 4, max = 10 },
             tags = { "Food" },
-            expandedTags = { "Food", "Theme.Farm" },
+            expandedTags = { "Food", "Theme.Survival" },
         },
         ["Base.Axe"] = {
             fullType = "Base.Axe",
@@ -210,7 +210,7 @@ T.suite("market_economy.pricing_slippage_fluid", function()
             eventModifiers = {
                 { marketTag = "sub:Liquid.Fuel", supplyDelta = -0.25, demandDelta = 0.35, priceMultiplier = 1.30 },
                 { marketTag = "sub:Beverage.Water", supplyDelta = -0.30, demandDelta = 0.40, priceMultiplier = 1.35 },
-                { marketTag = "tag:Theme.Farm", supplyDelta = 0.20, demandDelta = -0.10, priceMultiplier = 0.85 },
+                { marketTag = "tag:Theme.Survival", supplyDelta = 0.20, demandDelta = -0.10, priceMultiplier = 0.85 },
             },
         }
         local fuelCtx = Pricing.GetItemContext("Base.PetrolCan", ctx)
@@ -221,7 +221,7 @@ T.suite("market_economy.pricing_slippage_fluid", function()
         assert(waterCtx.eventCount == 1 and waterCtx.eventPriceMultiplier > 1.34, "sub:Beverage.Water matched WaterBottle")
 
         local cabbageCtx = Pricing.GetItemContext("Base.Cabbage", ctx)
-        assert(cabbageCtx.eventCount == 1 and cabbageCtx.eventPriceMultiplier < 0.86, "tag:Theme.Farm matched Cabbage")
+        assert(cabbageCtx.eventCount == 1 and cabbageCtx.eventPriceMultiplier < 0.86, "tag:Theme.Survival matched Cabbage")
         assert(cabbageCtx.marketModifier < 0, "farm tag depressed cabbage pressure")
     end)
 

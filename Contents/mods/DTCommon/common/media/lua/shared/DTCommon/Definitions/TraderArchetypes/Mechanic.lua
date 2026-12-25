@@ -28,7 +28,7 @@ Actors.Archetypes:Extend("mechanic", {
                 prefers = { "sub:Liquid.Fuel", "tag:LiquidFuel", "tag:ResourceFuel", "tag:ToolMechanics", "tag:ToolWelding", "tag:ResourceParts", "tag:ResourceMetal" },
                 accepts = { "cat:Tool", "cat:Electronics", "tag:ElectronicsBattery", "tag:FoodNonPerishableCanned", "tag:BeverageWater" },
                 refuses = {
-                    "tag:Quality.Waste", "tag:GardeningCompost", "tag:GardeningFertilizer",
+                    "tag:Trade.Unsellable", "tag:GardeningCompost", "tag:GardeningFertilizer",
                     "tag:LiquidHairDye", "tag:LiquidBlood", "tag:FoodPetFood", "tag:Smoking",
                 },
                 acceptOffTrade = false,

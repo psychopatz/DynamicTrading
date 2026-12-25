@@ -27,7 +27,7 @@ Actors.Archetypes:Extend("outfitter", {
                 prefers = { "cat:Clothing", "cat:Container", "tag:ContainerBag", "tag:ProtectiveGear", "tag:ResourceFabric", "tag:ToolTailoring" },
                 accepts = { "cat:Tool", "tag:BeverageWater", "tag:FoodNonPerishable", "tag:FirstAid" },
                 refuses = {
-                    "tag:Quality.Waste", "tag:GardeningCompost", "tag:GardeningFertilizer",
+                    "tag:Trade.Unsellable", "tag:GardeningCompost", "tag:GardeningFertilizer",
                     "tag:LiquidHairDye", "tag:LiquidBlood", "tag:BrokenWeapon", "tag:FoodPetFood", "tag:Smoking",
                 },
                 acceptOffTrade = false,

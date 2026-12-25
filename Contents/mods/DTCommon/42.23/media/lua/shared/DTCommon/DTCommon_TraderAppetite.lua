@@ -11,7 +11,8 @@ local Curation = DTCommon.StockCuration or require "DTCommon/DTCommon_StockCurat
 Appetite.VERSION = 1
 
 Appetite.UNIVERSAL_JUNK_TAGS = {
-    ["Quality.Waste"] = true,
+    ["Trade.Unsellable"] = true,
+    ["Hazard.Broken"] = true,
     LiquidHairDye = true,
     LiquidBlood = true,
     FoodPetFood = true,
@@ -102,7 +103,7 @@ local function isHygieneBad(item)
 end
 
 local function isSeverelyDamaged(item, tagSet)
-    if tagSet and tagSet["BrokenWeapon"] == true then return true end
+    if tagSet and (tagSet["BrokenWeapon"] == true or tagSet["Hazard.Broken"] == true) then return true end
     if not item then return false end
     local cond = tonumber(safeMethod(item, "getCondition"))
     local maxCond = tonumber(safeMethod(item, "getConditionMax"))
@@ -209,11 +210,11 @@ function Appetite.Evaluate(traderRecord, store, fullType, inventoryItem, pricing
 
     local urgent = isUrgentMatch(traderRecord, metaRow, tagSet, pricingContext, options)
 
-    -- Stage 2: Universal Junk & Personal Quirk Gate
-    local quirkPrefers = (quirk == "smoker" and tagSet["Smoking"] == true)
+    -- Stage 2: Universal Junk, Novelty & Personal Quirk Gate
+    local quirkPrefers = (quirk == "smoker" and (tagSet["Smoking"] == true or tagSet["Theme.Smoking"] == true))
         or (quirk == "bookworm" and tostring(metaRow.category or "") == "Literature")
     local quirkRefuses = (quirk == "teetotaler"
-        and (tagSet["BeverageAlcohol"] == true or tagSet["LiquidAlcohol"] == true))
+        and (tagSet["BeverageAlcohol"] == true or tagSet["LiquidAlcohol"] == true or tagSet["Theme.Alcohol"] == true))
 
     if strictness ~= "open" and not urgent then
         if quirkRefuses then
@@ -228,6 +229,11 @@ function Appetite.Evaluate(traderRecord, store, fullType, inventoryItem, pricing
                     if tagSet[junkTag] == true then
                         return refuse("Won't buy that", "appetite_junk_refused", quirk)
                     end
+                end
+                if tagSet["Trade.Novelty"] == true and strictness == "realistic"
+                    and not (buyPolicy and buyPolicy.acceptOffTrade == true)
+                then
+                    return refuse("Not interested in novelties", "appetite_novelty_refused", quirk)
                 end
             end
         end
@@ -343,26 +349,42 @@ function Appetite.Evaluate(traderRecord, store, fullType, inventoryItem, pricing
     end
 
     if matchesAny(buyPolicy.accepts, metaRow, tagSet) then
+        local mult = 0.48
+        if tagSet["Craft.Improvised"] == true then mult = 0.40 end
         return {
             accepted = true,
             refused = false,
             tier = "ACCEPTED",
             reason = nil,
             reasonCode = nil,
-            buybackMult = 0.48,
+            buybackMult = mult,
+            maxAcceptQty = maxAcceptQty,
+            quirk = quirk,
+        }
+    end
+
+    if tagSet["Trade.Luxury"] == true and buyPolicy.acceptOffTrade == true then
+        return {
+            accepted = true,
+            refused = false,
+            tier = "ACCEPTED",
+            reason = "Luxury barter value",
+            reasonCode = nil,
+            buybackMult = 0.55,
             maxAcceptQty = maxAcceptQty,
             quirk = quirk,
         }
     end
 
     if buyPolicy.acceptOffTrade == true or strictness == "lenient" then
+        local mult = tagSet["Trade.Novelty"] == true and 0.25 or 0.30
         return {
             accepted = true,
             refused = false,
             tier = "RELUCTANT",
             reason = nil,
             reasonCode = nil,
-            buybackMult = 0.30,
+            buybackMult = mult,
             maxAcceptQty = maxAcceptQty,
             quirk = quirk,
         }

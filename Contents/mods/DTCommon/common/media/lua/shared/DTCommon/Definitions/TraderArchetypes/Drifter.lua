@@ -24,7 +24,7 @@ Actors.Archetypes:Extend("drifter", {
             buyPolicy = {
                 prefers = { "tag:FoodNonPerishable", "tag:BeverageWater", "tag:FirstAid" },
                 accepts = { "cat:Food", "cat:Beverage", "cat:Medical", "cat:Resource", "cat:Tool" },
-                refuses = { "tag:Quality.Waste", "tag:LiquidBlood", "tag:LiquidHairDye" },
+                refuses = { "tag:Trade.Unsellable", "tag:LiquidBlood", "tag:LiquidHairDye" },
                 acceptOffTrade = true,
                 salvageBroken = true,
                 maxHoldMultiplier = 0.75,

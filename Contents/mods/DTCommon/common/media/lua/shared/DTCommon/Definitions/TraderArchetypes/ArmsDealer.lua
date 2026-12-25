@@ -28,7 +28,7 @@ Actors.Archetypes:Extend("arms", {
                 prefers = { "cat:Weapon", "tag:Ammo", "tag:AmmoBox", "tag:Firearm", "tag:WeaponPart", "tag:ProtectiveGear" },
                 accepts = { "tag:ContainerBag", "tag:FirstAid", "tag:BeverageWater", "tag:FoodNonPerishableCanned", "tag:ResourceMetal" },
                 refuses = {
-                    "tag:Quality.Waste", "tag:GardeningCompost", "tag:GardeningFertilizer",
+                    "tag:Trade.Unsellable", "tag:GardeningCompost", "tag:GardeningFertilizer",
                     "tag:LiquidHairDye", "tag:LiquidBlood", "tag:FoodPetFood", "tag:Smoking",
                 },
                 acceptOffTrade = false,

@@ -31,7 +31,7 @@ Actors.Archetypes:Extend("general", {
                 prefers = { "tag:FoodNonPerishable", "tag:BeverageWater", "tag:FirstAid", "tag:LiquidFuel", "tag:AmmoBox" },
                 accepts = { "cat:Food", "cat:Beverage", "cat:Medical", "cat:Tool", "cat:Weapon", "cat:Clothing", "cat:Container", "cat:Electronics", "cat:Literature", "cat:Building", "cat:Resource" },
                 refuses = {
-                    "tag:Quality.Waste", "tag:GardeningCompost", "tag:LiquidHairDye",
+                    "tag:Trade.Unsellable", "tag:GardeningCompost", "tag:LiquidHairDye",
                     "tag:LiquidBlood", "tag:BrokenWeapon",
                 },
                 acceptOffTrade = true,

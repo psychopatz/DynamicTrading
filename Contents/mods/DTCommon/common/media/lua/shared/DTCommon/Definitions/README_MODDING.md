@@ -112,7 +112,7 @@ Actors.Archetypes:Extend("medic", {
             buyPolicy = {
                 prefers = { "cat:Medical", "tag:FirstAid", "tag:LiquidMedical" },
                 accepts = { "cat:Food", "cat:Container", "tag:BeverageWater" },
-                refuses = { "tag:Quality.Waste", "tag:GardeningCompost", "tag:LiquidHairDye", "tag:Smoking" },
+                refuses = { "tag:Trade.Unsellable", "tag:GardeningCompost", "tag:LiquidHairDye", "tag:Smoking" },
                 acceptOffTrade = false,
                 salvageBroken = false,
                 maxHoldMultiplier = 1.0,
