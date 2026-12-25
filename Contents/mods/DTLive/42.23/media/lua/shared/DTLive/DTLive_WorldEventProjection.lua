@@ -69,9 +69,9 @@ local function allowsServerCode()
     if storage and type(storage.IsAuthority) == "function" then
         return storage.IsAuthority() == true
     end
-    local isClientFn = rawget(_G, "isClient")
-    if type(isClientFn) == "function" then
-        return isClientFn() ~= true
+    local ok, coreRole = pcall(require, "PsychopatzCore/Runtime/PC_RuntimeRole")
+    if ok and type(coreRole) == "table" and type(coreRole.HasServerAuthority) == "function" then
+        return coreRole.HasServerAuthority() == true
     end
     return true
 end

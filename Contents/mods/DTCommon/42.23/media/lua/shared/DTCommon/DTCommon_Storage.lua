@@ -3,16 +3,18 @@ DTCommon = DTCommon or {}
 local Storage = DTCommon.Storage or {}
 DTCommon.Storage = Storage
 local Inventory = require "PsychopatzCore/Inventory/PsychopatzInventory"
+local RuntimeRole = (PsychopatzCore and PsychopatzCore.RuntimeRole)
+    or require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local StorageIO, Sync
 local function ioModule() if not StorageIO then StorageIO = DTCommon.StorageIO or require "DTCommon/DTCommon_StorageIO" end; return StorageIO end
 local function syncModule() if not Sync then Sync = DTCommon.StorageSync or require "DTCommon/DTCommon_StorageSync" end; return Sync end
 local traderData, marketData, eventData
 local dirty = { traders = false, markets = false, events = false }
 local function authority()
-    local rt = PsychopatzCore and PsychopatzCore.RuntimeRole
+    local rt = (PsychopatzCore and PsychopatzCore.RuntimeRole) or RuntimeRole
     if rt and type(rt.HasServerAuthority) == "function" then return rt.HasServerAuthority() == true end
     if rt and type(rt.AllowsServerCode) == "function" then return rt.AllowsServerCode() == true end
-    return not (isClient and isClient() == true and not (isServer and isServer() == true))
+    return true
 end
 local function normTraders(d)
     if type(d) ~= "table" then d = {} end

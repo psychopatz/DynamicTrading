@@ -416,11 +416,11 @@ end
 
 local function allowsServerCode()
     local role = (PsychopatzCore and PsychopatzCore.RuntimeRole) or RuntimeRole
+    if role and type(role.HasServerAuthority) == "function" then
+        return role.HasServerAuthority() == true
+    end
     if role and type(role.AllowsServerCode) == "function" then
         return role.AllowsServerCode() == true
-    end
-    if type(isClient) == "function" and type(isServer) == "function" then
-        return not (isClient() == true and isServer() ~= true)
     end
     return true
 end

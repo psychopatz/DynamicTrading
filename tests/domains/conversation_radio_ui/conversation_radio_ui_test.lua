@@ -613,11 +613,11 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             displayName = "Hattie Cross", identitySeed = 42, isFemale = true,
             portrait = { id = "actor:hattie", identitySeed = 42, isFemale = true },
         }
-        local prevResolve = CoreClient.Resolve
+        local prevGetActor = CoreClient.GetActor
         local prevPortrait = CoreClient.GetPortraitSpec
-        CoreClient.Resolve = function(id)
-            if tostring(id) == "actor:hattie" then return hattieProj, { canonicalActorID = "actor:hattie" } end
-            return nil, "not_found"
+        CoreClient.GetActor = function(id)
+            if tostring(id) == "actor:hattie" then return hattieProj end
+            return nil
         end
         CoreClient.GetPortraitSpec = function(p) return p and p.portrait or nil end
 
@@ -672,7 +672,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
 
         CoreConv.CloseInline("test_done")
         PsychopatzCore.RadioOS.GetOpenWindow = prevGetOpen
-        CoreClient.Resolve = prevResolve
+        CoreClient.GetActor = prevGetActor
         CoreClient.GetPortraitSpec = prevPortrait
         _G.PNC = prevPNC
     end)
@@ -923,12 +923,10 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
                 portrait = { id = "actor:guard1", identitySeed = 22, isFemale = false },
             },
         }
-        local prevResolve = CoreClient.Resolve
+        local prevGetActor = CoreClient.GetActor
         local prevPortrait = CoreClient.GetPortraitSpec
-        CoreClient.Resolve = function(id)
-            local row = actors[tostring(id)]
-            if row then return row, { canonicalActorID = row.actorID } end
-            return nil, "not_found"
+        CoreClient.GetActor = function(id)
+            return actors[tostring(id)]
         end
         CoreClient.GetPortraitSpec = function(p) return p and p.portrait or nil end
 
@@ -1053,7 +1051,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         T.equal(liveSpec.squadMembers, nil, "physical DTLive trader does not build squadMembers")
         DTCommon.TraderService.GetRecord = prevGetRecord
 
-        CoreClient.Resolve = prevResolve
+        CoreClient.GetActor = prevGetActor
         CoreClient.GetPortraitSpec = prevPortrait
         _G.PNC = prevPNC
     end)

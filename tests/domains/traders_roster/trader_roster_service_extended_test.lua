@@ -357,13 +357,11 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
         ] = function()
             return {
-                Resolve = function(id)
+                GetActor = function(id)
                     if ready and id == projection.actorID then
-                        return projection, {
-                            canonicalActorID = projection.actorID,
-                        }
+                        return projection
                     end
-                    return nil, "actor_projection_pending"
+                    return nil
                 end,
                 GetPortraitSpec = function(entry)
                     return entry == projection and projection.portrait or nil

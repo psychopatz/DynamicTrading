@@ -1579,20 +1579,6 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
                         relationship = p,
                     }
                 end,
-                Resolve = function(actorID)
-                    local a = registry:Get(actorID)
-                    if not a then return nil, "actor_not_found" end
-                    local p = Policy.QuerySocialProjection(
-                        actorID == trustedActor.actorId and trustedRec or guardedRec,
-                        player
-                    )
-                    return {
-                        actorID = a.actorId,
-                        displayName = actorID == trustedActor.actorId and "Friendly Hal" or "Grumpy Vance",
-                        personality = a.social.personality,
-                        relationship = p,
-                    }, { canonicalActorID = a.actorId, aliasKind = "canonical" }
-                end,
                 GetPortraitSpec = function(proj)
                     return {
                         actorID = proj.actorID,

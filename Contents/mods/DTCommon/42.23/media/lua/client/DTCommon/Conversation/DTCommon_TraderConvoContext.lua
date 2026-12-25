@@ -27,9 +27,6 @@ function Context.RecordFor(traderID)
 end
 
 function Context.ResolveActorReference(reference)
-    if CoreClient and type(CoreClient.Resolve) == "function" then
-        return CoreClient.Resolve(reference)
-    end
     local actor = CoreClient and type(CoreClient.GetActor) == "function"
         and CoreClient.GetActor(reference) or nil
     if actor then

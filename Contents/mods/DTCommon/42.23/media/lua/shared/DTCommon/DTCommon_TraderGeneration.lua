@@ -8,9 +8,6 @@ DTCommon.TraderGeneration = DTCommon.TraderGeneration or {}
 
 local Generation = DTCommon.TraderGeneration
 local Presets = require "DTCommon/DTCommon_TraderPresets"
-if Presets.RegisterCoreArchetypes then
-    Presets.RegisterCoreArchetypes()
-end
 Generation.Adapters = Generation.Adapters or {}
 Generation.MAX_ADAPTERS = 8
 Generation.PRESENCE_ABSTRACT = "abstract"

@@ -1,5 +1,8 @@
 DTLive = DTLive or {}
 
+local RuntimeRole = (PsychopatzCore and PsychopatzCore.RuntimeRole)
+    or require "PsychopatzCore/Runtime/PC_RuntimeRole"
+
 -- DTCommon calls this server-side hook for physical trade access. The
 -- merchant role, live body and distance all come from Project Hoomans; the
 -- client-side Core contact list is never an authorization source.
@@ -805,12 +808,12 @@ local function onClientCommand(module, command, player, args)
 end
 
 local function allowsServerCode()
-    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    local role = (PsychopatzCore and PsychopatzCore.RuntimeRole) or RuntimeRole
+    if role and type(role.HasServerAuthority) == "function" then
+        return role.HasServerAuthority() == true
+    end
     if role and type(role.AllowsServerCode) == "function" then
         return role.AllowsServerCode() == true
-    end
-    if type(isClient) == "function" and type(isServer) == "function" then
-        return not (isClient() == true and isServer() ~= true)
     end
     return true
 end

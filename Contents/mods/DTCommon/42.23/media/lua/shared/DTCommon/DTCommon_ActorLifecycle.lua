@@ -7,6 +7,9 @@ DTCommon = DTCommon or {}
 local Adapter = DTCommon.ActorLifecycle or {}
 DTCommon.ActorLifecycle = Adapter
 
+local RuntimeRole = (PsychopatzCore and PsychopatzCore.RuntimeRole)
+    or require "PsychopatzCore/Runtime/PC_RuntimeRole"
+
 Adapter.PROVIDER_ID = "DynamicTrading.CommercialRoots"
 
 local OBLIGATION_BUCKETS = { "obligations", "contracts", "debts" }
@@ -38,16 +41,14 @@ local function isAuthority()
     then
         return DTCommon.Storage.IsAuthority() == true
     end
-    local runtime = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    local runtime = (PsychopatzCore and PsychopatzCore.RuntimeRole) or RuntimeRole
     if runtime and type(runtime.HasServerAuthority) == "function" then
         return runtime.HasServerAuthority() == true
     end
     if runtime and type(runtime.AllowsServerCode) == "function" then
         return runtime.AllowsServerCode() == true
     end
-    local clientOnly = type(isClient) == "function" and isClient() == true
-        and (type(isServer) ~= "function" or isServer() ~= true)
-    return not clientOnly
+    return true
 end
 
 local function worldAgeHours(options)

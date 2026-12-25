@@ -666,18 +666,8 @@ T.suite("traders_roster.trader_roster_service_core", function()
         ] = function()
             return {
                 GetActor = function(actorID)
-                    return actorID == projection.actorID
+                    return (actorID == projection.actorID or actorID == "npc:legacy")
                         and projection or nil
-                end,
-                Resolve = function(actorID)
-                    if actorID == projection.actorID or actorID == "npc:legacy" then
-                        return projection, {
-                            canonicalActorID = projection.actorID,
-                            aliasKind = actorID == projection.actorID
-                                and "canonical" or "alias",
-                        }
-                    end
-                    return nil, "actor_not_found"
                 end,
                 GetPortraitSpec = function(entry)
                     return entry == projection and portrait or nil
@@ -1110,12 +1100,6 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
         ] = function()
             return {
-                Resolve = function(id)
-                    return id == projection.actorID and projection or nil,
-                        id == projection.actorID and {
-                            canonicalActorID = projection.actorID,
-                        } or "actor_not_found"
-                end,
                 GetActor = function(id)
                     return id == projection.actorID and projection or nil
                 end,

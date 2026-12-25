@@ -855,6 +855,9 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
                 return {}
             end
+            if moduleName == "PsychopatzCore/Runtime/PC_RuntimeRole" then
+                return savedRequire(moduleName)
+            end
             error("unexpected storage dependency: " .. tostring(moduleName))
         end
         DTCommon.MarketSchema = T.load(
@@ -1010,6 +1013,9 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         require = function(moduleName)
             if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
                 return {}
+            end
+            if moduleName == "PsychopatzCore/Runtime/PC_RuntimeRole" then
+                return savedRequire(moduleName)
             end
             error("unexpected storage dependency: " .. tostring(moduleName))
         end

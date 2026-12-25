@@ -7,6 +7,8 @@ DTCommon.TraderRepresentationRuntime =
     DTCommon.TraderRepresentationRuntime or {}
 
 local Runtime = DTCommon.TraderRepresentationRuntime
+local RuntimeRole = (PsychopatzCore and PsychopatzCore.RuntimeRole)
+    or require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Providers = DTCommon.TraderProviders
     or require "DTCommon/DTCommon_TraderProviderRegistry"
 local Service = DTCommon.TraderService
@@ -51,14 +53,13 @@ local function eachPlayer(callback)
         corePlayers.ForEachAuthorityPlayer(callback)
         return
     end
-    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
-    local corePlayers = PsychopatzCore and PsychopatzCore.Players or nil
-    if corePlayers and type(corePlayers.ForEachAuthorityPlayer) == "function" then
-        corePlayers.ForEachAuthorityPlayer(callback)
-        return
+    local role = (PsychopatzCore and PsychopatzCore.RuntimeRole) or RuntimeRole
+    local hasRemote = false
+    if role and type(role.HasRemoteClients) == "function" then
+        hasRemote = role.HasRemoteClients() == true
+    elseif RuntimeRole and type(RuntimeRole.HasRemoteClients) == "function" then
+        hasRemote = RuntimeRole.HasRemoteClients() == true
     end
-    local hasRemote = role and type(role.HasRemoteClients) == "function"
-        and role.HasRemoteClients() or (isServer and isServer() == true)
     if hasRemote and getOnlinePlayers then
         local players = getOnlinePlayers()
         if players and type(players.size) == "function"
@@ -280,12 +281,12 @@ function Runtime.Tick(now)
 end
 
 local function allowsServerCode()
-    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    local role = (PsychopatzCore and PsychopatzCore.RuntimeRole) or RuntimeRole
+    if role and type(role.HasServerAuthority) == "function" then
+        return role.HasServerAuthority() == true
+    end
     if role and type(role.AllowsServerCode) == "function" then
         return role.AllowsServerCode() == true
-    end
-    if type(isClient) == "function" and type(isServer) == "function" then
-        return not (isClient() == true and isServer() ~= true)
     end
     return true
 end

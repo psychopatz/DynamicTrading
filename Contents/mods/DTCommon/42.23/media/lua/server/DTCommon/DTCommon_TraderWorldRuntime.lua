@@ -4,6 +4,8 @@
 
 DTCommon = DTCommon or {}
 
+local RuntimeRole = (PsychopatzCore and PsychopatzCore.RuntimeRole)
+    or require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local World = DTCommon.TraderWorld
     or require "DTCommon/DTCommon_TraderWorld"
 
@@ -70,12 +72,12 @@ function Runtime.PublishProjectionIfDirty(force)
 end
 
 local function allowsServerCode()
-    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    local role = (PsychopatzCore and PsychopatzCore.RuntimeRole) or RuntimeRole
+    if role and type(role.HasServerAuthority) == "function" then
+        return role.HasServerAuthority() == true
+    end
     if role and type(role.AllowsServerCode) == "function" then
         return role.AllowsServerCode() == true
-    end
-    if type(isClient) == "function" and type(isServer) == "function" then
-        return not (isClient() == true and isServer() ~= true)
     end
     return true
 end
