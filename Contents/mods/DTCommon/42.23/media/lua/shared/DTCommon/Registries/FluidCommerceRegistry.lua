@@ -1,19 +1,15 @@
 -- Canonical, build-agnostic B42 fluid commerce metadata registry (common/).
--- Allows third-party mods to register custom fluids (base rate, selector,
--- reference MarketSense item, and capacity) for DTCommon.FluidService.
--- Kahlua2-safe: zero inline sort closures, zero bare table.sort.
+-- Backed by PsychopatzCore's PC_Registry: lazy-sorted, zero per-tick overhead,
+-- supports Register, Define, and order-independent Extend for third-party mods.
 
 DTCommon = DTCommon or {}
 DTCommon.FluidCommerceRegistry = DTCommon.FluidCommerceRegistry or {}
 
-local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local PC_Registry = require "PsychopatzCore/Collections/PC_Registry"
 local Registry = DTCommon.FluidCommerceRegistry
 
 Registry.VERSION = 1
 Registry.DEFAULT_BASE_RATE_PER_LITER = 25
-
-local FLUIDS = {}
-local ORDERED_IDS = {}
 
 local function normalizeFluidType(fluidType)
     local text = tostring(fluidType or "")
@@ -21,13 +17,18 @@ local function normalizeFluidType(fluidType)
     return text
 end
 
-function Registry.Register(fluidType, definition)
+local REG = PC_Registry.GetOrCreate("DynamicTrading.Fluids", {
+    onDuplicate = "replace",
+    orderBy = "id_asc",
+})
+Registry.Registry = REG
+
+function Registry.Register(fluidType, definition, opts)
     local key = normalizeFluidType(fluidType)
     if key == "" or type(definition) ~= "table" then
         return false, "fluid_definition_invalid"
     end
-    local isNew = FLUIDS[key] == nil
-    FLUIDS[key] = {
+    local normalized = {
         id = key,
         baseRatePerLiter = math.max(1, tonumber(definition.baseRatePerLiter) or Registry.DEFAULT_BASE_RATE_PER_LITER),
         selector = tostring(definition.selector or "cat:Liquid"),
@@ -35,24 +36,24 @@ function Registry.Register(fluidType, definition)
         fluidCapacity = tonumber(definition.fluidCapacity) or 1,
         category = tostring(definition.category or (string.find(tostring(definition.selector or ""), "Beverage", 1, true) and "Beverage" or "Liquid")),
     }
-    if isNew then
-        ORDERED_IDS[#ORDERED_IDS + 1] = key
-        PC_Util.sort(ORDERED_IDS, PC_Util.compareStringAsc)
-    end
+    local ok, err = REG:Register(key, normalized, opts)
+    if not ok then return false, err end
     return true, key
+end
+
+function Registry.Extend(fluidType, patch, opts)
+    local key = normalizeFluidType(fluidType)
+    if key == "" then return false, "fluid_definition_invalid" end
+    return REG:Extend(key, patch, opts)
 end
 
 function Registry.Get(fluidType)
     local key = normalizeFluidType(fluidType)
-    return key ~= "" and FLUIDS[key] or nil
+    return key ~= "" and REG:Get(key) or nil
 end
 
 function Registry.List()
-    local out = {}
-    for i = 1, #ORDERED_IDS do
-        out[#out + 1] = FLUIDS[ORDERED_IDS[i]]
-    end
-    return out
+    return REG:List()
 end
 
 function Registry.GetBaseRate(fluidType)
