@@ -913,16 +913,14 @@ T.suite("debug_config.common_debug_runtime", function()
         }
 
         T.addPackagePaths({
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
             { "ProjectHoomans", "client" },
         })
 
-        local Endpoint = T.load(
-            "ProjectHoomans",
-            "client",
-            "PNC/UI/Inventory/PNC_InventoryTransferEndpoint/_Trade.lua"
-        )
+        local CoreTradeEndpoint = require "PsychopatzCore/UI/Inventory/PsychopatzTradeEndpoint"
 
-        local endpoint = Endpoint.Trade("trader_kestrel", {
+        local endpoint = CoreTradeEndpoint.New("trader_kestrel", {
             snapshot = {
                 stockVersion = 4,
                 items = {
