@@ -652,7 +652,7 @@ T.suite("debug_config.common_debug_runtime", function()
         local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
         local actorRegistry = Actors.NewRegistry()
         local SurvivorWorld = require
-            "PsychopatzCore/SurvivorWorld/PsychopatzSurvivorWorld"
+            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
         SurvivorWorld.RuntimeStore.ResetForTests()
 
         local anchor = { x = 9000, y = 8500, z = 0 }
