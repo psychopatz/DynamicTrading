@@ -801,6 +801,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
                 return Inventory
             end
+            if moduleName == "DTCommon/DTCommon_TraderStock_Quote" or moduleName == "DTCommon/DTCommon_TraderStock_Snapshot" then return savedRequire(moduleName) end
             error("unexpected dependency while loading stock: " .. moduleName)
         end
         DTCommon.TraderStock = loadSource(
@@ -836,6 +837,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then
                 return DTCommon.CoreActorPolicy
             end
+            if moduleName == "DTCommon/DTCommon_TraderService_Access" or moduleName == "DTCommon/DTCommon_TraderService_Basket" or moduleName == "DTCommon/DTCommon_TraderService_Settlement" then return savedRequire(moduleName) end
             error("unexpected dependency while loading service: " .. moduleName)
         end
         DTCommon.TraderService = loadSource(
@@ -1654,6 +1656,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
                 return Inventory
             end
+            if moduleName == "DTCommon/DTCommon_TraderStock_Quote" or moduleName == "DTCommon/DTCommon_TraderStock_Snapshot" then return savedRequire(moduleName) end
             error("unexpected dependency while loading stock: " .. moduleName)
         end
         DTCommon.TraderStock = loadSource(
@@ -1688,6 +1691,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then
                 return DTCommon.CoreActorPolicy
             end
+            if moduleName == "DTCommon/DTCommon_TraderService_Access" or moduleName == "DTCommon/DTCommon_TraderService_Basket" or moduleName == "DTCommon/DTCommon_TraderService_Settlement" then return savedRequire(moduleName) end
             error("unexpected dependency while loading service: " .. moduleName)
         end
         DTCommon.TraderService = loadSource(
