@@ -15,10 +15,6 @@ Registry.DEFAULT_BASE_RATE_PER_LITER = 25
 local FLUIDS = {}
 local ORDERED_IDS = {}
 
-local function _sortAsc(a, b)
-    return tostring(a) < tostring(b)
-end
-
 local function normalizeFluidType(fluidType)
     local text = tostring(fluidType or "")
     text = string.gsub(text, "^[^:]+:", "")
@@ -41,7 +37,7 @@ function Registry.Register(fluidType, definition)
     }
     if isNew then
         ORDERED_IDS[#ORDERED_IDS + 1] = key
-        PC_Util.sort(ORDERED_IDS, _sortAsc)
+        PC_Util.sort(ORDERED_IDS, PC_Util.compareStringAsc)
     end
     return true, key
 end

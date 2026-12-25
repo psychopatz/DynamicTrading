@@ -12,8 +12,6 @@ MarketCodec.MAX_ITEM_FLOWS = 32
 MarketCodec.MAX_WANTED_TAGS = 4
 MarketCodec.SCALE_UNIT = 10000
 
-local function _sortAsc(a, b) return a < b end
-
 local function _sortCooldown(a, b)
     if a.endsAt == b.endsAt then return tostring(a.id) < tostring(b.id) end
     return a.endsAt < b.endsAt
@@ -47,7 +45,7 @@ function MarketCodec.writeMarkets(w, data)
     sec:writeU32(tonumber(data.revision) or 0)
     local keys = {}
     for k in pairs(data.markets or {}) do keys[#keys + 1] = tostring(k) end
-    sortList(keys, _sortAsc)
+    sortList(keys, PC_Util.compareAsc)
     sec:writeU16(#keys)
     local wc = worldCatalog()
     for i = 1, #keys do
@@ -61,7 +59,7 @@ function MarketCodec.writeMarkets(w, data)
         sec:writeU32(math.max(0, math.floor(tonumber(m.treasury) or defaultTreasury)))
         local cKeys = {}
         for ck in pairs(m.categories or {}) do cKeys[#cKeys + 1] = tostring(ck) end
-        sortList(cKeys, _sortAsc)
+        sortList(cKeys, PC_Util.compareAsc)
         sec:writeU8(#cKeys)
         for j = 1, #cKeys do
             local cat = m.categories[cKeys[j]]
@@ -77,7 +75,7 @@ function MarketCodec.writeMarkets(w, data)
                 fKeys[#fKeys + 1] = fk
             end
         end
-        sortList(fKeys, _sortAsc)
+        sortList(fKeys, PC_Util.compareAsc)
         local fCount = math.min(#fKeys, MarketCodec.MAX_ITEM_FLOWS)
         sec:writeU8(fCount)
         for j = 1, fCount do
@@ -174,7 +172,7 @@ function MarketCodec.writeEvents(w, data)
     sec:writeU32(tonumber(data.revision) or 0)
     local keys = {}
     for k in pairs(data.events or {}) do keys[#keys + 1] = tostring(k) end
-    sortList(keys, _sortAsc)
+    sortList(keys, PC_Util.compareAsc)
     sec:writeU16(#keys)
     for i = 1, #keys do
         local ev = data.events[keys[i]]
@@ -226,7 +224,7 @@ function MarketCodec.writeEvents(w, data)
     end
     local cdKeys = {}
     for ck in pairs(data.conditionCooldowns or {}) do cdKeys[#cdKeys + 1] = tostring(ck) end
-    sortList(cdKeys, _sortAsc)
+    sortList(cdKeys, PC_Util.compareAsc)
     sec:writeU16(#cdKeys)
     for i = 1, #cdKeys do
         local cd = data.conditionCooldowns[cdKeys[i]]

@@ -14,12 +14,8 @@ Registry.VERSION = 3
 local ARCHETYPES = {}
 local ORDERED_IDS = {}
 
-local function _sortAsc(a, b)
-    return tostring(a) < tostring(b)
-end
-
 local function sortList(list)
-    PC_Util.sort(list, _sortAsc)
+    PC_Util.sort(list, PC_Util.compareStringAsc)
 end
 
 local function interpolate(template, params, settlementID)

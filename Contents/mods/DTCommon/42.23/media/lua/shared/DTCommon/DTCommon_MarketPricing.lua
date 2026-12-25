@@ -3,7 +3,6 @@
 -- module only supplies DynamicTrading-owned pressure and event factors.
 
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
-local function _sortAsc(a, b) return a < b end
 DTCommon = DTCommon or {}
 
 local Pricing = DTCommon.MarketPricing or {}
@@ -54,7 +53,7 @@ local function sortedKeys(value)
             keys[#keys + 1] = key
         end
     end
-    PC_Util.sort(keys, _sortAsc)
+    PC_Util.sort(keys)
     return keys
 end
 

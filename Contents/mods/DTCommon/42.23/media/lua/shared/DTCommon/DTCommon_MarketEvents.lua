@@ -3,7 +3,6 @@
 -- trader stock or contains event-ID-specific economic branches.
 
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
-local function _sortAsc(a, b) return a < b end
 DTCommon = DTCommon or {}
 
 local Registry = DTCommon.MarketEvents or {}
@@ -65,7 +64,7 @@ local function sortedKeys(value)
             keys[#keys + 1] = key
         end
     end
-    PC_Util.sort(keys, _sortAsc)
+    PC_Util.sort(keys)
     return keys
 end
 

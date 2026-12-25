@@ -17,10 +17,6 @@ Archetypes.ALL_CATEGORIES = {
     "Resource", "Misc",
 }
 
-local function _sortAsc(a, b)
-    return tostring(a) < tostring(b)
-end
-
 local function hashSeed(value)
     local h = 2166136261
     local text = tostring(value or "")

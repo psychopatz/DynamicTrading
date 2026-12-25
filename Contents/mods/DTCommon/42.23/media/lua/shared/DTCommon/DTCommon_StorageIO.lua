@@ -23,7 +23,6 @@ local d = { full = true, cold = 0, hot = 0, meta = true, mask = 0 }
 
 local function setBit(m, b) local v = 2 ^ b; return P.band32(m, v) == 0 and (m + v) or m end
 local function hasBit(m, b) return P.band32(m, 2 ^ b) ~= 0 end
-local function sortById(a, b) return tostring(a.id) < tostring(b.id) end
 
 function S.resetDirty() d.full, d.cold, d.hot, d.meta, d.mask = true, 0, 0, true, 0 end
 function S.markAllTradersDirty() d.full, d.meta = true, true end
@@ -103,12 +102,12 @@ function S.saveTraders(data, forceFull)
     local skip = { skipIfUnchanged = true }
     for b = 0, TC.TRADER_BUCKETS - 1 do
         if seen[b] and coldB[b] then
-            local cList = coldB[b]; PC_Util.sort(cList, sortById)
+            local cList = coldB[b]; PC_Util.sort(cList, PC_Util.compareIdAsc)
             local ok, err = SM.commitShard(S.STORE_TRADERS, "cold", b, function(w) TC.writeColdBucket(w, cList) end, skip)
             if not ok then return false, err end
         end
         if seen[b] and hotB[b] then
-            local hList = hotB[b]; PC_Util.sort(hList, sortById)
+            local hList = hotB[b]; PC_Util.sort(hList, PC_Util.compareIdAsc)
             local ok, err = SM.commitShard(S.STORE_TRADERS, "hot", b, function(w) TC.writeHotBucket(w, hList) end, skip)
             if not ok then return false, err end
         end

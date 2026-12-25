@@ -17,10 +17,6 @@ Presets.DEFAULT_MEMBER_COUNT = 3
 Presets.DEFAULT_TRADER_ARCHETYPE = "general"
 Presets.GUARD_ARCHETYPES = { "guard.shotgun", "guard.sidearm" }
 
-local function _sortByID(a, b)
-    return tostring(a.id) < tostring(b.id)
-end
-
 local function safeSort(list, cmp)
     PC_Util.sort(list, cmp)
     return list
@@ -96,7 +92,7 @@ function Presets.List()
             end
         end
     end
-    return safeSort(output, _sortByID)
+    return safeSort(output, PC_Util.compareIdAsc)
 end
 
 function Presets.ArchetypeIDForMember(memberIndex, traderArchetypeID)

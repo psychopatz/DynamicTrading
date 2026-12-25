@@ -16,12 +16,8 @@ Profiles.MAX_CATEGORIES = 32
 
 local DEFINITIONS = {}
 
-local function _sortAsc(a, b)
-    return tostring(a) < tostring(b)
-end
-
 local function sortList(list)
-    PC_Util.sort(list, _sortAsc)
+    PC_Util.sort(list, PC_Util.compareStringAsc)
 end
 
 local function number(value, fallback)

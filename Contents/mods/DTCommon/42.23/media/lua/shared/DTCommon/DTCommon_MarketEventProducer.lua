@@ -20,10 +20,8 @@ Producer.DURATION_HOURS = 12
 Producer.ITEM_DURATION_HOURS = 24
 Producer.COOLDOWN_HOURS = 12
 
-local function _sortAsc(a, b) return tostring(a) < tostring(b) end
-
 local function sortList(list)
-    PC_Util.sort(list, _sortAsc)
+    PC_Util.sort(list, PC_Util.compareStringAsc)
 end
 
 local function authority()
