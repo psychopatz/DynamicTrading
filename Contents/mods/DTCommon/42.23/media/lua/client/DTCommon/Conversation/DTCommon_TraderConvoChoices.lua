@@ -464,16 +464,16 @@ function Choices.BuildLandingChoices(liveCtx, params)
                 end,
                 order = 14,
             }
-            local WL = DTCommon and DTCommon.WorldLocation or nil
+            local Terms = DTCommon and DTCommon.RendezvousTerms or nil
             local terms = nil
-            if WL and type(WL.EvaluateRendezvousTerms) == "function" then
+            if Terms and type(Terms.Evaluate) == "function" then
                 local tx, ty = Topics.ResolveTraderCoords(traderID, liveRec)
                 local player = getSpecificPlayer and getSpecificPlayer(0) or (getPlayer and getPlayer() or nil)
                 local px = player and type(player.getX) == "function" and tonumber(player:getX()) or nil
                 local py = player and type(player.getY) == "function" and tonumber(player:getY()) or nil
                 local distTiles = (tx and ty and px and py)
                     and math.sqrt((tx - px) * (tx - px) + (ty - py) * (ty - py)) or 450
-                terms = WL.EvaluateRendezvousTerms(liveRec, distTiles, {
+                terms = Terms.Evaluate(liveRec, distTiles, {
                     bond = relationship and relationship.bond or 0,
                 })
             end

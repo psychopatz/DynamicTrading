@@ -419,23 +419,35 @@ function Topics.ResolveTraderCoords(traderID, record)
     return nil, nil
 end
 
+local function coreLocationCallout()
+    local lc = PsychopatzCore and PsychopatzCore.LocationCallout or nil
+    if lc then return lc end
+    local ok, loaded = pcall(require, "PsychopatzCore/Spatial/PsychopatzLocationCallout")
+    return (ok and type(loaded) == "table") and loaded or nil
+end
+
+local function coreWorldClient()
+    local swc = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
+    if swc then return swc end
+    local ok, loaded = pcall(require, "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient")
+    return (ok and type(loaded) == "table") and loaded or nil
+end
+
 function Topics.WhereaboutsResponse(traderID, record, ctx)
-    local WL = DTCommon and DTCommon.WorldLocation or nil
-    if not WL then
-        local ok, loaded = pcall(require, "DTCommon/DTCommon_WorldLocation")
-        if ok and type(loaded) == "table" then WL = loaded end
-    end
+    local Callout = coreLocationCallout()
     local rec = record or Context.RecordFor(traderID)
     local tx, ty = Topics.ResolveTraderCoords(traderID, rec)
     local px, py = resolvePlayerCoords()
-    if WL and tx and ty then
+    if Callout and type(Callout.Describe) == "function" and tx and ty then
         local know = type(ctx) == "table" and ctx.knowledge or nil
         local rel = type(ctx) == "table" and ctx.relationship or nil
         local bond = tonumber(rel and rel.bond) or 0
         local precise = (know and know.nameKnown == true) or bond >= 10
-        local reply, _, spotLabel = WL.DescribeForRadio(tx, ty, px, py, { precise = precise })
-        local displayName = (precise and rec and rec.n) and tostring(rec.n) or "Trader"
-        WL.RememberPing(traderID, tx, ty, displayName .. (spotLabel and (" (" .. spotLabel .. ")") or ""), precise)
+        local reply = Callout.Describe(
+            { x = tx, y = ty, z = 0 },
+            (px and py) and { x = px, y = py, z = 0 } or nil,
+            { precise = precise }
+        )
         return reply
     end
     return Topics.DestinationResponse(rec)
@@ -443,10 +455,10 @@ end
 
 function Topics.RequestRouteToPlayer(traderID, opts)
     opts = type(opts) == "table" and opts or {}
-    local WL = DTCommon and DTCommon.WorldLocation or nil
-    if not WL then
-        local ok, loaded = pcall(require, "DTCommon/DTCommon_WorldLocation")
-        if ok and type(loaded) == "table" then WL = loaded end
+    local Terms = DTCommon and DTCommon.RendezvousTerms or nil
+    if not Terms then
+        local ok, loaded = pcall(require, "DTCommon/DTCommon_RendezvousTerms")
+        if ok and type(loaded) == "table" then Terms = loaded end
     end
     local rec = Context.RecordFor(traderID)
     local tx, ty = Topics.ResolveTraderCoords(traderID, rec)
@@ -456,11 +468,13 @@ function Topics.RequestRouteToPlayer(traderID, opts)
         local dx, dy = tx - px, ty - py
         distTiles = math.sqrt(dx * dx + dy * dy)
     end
-    local terms = WL and WL.EvaluateRendezvousTerms(rec, distTiles, {
-        bond = opts.bond,
-        isFriend = opts.isFriend,
-        tradedBefore = opts.tradedBefore,
-    }) or { fee = 0, etaMinutes = 2, note = "On my way." }
+    local terms = (Terms and type(Terms.Evaluate) == "function")
+        and Terms.Evaluate(rec, distTiles, {
+            bond = opts.bond,
+            isFriend = opts.isFriend,
+            tradedBefore = opts.tradedBefore,
+        })
+        or { fee = 0, etaMinutes = 2, note = "On my way." }
 
     local dispatched = false
     local client = DTCommon and DTCommon.Client or nil
@@ -479,20 +493,12 @@ function Topics.RequestRouteToPlayer(traderID, opts)
     if not dispatched then
         return "I can't get a fix on your coordinates right now."
     end
-    if WL and px and py then
-        local name = (rec and rec.n and tostring(rec.n) ~= "") and tostring(rec.n) or "Trader"
-        local actorID = rec and rec.ca and rec.ca.actorID or nil
-        WL.TrackRendezvous(traderID, {
-            traderID = tostring(traderID),
-            actorID = actorID,
-            name = name,
-            fromX = tx,
-            fromY = ty,
-            targetX = px,
-            targetY = py,
-            etaMinutes = terms.etaMinutes,
-            fee = terms.fee,
-        })
+    -- Auto-track this actor in PsychopatzCore's canonical SurvivorWorldActorMap
+    -- so Core's real road-corridor DrawLine route immediately appears on the map.
+    local actorID = rec and rec.ca and rec.ca.actorID or nil
+    local swClient = coreWorldClient()
+    if actorID and swClient and type(swClient.SetTracked) == "function" then
+        swClient.SetTracked(actorID)
     end
     local etaText = terms.etaMinutes <= 1 and "a minute or two"
         or ("about " .. tostring(terms.etaMinutes) .. " minutes")
@@ -501,9 +507,16 @@ function Topics.RequestRouteToPlayer(traderID, opts)
 end
 
 function Topics.CancelRendezvous(traderID)
-    local WL = DTCommon and DTCommon.WorldLocation or nil
-    if WL and type(WL.ClearRendezvous) == "function" then
-        WL.ClearRendezvous(traderID)
+    local rec = Context.RecordFor(traderID)
+    local actorID = rec and rec.ca and rec.ca.actorID or nil
+    local swClient = coreWorldClient()
+    if actorID and swClient and type(swClient.GetTracked) == "function"
+        and type(swClient.SetTracked) == "function"
+    then
+        local tracked = swClient.GetTracked()
+        if tracked and tostring(tracked.actorID or "") == tostring(actorID) then
+            swClient.SetTracked(nil)
+        end
     end
     local client = DTCommon and DTCommon.Client or nil
     if client and type(client.CancelRendezvous) == "function" then
