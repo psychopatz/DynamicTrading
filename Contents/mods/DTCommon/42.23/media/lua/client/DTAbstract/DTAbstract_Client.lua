@@ -76,7 +76,8 @@ end
 
 local function onFillWorldObjectContextMenu(playerNum, context, _, test)
     if test or not DTAbstract.Enabled or not context then return end
-    addRadioOption(playerNum, context)
+    -- Radio trader contact lives strictly inside the Radio OS walkie-talkie
+    -- interface (not the world right-click menu).
     -- Opt-in UI-only preview: no remote access, trading, or power bypass.
     -- Deliberately accessible as a development tool without a radio item.
     if DTAbstract.EnableRadioOSPreview == true
