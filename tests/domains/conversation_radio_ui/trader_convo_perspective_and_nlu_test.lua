@@ -79,6 +79,29 @@ T.suite("conversation_radio_ui.trader_convo_perspective_and_nlu", function()
 
         PNC = savedPNC
     end)
+
+    T.test("specific_buying_and_stock_queries_handle_seafood_and_cod_fish", function()
+        T.addPackagePaths({
+            { "DTCommon", "common" },
+            { "DTCommon", "shared" },
+            { "DTCommon", "client" },
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
+        })
+        local StockQA = require("DTCommon/Conversation/DTCommon_TraderConvoStockQA")
+        local rSeafood = StockQA.AnswerSpecificBuyingQuery("tr_offline_1", { archetypeID = "drifter" }, "will you buy a seafood?")
+        T.truthy(type(rSeafood) == "string" and string.find(string.lower(rSeafood), "seafood", 1, true) ~= nil,
+            "seafood buying query mentions seafood: " .. tostring(rSeafood))
+
+        local rCod = StockQA.AnswerSpecificBuyingQuery("tr_offline_1", { archetypeID = "drifter" }, "i ment i have 6 cod fish")
+        T.truthy(type(rCod) == "string" and string.find(string.lower(rCod), "6 cod fish", 1, true) ~= nil,
+            "cod fish sell-offer mentions 6 cod fish: " .. tostring(rCod))
+
+        local rBand = StockQA.AnswerStockQuery("tr_offline_1", "got any bandages?")
+        T.truthy(type(rBand) == "string" and string.find(string.lower(rBand), "medical", 1, true) ~= nil,
+            "bandages stock query mentions medical supplies: " .. tostring(rBand))
+    end)
 end)
 
 T.finish("conversation_radio_ui.trader_convo_perspective_and_nlu")

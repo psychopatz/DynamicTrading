@@ -178,12 +178,26 @@ return function(TopicRegistry)
             "Inventory",
             "Supplies for sale",
         },
+        prefixUtterances = {
+            "Do you have",
+            "Do you have any",
+            "Have any",
+            "Got any",
+            "Got some",
+            "Do you sell",
+            "Are you selling",
+            "You selling",
+            "Selling any",
+            "Carry any",
+            "Carrying any",
+        },
         choice = { id = "stock_query", label = "What do you got?", order = 50 },
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
         handler = function(ctx, ir)
             local Topics = DTCommon and DTCommon.TraderConvoTopics
-            return Topics and Topics.SummarizeTraderStock(ctx.traderID, ir and ir.rawText)
+            return Topics and type(Topics.SummarizeTraderStock) == "function"
+                and Topics.SummarizeTraderStock(ctx.traderID, ir and ir.rawText, ctx)
                 or "I've got a few supplies packed."
         end,
     })
@@ -211,12 +225,37 @@ return function(TopicRegistry)
             "What do you take?",
             "Accepting",
         },
+        prefixUtterances = {
+            "Will you buy",
+            "Do you buy",
+            "Are you buying",
+            "Would you buy",
+            "Want to buy",
+            "Wanna buy",
+            "Buy",
+            "Buying",
+            "Will you take",
+            "Do you take",
+            "Take",
+            "Can I sell you",
+            "Can I sell",
+            "Sell",
+            "Sell you",
+            "Interested in",
+            "I have",
+            "I got",
+            "I've got",
+            "I meant",
+            "I meant I have",
+            "I meant I got",
+        },
         choice = { id = "dt.trader.buying_policy", label = "What are you buying?", order = 66 },
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
         handler = function(ctx, ir)
             local Topics = DTCommon and DTCommon.TraderConvoTopics
-            return Topics and Topics.BuyingPolicyResponse(ctx.traderID, ctx, ir and ir.rawText)
+            return Topics and type(Topics.BuyingPolicyResponse) == "function"
+                and Topics.BuyingPolicyResponse(ctx.traderID, ctx, ir and ir.rawText)
                 or "Mostly looking for useful supplies."
         end,
     })

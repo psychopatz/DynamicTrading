@@ -12,12 +12,29 @@ local CATEGORY_SYNONYMS = {
     food       = { cat = "Food", label = "food" },
     eat        = { cat = "Food", label = "food" },
     snacks     = { cat = "Food", label = "food" },
+    seafood    = { cat = "Food", label = "seafood", perishable = true },
+    fish       = { cat = "Food", label = "fish", perishable = true },
+    fishes     = { cat = "Food", label = "fish", perishable = true },
+    cod        = { cat = "Food", label = "cod fish", perishable = true },
+    salmon     = { cat = "Food", label = "salmon", perishable = true },
+    trout      = { cat = "Food", label = "trout", perishable = true },
+    pike       = { cat = "Food", label = "pike", perishable = true },
+    perch      = { cat = "Food", label = "perch", perishable = true },
+    bass       = { cat = "Food", label = "bass", perishable = true },
+    catfish    = { cat = "Food", label = "catfish", perishable = true },
+    meat       = { cat = "Food", label = "meat", perishable = true },
+    produce    = { cat = "Food", label = "fresh produce", perishable = true },
+    vegetables = { cat = "Food", label = "vegetables", perishable = true },
+    fruit      = { cat = "Food", label = "fruit", perishable = true },
     canned     = { cat = "Food", tag = "FoodNonPerishable", label = "canned food" },
     meds       = { cat = "Medical", label = "medical supplies" },
     medical    = { cat = "Medical", label = "medical supplies" },
     medicine   = { cat = "Medical", label = "medical supplies" },
     firstaid   = { cat = "Medical", label = "medical supplies" },
     bandages   = { cat = "Medical", label = "medical supplies" },
+    bandage    = { cat = "Medical", label = "bandages" },
+    painkillers = { cat = "Medical", label = "painkillers" },
+    antibiotics = { cat = "Medical", label = "antibiotics" },
     guns       = { cat = "Weapon", sub = "Ranged", label = "firearms" },
     firearms   = { cat = "Weapon", sub = "Ranged", label = "firearms" },
     weapons    = { cat = "Weapon", label = "weapons" },
@@ -46,6 +63,10 @@ local CATEGORY_SYNONYMS = {
 }
 
 local STOP_WORDS = {
+    ["a"] = true, ["an"] = true, ["i"] = true, ["meant"] = true, ["ment"] = true,
+    ["ive"] = true, ["wanna"] = true, ["just"] = true, ["maybe"] = true,
+    ["please"] = true, ["hey"] = true, ["well"] = true, ["here"] = true,
+    ["with"] = true, ["from"] = true, ["off"] = true, ["hands"] = true,
     ["do"] = true, ["you"] = true, ["have"] = true, ["got"] = true, ["any"] = true,
     ["some"] = true, ["the"] = true, ["what"] = true, ["are"] = true, ["selling"] = true,
     ["sell"] = true, ["buying"] = true, ["buy"] = true, ["will"] = true, ["take"] = true,
@@ -68,15 +89,18 @@ end
 local function extractSubject(rawText)
     local lower = string.lower(tostring(rawText or ""))
     lower = lower:gsub("[^%w%s%-]", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
-    if lower == "" then return nil, {} end
+    if lower == "" then return nil, {}, nil end
     local words = {}
+    local qty = nil
     for w in string.gmatch(lower, "[%w%-]+") do
-        if #w >= 2 and not STOP_WORDS[w] then
+        if string.match(w, "^%d+$") then
+            qty = qty or tonumber(w)
+        elseif #w >= 2 and not STOP_WORDS[w] then
             words[#words + 1] = w
         end
     end
-    if #words == 0 then return nil, {} end
-    return table.concat(words, " "), words
+    if #words == 0 then return nil, {}, qty end
+    return table.concat(words, " "), words, qty
 end
 
 local function factHasTag(fact, tag)
@@ -151,10 +175,25 @@ local function formatItemChip(displayName, qty, fact, gateway, fullType)
     return string.format("%s (x%d)", tostring(displayName), qty)
 end
 
+local function resolveCategorySynonym(words)
+    if type(words) ~= "table" then return nil end
+    for i = 1, #words do
+        local syn = CATEGORY_SYNONYMS[words[i]]
+        if syn then return syn end
+    end
+    return nil
+end
+
 function StockQA.AnswerStockQuery(traderID, queryText)
     local rec = Context.RecordFor(traderID)
     local storage = DTCommon and DTCommon.Storage or nil
     if not rec or not storage or type(storage.LoadInventory) ~= "function" then
+        local subject, words = extractSubject(queryText)
+        if subject then
+            local syn = resolveCategorySynonym(words)
+            local label = (syn and syn.label) or subject
+            return "Let me check my packs for " .. label .. " - open trade and I'll show you what I've got left."
+        end
         return "I've got a few supplies packed, come meet me if you want to look."
     end
     local ok, store = pcall(storage.LoadInventory, rec)
@@ -245,56 +284,103 @@ function StockQA.AnswerStockQuery(traderID, queryText)
     return "Right now I'm carrying " .. table.concat(shown, ", ") .. suffix
 end
 
+local function selectorMentionsCategory(list, cat)
+    if type(list) ~= "table" or not cat then return false end
+    local catL = string.lower(tostring(cat))
+    for i = 1, #list do
+        if string.find(string.lower(tostring(list[i] or "")), catL, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
 function StockQA.AnswerSpecificBuyingQuery(traderID, context, rawText)
-    local subject, words = extractSubject(rawText)
+    local subject, words, qty = extractSubject(rawText)
     if not subject then return nil end
 
     local rec = Context.RecordFor(traderID)
-    if not rec then return nil end
     local gateway = marketSenseGateway()
     local fullType, entry, displayName = lookupCatalogSample(subject, words, gateway)
-    if not fullType then return nil end
 
     local appetite = rawget(DTCommon, "TraderAppetite")
-    if not appetite or type(appetite.Evaluate) ~= "function" then return nil end
-
-    local storage = DTCommon and DTCommon.Storage or nil
-    local store = nil
-    if storage and type(storage.LoadInventory) == "function" then
-        local okS, loadedS = pcall(storage.LoadInventory, rec)
-        if okS and type(loadedS) == "table" then store = loadedS end
-    end
-
-    local okE, eval = pcall(appetite.Evaluate, rec, store, fullType, nil, nil, {})
-    if not okE or type(eval) ~= "table" then return nil end
-
-    local name = tostring(displayName or subject)
-    local basePrice = (type(entry) == "table" and tonumber(entry.price))
-        or (gateway and type(gateway.GetPrice) == "function" and tonumber(gateway.GetPrice(fullType)))
-        or 0
-    local mult = tonumber(eval.multiplier or eval.appetiteMultiplier) or 1.0
-    local est = math.max(1, math.floor(basePrice * mult + 0.5))
-
-    if eval.accepted == false or mult <= 0.05 then
-        local quirk = type(appetite.ResolveQuirk) == "function" and appetite.ResolveQuirk(rec) or "none"
-        if quirk == "teetotaler" and factHasTag(entry, "Theme.Alcohol") then
-            return "Not buying " .. name .. " - I don't touch booze. Save your pack weight."
+    if rec and fullType and appetite and type(appetite.Evaluate) == "function" then
+        local storage = DTCommon and DTCommon.Storage or nil
+        local store = nil
+        if storage and type(storage.LoadInventory) == "function" then
+            local okS, loadedS = pcall(storage.LoadInventory, rec)
+            if okS and type(loadedS) == "table" then store = loadedS end
         end
-        return "Not buying " .. name .. " right now - no use for it on my route."
+
+        local okE, eval = pcall(appetite.Evaluate, rec, store, fullType, nil, nil, {})
+        if okE and type(eval) == "table" then
+            local name = tostring(displayName or subject)
+            local basePrice = (type(entry) == "table" and tonumber(entry.price))
+                or (gateway and type(gateway.GetPrice) == "function" and tonumber(gateway.GetPrice(fullType)))
+                or 0
+            local mult = tonumber(eval.multiplier or eval.appetiteMultiplier) or 1.0
+            local est = math.max(1, math.floor(basePrice * mult + 0.5))
+
+            if eval.accepted == false or mult <= 0.05 then
+                local quirk = type(appetite.ResolveQuirk) == "function" and appetite.ResolveQuirk(rec) or "none"
+                if quirk == "teetotaler" and factHasTag(entry, "Theme.Alcohol") then
+                    return "Not buying " .. name .. " - I don't touch booze. Save your pack weight."
+                end
+                return "Not buying " .. name .. " right now - no use for it on my route."
+            end
+            local qtyPrefix = (qty and qty > 1) and (tostring(qty) .. " " .. name) or name
+            if mult >= 1.15 then
+                return string.format(
+                    "Definitely - I'm paying well for %s right now (roughly ~$%d each depending on condition).",
+                    qtyPrefix, est
+                )
+            end
+            if basePrice > 0 then
+                return string.format(
+                    "Yeah, I'll buy %s - probably around ~$%d each depending on condition.",
+                    qtyPrefix, est
+                )
+            end
+            return "Yeah, I can take " .. qtyPrefix .. " off your hands if it's in decent shape."
+        end
     end
-    if mult >= 1.15 then
-        return string.format(
-            "Definitely - I'm paying well for %s right now (roughly ~$%d depending on condition).",
-            name, est
-        )
+
+    -- Grounded category/archetype fallback when MarketSense or live TraderRecord
+    -- has no exact item hit (e.g. broad category queries like "seafood" or offline sandbox).
+    local syn = resolveCategorySynonym(words)
+    local label = (qty and qty > 1)
+        and (tostring(qty) .. " " .. subject)
+        or ((syn and syn.label) or subject)
+    local specID = (rec and (rec.sp or (rec.ca and rec.ca.specialtyID)))
+        or (type(context) == "table" and (context.specialtyID or context.archetypeID))
+        or nil
+    local archReg = rawget(DTCommon, "TraderArchetypes")
+    local arch = specID and archReg and type(archReg.Get) == "function" and archReg.Get(specID) or nil
+    local buyPolicy = arch and arch.buyPolicy or nil
+    if syn and buyPolicy then
+        if selectorMentionsCategory(buyPolicy.refuses, syn.cat) then
+            return "Not buying " .. label .. " right now - doesn't move on my route."
+        end
+        if selectorMentionsCategory(buyPolicy.prefers, syn.cat) then
+            return "Definitely - I'm always looking for " .. label .. ". Show me what you've got when we trade."
+        end
     end
-    if basePrice > 0 then
-        return string.format(
-            "Yeah, I'll buy %s - probably around ~$%d depending on condition.",
-            name, est
-        )
+    if syn and syn.perishable then
+        if qty and qty > 1 then
+            return "If those " .. label .. " are still fresh, yeah - I can take them off your hands. Let's open trade and take a look."
+        end
+        return "If " .. label .. " is still fresh, yeah - I can take it off your hands. Let's open trade and take a look."
     end
-    return "Yeah, I can take " .. name .. " off your hands if it's in decent shape."
+    if syn then
+        if qty and qty > 1 then
+            return "Yeah, I can take those " .. label .. " off your hands if they're in decent shape - let's open trade and see what you've got."
+        end
+        return "Yeah, I can take " .. label .. " off your hands if it's in decent shape - let's open trade and see what you've got."
+    end
+    if qty and qty > 1 then
+        return "Bring those " .. label .. " up when we trade - if they're in decent shape, I'll make you a fair offer."
+    end
+    return "Bring " .. label .. " up when we trade - if it's in decent shape, I'll make you a fair offer."
 end
 
 -- Plug trader stock into Core's reusable NPC inventory autocomplete provider.
