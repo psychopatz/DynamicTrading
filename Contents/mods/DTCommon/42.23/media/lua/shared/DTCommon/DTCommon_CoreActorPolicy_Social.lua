@@ -326,6 +326,31 @@ function Policy.RecordTradeEvent(record, player, tradeDetails)
     if actors.RuntimeStore and type(actors.RuntimeStore.MarkDirty) == "function" then
         actors.RuntimeStore.MarkDirty("dt_trade_social_event")
     end
+
+    -- Bounded word-of-mouth reputation ripple to direct caravan peers (<= 4 peers,
+    -- major trade events only; trader's own delta already committed above).
+    local consequences = PsychopatzCore and PsychopatzCore.SocialConsequences or nil
+    if consequences and type(consequences.ApplyAndRipple) == "function" then
+        local rippleEvent = nil
+        if eventType == "trade.betrayal_or_hostile" then
+            rippleEvent = "threat"
+        elseif eventType == "trade.price_grievance" then
+            rippleEvent = "ripoff"
+        elseif eventType == "trade.fair_high_value"
+            or eventType == "trade.help_scarce_supply"
+            or eventType == "trade.gift_or_favor"
+        then
+            rippleEvent = "generous_trade"
+        end
+        if rippleEvent then
+            pcall(consequences.ApplyAndRipple, committedActor, primaryKey, rippleEvent, {
+                applyToTarget = false,
+                roster = type(record) == "table" and record.m or nil,
+                nowHours = createdAt,
+            })
+        end
+    end
+
     return committedActor.social
 end
 
