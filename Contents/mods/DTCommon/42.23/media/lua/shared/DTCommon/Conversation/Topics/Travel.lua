@@ -149,6 +149,9 @@ return function(TopicRegistry)
         keywords = { "heading", "destination", "next" },
         utterances = {
             "Where are you heading?",
+            "Where are you heading next?",
+            "Where are you headed?",
+            "Where are you headed next?",
             "Where are you going?",
             "What settlement are you going to?",
             "Where is this caravan going?",

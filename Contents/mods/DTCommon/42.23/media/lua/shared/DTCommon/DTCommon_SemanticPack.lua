@@ -94,7 +94,7 @@ local function registerPack()
                             sourceKind = "dynamic_trading",
                             semanticOwner = TRADER_NAMESPACE,
                             textKey = "UI_DT_Rumors",
-                            fallbackText = "Ask for news from the road",
+                            fallbackText = "Any news from the road?",
                             order = 40,
                         },
                     }
@@ -122,7 +122,7 @@ local function registerPack()
                             {
                                 id = "choice_trade",
                                 textKey = "UI_DT_Trade",
-                                fallback = "Open trade",
+                                fallback = "Let's trade.",
                                 capabilityRequired = TRADE_CAPABILITY,
                                 outcomes = {
                                     { id = "open_trade", responseKey = "DTCommon_Talk_Opening_Trade" },
@@ -158,7 +158,7 @@ local function registerPack()
                             {
                                 id = "choice_trade",
                                 textKey = "UI_DT_Trade",
-                                fallback = "Open trade",
+                                fallback = "Let's trade.",
                                 capabilityRequired = TRADE_CAPABILITY,
                                 outcomes = {
                                     { id = "open_trade", responseKey = "DTCommon_Talk_Opening_Trade" },
@@ -361,6 +361,7 @@ local function registerPack()
     if okConvo and type(convoPack) == "table" and type(convoPack.Register) == "function" then
         convoPack.Register({ force = true })
     end
+    pcall(require, "DTCommon/Conversation/IntentDataset_EN")
     print("[DT][INFO] semantic_pack_registered id=" .. Pack.PACK_ID)
     Pack._registered = true
     return true
