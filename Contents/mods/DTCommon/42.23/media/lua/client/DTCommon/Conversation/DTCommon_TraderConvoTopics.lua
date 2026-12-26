@@ -212,7 +212,16 @@ local function summarizeSelectors(list, limit)
     return #out > 0 and table.concat(out, ", ") or nil
 end
 
-function Topics.BuyingPolicyResponse(traderID, context)
+function Topics.BuyingPolicyResponse(traderID, context, queryText)
+    if type(queryText) == "string" and queryText ~= "" then
+        local okQA, StockQA = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoStockQA")
+        if okQA and type(StockQA) == "table" and type(StockQA.AnswerSpecificBuyingQuery) == "function" then
+            local specific = StockQA.AnswerSpecificBuyingQuery(traderID, context, queryText)
+            if type(specific) == "string" and specific ~= "" then
+                return specific
+            end
+        end
+    end
     local rec = Context.RecordFor(traderID)
     local specID = rec and (rec.sp or (rec.ca and rec.ca.specialtyID)) or nil
     local archReg = rawget(DTCommon, "TraderArchetypes")
@@ -343,51 +352,11 @@ local function itemMatchesQuery(lowerQuery, rawType, displayName, fact)
 end
 
 function Topics.SummarizeTraderStock(traderID, queryText)
-    local rec = Context.RecordFor(traderID)
-    local storage = DTCommon and DTCommon.Storage or nil
-    if not rec or not storage or type(storage.LoadInventory) ~= "function" then
-        return "I've got a few supplies packed, come meet me if you want to look."
+    local okQA, StockQA = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoStockQA")
+    if okQA and type(StockQA) == "table" and type(StockQA.AnswerStockQuery) == "function" then
+        return StockQA.AnswerStockQuery(traderID, queryText)
     end
-    local ok, store = pcall(storage.LoadInventory, rec)
-    if not ok or type(store) ~= "table" then
-        return "My packs are closed up right now, catch me when we meet."
-    end
-    local rows = {}
-    if type(store.getItems) == "function" then
-        local okItems, list = pcall(store.getItems, store)
-        if okItems and type(list) == "table" then rows = list end
-    elseif type(store.items) == "table" then
-        rows = store.items
-    end
-    local gateway = marketSenseGateway()
-    local lowerQuery = string.lower(tostring(queryText or ""))
-    local matches, allNames, seen = {}, {}, {}
-    for _, item in ipairs(rows) do
-        local rawType = type(item) == "table" and tostring(item.fullType or item.type or item.id or "") or ""
-        local shortName = string.gsub(rawType, "^[^%.]+%.", "")
-        if shortName ~= "" and not seen[shortName] then
-            seen[shortName] = true
-            local fact = (gateway and type(gateway.Get) == "function") and gateway.Get(rawType) or nil
-            local displayName = (gateway and type(gateway.GetDisplayName) == "function")
-                and gateway.GetDisplayName(rawType) or shortName
-            local qty = type(item) == "table" and math.max(1, math.floor(tonumber(item.qty or item.count) or 1)) or 1
-            local label = string.format("%s (x%d)", displayName, qty)
-            allNames[#allNames + 1] = label
-            if itemMatchesQuery(lowerQuery, rawType, displayName, fact) then
-                matches[#matches + 1] = label
-            end
-        end
-    end
-    if #allNames == 0 then return "I'm running light right now - mostly just looking to buy." end
-    if #matches > 0 then
-        local shown = {}
-        for i = 1, math.min(4, #matches) do shown[i] = matches[i] end
-        return "Yeah, I've got " .. table.concat(shown, ", ") .. " on hand."
-    end
-    local shown = {}
-    for i = 1, math.min(4, #allNames) do shown[i] = allNames[i] end
-    local suffix = #allNames > 4 and ", plus a few more things." or "."
-    return "Right now I'm carrying " .. table.concat(shown, ", ") .. suffix
+    return "I've got a few supplies packed, come meet me if you want to look."
 end
 
 local function resolvePlayerCoords()

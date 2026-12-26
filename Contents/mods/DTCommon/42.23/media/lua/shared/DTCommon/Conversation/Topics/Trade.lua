@@ -158,7 +158,13 @@ return function(TopicRegistry)
             "What do you sell?",
             "Do you sell",
             "Do you have",
+            "Do you have any",
+            "Have any",
             "Got any",
+            "What food do you have",
+            "What meds do you have",
+            "What weapons do you have",
+            "What tools do you have",
             "What's in stock?",
             "In stock",
             "Show me your stock",
@@ -188,6 +194,9 @@ return function(TopicRegistry)
         keywords = { "buy", "buying", "want", "accept" },
         utterances = {
             "What are you buying?",
+            "Are you buying",
+            "Will you buy",
+            "Do you buy",
             "What do you buy?",
             "What are you looking to buy?",
             "What do you want to buy?",
@@ -200,9 +209,9 @@ return function(TopicRegistry)
         choice = { id = "dt.trader.buying_policy", label = "What are you buying?", order = 66 },
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
-        handler = function(ctx)
+        handler = function(ctx, ir)
             local Topics = DTCommon and DTCommon.TraderConvoTopics
-            return Topics and Topics.BuyingPolicyResponse(ctx.traderID, ctx)
+            return Topics and Topics.BuyingPolicyResponse(ctx.traderID, ctx, ir and ir.rawText)
                 or "Mostly looking for useful supplies."
         end,
     })
