@@ -167,6 +167,40 @@ T.suite("conversation_radio_ui.trader_convo_perspective_and_nlu", function()
 
         PNC = savedPNC
     end)
+
+    T.test("road_news_surfaces_world_knowledge_spatial_horde_intel", function()
+        T.addPackagePaths({
+            { "DTCommon", "common" },
+            { "DTCommon", "shared" },
+            { "DTCommon", "client" },
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
+        })
+        local savedPNC = PNC
+        PNC = nil
+
+        local WKG = require("PsychopatzCore/WorldKnowledge/PsychopatzWorldKnowledge")
+        local Topics = require("DTCommon/Conversation/DTCommon_TraderConvoTopics")
+
+        WKG.Reset()
+        WKG.RecordSpatialHordeIntel({
+            locationLabel = "inside the GigaMart",
+            count = 20,
+            worldAgeHours = 0,
+            ttlHours = 12,
+        })
+        local line = Topics.NewsResponse("tr_caravan_road_1")
+        T.truthy(type(line) == "string" and string.find(line, "GigaMart", 1, true) ~= nil,
+            "DT road news surfaces WorldKnowledge spatial horde intel: " .. tostring(line))
+        T.truthy(string.find(string.lower(line), "horde", 1, true) ~= nil,
+            "DT road news includes horde subject: " .. tostring(line))
+        T.falsy(string.find(string.lower(line), "near around", 1, true) ~= nil,
+            "DT road news strips duplicate prepositions: " .. tostring(line))
+
+        WKG.Reset()
+        PNC = savedPNC
+    end)
 end)
 
 T.finish("conversation_radio_ui.trader_convo_perspective_and_nlu")

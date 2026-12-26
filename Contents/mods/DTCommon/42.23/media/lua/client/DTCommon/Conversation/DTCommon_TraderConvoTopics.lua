@@ -81,6 +81,17 @@ function Topics.FormatRoadNewsTopic(top)
     end
     local timeLabel = tostring(top.timeLabel or "earlier")
     local locLabel = tostring(top.locationLabel or "")
+    if locLabel ~= "" then
+        local lowerLoc = string.lower(locLabel)
+        local locPrefixes = { "over near ", "around ", "near ", "outside ", "inside ", "in ", "by ", "at ", "on " }
+        for i = 1, #locPrefixes do
+            local p = locPrefixes[i]
+            if string.sub(lowerLoc, 1, #p) == p then
+                locLabel = string.sub(locLabel, #p + 1)
+                break
+            end
+        end
+    end
     local headline = type(top.headline) == "string" and (top.headline:gsub("^%s+", ""):gsub("%s+$", "")) or ""
     local subjectLabel = type(top.subjectLabel) == "string" and (top.subjectLabel:gsub("^%s+", ""):gsub("%s+$", "")) or ""
     local summary = headline ~= "" and headline or subjectLabel
@@ -304,15 +315,24 @@ function Topics.NewsResponse(traderID)
         end
     end
     local WKG = PsychopatzCore and PsychopatzCore.WorldKnowledge or nil
-    if WKG and type(WKG.QueryConversationTopics) == "function" then
+    if WKG then
         local worldHour = getGameTime and getGameTime() and getGameTime().getWorldAgeHours
             and tonumber(getGameTime():getWorldAgeHours()) or 0
-        local topics = WKG.QueryConversationTopics(traderID, {
-            actorID = traderID, worldHour = worldHour, worldDay = math.floor(worldHour / 24),
-        }, { limit = 1, includeBanter = false })
-        local top = type(topics) == "table" and topics[1] or nil
-        if top and type(top.subjectLabel) == "string" and top.subjectLabel ~= "" then
-            return Topics.FormatRoadNewsTopic(top)
+        if type(WKG.QueryConversationTopics) == "function" then
+            local topics = WKG.QueryConversationTopics(traderID, {
+                actorID = traderID, worldHour = worldHour, worldDay = math.floor(worldHour / 24),
+            }, { limit = 1, includeBanter = false })
+            local top = type(topics) == "table" and topics[1] or nil
+            if top and type(top.subjectLabel) == "string" and top.subjectLabel ~= "" then
+                return Topics.FormatRoadNewsTopic(top)
+            end
+        end
+        if type(WKG.GetRecentTopics) == "function" then
+            local recent = WKG.GetRecentTopics(1, { now = worldHour })
+            local top = type(recent) == "table" and recent[1] or nil
+            if top and type(top.subjectLabel) == "string" and top.subjectLabel ~= "" then
+                return Topics.FormatRoadNewsTopic(top)
+            end
         end
     end
     return foundationPhrase("gossip.unknown", "neutral", traderID, "I haven't heard any news lately.")
