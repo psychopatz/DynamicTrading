@@ -327,7 +327,7 @@ function Choices.BuildLandingChoices(liveCtx, params)
             if key ~= "" and key ~= actorID then guardIDForChoice = key; break end
         end
         local guardKnowledge = guardIDForChoice and TraderReferral.GetKnowledge(guardIDForChoice) or nil
-        if guardIDForChoice and not (guardKnowledge and guardKnowledge.roleKnown == true) then
+        if guardIDForChoice and not (guardKnowledge and guardKnowledge.nameKnown == true and guardKnowledge.roleKnown == true) then
             choices[#choices + 1] = {
                 id = "ask_companion_guard",
                 text = "Who else is with you?",
@@ -347,6 +347,28 @@ function Choices.BuildLandingChoices(liveCtx, params)
                 end,
                 order = 32,
             }
+        end
+    end
+
+    -- Discovered-peer follow-up chips ("Tell me about Marcus." -> "What's Marcus like?", etc.)
+    local coreInq = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.CoreSocialInquiry or nil
+    if coreInq and type(coreInq.BuildFollowUpChoices) == "function" then
+        local peerChoices = coreInq.BuildFollowUpChoices(ctx)
+        for i = 1, #peerChoices do
+            local pc = peerChoices[i]
+            if pc.kind ~= "ui_utility" then
+                pc.next = "landing"
+                pc.suppressNextPrompt = true
+                pc.response = function()
+                    local res = coreInq.TryDispatch(ctx, { rawText = pc.utterance or pc.text })
+                    return type(res) == "table" and res.text or ""
+                end
+            else
+                pc.next = "landing"
+                pc.suppressNextPrompt = true
+            end
+            choices[#choices + 1] = pc
         end
     end
 

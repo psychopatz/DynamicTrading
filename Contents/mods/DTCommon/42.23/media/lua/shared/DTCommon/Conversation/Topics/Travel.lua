@@ -109,19 +109,47 @@ return function(TopicRegistry)
         },
         choice = { label = "Who else is with you?", order = 32 },
         roles = { "merchant", "trader", "merchant_trader" },
-        onBlocked = "dt.guard_referral",
-        handler = function(ctx)
+        onBlocked = function(ctx, ir)
+            local role = string.lower(tostring(ctx and (ctx.traderRole or ctx.role or ctx.npcRole) or ""))
+            local isCaravanGuard = (role == "caravan_guard")
+                or (role == "guard" and type(ctx) == "table" and (ctx.traderID ~= nil or ctx.isTrader == true or ctx.traderRole == "guard"))
+            if isCaravanGuard then
+                local guardTopic = TopicRegistry.Topics and TopicRegistry.Topics["dt.guard_referral"] or nil
+                if guardTopic and type(guardTopic.handler) == "function" then
+                    local ok, out = pcall(guardTopic.handler, ctx, ir)
+                    if ok and out ~= nil then
+                        return type(out) == "string" and { text = out, branch = "GUARD_REFERRAL" } or out
+                    end
+                end
+            end
+            local coreInq = PsychopatzCore and PsychopatzCore.ConvoEngine
+                and PsychopatzCore.ConvoEngine.CoreSocialInquiry or nil
+            if coreInq and type(coreInq.HandleRoster) == "function" then
+                return coreInq.HandleRoster(ctx, ir)
+            end
+            return { text = "It's just me out here.", branch = "SOCIAL_INQUIRY_ROSTER" }
+        end,
+        handler = function(ctx, ir)
             local Referral = DTCommon and DTCommon.TraderReferral
             local Context = DTCommon and DTCommon.TraderConvoContext
-            if not Referral or not Context then return "It's just me out here." end
-            local rec = Context.RecordFor(ctx.traderID)
-            local ref = Referral.PerformMerchantToGuardReferral(ctx, rec, ctx.actorID, {
-                roster = rec and rec.m or nil,
-                provider = ctx.provider,
-                relationship = ctx.relationship,
-                resolveActor = Context.ResolveActorReference,
-            })
-            return ref and ref.text or "It's just me out here."
+            local rec = Context and type(Context.RecordFor) == "function" and Context.RecordFor(ctx.traderID) or nil
+            if Referral and Context and rec then
+                local ref = Referral.PerformMerchantToGuardReferral(ctx, rec, ctx.actorID, {
+                    roster = rec and rec.m or nil,
+                    provider = ctx.provider,
+                    relationship = ctx.relationship,
+                    resolveActor = Context.ResolveActorReference,
+                })
+                if ref and type(ref.text) == "string" and ref.text ~= "" then
+                    return ref.text
+                end
+            end
+            local coreInq = PsychopatzCore and PsychopatzCore.ConvoEngine
+                and PsychopatzCore.ConvoEngine.CoreSocialInquiry or nil
+            if coreInq and type(coreInq.HandleRoster) == "function" then
+                return coreInq.HandleRoster(ctx, ir)
+            end
+            return "It's just me out here."
         end,
     })
 

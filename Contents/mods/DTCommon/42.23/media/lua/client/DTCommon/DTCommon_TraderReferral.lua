@@ -249,6 +249,23 @@ function Referral.PerformGuardToMerchantReferral(context, record, activeActorID,
             provider = provider,
             sourceType = "referral",
         })
+        if type(context) == "table" and revealName then
+            context.discoveredPeers = type(context.discoveredPeers) == "table" and context.discoveredPeers or {}
+            local seen = false
+            for i = 1, #context.discoveredPeers do
+                if context.discoveredPeers[i].actorID == leaderID then seen = true; break end
+            end
+            if not seen then
+                context.discoveredPeers[#context.discoveredPeers + 1] = {
+                    actorID = leaderID,
+                    name = merchantName,
+                    fullName = merchantName,
+                    roleID = "merchant",
+                    roleLabel = "Merchant",
+                    nameKnown = true,
+                }
+            end
+        end
     end
 
     local text = Lines.GuardToMerchantReferral(
@@ -290,6 +307,44 @@ function Referral.PerformMerchantToGuardReferral(context, record, activeActorID,
     if not guardID or guardID == "" then
         return nil
     end
+
+    Referral.DiscloseOwnRole(context, context and context.knowledge, "merchant", { suppressReply = true })
+
+    -- Prefer server-authoritative PsychopatzSocialInquiry when live so client-side
+    -- "Stranger" masking never suppresses real guard names, and populate
+    -- `context.discoveredPeers` for follow-up peer inquiry chips.
+    local coreInq = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.CoreSocialInquiry or nil
+    local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
+    if coreInq and type(coreInq.Execute) == "function"
+        and akClient and type(akClient.RequestSocialInquiry) == "function"
+        and options.useLegacyFallback ~= true
+    then
+        local adapter = DTCommon and DTCommon.SocialInquiryAdapter or nil
+        local built = adapter and type(adapter.BuildCaravanContext) == "function"
+            and adapter.BuildCaravanContext(record, activeActorID, options.resolveActor) or nil
+        local inqRoster = (built and built.peers) or roster
+        local res = coreInq.Execute(context, "roster", {
+            actorID = activeActorID,
+            provider = provider,
+            roster = inqRoster,
+            relationship = relationship,
+            suppressReply = true,
+        })
+        if type(res) == "table" and type(res.text) == "string" and res.text ~= "" then
+            local firstPeer = type(res.peers) == "table" and res.peers[1] or nil
+            return {
+                text = res.text,
+                referredActorID = (firstPeer and firstPeer.actorID) or guardID,
+                referredName = firstPeer and firstPeer.name or nil,
+                referredNameKnown = firstPeer ~= nil and firstPeer.name ~= nil,
+                referredRoleID = (firstPeer and firstPeer.roleID) or "guard",
+                referredRoleLabel = (firstPeer and firstPeer.roleLabel) or "Guard",
+                peers = res.peers,
+            }
+        end
+    end
+
     local proj = type(options.resolveActor) == "function" and options.resolveActor(guardID) or nil
     local rawGuardName = (proj and (proj.forename or proj.displayName or proj.name))
         or options.guardName or ""
@@ -300,8 +355,6 @@ function Referral.PerformMerchantToGuardReferral(context, record, activeActorID,
     local guardName = firstNameFrom(rawGuardName)
     local allowReveal = Lines.CanRevealReferredName(relationship)
     local revealName = allowReveal and guardName ~= ""
-
-    Referral.DiscloseOwnRole(context, context and context.knowledge, "merchant", { suppressReply = true })
 
     local facts = {
         ["role.identity"] = { roleID = "guard", roleLabel = "Guard" },
@@ -323,6 +376,23 @@ function Referral.PerformMerchantToGuardReferral(context, record, activeActorID,
         sourceType = "referral",
         revealNameFromAuthority = allowReveal and not revealName,
     })
+    if type(context) == "table" and revealName then
+        context.discoveredPeers = type(context.discoveredPeers) == "table" and context.discoveredPeers or {}
+        local seen = false
+        for i = 1, #context.discoveredPeers do
+            if context.discoveredPeers[i].actorID == guardID then seen = true; break end
+        end
+        if not seen then
+            context.discoveredPeers[#context.discoveredPeers + 1] = {
+                actorID = guardID,
+                name = guardName,
+                fullName = guardName,
+                roleID = "guard",
+                roleLabel = "Guard",
+                nameKnown = true,
+            }
+        end
+    end
     return {
         text = Lines.MerchantToGuardReferral(
             relationship,

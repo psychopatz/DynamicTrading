@@ -102,6 +102,71 @@ T.suite("conversation_radio_ui.trader_convo_perspective_and_nlu", function()
         T.truthy(type(rBand) == "string" and string.find(string.lower(rBand), "medical", 1, true) ~= nil,
             "bandages stock query mentions medical supplies: " .. tostring(rBand))
     end)
+
+    T.test("social_inquiry_adapter_reveals_caravan_peers_and_quirk_in_dt_standalone", function()
+        T.addPackagePaths({
+            { "DTCommon", "common" },
+            { "DTCommon", "shared" },
+            { "DTCommon", "client" },
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
+        })
+        local savedPNC = PNC
+        PNC = nil
+
+        local Inquiry = require("PsychopatzCore/Actors/PsychopatzSocialInquiry")
+        local CoreTopics = require("PsychopatzCore/ConvoEngine/Topics/CoreSocialInquiry")
+        local Adapter = require("DTCommon/Conversation/DTCommon_SocialInquiryAdapter")
+        local TopicRegistry = require("PsychopatzCore/ConvoEngine/TopicRegistry")
+
+        local caravanRec = {
+            id = "tr_caravan_1",
+            n = "Abdul Karim",
+            l = "actor_abdul",
+            m = { "actor_abdul", "actor_marcus" },
+            ca = { actorID = "actor_abdul", displayName = "Abdul Karim", quirk = "smoker" },
+            memberNames = { actor_marcus = "Marcus Cole" },
+            locationName = "Muldraugh Highway",
+        }
+        local built = Adapter.BuildCaravanContext(caravanRec, "actor_abdul", nil)
+        T.truthy(type(built) == "table" and #built.peers == 1, "caravan context resolves Marcus as peer")
+        T.equal(built.peers[1].actorID, "actor_marcus")
+
+        local resRoster = Inquiry.Evaluate({ actorId = "actor_abdul", displayName = "Abdul Karim" }, {
+            aspect = "roster",
+            roster = built.peers,
+            relationship = { familiarity = 0, approval = 0 },
+        })
+        T.truthy(resRoster.allowed == true, "merchant reveals guard roster at neutral familiarity")
+        T.truthy(string.find(resRoster.responseText, "Marcus", 1, true) ~= nil,
+            "merchant names Marcus instead of generic anonymous guard: " .. tostring(resRoster.responseText))
+
+        -- Guard asked about merchant gets smoker quirk hint
+        local guardBuilt = Adapter.BuildCaravanContext(caravanRec, "actor_marcus", nil)
+        local resPers = Inquiry.Evaluate({ actorId = "actor_marcus", displayName = "Marcus Cole" }, {
+            aspect = "personality",
+            targetActorID = "actor_abdul",
+            roster = guardBuilt.peers,
+            relationship = { familiarity = 15, approval = 10 },
+        })
+        T.truthy(resPers.allowed == true, "guard shares merchant personality at fam=15")
+        T.truthy(string.find(string.lower(resPers.responseText), "cigarettes", 1, true) ~= nil,
+            "guard shares merchant smoker quirk hint: " .. tostring(resPers.responseText))
+
+        -- TopicRegistry audit across CoreSocialInquiry + DynamicTrading has 0 error conflicts
+        CoreTopics.Register()
+        local issues = TopicRegistry.AuditConflicts({})
+        local errs = {}
+        for _, it in ipairs(issues or {}) do
+            if it.severity == "error" then
+                errs[#errs + 1] = tostring(it.kind) .. ":" .. tostring(it.id) .. "(" .. tostring(it.detail) .. ")"
+            end
+        end
+        T.equal(#errs, 0, "DT + CoreSocialInquiry TopicRegistry audit errors: " .. table.concat(errs, "; "))
+
+        PNC = savedPNC
+    end)
 end)
 
 T.finish("conversation_radio_ui.trader_convo_perspective_and_nlu")
