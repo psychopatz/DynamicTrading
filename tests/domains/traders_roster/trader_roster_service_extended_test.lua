@@ -707,8 +707,10 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         T.truthy(refuseChoice, "identity_exchange offers refuse_name option")
         T.equal(exchangeNode.choices[#exchangeNode.choices].id, "identity_exchange_back",
             "backout choice sits below the beat suggestions")
-        T.equal(exchangeNode.choices[#exchangeNode.choices].text, "Let's talk about something else.",
-            "backout choice uses standard backout wording")
+        T.equal(exchangeNode.choices[#exchangeNode.choices].text, "Back to topics",
+            "backout choice uses standard ui_utility backout wording")
+        T.equal(exchangeNode.choices[#exchangeNode.choices].kind, "ui_utility",
+            "backout choice is marked kind=ui_utility")
 
         -- Optional hideBackout flag suppresses the backout button for mandatory branches
         local lockedSpec = assert(Conversation.BuildSpec(
