@@ -198,6 +198,18 @@ T.suite("conversation_radio_ui.trader_convo_perspective_and_nlu", function()
         T.falsy(string.find(string.lower(line), "near around", 1, true) ~= nil,
             "DT road news strips duplicate prepositions: " .. tostring(line))
 
+        -- Once GigaMart is cleared, DT road news switches from horde warning to cleared-POI intel
+        WKG.RecordSpatialPoiCleared({
+            locationLabel = "inside the GigaMart",
+            worldAgeHours = 0,
+            ttlHours = 24,
+        })
+        local clearedLine = Topics.NewsResponse("tr_caravan_road_1")
+        T.truthy(type(clearedLine) == "string" and string.find(clearedLine, "GigaMart", 1, true) ~= nil,
+            "DT road news mentions cleared GigaMart: " .. tostring(clearedLine))
+        T.truthy(string.find(string.lower(clearedLine), "clearing", 1, true) ~= nil,
+            "DT road news switches to cleared-POI intel: " .. tostring(clearedLine))
+
         WKG.Reset()
         PNC = savedPNC
     end)
