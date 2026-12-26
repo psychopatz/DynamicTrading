@@ -50,12 +50,8 @@ function Terms.Evaluate(record, distTiles, opts)
         isStorm = rain >= 0.45 or fog >= 0.45
     end
 
-    local baseFee = 15
-    if dist > 1200 then
-        baseFee = 45
-    elseif dist > 500 then
-        baseFee = 30
-    end
+    -- Smooth sublinear distance scaling (no hard cutoff: nearby ~$15, 1km ~$40, 2.5km ~$65)
+    local baseFee = math.max(15, math.floor((10 + math.sqrt(dist / 65) * 8) / 5 + 0.5) * 5)
     if personality == "friendly" then
         baseFee = math.max(10, baseFee - 10)
     elseif personality == "cautious" and (isNight or isStorm) then

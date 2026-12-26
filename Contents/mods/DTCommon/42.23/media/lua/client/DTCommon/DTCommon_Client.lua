@@ -198,6 +198,8 @@ local REFUSAL_LINES = {
     hostile = "Not a chance. Keep your distance.",
     low_trust = "Don't know you well enough to walk off the highway into your yard. Catch us in town.",
     too_far = "You're way too far off our road right now. Hail us again when we're closer.",
+    busy_other_player = "Already on a run for another buyer right now - hail me again once I wrap this up.",
+    already_en_route = "Already heading your way - sit tight and check your map.",
 }
 
 function Client.HandleRouteToPlayerResult(args)
