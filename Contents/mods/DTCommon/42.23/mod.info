@@ -1,6 +1,6 @@
-name=Dynamic Trading Common
+name=Dynamic Trading
 id=DTCommon
-description=Shared Dynamic Trading trader, stock, and transaction foundation.
+description=Unified, provider-agnostic Dynamic Trading system. Automatically runs with PsychopatzCore SurvivorWorld abstract/radio traders standalone, and seamlessly upgrades to physical NPC traders and caravans when Project Hoomans is enabled.
 author=Psychopatz
 category=features
 version=0.1.0
