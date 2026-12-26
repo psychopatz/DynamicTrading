@@ -454,28 +454,6 @@ function Topics.WhereaboutsResponse(traderID, record, ctx)
 end
 
 function Topics.RequestRouteToPlayer(traderID, opts)
-    opts = type(opts) == "table" and opts or {}
-    local Terms = DTCommon and DTCommon.RendezvousTerms or nil
-    if not Terms then
-        local ok, loaded = pcall(require, "DTCommon/DTCommon_RendezvousTerms")
-        if ok and type(loaded) == "table" then Terms = loaded end
-    end
-    local rec = Context.RecordFor(traderID)
-    local tx, ty = Topics.ResolveTraderCoords(traderID, rec)
-    local px, py = resolvePlayerCoords()
-    local distTiles = 450
-    if tx and ty and px and py then
-        local dx, dy = tx - px, ty - py
-        distTiles = math.sqrt(dx * dx + dy * dy)
-    end
-    local terms = (Terms and type(Terms.Evaluate) == "function")
-        and Terms.Evaluate(rec, distTiles, {
-            bond = opts.bond,
-            isFriend = opts.isFriend,
-            tradedBefore = opts.tradedBefore,
-        })
-        or { fee = 0, etaMinutes = 2, note = "On my way." }
-
     local dispatched = false
     local client = DTCommon and DTCommon.Client or nil
     if client and type(client.RequestRouteToPlayer) == "function" then
@@ -485,7 +463,6 @@ function Topics.RequestRouteToPlayer(traderID, opts)
         if player and type(sendClientCommand) == "function" then
             sendClientCommand(player, DTCommon.MOD_ID or "DTCommon", "RouteToPlayer", {
                 traderID = tostring(traderID or ""),
-                detourFee = terms.fee,
             })
             dispatched = true
         end
@@ -493,17 +470,9 @@ function Topics.RequestRouteToPlayer(traderID, opts)
     if not dispatched then
         return "I can't get a fix on your coordinates right now."
     end
-    -- Auto-track this actor in PsychopatzCore's canonical SurvivorWorldActorMap
-    -- so Core's real road-corridor DrawLine route immediately appears on the map.
-    local actorID = rec and rec.ca and rec.ca.actorID or nil
-    local swClient = coreWorldClient()
-    if actorID and swClient and type(swClient.SetTracked) == "function" then
-        swClient.SetTracked(actorID)
-    end
-    local etaText = terms.etaMinutes <= 1 and "a minute or two"
-        or ("about " .. tostring(terms.etaMinutes) .. " minutes")
-    return tostring(terms.note or "Heading your way.")
-        .. " Marked your coordinates - give me " .. etaText .. " to reach you."
+    -- Authoritative acceptance/refusal and Core map tracking happen in
+    -- DTCommon.Client.HandleRouteToPlayerResult once the server responds.
+    return "Checking my map for your coordinates..."
 end
 
 function Topics.CancelRendezvous(traderID)

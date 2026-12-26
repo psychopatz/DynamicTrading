@@ -212,10 +212,28 @@ function Client.HandleRouteToPlayerResult(args)
     elseif accepted then
         local dist = tonumber(args.distance) or 0
         local eta = tonumber(args.etaHours) or 0
-        text = string.format(
-            "Copy - heading your way (~%dm, ETA ~%.1fh). Make it worth the trip.",
-            math.floor(dist + 0.5), eta
-        )
+        local service = DTCommon and DTCommon.TraderService or nil
+        local rec = service and type(service.GetRecord) == "function" and service.GetRecord(traderID) or nil
+        local actorID = rec and rec.ca and rec.ca.actorID or nil
+        local swClient = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
+        if actorID and swClient and type(swClient.SetTracked) == "function" then
+            swClient.SetTracked(actorID)
+        end
+        local Terms = DTCommon and DTCommon.RendezvousTerms or nil
+        local terms = (Terms and type(Terms.Evaluate) == "function")
+            and Terms.Evaluate(rec, dist, {}) or nil
+        local etaStr = eta < 0.25 and "a few minutes" or string.format("~%.1fh", eta)
+        if terms and terms.note then
+            text = string.format(
+                "%s (~%dm, ETA %s).",
+                tostring(terms.note), math.floor(dist + 0.5), etaStr
+            )
+        else
+            text = string.format(
+                "Copy - heading your way (~%dm, ETA %s). Make it worth the trip.",
+                math.floor(dist + 0.5), etaStr
+            )
+        end
         log("INFO", "route_to_player_result trader=" .. traderID
             .. " accepted=true dist=" .. tostring(dist)
             .. " eta=" .. tostring(eta))
