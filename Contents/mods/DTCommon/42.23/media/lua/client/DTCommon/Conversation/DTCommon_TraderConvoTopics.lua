@@ -390,29 +390,125 @@ function Topics.SummarizeTraderStock(traderID, queryText)
     return "Right now I'm carrying " .. table.concat(shown, ", ") .. suffix
 end
 
-function Topics.RequestRouteToPlayer(traderID)
+local function resolvePlayerCoords()
+    local player = getSpecificPlayer and getSpecificPlayer(0) or (getPlayer and getPlayer() or nil)
+    if not player then return nil, nil end
+    local px = type(player.getX) == "function" and tonumber(player:getX()) or nil
+    local py = type(player.getY) == "function" and tonumber(player:getY()) or nil
+    return px, py
+end
+
+function Topics.ResolveTraderCoords(traderID, record)
+    local rec = record or Context.RecordFor(traderID)
+    local ca = type(rec) == "table" and rec.ca or nil
+    local actorID = ca and tostring(ca.actorID or "") or ""
+    if actorID ~= "" and type(Context.ResolveActorReference) == "function" then
+        local proj = Context.ResolveActorReference(actorID)
+        local pos = type(proj) == "table" and proj.position or nil
+        if type(pos) == "table" and tonumber(pos.x) and tonumber(pos.y) then
+            return tonumber(pos.x), tonumber(pos.y)
+        end
+    end
+    local pos = ca and type(ca.position) == "table" and ca.position or nil
+    if pos and tonumber(pos.x) and tonumber(pos.y) then
+        return tonumber(pos.x), tonumber(pos.y)
+    end
+    if type(rec) == "table" and tonumber(rec.x) and tonumber(rec.y) then
+        return tonumber(rec.x), tonumber(rec.y)
+    end
+    return nil, nil
+end
+
+function Topics.WhereaboutsResponse(traderID, record, ctx)
+    local WL = DTCommon and DTCommon.WorldLocation or nil
+    if not WL then
+        local ok, loaded = pcall(require, "DTCommon/DTCommon_WorldLocation")
+        if ok and type(loaded) == "table" then WL = loaded end
+    end
+    local rec = record or Context.RecordFor(traderID)
+    local tx, ty = Topics.ResolveTraderCoords(traderID, rec)
+    local px, py = resolvePlayerCoords()
+    if WL and tx and ty then
+        local know = type(ctx) == "table" and ctx.knowledge or nil
+        local rel = type(ctx) == "table" and ctx.relationship or nil
+        local bond = tonumber(rel and rel.bond) or 0
+        local precise = (know and know.nameKnown == true) or bond >= 10
+        local reply, _, spotLabel = WL.DescribeForRadio(tx, ty, px, py, { precise = precise })
+        local displayName = (precise and rec and rec.n) and tostring(rec.n) or "Trader"
+        WL.RememberPing(traderID, tx, ty, displayName .. (spotLabel and (" (" .. spotLabel .. ")") or ""), precise)
+        return reply
+    end
+    return Topics.DestinationResponse(rec)
+end
+
+function Topics.RequestRouteToPlayer(traderID, opts)
+    opts = type(opts) == "table" and opts or {}
+    local WL = DTCommon and DTCommon.WorldLocation or nil
+    if not WL then
+        local ok, loaded = pcall(require, "DTCommon/DTCommon_WorldLocation")
+        if ok and type(loaded) == "table" then WL = loaded end
+    end
+    local rec = Context.RecordFor(traderID)
+    local tx, ty = Topics.ResolveTraderCoords(traderID, rec)
+    local px, py = resolvePlayerCoords()
+    local distTiles = 450
+    if tx and ty and px and py then
+        local dx, dy = tx - px, ty - py
+        distTiles = math.sqrt(dx * dx + dy * dy)
+    end
+    local terms = WL and WL.EvaluateRendezvousTerms(rec, distTiles, {
+        bond = opts.bond,
+        isFriend = opts.isFriend,
+        tradedBefore = opts.tradedBefore,
+    }) or { fee = 0, etaMinutes = 2, note = "On my way." }
+
+    local dispatched = false
     local client = DTCommon and DTCommon.Client or nil
     if client and type(client.RequestRouteToPlayer) == "function" then
-        if client.RequestRouteToPlayer(traderID) then
-            return "Checking my map for your coordinates..."
+        dispatched = client.RequestRouteToPlayer(traderID) == true
+    else
+        local player = getSpecificPlayer and getSpecificPlayer(0) or (getPlayer and getPlayer() or nil)
+        if player and type(sendClientCommand) == "function" then
+            sendClientCommand(player, DTCommon.MOD_ID or "DTCommon", "RouteToPlayer", {
+                traderID = tostring(traderID or ""),
+                detourFee = terms.fee,
+            })
+            dispatched = true
         end
+    end
+    if not dispatched then
         return "I can't get a fix on your coordinates right now."
     end
-    local player = getSpecificPlayer and getSpecificPlayer(0) or (getPlayer and getPlayer() or nil)
-    if not player or type(sendClientCommand) ~= "function" then
-        return "I can't get a fix on your coordinates right now."
+    if WL and px and py then
+        local name = (rec and rec.n and tostring(rec.n) ~= "") and tostring(rec.n) or "Trader"
+        local actorID = rec and rec.ca and rec.ca.actorID or nil
+        WL.TrackRendezvous(traderID, {
+            traderID = tostring(traderID),
+            actorID = actorID,
+            name = name,
+            fromX = tx,
+            fromY = ty,
+            targetX = px,
+            targetY = py,
+            etaMinutes = terms.etaMinutes,
+            fee = terms.fee,
+        })
     end
-    sendClientCommand(player, DTCommon.MOD_ID or "DTCommon", "RouteToPlayer", {
-        traderID = tostring(traderID or ""),
-    })
-    return "Checking my map for your coordinates..."
+    local etaText = terms.etaMinutes <= 1 and "a minute or two"
+        or ("about " .. tostring(terms.etaMinutes) .. " minutes")
+    return tostring(terms.note or "Heading your way.")
+        .. " Marked your coordinates - give me " .. etaText .. " to reach you."
 end
 
 function Topics.CancelRendezvous(traderID)
+    local WL = DTCommon and DTCommon.WorldLocation or nil
+    if WL and type(WL.ClearRendezvous) == "function" then
+        WL.ClearRendezvous(traderID)
+    end
     local client = DTCommon and DTCommon.Client or nil
     if client and type(client.CancelRendezvous) == "function" then
         if client.CancelRendezvous(traderID) then
-            return "Calling off the detour..."
+            return "Understood - calling off the detour. Appreciate the heads-up."
         end
         return "Can't reach them to cancel right now."
     end

@@ -451,28 +451,61 @@ function Choices.BuildLandingChoices(liveCtx, params)
         local waitingRv = type(route) == "table" and route.waiting == true
         local enRoute = type(route) == "table" and not waitingRv
             and (route.active == true or route.target ~= nil or route.destination ~= nil)
-        choices[#choices + 1] = {
-            id = "summon_trader",
-            text = waitingRv and "Waiting at your coordinates"
-                or (enRoute and "Heading your way (en route)" or "Can you head my way?"),
-            utterance = "Can you head my way?",
-            enabled = (not enRoute) and (not waitingRv),
-            tooltip = waitingRv and "Already arrived at your rendezvous point - go meet them to trade."
-                or (enRoute and "Already travelling to your coordinates." or nil),
-            when = { capability = "remoteSummon" },
-            response = function() return Topics.RequestRouteToPlayer(traderID) end,
-            order = 55,
-        }
-        if enRoute then
+        if mode == "radio" then
             choices[#choices + 1] = {
-                id = "cancel_rendezvous",
-                text = "Actually, call off the meet (don't come)",
-                utterance = "Call it off - don't head my way after all.",
-                tooltip = "Politely cancel the detour before they arrive (avoids wasting their time).",
-                when = { capability = "remoteSummon" },
-                response = function() return Topics.CancelRendezvous(traderID) end,
-                order = 56,
+                id = "where_are_you",
+                text = "Where are you right now?",
+                utterance = "Where are you holding up right now?",
+                response = function()
+                    return Topics.WhereaboutsResponse(traderID, liveRec, {
+                        knowledge = know,
+                        relationship = relationship,
+                    })
+                end,
+                order = 14,
             }
+            local WL = DTCommon and DTCommon.WorldLocation or nil
+            local terms = nil
+            if WL and type(WL.EvaluateRendezvousTerms) == "function" then
+                local tx, ty = Topics.ResolveTraderCoords(traderID, liveRec)
+                local player = getSpecificPlayer and getSpecificPlayer(0) or (getPlayer and getPlayer() or nil)
+                local px = player and type(player.getX) == "function" and tonumber(player:getX()) or nil
+                local py = player and type(player.getY) == "function" and tonumber(player:getY()) or nil
+                local distTiles = (tx and ty and px and py)
+                    and math.sqrt((tx - px) * (tx - px) + (ty - py) * (ty - py)) or 450
+                terms = WL.EvaluateRendezvousTerms(liveRec, distTiles, {
+                    bond = relationship and relationship.bond or 0,
+                })
+            end
+            local summonLabel = waitingRv and "Waiting at your coordinates"
+                or (enRoute and "Heading your way (en route)"
+                    or (terms and terms.fee > 0
+                        and ("Can you head my way? ($" .. tostring(terms.fee) .. " detour)")
+                        or "Can you head my way to trade?"))
+            choices[#choices + 1] = {
+                id = "summon_trader",
+                text = summonLabel,
+                utterance = "Can you head my way to trade?",
+                enabled = (not enRoute) and (not waitingRv),
+                tooltip = waitingRv and "Already arrived at your rendezvous point - go meet them to trade."
+                    or (enRoute and "Already travelling to your coordinates - check your World Map for their route." or nil),
+                response = function()
+                    return Topics.RequestRouteToPlayer(traderID, {
+                        bond = relationship and relationship.bond or 0,
+                    })
+                end,
+                order = 15,
+            }
+            if enRoute then
+                choices[#choices + 1] = {
+                    id = "cancel_rendezvous",
+                    text = "Call off the meet (don't come)",
+                    utterance = "Call it off - don't head my way after all.",
+                    tooltip = "Politely cancel the detour before they arrive (avoids wasting their time).",
+                    response = function() return Topics.CancelRendezvous(traderID) end,
+                    order = 16,
+                }
+            end
         end
         -- Gamified haggle choices: hovering highlights live green acceptance
         -- zones on Core's unified 2D Relationship Graph.

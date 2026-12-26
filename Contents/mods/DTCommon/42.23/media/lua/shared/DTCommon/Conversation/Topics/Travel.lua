@@ -206,6 +206,9 @@ return function(TopicRegistry)
         priority = P.TOPIC - 10,
         suggest = false,
         utterances = {
+            "Where are you",
+            "Where are you right now",
+            "What is your location",
             "Whereabouts",
             "Routes",
             "Route",
@@ -214,7 +217,19 @@ return function(TopicRegistry)
             "What route",
             "Where are you travelling",
         },
-        handler = destHandler,
+        handler = function(ctx)
+            local Topics = DTCommon and DTCommon.TraderConvoTopics or nil
+            local Context = DTCommon and DTCommon.TraderConvoContext or nil
+            local rec = Context and type(Context.RecordFor) == "function"
+                and Context.RecordFor(ctx.traderID) or nil
+            if Topics and type(Topics.WhereaboutsResponse) == "function" then
+                return {
+                    text = Topics.WhereaboutsResponse(ctx.traderID, rec, ctx),
+                    branch = "WHEREABOUTS_RECEIVED",
+                }
+            end
+            return destHandler(ctx)
+        end,
     })
 
     TopicRegistry.Register({
