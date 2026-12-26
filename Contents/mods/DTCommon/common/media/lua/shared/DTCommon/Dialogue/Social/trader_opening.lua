@@ -93,6 +93,21 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_open_trader_radio_nearby",
+                when = { role = "trader", channel = "radio", nearbyLive = true },
+                lines = {
+                    "Wait - I can see you right down the road! Save the battery and step up to the pack.",
+                    "You're practically standing next to the caravan - put the handset down and browse in person.",
+                },
+            },
+            {
+                id = "dt_open_guard_radio_nearby",
+                when = { role = "guard", channel = "radio", nearbyLive = true },
+                lines = {
+                    "I'm twenty paces from you - save the radio channel and just walk over.",
+                },
+            },
+            {
                 id = "dt_open_trader_radio_weak",
                 when = { role = "trader", channel = "radio", signal = "weak" },
                 lines = {
