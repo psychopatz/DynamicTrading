@@ -65,7 +65,7 @@ function Choices.BuildAboutYouSubmenu(context, knowledge, canonicalName, canonic
         if order then
             choices[#choices + 1] = {
                 id = "core." .. tostring(definition.id),
-                text = definition.labelFallback or definition.id,
+                text = definition.utteranceFallback or definition.labelFallback or definition.id,
                 next = "about_you",
                 suppressNextPrompt = true,
                 response = function()
@@ -90,7 +90,9 @@ function Choices.BuildAboutYouSubmenu(context, knowledge, canonicalName, canonic
     if options.hideBackout ~= true and options.allowBackout ~= false then
         choices[#choices + 1] = {
             id = "about_you_back",
-            text = "Let's talk about something else.",
+            kind = "ui_utility",
+            text = "Back to topics",
+            log = false,
             isBackout = true,
             next = "landing",
             suppressNextPrompt = true,
@@ -103,10 +105,8 @@ end
 function Choices.BuildIdentityExchange(context, knowledge, canonicalName, canonicalParts, options)
     options = type(options) == "table" and options or {}
     local playerName = Identity.ResolveLocalPlayerName(context)
-    local realLabel = playerName ~= ""
-        and ("Say your real name (" .. playerName .. ")")
-        or "Say your real name"
-    local realUtterance = playerName ~= "" and ("I'm " .. playerName) or nil
+    local realUtterance = playerName ~= "" and ("I'm " .. playerName .. ".") or "I'll tell you my real name."
+    local realLabel = "[Truth] " .. realUtterance
     local choices = {
         {
             id = "identity.choice.real_name",
@@ -128,7 +128,7 @@ function Choices.BuildIdentityExchange(context, knowledge, canonicalName, canoni
         },
         {
             id = "identity.choice.fake_name",
-            text = "Give a fake name",
+            text = "[Bluff] You can call me Sam.",
             utterance = "You can call me Sam.",
             response = function()
                 local reply = Identity.SubmitExchange(
@@ -146,7 +146,7 @@ function Choices.BuildIdentityExchange(context, knowledge, canonicalName, canoni
         },
         {
             id = "identity.choice.refuse_name",
-            text = "Don't tell your name",
+            text = "[Refuse] I'd rather not say.",
             utterance = "I'd rather not say.",
             response = function()
                 local reply = Identity.SubmitExchange(
@@ -165,7 +165,9 @@ function Choices.BuildIdentityExchange(context, knowledge, canonicalName, canoni
     if options.hideBackout ~= true and options.allowBackout ~= false then
         choices[#choices + 1] = {
             id = "identity_exchange_back",
-            text = "Let's talk about something else.",
+            kind = "ui_utility",
+            text = "Back to topics",
+            log = false,
             isBackout = true,
             next = "landing",
             suppressNextPrompt = true,
@@ -423,7 +425,7 @@ function Choices.BuildLandingChoices(liveCtx, params)
         end
         choices[#choices + 1] = {
             id = "dt.story.market_talk",
-            text = "Talk market and supply routes",
+            text = "How's the market looking out on the roads?",
             utterance = "How's the market looking out on the roads?",
             log = false,
             suppressNextPrompt = true,
@@ -434,7 +436,7 @@ function Choices.BuildLandingChoices(liveCtx, params)
         }
         choices[#choices + 1] = {
             id = "dt.story.road_checkin",
-            text = "Catch up - how are you holding up?",
+            text = "How are you holding up out there?",
             utterance = "How are you holding up out there?",
             log = false,
             suppressNextPrompt = true,
@@ -500,7 +502,7 @@ function Choices.BuildLandingChoices(liveCtx, params)
             if enRoute then
                 choices[#choices + 1] = {
                     id = "cancel_rendezvous",
-                    text = "Call off the meet (don't come)",
+                    text = "Call it off - don't head my way after all.",
                     utterance = "Call it off - don't head my way after all.",
                     tooltip = "Politely cancel the detour before they arrive (avoids wasting their time).",
                     response = function() return Topics.CancelRendezvous(traderID) end,
@@ -518,9 +520,9 @@ function Choices.BuildLandingChoices(liveCtx, params)
         if mode ~= "radio" and haggleSvc and type(haggleSvc.Attempt) == "function" then
             local traderTraits = (liveRec and (liveRec.traits or (liveRec.ca and liveRec.ca.traits))) or nil
             local haggleOptions = {
-                { id = "dt.haggle.fair", text = "Ask for a small discount (-8%%)", discount = 0.08, order = 67 },
-                { id = "dt.haggle.bold", text = "Push for a better deal (-20%%)", discount = 0.20, order = 68 },
-                { id = "dt.haggle.greedy", text = "Demand a steep cut (-35%%)", discount = 0.35, order = 69 },
+                { id = "dt.haggle.fair", text = "[Haggle] Any chance you can knock 8% off?", discount = 0.08, order = 67 },
+                { id = "dt.haggle.bold", text = "[Haggle] Give me 20% off and we've got a deal.", discount = 0.20, order = 68 },
+                { id = "dt.haggle.greedy", text = "[Haggle] Cut 35% off that price.", discount = 0.35, order = 69 },
             }
             for hi = 1, #haggleOptions do
                 local opt = haggleOptions[hi]

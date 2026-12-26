@@ -70,7 +70,7 @@ Stories.Define({
     choices = {
         {
             id = "fair_deal",
-            label = "Respect their work - offer fair barter",
+            label = "Long as the gear's solid, I'm happy to pay a fair price. Rough roads out there.",
             say = {
                 "Long as the gear's solid, I'm happy to pay a fair price. Rough roads out there.",
                 "You haul supplies through this mess, you earn your cut. Let's make a fair deal.",
@@ -113,7 +113,7 @@ Stories.Define({
         },
         {
             id = "haggle_firm",
-            label = "Haggle firmly - drive a sharp bargain",
+            label = "[Haggle] I know what supplies are worth out here. Cut the padding and give me real numbers.",
             say = {
                 "I know what supplies are worth out here. Cut the padding and give me real numbers.",
                 "Skip the tourist markup and give me honest numbers.",
@@ -148,7 +148,7 @@ Stories.Define({
         },
         {
             id = "road_intel",
-            label = "Swap road intel first",
+            label = "Before we open bags - anything nasty on the roads you came through?",
             say = {
                 "Before we open bags - anything nasty on the roads you came through?",
                 "How's the highway looking? Tell me what you saw before we deal.",
@@ -175,7 +175,7 @@ Stories.Define({
         },
         {
             id = "accuse_gouging",
-            label = "Call out their prices as a rip-off",
+            label = "Half the traders on these roads are vultures charging double for scrap.",
             say = {
                 "Half the traders on these roads are vultures charging double for scrap.",
                 "These prices are highway robbery without the gun.",
@@ -190,7 +190,7 @@ Stories.Define({
                     choices = {
                         {
                             id = "apologize_trader",
-                            label = "Walk it back - keep trade open",
+                            label = "[Apologize] Alright, that was out of line. Been a long week - let's just trade.",
                             say = { "Alright, that was out of line. Been a long week - let's just trade." },
                             aiBias = { forgiveness = 2, compassion = 1, friend = 1 },
                             replies = {
@@ -206,7 +206,7 @@ Stories.Define({
                         },
                         {
                             id = "pragmatic_look_anyway",
-                            label = "Drop the argument - just look at the stock",
+                            label = "[Firm] Skip the lecture. Open the pack and let the gear speak for itself.",
                             say = { "Skip the lecture. Open the pack and let the gear speak for itself." },
                             aiBias = { tactical = 2, materialism = 2, caution = 1 },
                             replies = {
@@ -222,7 +222,7 @@ Stories.Define({
                         },
                         {
                             id = "walk_away_clash",
-                            label = "Double down and walk off",
+                            label = "[Dismiss] Keep your overpriced junk. Plenty of other folks willing to deal.",
                             say = { "Keep your overpriced junk. Plenty of other folks willing to deal." },
                             aiBias = { aggression = 2, rival = 2, nemesis = 2, forgiveness = -1 },
                             replies = {
@@ -306,7 +306,7 @@ Stories.Define({
     choices = {
         {
             id = "mkt_offer_supply",
-            label = "Offer to supply what settlements need",
+            label = "[Offer] Tell me what's running short and I'll keep an eye out on my runs.",
             say = {
                 "Tell me what's running short and I'll keep an eye out on my runs.",
                 "If folks are paying extra for certain gear, point me at the shortlist.",
@@ -321,7 +321,7 @@ Stories.Define({
                     choices = {
                         {
                             id = "mkt_open_pack_now",
-                            label = "Trade right now",
+                            label = "Might already have some of it in my bag. Let's look.",
                             say = { "Might already have some of it in my bag. Let's look." },
                             aiBias = { materialism = 2, forthcoming = 1 },
                             replies = {
@@ -330,7 +330,7 @@ Stories.Define({
                         },
                         {
                             id = "mkt_summon_later",
-                            label = "Ask them to swing by your camp later",
+                            label = "Swing by our spot on your next loop - we'll have a haul ready.",
                             say = { "Swing by our spot on your next loop - we'll have a haul ready." },
                             aiBias = { loyalty = 2, sociability = 2, tactical = 1 },
                             replies = {
@@ -339,7 +339,7 @@ Stories.Define({
                         },
                         {
                             id = "mkt_keep_in_mind",
-                            label = "Keep it in mind for later",
+                            label = "Got it. I'll flag you down once I turn some up.",
                             say = { "Got it. I'll flag you down once I turn some up." },
                             aiBias = { caution = 2, guarded = 1 },
                             replies = {
@@ -359,7 +359,7 @@ Stories.Define({
         },
         {
             id = "mkt_swap_rumor",
-            label = "Trade local road info for market tips",
+            label = "I'll tell you which roads are clear if you tell me where prices are spiking.",
             say = {
                 "I'll tell you which roads are clear if you tell me where prices are spiking.",
                 "Information's currency too - let's swap notes.",
@@ -378,7 +378,7 @@ Stories.Define({
         },
         {
             id = "mkt_skeptical",
-            label = "Call out trader panic pricing",
+            label = "[Haggle] Sounds like traders talking up shortages just to pad their cut.",
             say = {
                 "Sounds like traders talking up shortages just to pad their cut.",
                 "Every merchant claims there's a shortage right before raising prices.",

@@ -31,7 +31,7 @@ local okTR, CoreTradeRegistry = pcall(require, "PsychopatzCore/Actors/Psychopatz
 if okTR and type(CoreTradeRegistry) == "table" and type(CoreTradeRegistry.Register) == "function" then
     CoreTradeRegistry.Register("dt.merchant", {
         kind = "merchant",
-        label = "Trade with Merchant",
+        label = "Let's trade.",
         ownerMod = "DynamicTrading",
         priority = 100,
         matches = function(ctx)
@@ -61,7 +61,7 @@ if okTR and type(CoreTradeRegistry) == "table" and type(CoreTradeRegistry.Regist
 
     CoreTradeRegistry.Register("dt.caravan_guard_referral", {
         kind = "referral",
-        label = "Ask about the Merchant",
+        label = "Who's running this caravan?",
         ownerMod = "DynamicTrading",
         priority = 90,
         matches = function(ctx)
