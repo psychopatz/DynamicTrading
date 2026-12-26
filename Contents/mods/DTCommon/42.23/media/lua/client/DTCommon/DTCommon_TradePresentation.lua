@@ -218,8 +218,9 @@ Presentations.Register("DTCommon", {
                     provider = pending.provider,
                 })
             end,
-            commit = function(_, buyRows, sellRows)
-                return client.SubmitTradeBasket(traderID, buyRows, sellRows)
+            allowShortfallGift = true,
+            commit = function(_, buyRows, sellRows, commitOpts)
+                return client.SubmitTradeBasket(traderID, buyRows, sellRows, commitOpts)
             end,
             onClose = function(tradeStats)
                 local convo = PsychopatzCore and PsychopatzCore.Conversation or nil
@@ -230,11 +231,13 @@ Presentations.Register("DTCommon", {
                     if session then
                         local ctx = view.spec and view.spec.context or nil
                         local rel = ctx and ctx.relationship or nil
-                        local line = DialogueLines.PostTradeReaction(
-                            rel,
-                            tradeStats,
-                            tostring(traderID) .. ":" .. tostring(tradeStats and tradeStats.trades or 0)
-                        )
+                        local line = (type(tradeStats) == "table" and type(tradeStats.lastGiftThankYouLine) == "string"
+                            and tradeStats.lastGiftThankYouLine ~= "" and tradeStats.lastGiftThankYouLine)
+                            or DialogueLines.PostTradeReaction(
+                                rel,
+                                tradeStats,
+                                tostring(traderID) .. ":" .. tostring(tradeStats and tradeStats.trades or 0)
+                            )
                         if line and line ~= "" then
                             if type(session.queueMessage) == "function" then
                                 session:queueMessage("npc", { text = line, fallback = line })

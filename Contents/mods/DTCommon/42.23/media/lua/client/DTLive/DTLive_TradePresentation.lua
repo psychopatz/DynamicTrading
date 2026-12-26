@@ -67,9 +67,10 @@ Presentations.Register("DTLive", {
                 requestSnapshot = function()
                     return client.RequestSnapshot(traderID)
                 end,
-                commit = function(_, buyRows, sellRows)
+                allowShortfallGift = true,
+                commit = function(_, buyRows, sellRows, commitOpts)
                     return client.SubmitTradeBasket(
-                        traderID, buyRows, sellRows)
+                        traderID, buyRows, sellRows, commitOpts)
                 end,
                 onClose = function()
                     local convo = PsychopatzCore and PsychopatzCore.Conversation or nil

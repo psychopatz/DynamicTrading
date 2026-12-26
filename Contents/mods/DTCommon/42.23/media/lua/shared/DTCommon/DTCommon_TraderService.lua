@@ -219,6 +219,14 @@ function Service.Snapshot(traderID, player, accessOptions)
     if player and Policy and type(Policy.QuerySocialProjection) == "function" then
         snapshot.social = Policy.QuerySocialProjection(record, player)
     end
+    local rvSnap = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
+    if rvSnap and type(rvSnap.GetContractProgress) == "function" then
+        local rvActorID = (record and record.ca and record.ca.actorID) or traderID
+        local prog = rvSnap.GetContractProgress(rvActorID) or rvSnap.GetContractProgress(traderID)
+        if type(prog) == "table" and prog.active == true then
+            snapshot.rendezvousQuota = prog
+        end
+    end
     local tEnd = nowMs()
     Service.LastSnapshotTiming = {
         totalMs = math.max(0, tEnd - t0),
@@ -284,9 +292,17 @@ function Service.ExecuteTradeBasket(player, request)
     if netTotal > 0 and Internal.currencyCount(physical) < netTotal then
         return failure(traderID, "BASKET", "insufficient_money")
     end
-    if netTotal < 0 and integer(record.b, 0) < math.abs(netTotal) then
-        return failure(traderID, "BASKET", "trader_budget_exhausted")
+    local availableBudget = integer(record.b, 0)
+    local shortfall = (netTotal < 0) and math.max(0, math.abs(netTotal) - availableBudget) or 0
+    local acceptShortfallAsGift = request.acceptShortfallAsGift == true
+    if shortfall > 0 and not acceptShortfallAsGift then
+        local fail = failure(traderID, "BASKET", "trader_budget_exhausted")
+        fail.availableBudget = availableBudget
+        fail.shortfall = shortfall
+        return fail
     end
+    local cashPayout = (netTotal < 0) and math.min(math.abs(netTotal), availableBudget) or 0
+    local giftedShortfall = (shortfall > 0 and acceptShortfallAsGift) and shortfall or 0
     local capacityOK, capacityReason = Internal.validateBuyCapacity(
         physical, stock, player, buySelections, sellSelections)
     if not capacityOK then return failure(traderID, "BASKET", capacityReason) end
@@ -332,14 +348,14 @@ function Service.ExecuteTradeBasket(player, request)
     end
 
     local stockMod = Internal.getStock()
-    if netTotal < 0 then
+    if netTotal < 0 and cashPayout > 0 then
         local moneyRecord
         moneyRecord, reason = stockMod.EncodeItem(DTCommon.MONEY_FULL_TYPE, 1)
         if not moneyRecord then
             local rolled = Internal.restoreAll(physical, currencyDetails, addedCurrency, buyTransfers, sellTransfers)
             return failure(traderID, "BASKET", rolled and reason or "rollback_failed")
         end
-        local added, addReason = physical:add(moneyRecord, math.abs(netTotal))
+        local added, addReason = physical:add(moneyRecord, cashPayout)
         if not added then
             local rolled = Internal.restoreAll(physical, currencyDetails, addedCurrency, buyTransfers, sellTransfers)
             return failure(traderID, "BASKET", rolled and addReason or "rollback_failed")
@@ -350,7 +366,11 @@ function Service.ExecuteTradeBasket(player, request)
     local previousBudget = integer(record.b, 0)
     local previousVersion = integer(record.v, 0)
     local previousInventory = record.i
-    record.b = math.max(0, previousBudget + netTotal)
+    if netTotal < 0 then
+        record.b = math.max(0, previousBudget - cashPayout)
+    else
+        record.b = math.max(0, previousBudget + netTotal)
+    end
     record.v = previousVersion + 1
     local saved, saveReason = Storage.SaveInventory(record, stock)
     if not saved then
@@ -364,7 +384,7 @@ function Service.ExecuteTradeBasket(player, request)
     stockMod.SaveAndTransmit()
     Internal.applyPostTradeEffects(
         traderID, record, player, requestID, pricingContext,
-        buyRows, sellRows, buyTotal, sellTotal, netTotal
+        buyRows, sellRows, buyTotal, sellTotal, netTotal, giftedShortfall
     )
     local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
     if rv and type(rv.RecordProgress) == "function" then
@@ -375,6 +395,20 @@ function Service.ExecuteTradeBasket(player, request)
         pcall(rv.RecordProgress, (record and record.ca and record.ca.actorID) or traderID,
             grossVolume, nowHours, { traderID = traderID, player = player, grossVolume = grossVolume })
     end
+    local giftThankYouLine = nil
+    if giftedShortfall > 0 then
+        if cashPayout > 0 then
+            giftThankYouLine = string.format(
+                "I appreciate you letting the remaining $%d slide - won't forget the favor.",
+                giftedShortfall
+            )
+        else
+            giftThankYouLine = string.format(
+                "Giving me $%d worth of gear for free? You're a lifesaver - I owe you one.",
+                giftedShortfall
+            )
+        end
+    end
     local snapshot, snapshotReason = Service.Snapshot(traderID, player)
     return {
         accepted = true,
@@ -383,6 +417,9 @@ function Service.ExecuteTradeBasket(player, request)
         requestID = requestID,
         buyRows = buyRows,
         sellRows = sellRows,
+        cashPayout = cashPayout,
+        giftedShortfall = giftedShortfall,
+        giftThankYouLine = giftThankYouLine,
         buyTotal = buyTotal,
         sellTotal = sellTotal,
         totalValue = netTotal,

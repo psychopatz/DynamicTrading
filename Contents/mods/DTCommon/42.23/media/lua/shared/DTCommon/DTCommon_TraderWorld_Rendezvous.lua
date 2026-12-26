@@ -46,15 +46,27 @@ local function playerIdentityInfo(player)
     return pKey, pName
 end
 
-local function computeMinRendezvousValue(dist)
+local function computeMinRendezvousValue(record, dist, rel, pKey)
+    local Terms = DTCommon and DTCommon.RendezvousTerms or nil
+    local bond = (type(rel) == "table" and tonumber(rel.bond or rel.approval)) or 0
+    if Terms and type(Terms.ComputeMinQuota) == "function" then
+        return Terms.ComputeMinQuota(record, dist, {
+            bond = bond,
+            playerKey = pKey,
+        })
+    end
+    local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
+    if rv and type(rv.ComputeMinQuota) == "function" then
+        return rv.ComputeMinQuota(dist, { bond = bond })
+    end
     local scale = 1.0
     local gw = DTCommon and DTCommon.MarketSenseGateway or nil
     if gw and type(gw.GetPriceScaleFactor) == "function" then
         local ok, s = pcall(gw.GetPriceScaleFactor)
         if ok and tonumber(s) and tonumber(s) > 0 then scale = tonumber(s) end
     end
-    local base = math.max(40, math.floor((tonumber(dist) or 0) * 0.15))
-    return math.max(20, math.floor(base * scale + 0.5))
+    local base = math.max(30, math.floor(20 + math.sqrt(math.max(0, tonumber(dist) or 0) / 50) * 10))
+    return math.max(20, math.floor((base * scale) / 5 + 0.5) * 5)
 end
 
 function World.MarkRendezvousArrived(traderID, now, opts)
@@ -227,7 +239,7 @@ function World.RouteToPosition(traderID, position, spec)
             destination = destPos,
             detourDistance = dist,
             nowHours = now,
-            minExpectedValue = computeMinRendezvousValue(dist),
+            minExpectedValue = computeMinRendezvousValue(record, dist, rel, pKey),
         })
         if alreadyWaiting and type(rv.MarkArrived) == "function" then
             rv.MarkArrived(actorID, now)

@@ -166,7 +166,7 @@ function Service.MarkSettlementVisit(traderID, options)
     }
 end
 
-function I.applyPostTradeEffects(traderID, record, player, requestID, pricingContext, buyRows, sellRows, buyTotal, sellTotal, netTotal)
+function I.applyPostTradeEffects(traderID, record, player, requestID, pricingContext, buyRows, sellRows, buyTotal, sellTotal, netTotal, giftedShortfall)
     if pricingContext and pricingContext.settlementID then
         local marketSvc = rawget(DTCommon, "SettlementMarket")
         if marketSvc and type(marketSvc.ApplyTradeFlow) == "function" then
@@ -260,8 +260,14 @@ function I.applyPostTradeEffects(traderID, record, player, requestID, pricingCon
         end
     end
     if I.Policy and type(I.Policy.RecordTradeEvent) == "function" then
+        local giftVal = math.max(0, math.floor(tonumber(giftedShortfall) or 0))
         pcall(I.Policy.RecordTradeEvent, record, player, {
-            requestID = requestID, totalValue = netTotal, buyTotal = buyTotal, sellTotal = sellTotal,
+            requestID = requestID,
+            totalValue = netTotal,
+            buyTotal = buyTotal,
+            sellTotal = sellTotal,
+            giftOrFavor = giftVal >= 5,
+            giftValue = giftVal,
         })
     end
 end

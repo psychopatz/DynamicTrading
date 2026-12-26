@@ -477,10 +477,11 @@ function Choices.BuildLandingChoices(liveCtx, params)
                     bond = relationship and relationship.bond or 0,
                 })
             end
+            local summonQuota = terms and (tonumber(terms.minQuota or terms.fee) or 0) or 0
             local summonLabel = waitingRv and "Waiting at your coordinates"
                 or (enRoute and "Heading your way (en route)"
-                    or (terms and terms.fee > 0
-                        and ("Can you head my way? ($" .. tostring(terms.fee) .. " detour)")
+                    or (summonQuota > 0
+                        and ("Can you head my way? (min $" .. tostring(summonQuota) .. " trade)")
                         or "Can you head my way to trade?"))
             choices[#choices + 1] = {
                 id = "summon_trader",

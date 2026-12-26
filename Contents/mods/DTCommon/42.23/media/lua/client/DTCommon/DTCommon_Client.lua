@@ -141,12 +141,13 @@ function Client.SubmitTrade(traderID, operation, fullType, quantity)
     return true
 end
 
-function Client.SubmitTradeBasket(traderID, buyRows, sellRows)
+function Client.SubmitTradeBasket(traderID, buyRows, sellRows, opts)
     local current = player()
     local snapshot = Client.Snapshots[tostring(traderID or "")]
     if not current or not snapshot or type(sendClientCommand) ~= "function" then
         return false, "trade_transport_unavailable"
     end
+    opts = type(opts) == "table" and opts or {}
     Client.RequestSerial = Client.RequestSerial + 1
     local access = Client.AccessContext[tostring(traderID or "")] or {}
     log("INFO", "trade_basket_request trader=" .. tostring(traderID)
@@ -158,6 +159,7 @@ function Client.SubmitTradeBasket(traderID, buyRows, sellRows)
         traderID = tostring(traderID),
         buyRows = buyRows or {},
         sellRows = sellRows or {},
+        acceptShortfallAsGift = opts.acceptShortfallAsGift == true,
         observedStockVersion = snapshot.stockVersion,
         observedQuoteRevision = snapshot.quoteRevision,
         mode = access.accessMode or access.mode,

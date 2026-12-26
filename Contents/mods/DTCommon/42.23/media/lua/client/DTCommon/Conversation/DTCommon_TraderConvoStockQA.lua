@@ -297,4 +297,29 @@ function StockQA.AnswerSpecificBuyingQuery(traderID, context, rawText)
     return "Yeah, I can take " .. name .. " off your hands if it's in decent shape."
 end
 
+-- Plug trader stock into Core's reusable NPC inventory autocomplete provider.
+do
+    local ac = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.Semantics
+        and PsychopatzCore.ConvoEngine.Semantics.Autocomplete or nil
+    if ac and type(ac.RegisterNpcInventoryProvider) == "function" then
+        ac.RegisterNpcInventoryProvider("dtcommon.trader_stock", function(options)
+            local ctx = type(options) == "table" and options.context or nil
+            local traderID = (type(ctx) == "table" and (ctx.traderID or ctx.targetID))
+                or (type(options) == "table" and options.traderID) or nil
+            if not traderID or tostring(traderID) == "" then return nil end
+            local rows = collectStockRows(tostring(traderID))
+            if type(rows) ~= "table" or #rows == 0 then return nil end
+            local out = {}
+            for i = 1, #rows do
+                local name = rows[i] and rows[i].name
+                if name and tostring(name) ~= "" then
+                    out[#out + 1] = tostring(name)
+                end
+            end
+            return out
+        end)
+    end
+end
+
 return StockQA
