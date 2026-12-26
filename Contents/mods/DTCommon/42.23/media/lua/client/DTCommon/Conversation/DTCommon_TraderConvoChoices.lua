@@ -427,8 +427,8 @@ function Choices.BuildLandingChoices(liveCtx, params)
             utterance = "How's the market looking out on the roads?",
             log = false,
             suppressNextPrompt = true,
-            action = function(_, sessionObj)
-                openTraderStory("dt.trader.market_negotiation", sessionObj)
+            action = function(_, source, sessionObj)
+                openTraderStory("dt.trader.market_negotiation", sessionObj or source)
             end,
             order = 46,
         }
@@ -438,8 +438,8 @@ function Choices.BuildLandingChoices(liveCtx, params)
             utterance = "How are you holding up out there?",
             log = false,
             suppressNextPrompt = true,
-            action = function(_, sessionObj)
-                openTraderStory("core.social.bond_checkin", sessionObj)
+            action = function(_, source, sessionObj)
+                openTraderStory("core.social.bond_checkin", sessionObj or source)
             end,
             order = 47,
         }
