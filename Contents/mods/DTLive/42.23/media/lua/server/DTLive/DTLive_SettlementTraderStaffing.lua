@@ -30,8 +30,13 @@ local function compareCandidateByPriorityAndID(left, right)
     end
     return left.npcID < right.npcID
 end
-local Factions = PNC.Factions
-local Core = PNC.Core
+local function getFactions()
+    return PNC and PNC.Factions or nil
+end
+
+local function getCore()
+    return PNC and PNC.Core or nil
+end
 
 -- Archetypes that are expected to keep a trader. Looter camps stay
 -- coercion-only, and the mobile `trader` archetype is staffed by its own role
@@ -60,23 +65,27 @@ local PROMOTION_PRIORITY = {
 }
 
 local function logInfo(message)
-    if Core and type(Core.LogInfo) == "function" then
-        Core.LogInfo(message)
+    local core = getCore()
+    if core and type(core.LogInfo) == "function" then
+        core.LogInfo(message)
     end
 end
 
 local function logWarn(message)
-    if Core and type(Core.LogWarn) == "function" then
-        Core.LogWarn(message)
+    local core = getCore()
+    if core and type(core.LogWarn) == "function" then
+        core.LogWarn(message)
     end
 end
 
 local function authority()
-    if Core and type(Core.IsAuthority) == "function" then
-        return Core.IsAuthority() == true
-    end
-    if not Factions or type(Factions.List) ~= "function" then
+    local factions = getFactions()
+    if not factions or type(factions.List) ~= "function" then
         return false
+    end
+    local core = getCore()
+    if core and type(core.IsAuthority) == "function" then
+        return core.IsAuthority() == true
     end
     return true
 end
@@ -128,8 +137,9 @@ local function isEligible(faction)
     if not ELIGIBLE_ARCHETYPES[faction.archetypeID] then
         return false, "archetype_not_eligible"
     end
-    if Factions.IsMobileGroup
-        and Factions.IsMobileGroup(faction)
+    local factions = getFactions()
+    if factions and factions.IsMobileGroup
+        and factions.IsMobileGroup(faction)
     then
         return false, "mobile_group"
     end
@@ -139,13 +149,14 @@ end
 -- The trader of a settlement, or nil. Consumers (for example a trading mod)
 -- should ask this instead of predicting role positions themselves.
 function Staffing.TraderMember(factionID)
+    local factions = getFactions()
     local members
     local index
     local member
-    if not Factions or type(Factions.GetMembers) ~= "function" then
+    if not factions or type(factions.GetMembers) ~= "function" then
         return nil
     end
-    members = Factions.GetMembers(factionID)
+    members = factions.GetMembers(factionID)
     for index = 1, #(type(members) == "table" and members or {}) do
         member = members[index]
         if roleOf(member) == TRADER_ROLE then
@@ -170,7 +181,11 @@ end
 -- Deterministic candidate order: unassigned roles first, then the least
 -- specialized remaining role, then the stable npc id.
 local function promotionCandidate(factionID)
-    local members = Factions.GetMembers(factionID)
+    local factions = getFactions()
+    if not factions or type(factions.GetMembers) ~= "function" then
+        return nil
+    end
+    local members = factions.GetMembers(factionID)
     local candidates = {}
     local index
     local member
@@ -209,7 +224,9 @@ function Staffing.EnsureTrader(factionID, at)
     local ok
     local roleReason
     if not authority() then return false, "not_authority" end
-    faction = Factions.Get and Factions.Get(factionID) or nil
+    local factions = getFactions()
+    if not factions then return false, "factions_unavailable" end
+    faction = factions.Get and factions.Get(factionID) or nil
     eligible, reason = isEligible(faction)
     if not eligible then return false, reason end
     if Staffing.TraderMember(factionID) then
@@ -220,10 +237,10 @@ function Staffing.EnsureTrader(factionID, at)
     end
     candidate = promotionCandidate(factionID)
     if not candidate then return false, "no_candidate" end
-    if type(Factions.SetNPCRole) ~= "function" then
+    if type(factions.SetNPCRole) ~= "function" then
         return false, "role_service_unavailable"
     end
-    ok, roleReason = Factions.SetNPCRole(candidate, TRADER_ROLE)
+    ok, roleReason = factions.SetNPCRole(candidate, TRADER_ROLE)
     if not ok and roleReason ~= "unchanged" then
         return false, roleReason or "trader_assignment_failed"
     end
@@ -255,7 +272,8 @@ function Staffing.Reconcile(at)
         return summary
     end
     at = worldAge(at)
-    factions = Factions.List()
+    local factionsSvc = getFactions()
+    factions = factionsSvc and factionsSvc.List and factionsSvc.List() or {}
     for index = 1, #(type(factions) == "table" and factions or {}) do
         factionID = factions[index].id
         summary.scanned = summary.scanned + 1
