@@ -266,6 +266,50 @@ function World.AdvanceTrader(traderID, now)
     return started and "departed" or nil, startReason
 end
 
+-- Reconstructs any active rendezvous contract from persisted `ca.route` on load
+-- (handles saves created before the Core `rendezvous` shard existed).
+function World.ReconcileRendezvousContracts(now)
+    if not authority() or not Service or type(Service.ForEach) ~= "function" then return 0 end
+    local rv = actorRendezvous()
+    if not rv or type(rv.StartContract) ~= "function" or type(rv.FindContractByTarget) ~= "function" then
+        return 0
+    end
+    now = worldAge(now)
+    local restored = 0
+    Service.ForEach(function(traderID, record)
+        if type(record) ~= "table" then return end
+        local ca = type(record.ca) == "table" and record.ca or nil
+        local route = ca and type(ca.route) == "table" and ca.route or nil
+        if not route or route.active ~= true then return end
+        local kind = tostring(route.kind or ca.journeyKind or "")
+        if kind ~= "rendezvous" then return end
+        local actorID = tostring(ca.actorID or traderID)
+        if rv.FindContractByTarget(actorID) ~= nil or rv.FindContractByTarget(traderID) ~= nil then
+            return
+        end
+        rv.StartContract({
+            contractID = route.journeyID or ca.journeyID or ("rendezvous:" .. tostring(traderID)),
+            actorID = actorID,
+            targetID = tostring(traderID),
+            playerKey = tostring(route.playerKey or "player:local"),
+            domain = "dynamic_trading",
+            destination = type(route.destination) == "table" and route.destination or nil,
+            detourDistance = tonumber(route.distance) or 300,
+            nowHours = tonumber(route.startedAt) or now,
+            minExpectedValue = math.max(0, tonumber(route.minQuota) or 0),
+            promisedFee = math.max(0, tonumber(route.promisedFee) or 0),
+            promisedItemSelector = route.promisedItemSelector,
+            promisedItemLabel = route.promisedItemLabel,
+            force = true,
+        })
+        if route.waiting == true and type(rv.MarkArrived) == "function" then
+            rv.MarkArrived(actorID, tonumber(route.arrivedAt) or now)
+        end
+        restored = restored + 1
+    end)
+    return restored
+end
+
 function World.Tick(force, now, options)
     options = type(options) == "table" and options or {}
     local summary = {
@@ -279,6 +323,10 @@ function World.Tick(force, now, options)
     now = worldAge(now)
 
     local rv = actorRendezvous()
+    if not World._rendezvousReconciled then
+        World._rendezvousReconciled = true
+        pcall(World.ReconcileRendezvousContracts, now)
+    end
     if rv and type(rv.EvaluateAllExpiries) == "function" then
         rv.EvaluateAllExpiries(now)
     end

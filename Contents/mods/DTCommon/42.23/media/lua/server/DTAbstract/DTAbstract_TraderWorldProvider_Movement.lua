@@ -67,10 +67,11 @@ function M.Attach(Provider, I)
             startAt = now,
         }
         local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
-        if target.kind == "SETTLEMENT" and sw and sw.RoutePlanner
-            and type(sw.RoutePlanner.Plan) == "function" and origin
-        then
-            local okPlan, plan = pcall(sw.RoutePlanner.Plan, world, origin, target)
+        if sw and sw.RoutePlanner and type(sw.RoutePlanner.PlanRoute) == "function" and origin then
+            local okPlan, plan = pcall(sw.RoutePlanner.PlanRoute, origin, target, {
+                archetype = "TRADER",
+                worldAgeHours = now,
+            })
             if okPlan and type(plan) == "table" then
                 routeSpec.route = plan
             end

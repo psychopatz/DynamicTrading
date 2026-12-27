@@ -566,6 +566,81 @@ local function discoveredTraderFrequencyKhz(traderID)
     return discovered and tonumber(freqKhz) or nil
 end
 
+local function resolveLiveOrAbstractTraderPos(view, actorID)
+    local rec = view and view.record or nil
+    local ca = type(rec) == "table" and type(rec.ca) == "table" and rec.ca or nil
+    local npcID = tostring((rec and (rec.p or rec.l or rec.npcID)) or (ca and ca.npcID) or actorID or "")
+
+    -- 1. Physically spawned live body (ProjectHoomans / DTLive materialized NPC)
+    local pncReg = PNC and PNC.Registry or nil
+    if npcID ~= "" and pncReg then
+        if type(pncReg.GetLiveZombie) == "function" then
+            local okB, body = pcall(pncReg.GetLiveZombie, npcID)
+            if okB and body then
+                local dead = type(body.isDead) == "function" and select(2, pcall(body.isDead, body)) == true
+                if not dead and type(body.getX) == "function" and type(body.getY) == "function" then
+                    local okX, bx = pcall(body.getX, body)
+                    local okY, by = pcall(body.getY, body)
+                    local okZ, bz = type(body.getZ) == "function" and pcall(body.getZ, body) or true, 0
+                    if okX and okY and tonumber(bx) ~= nil and tonumber(by) ~= nil then
+                        return tonumber(bx), tonumber(by), tonumber(bz) or 0, "live", npcID
+                    end
+                end
+            end
+        end
+    end
+
+    -- 2. Replicated live/abstract MP client snapshot (ProjectHoomans Dedicated MP)
+    local snaps = PNC and PNC.Network and PNC.Network.ClientState
+        and (PNC.Network.ClientState.npcSnapshots or PNC.Network.ClientState.snapshots) or nil
+    if npcID ~= "" and type(snaps) == "table" and type(snaps[npcID]) == "table" then
+        local snap = snaps[npcID]
+        if tonumber(snap.x) ~= nil and tonumber(snap.y) ~= nil then
+            local pres = tostring(snap.presenceState or (snap.materialized and "live" or "abstract"))
+            return tonumber(snap.x), tonumber(snap.y), tonumber(snap.z) or 0, pres, npcID
+        end
+    end
+
+    -- 3. Unloaded / abstract PNC.AbstractGroups caravan position (DTLive traveling abstractly)
+    local factionID = rec and rec.g or (ca and ca.factionID) or nil
+    local absGroups = PNC and PNC.AbstractGroups or nil
+    if factionID and absGroups and type(absGroups.FindByFactionID) == "function" then
+        local okG, grp = pcall(absGroups.FindByFactionID, factionID)
+        local loc = okG and type(grp) == "table" and grp.location or nil
+        if type(loc) == "table" and tonumber(loc.x) ~= nil and tonumber(loc.y) ~= nil then
+            return tonumber(loc.x), tonumber(loc.y), tonumber(loc.z) or 0, "abstract", npcID
+        end
+    end
+
+    -- 4. Unloaded PNC.Registry record coordinates
+    if npcID ~= "" and pncReg and type(pncReg.Get) == "function" then
+        local okR, pRec = pcall(pncReg.Get, npcID)
+        if okR and type(pRec) == "table" and tonumber(pRec.x) ~= nil and tonumber(pRec.y) ~= nil then
+            return tonumber(pRec.x), tonumber(pRec.y), tonumber(pRec.z) or 0, "abstract", npcID
+        end
+    end
+
+    -- 5. Core SurvivorWorld time-projected position (DTAbstract & Core journeys)
+    local swClient = coreClient()
+    if swClient and type(swClient.GetProjectedActorPosition) == "function" then
+        local okP, pos = pcall(swClient.GetProjectedActorPosition, actorID)
+        if okP and type(pos) == "table" and tonumber(pos.x) ~= nil and tonumber(pos.y) ~= nil then
+            return tonumber(pos.x), tonumber(pos.y), tonumber(pos.z) or 0, "abstract", npcID
+        end
+    end
+
+    -- 6. Static projected record fallback
+    if type(rec) == "table" and tonumber(rec.x) ~= nil and tonumber(rec.y) ~= nil then
+        return tonumber(rec.x), tonumber(rec.y), tonumber(rec.z) or 0, "abstract", npcID
+    end
+    if type(ca) == "table" and type(ca.position) == "table"
+        and tonumber(ca.position.x) ~= nil and tonumber(ca.position.y) ~= nil
+    then
+        return tonumber(ca.position.x), tonumber(ca.position.y), tonumber(ca.position.z) or 0, "abstract", npcID
+    end
+    return nil, nil, nil, "unknown", npcID
+end
+
 local trackingOK, MapTracking = pcall(require, "PsychopatzCore/World/PsychopatzMapTracking")
 if trackingOK and type(MapTracking) == "table"
     and type(MapTracking.RegisterMetadataProvider) == "function"
@@ -584,15 +659,100 @@ then
                 includeRole = true,
                 provider = view.provider,
             })
+            local tx, ty, tz, presence, npcID = resolveLiveOrAbstractTraderPos(view, actorID)
+            local portraitSpec = nil
+            local okPNC, pncPortrait = pcall(require, "PNC/UI/PNC_ClientPortraitSpec")
+            if okPNC and type(pncPortrait) == "table" and type(pncPortrait.Build) == "function" and npcID ~= "" then
+                local okSpec, built = pcall(pncPortrait.Build, { id = npcID, actorID = actorID }, {
+                    faceOnly = true, includeCurrentClothing = true, clothingMode = "current",
+                })
+                if okSpec and type(built) == "table" then portraitSpec = built end
+            end
             return {
                 category = "trader",
                 label = label,
                 status = traderStatusLabel(view.record),
                 frequencyKhz = discoveredTraderFrequencyKhz(view.traderID),
                 color = TRADER_COLOR,
+                x = tx,
+                y = ty,
+                z = tz,
+                presence = presence,
+                portraitSpec = portraitSpec,
             }
         end,
     })
+end
+
+-- Self-healing client pin sync: ensures any active rendezvous trader (en route
+-- or waiting) is always pinned on Core MapTracking across restarts/reloads,
+-- even on saves created before MapTracking persistence existed.
+function Presentation.ReconcileActiveRendezvousPins()
+    if not (trackingOK and type(MapTracking) == "table" and type(MapTracking.Pin) == "function") then
+        return 0
+    end
+    local service = DTCommon and DTCommon.TraderService or nil
+    if not service or type(service.ForEach) ~= "function" then return 0 end
+    local activeActors = {}
+    local pinnedCount = 0
+    service.ForEach(function(traderID, record)
+        if type(record) ~= "table" then return end
+        local status = tostring(record.s or "")
+        if status == tostring(DTCommon.STATUS_RETIRED or "RETIRED") then return end
+        local ca = type(record.ca) == "table" and record.ca or nil
+        local route = ca and type(ca.route) == "table" and ca.route or nil
+        if not route then return end
+        local isRv = (tostring(route.kind or ca.journeyKind or "") == "rendezvous")
+            and (route.active == true or route.waiting == true)
+        if not isRv then return end
+        local actorID = tostring(ca.actorID or record.p or record.l or "")
+        if actorID == "" then return end
+        activeActors[actorID] = true
+        local existing = type(MapTracking.GetPin) == "function" and MapTracking.GetPin(actorID) or nil
+        if not existing or existing.expiresAtHours ~= nil then
+            local freq = DTCommon and DTCommon.RadioOS and type(DTCommon.RadioOS.GetFrequencyKhz) == "function"
+                and DTCommon.RadioOS.GetFrequencyKhz(traderID) or nil
+            MapTracking.Pin({
+                id = actorID,
+                kind = "actor",
+                actorID = actorID,
+                category = "trader",
+                pinnedBy = "auto_rendezvous",
+                status = traderStatusLabel(record),
+                frequencyKhz = freq,
+                x = tonumber(record.x) or (type(ca.position) == "table" and tonumber(ca.position.x)) or nil,
+                y = tonumber(record.y) or (type(ca.position) == "table" and tonumber(ca.position.y)) or nil,
+                expiresAtHours = nil,
+            })
+            pinnedCount = pinnedCount + 1
+        end
+    end)
+    if type(MapTracking.ListPins) == "function" and type(MapTracking.Unpin) == "function" then
+        local existingRv = MapTracking.ListPins({ pinnedBy = "auto_rendezvous" })
+        for i = 1, #existingRv do
+            local pin = existingRv[i]
+            if pin and not activeActors[tostring(pin.id or "")] then
+                MapTracking.Unpin(pin.id, { onlyPinnedBy = "auto_rendezvous" })
+            end
+        end
+    end
+    return pinnedCount
+end
+
+if Events and not Presentation._rendezvousPinHooksInstalled then
+    Presentation._rendezvousPinHooksInstalled = true
+    local function reconcileHook()
+        pcall(Presentation.ReconcileActiveRendezvousPins)
+    end
+    if Events.OnGameStart and type(Events.OnGameStart.Add) == "function" then
+        Events.OnGameStart.Add(reconcileHook)
+    end
+    if Events.OnCreatePlayer and type(Events.OnCreatePlayer.Add) == "function" then
+        Events.OnCreatePlayer.Add(reconcileHook)
+    end
+    if Events.EveryOneMinute and type(Events.EveryOneMinute.Add) == "function" then
+        Events.EveryOneMinute.Add(reconcileHook)
+    end
 end
 
 return Presentation

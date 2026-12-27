@@ -1,3 +1,4 @@
+if DTAbstract and DTAbstract.Enabled == false then return end
 -- Movement, position projection, release, and record reconciliation for DTAbstract.TraderWorldProvider.
 -- Kahlua2-safe Lua 5.1.
 if PsychopatzCore and PsychopatzCore.RuntimeRole
@@ -66,10 +67,11 @@ function M.Attach(Provider, I)
             startAt = now,
         }
         local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
-        if target.kind == "SETTLEMENT" and sw and sw.RoutePlanner
-            and type(sw.RoutePlanner.Plan) == "function" and origin
-        then
-            local okPlan, plan = pcall(sw.RoutePlanner.Plan, world, origin, target)
+        if sw and sw.RoutePlanner and type(sw.RoutePlanner.PlanRoute) == "function" and origin then
+            local okPlan, plan = pcall(sw.RoutePlanner.PlanRoute, origin, target, {
+                archetype = "TRADER",
+                worldAgeHours = now,
+            })
             if okPlan and type(plan) == "table" then
                 routeSpec.route = plan
             end
@@ -288,6 +290,8 @@ function M.Attach(Provider, I)
                 end
             end
         end
+        -- Clear previousJourneyState on any active conversation hold so closing
+        -- chat NEVER resumes marching toward the player's old destination!
         local hold = Provider._conversationHolds and Provider._conversationHolds[tostring(traderID or "")] or nil
         if type(hold) == "table" then
             hold.previousJourneyState = nil

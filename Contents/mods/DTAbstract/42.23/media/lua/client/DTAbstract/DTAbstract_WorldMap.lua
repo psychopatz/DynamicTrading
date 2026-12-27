@@ -1,3 +1,4 @@
+if DTAbstract and DTAbstract.Enabled == false then return end
 -- DTAbstract world-map adapter.
 --
 -- PsychopatzCore owns canonical per-actor dots, hover, selection, tracking
@@ -243,61 +244,155 @@ MarkerDiagnostics.RegisterSource("DynamicTrading:DTAbstractDiscovery", {
     list = WorldMap.ListDiagnostics,
 })
 
+local function drawTerritoryCircle(map, cx, cy, uiRadius, r, g, b, a)
+    if not map or not map.javaObject or not map.javaObject.DrawLine then return end
+    local segments = 28
+    local step = (math.pi * 2) / segments
+    local prevX = cx + uiRadius
+    local prevY = cy
+    for i = 1, segments do
+        local ang = step * i
+        local nx = cx + math.cos(ang) * uiRadius
+        local ny = cy + math.sin(ang) * uiRadius
+        map.javaObject:DrawLine(nil, prevX, prevY, nx, ny, 1, r, g, b, a)
+        prevX, prevY = nx, ny
+    end
+end
+
+local function syncDiscoveredSettlementPins(markers)
+    local tracking = PsychopatzCore and PsychopatzCore.MapTracking or nil
+    if not tracking or type(tracking.Pin) ~= "function" then return end
+    for i = 1, #(markers or {}) do
+        local m = markers[i]
+        if m and m.kind == "settlement" and m.rawDebug ~= true
+            and type(m.position) == "table" and tonumber(m.position.x) and tonumber(m.position.y)
+        then
+            local pinID = "dt:settlement:" .. tostring(m.id or m.entityID or "")
+            if pinID ~= "dt:settlement:" and not tracking.IsPinned(pinID) then
+                tracking.Pin({
+                    id = pinID,
+                    kind = "waypoint",
+                    category = "settlement",
+                    pinnedBy = "auto_settlement",
+                    label = tostring(m.label or m.name or m.id),
+                    status = "KNOWN SETTLEMENT",
+                    x = tonumber(m.position.x),
+                    y = tonumber(m.position.y),
+                    z = tonumber(m.position.z) or 0,
+                    color = { r = 0.36, g = 0.80, b = 1.00, a = 1.0 },
+                    meta = { requiresRadio = false, markerIcon = "tent.png" },
+                })
+            end
+        end
+    end
+end
+
 function WorldMap.Render(map)
     if not WorldMap.Enabled or not map or not map.mapAPI then return end
+    local display = PsychopatzCore and PsychopatzCore.MapDisplaySettings or nil
+    local debugOn = CoreClient and type(CoreClient.IsDebugPresentationEnabled) == "function"
+        and CoreClient.IsDebugPresentationEnabled() == true
+    if (not debugOn) and display and type(display.AreSettlementsVisible) == "function"
+        and display.AreSettlementsVisible() == false
+    then
+        return
+    end
     local markers = WorldMap.GetDiscoveryMarkers(false)
+    syncDiscoveredSettlementPins(markers)
+    local dotTex = getTexture and getTexture("media/ui/circle.png") or nil
+
+    -- Index settlement positions so stationary 'Unknown group' markers sitting
+    -- on top of a settlement do not smash their labels into the settlement banner.
+    local settlementCoords = {}
+    for _, marker in ipairs(markers) do
+        if marker.kind == "settlement" and marker.position
+            and tonumber(marker.position.x) and tonumber(marker.position.y)
+        then
+            settlementCoords[#settlementCoords + 1] = {
+                x = tonumber(marker.position.x),
+                y = tonumber(marker.position.y),
+            }
+        end
+    end
+
+    local function overlapsSettlement(mx, my)
+        for i = 1, #settlementCoords do
+            local dx = mx - settlementCoords[i].x
+            local dy = my - settlementCoords[i].y
+            if (dx * dx + dy * dy) <= (36 * 36) then
+                return true
+            end
+        end
+        return false
+    end
+
     for _, marker in ipairs(markers) do
         local x = marker.position and tonumber(marker.position.x)
         local y = marker.position and tonumber(marker.position.y)
         if x and y then
-            local uiX = map.mapAPI:worldToUIX(x, y)
-            local uiY = map.mapAPI:worldToUIY(x, y)
-            if uiX and uiY then
-                local size = marker.size or WorldMap.MarkerSize
-                local color = marker.color
-                    or { r = 1, g = 1, b = 1, a = 1 }
-                local labelY = uiY + size / 2 + 2
-                local bannerInfo = marker.banner
-                if bannerInfo and BannerRenderer and BannerRenderer.DrawBanner then
-                    local bw, bh = 18, 26
-                    BannerRenderer.DrawBanner(
-                        map,
-                        bannerInfo.banner,
-                        uiX - bw / 2,
-                        uiY - bh / 2,
-                        bw,
-                        bh,
-                        {
+            local skipOverlap = (marker.kind == "group") and overlapsSettlement(x, y)
+            if not skipOverlap then
+                local uiX = map.mapAPI:worldToUIX(x, y)
+                local uiY = map.mapAPI:worldToUIY(x, y)
+                if uiX and uiY then
+                    local color = marker.color or { r = 0.36, g = 0.80, b = 1.00, a = 1 }
+                    if marker.kind == "settlement" and BannerRenderer and BannerRenderer.DrawMapSettlementMarker then
+                        local bannerInfo = marker.banner
+                        local isUnknown = (marker.factionKnown ~= true) and (bannerInfo == nil)
+                        local accent = (bannerInfo and bannerInfo.accentColor) or color
+                        BannerRenderer.DrawMapSettlementMarker(map, uiX, uiY, {
+                            banner = bannerInfo and bannerInfo.banner or nil,
+                            unknown = isUnknown,
+                            label = marker.label,
+                            subtitle = marker.rawDebug and "DEBUG SITE" or (marker.approximate and "RUMORED" or nil),
+                            color = accent,
+                            fallbackGlyph = bannerInfo and bannerInfo.glyph or (isUnknown and "?" or "S"),
+                            territoryRadius = 65,
+                            worldX = x,
+                            worldY = y,
                             alpha = color.a or 1,
-                            accentColor = bannerInfo.accentColor or color,
-                            fallbackGlyph = bannerInfo.glyph,
-                            useBannerBackground = true,
-                        }
-                    )
-                    labelY = uiY + bh / 2 + 4
-                elseif map.drawRect then
-                    map:drawRect(
-                        uiX - size / 2,
-                        uiY - size / 2,
-                        size,
-                        size,
-                        color.a or 1,
-                        color.r or 1,
-                        color.g or 1,
-                        color.b or 1
-                    )
-                end
-                if map.drawTextCentre and marker.label then
-                    map:drawTextCentre(
-                        marker.label,
-                        uiX,
-                        labelY,
-                        color.r or 1,
-                        color.g or 1,
-                        color.b or 1,
-                        color.a or 1,
-                        UIFont and UIFont.Small or nil
-                    )
+                        })
+                    else
+                        local size = marker.size or WorldMap.MarkerSize
+                        local labelY = uiY + size / 2 + 3
+                        local bannerInfo = marker.banner
+                        if bannerInfo and BannerRenderer and BannerRenderer.DrawBanner then
+                            local bw, bh = 18, 24
+                            BannerRenderer.DrawBanner(
+                                map,
+                                bannerInfo.banner,
+                                uiX - bw / 2,
+                                uiY - bh / 2,
+                                bw,
+                                bh,
+                                {
+                                    alpha = color.a or 1,
+                                    accentColor = bannerInfo.accentColor or color,
+                                    fallbackGlyph = bannerInfo.glyph,
+                                    useBannerBackground = true,
+                                }
+                            )
+                            labelY = uiY + bh / 2 + 4
+                        elseif dotTex and map.drawTextureScaledAspect then
+                            local half = size / 2
+                            map:drawTextureScaledAspect(dotTex, uiX - half - 1.5, uiY - half - 1.5,
+                                size + 3, size + 3, 0.92, 0.05, 0.05, 0.05)
+                            map:drawTextureScaledAspect(dotTex, uiX - half, uiY - half,
+                                size, size, color.a or 1, color.r or 1, color.g or 1, color.b or 1)
+                        elseif map.drawRect then
+                            map:drawRect(
+                                uiX - size / 2, uiY - size / 2, size, size,
+                                color.a or 1, color.r or 1, color.g or 1, color.b or 1
+                            )
+                        end
+                        if map.drawTextCentre and marker.label then
+                            map:drawTextCentre(
+                                marker.label, uiX, labelY,
+                                color.r or 1, color.g or 1, color.b or 1, color.a or 1,
+                                UIFont and UIFont.Small or nil
+                            )
+                        end
+                    end
                 end
             end
         end
@@ -305,7 +400,7 @@ function WorldMap.Render(map)
 end
 
 MapHost.Overlays.Register("DynamicTrading:DTAbstractDiscovery", {
-    order = 80,
+    order = 86,
     render = WorldMap.Render,
     enabled = function() return WorldMap.Enabled end,
     owner = "DynamicTrading",
