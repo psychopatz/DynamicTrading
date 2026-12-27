@@ -373,4 +373,41 @@ Dialogue.RegisterOverlay("TL", {
     dt_rv_prog_aversive = {
         "Quits na tayo sa ngayon. Huwag mo akong bigyan ng dahilan magsisi sa susunod.",
     },
+    dt_gift_bag_upgrade = {
+        "Teka - binibigay mo sa akin itong bag?! Isusuot ko na agad - paborito na kitang suki.",
+        "Libreng bag na ganito katibay? Malaking tulong ito sa dala ko. Hindi ko ito makakalimutan.",
+    },
+    dt_gift_cooler_upgrade = {
+        "Maayos na cooler, libre?! Makakapagdala na ako ng sariwang pagkain sa daan - salamat!",
+    },
+    dt_gift_quirk = {
+        "Teka - paano mo nalaman na matagal ko nang gusto ito? Pinasaya mo ang buong linggo ko.",
+    },
+    dt_gift_peace_accepted = {
+        "Sige... maayos na pambawi iyan. Quits na tayo - bukas na ulit ang paninda ko.",
+        "Sige - mas matimbang ang gawa kaysa salita rito. Kalimutan na ang nangyari, mag-trade na tayo.",
+    },
+    dt_gift_peace_insufficient = {
+        "Magandang simula iyan, pero kulang pa bago ko makalimutan ang nangyari kanina.",
+    },
+    dt_gift_preferred = {
+        "Napakabait mo naman - sakto ito sa kailangan ko. Bibigyan kita ng magandang presyo sa susunod.",
+    },
+    dt_gift_useful = {
+        "Salamat - bihira na ang makakita ng maayos na tao sa daan.",
+        "Salamat sa bigay mo - malaking tulong ito.",
+    },
+    dt_gift_rotten_backfire = {
+        "Seryoso ka bang nagbibigay ng bulok na basura bilang regalo?! Itago mo iyan at umalis ka!",
+        "Bulok na gamit?! Huwag mo akong bastusin nang ganyan - bawiin mo iyan ngayon din.",
+    },
+    dt_gift_junk_backfire = {
+        "Anong gagawin ko sa sirang basura? Itago mo iyan sa sarili mo.",
+    },
+    dt_gift_suspicious = {
+        "Hmph. Ano ang kapalit nito? Hindi nito mabubura lahat, pero tatanggapin ko.",
+    },
+    dt_gift_default = {
+        "Salamat - bihira na ang nagbibigay nang libre sa Knox Country.",
+    },
 })

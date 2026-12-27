@@ -281,7 +281,9 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
         }
         T.load("DTAbstract", "shared", "DTAbstract/DTAbstract_CoreProvider.lua")
         T.load("DTAbstract", "server", "DTAbstract/DTAbstract_Server.lua")
-        local adminPlayer = {}
+        local adminPlayer = {
+            getAccessLevel = function() return "admin" end,
+        }
         for _, handler in ipairs(commandHandlers) do
             handler("DTAbstract", "RemoveTrader", adminPlayer, { traderID = "trader:role_only" })
         end
