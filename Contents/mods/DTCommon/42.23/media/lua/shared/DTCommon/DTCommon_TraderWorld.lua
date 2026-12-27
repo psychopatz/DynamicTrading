@@ -243,7 +243,12 @@ function World.AdvanceTrader(traderID, now)
             })
             return arrived and "arrived" or nil, arriveReason
         end
-        if status == "en_route" or status == "traveling" then return "en_route" end
+        if status == "en_route" or status == "traveling" then
+            if policy.journeyKind == "rendezvous" and type(World.CheckRendezvousApproachCall) == "function" then
+                pcall(World.CheckRendezvousApproachCall, traderID, record, policy, provider, now)
+            end
+            return "en_route"
+        end
         return status
     end
 

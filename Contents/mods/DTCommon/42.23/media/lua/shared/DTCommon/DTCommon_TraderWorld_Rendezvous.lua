@@ -69,6 +69,84 @@ local function computeMinRendezvousValue(record, dist, rel, pKey)
     return math.max(20, math.floor((base * scale) / 5 + 0.5) * 5)
 end
 
+World.RENDEZVOUS_APPROACH_CALL_RADIUS = 180
+
+local function dispatchRendezvousRadioCall(callType, traderID, record, policy, contract, curPos, extraMeta)
+    local incoming = PsychopatzCore and PsychopatzCore.RadioIncomingCall or nil
+    if not incoming then
+        local okInc, loaded = pcall(require, "PsychopatzCore/Radio/PsychopatzRadioIncomingCall")
+        if okInc and type(loaded) == "table" then incoming = loaded end
+    end
+    if not incoming or type(incoming.DispatchToPlayer) ~= "function" then return false end
+    local actorID = tostring((policy and policy.actorID) or (contract and contract.actorID) or traderID)
+    local pKey = (contract and contract.playerKey)
+        or (policy and policy.route and policy.route.playerKey)
+        or "player:local"
+    local journeyID = tostring((contract and contract.contractID) or (policy and policy.journeyID) or traderID)
+    local freqKhz = DTCommon and DTCommon.RadioOS and type(DTCommon.RadioOS.GetFrequencyKhz) == "function"
+        and DTCommon.RadioOS.GetFrequencyKhz(traderID) or 0
+    local route = type(policy) == "table" and type(policy.route) == "table" and policy.route or {}
+    local meta = {
+        traderID = tostring(traderID),
+        minQuota = math.max(0, math.floor(tonumber((contract and contract.minExpectedValue) or route.minQuota or 0))),
+        promisedFee = math.max(0, math.floor(tonumber((contract and contract.promisedFee) or route.promisedFee or 0))),
+    }
+    if type(extraMeta) == "table" then
+        for k, v in pairs(extraMeta) do meta[k] = v end
+    end
+    local subtitle = callType == "dt.rendezvous_arrived" and "AT RENDEZVOUS"
+        or (meta.distance and string.format("~%dm OUT", math.floor(tonumber(meta.distance) + 0.5)) or "APPROACHING")
+    local ok = incoming.DispatchToPlayer(pKey, {
+        callType = callType,
+        dedupeKey = tostring(callType) .. ":" .. journeyID,
+        actorID = actorID,
+        targetID = tostring(traderID),
+        callerLabel = "Unknown Trader",
+        subtitle = subtitle,
+        freqKhz = tonumber(freqKhz) or 0,
+        callerPos = type(curPos) == "table" and curPos or (type(route.destination) == "table" and route.destination or nil),
+        meta = meta,
+    })
+    return ok == true
+end
+
+function World.CheckRendezvousApproachCall(traderID, record, policy, provider, now)
+    if not I.authority() or type(policy) ~= "table" then return false end
+    local route = type(policy.route) == "table" and policy.route or nil
+    if not route or route.active ~= true or route.waiting == true then return false end
+    if tostring(route.kind or policy.journeyKind or "") ~= "rendezvous" then return false end
+    if route.approachNotified == true then return false end
+    local dest = type(route.destination) == "table" and route.destination or nil
+    if not dest or tonumber(dest.x) == nil or tonumber(dest.y) == nil then return false end
+
+    local rv = I.actorRendezvous()
+    local actorID = tostring(policy.actorID or traderID)
+    local contract = rv and type(rv.FindContractByTarget) == "function" and rv.FindContractByTarget(actorID) or nil
+    if contract and contract.approachNotified == true then
+        route.approachNotified = true
+        return false
+    end
+
+    local curPos = (provider and type(provider.getPosition) == "function")
+        and provider.getPosition(traderID, record, now) or nil
+    if type(curPos) ~= "table" or tonumber(curPos.x) == nil or tonumber(curPos.y) == nil then
+        return false
+    end
+    local dx = tonumber(dest.x) - tonumber(curPos.x)
+    local dy = tonumber(dest.y) - tonumber(curPos.y)
+    local dist = math.sqrt(dx * dx + dy * dy)
+    if dist > World.RENDEZVOUS_APPROACH_CALL_RADIUS or dist <= 20 then
+        return false
+    end
+
+    route.approachNotified = true
+    if contract then contract.approachNotified = true end
+    I.savePolicy(record, policy)
+    return dispatchRendezvousRadioCall("dt.rendezvous_approaching", traderID, record, policy, contract, curPos, {
+        distance = math.floor(dist + 0.5),
+    })
+end
+
 function World.MarkRendezvousArrived(traderID, now, opts)
     if not I.authority() then return nil, "server_authority_required" end
     local service = I.Service
@@ -125,6 +203,16 @@ function World.MarkRendezvousArrived(traderID, now, opts)
         intercepted = policy.route.intercepted == true,
         distanceSaved = policy.route.distanceSaved or 0,
     })
+    -- Ring the player's radio on arrival (skip if already intercepted face-to-face on the road)
+    if opts.intercepted ~= true and opts.met ~= true and policy.route.arrivalNotified ~= true
+        and not (contract and contract.arrivalNotified == true)
+    then
+        policy.route.arrivalNotified = true
+        if contract then contract.arrivalNotified = true end
+        I.savePolicy(record, policy)
+        dispatchRendezvousRadioCall("dt.rendezvous_arrived", traderID, record, policy, contract,
+            policy.route.destination, { arrived = true })
+    end
     return true, policy.route.intercepted == true and "rendezvous_intercepted" or "rendezvous_waiting", interceptInfo
 end
 

@@ -656,6 +656,41 @@ T.suite("conversation_radio_ui.radio_handoff_and_rendezvous_negotiation", functi
         DTCommon.Client.RefusalIntel["trader_princess"] = nil
         RepeatHistory.Reset()
 
+        -- 9. Incoming NPC Radio Calls for Rendezvous Approaching & Arrived
+        require "DTCommon/DTCommon_IncomingCalls"
+        local Incoming = require "PsychopatzCore/Radio/PsychopatzRadioIncomingCall"
+        T.truthy(Incoming.GetCallType("dt.rendezvous_approaching") ~= nil, "DT registered dt.rendezvous_approaching call type")
+        T.truthy(Incoming.GetCallType("dt.rendezvous_arrived") ~= nil, "DT registered dt.rendezvous_arrived call type")
+
+        local appSpec = env.Conversation.BuildSpec("trader_princess", "npc_princess", {
+            mode = "radio", role = "merchant", allowRadioPickup = false, roster = env.record.m,
+            incomingCall = { callType = "dt.rendezvous_approaching", meta = { distance = 135 } },
+        })
+        T.truthy(type(appSpec.nodes.landing.npc) == "string" and string.find(appSpec.nodes.landing.npc, "135", 1, true) ~= nil,
+            "approaching call greeting cites live ~135m distance: " .. tostring(appSpec.nodes.landing.npc))
+        local appChoices = appSpec.nodes.landing.choices(appSpec.context)
+        local sawAllClear, sawRoadMeet, sawAbort = false, false, false
+        for _, ch in ipairs(appChoices or {}) do
+            if ch.id == "dt.rv_call.all_clear" then sawAllClear = true end
+            if ch.id == "dt.rv_call.meet_on_road" then sawRoadMeet = true end
+            if ch.id == "dt.rv_call.abort_too_hot" then sawAbort = true end
+        end
+        T.equal(sawAllClear and sawRoadMeet and sawAbort, true,
+            "approaching call exposes All Clear, Meet on Road, and Abort quick replies")
+
+        local arrSpec = env.Conversation.BuildSpec("trader_princess", "npc_princess", {
+            mode = "radio", role = "merchant", allowRadioPickup = false, roster = env.record.m,
+            incomingCall = { callType = "dt.rendezvous_arrived", meta = { promisedFee = 90 } },
+        })
+        T.truthy(type(arrSpec.nodes.landing.npc) == "string" and string.find(arrSpec.nodes.landing.npc, "$90", 1, true) ~= nil,
+            "arrived call greeting cites promised $90 fee: " .. tostring(arrSpec.nodes.landing.npc))
+        local arrChoices = arrSpec.nodes.landing.choices(arrSpec.context)
+        local sawGuide = false
+        for _, ch in ipairs(arrChoices or {}) do
+            if ch.id == "dt.rv_call.guide_me" then sawGuide = true end
+        end
+        T.equal(sawGuide, true, "arrived call exposes Guide Me arrow quick reply")
+
         MapTracking.ResetForTests()
     end)
 end)

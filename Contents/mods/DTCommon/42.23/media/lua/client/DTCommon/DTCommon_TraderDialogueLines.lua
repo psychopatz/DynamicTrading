@@ -741,6 +741,40 @@ function Lines.RendezvousDecline(relationship, seed)
     return "Fair enough - I'll stay on my route. Hail me if you change your mind."
 end
 
+function Lines.RendezvousCallApproaching(meta, relationship, seed)
+    meta = type(meta) == "table" and meta or {}
+    local dist = math.max(10, math.floor((tonumber(meta.distance) or 140) + 0.5))
+    local fromDlg = selectFromDialogue("dt.trader.rv_call_approaching", "trader", "radio", relationship,
+        seed or "rv_call_app", nil, {
+            tokens = { dist = tostring(dist) },
+        })
+    if fromDlg then return fromDlg end
+    return string.format("Coming up the road toward your spot - about %dm out. Area clear for us to pull in?", dist)
+end
+
+function Lines.RendezvousCallArrived(meta, relationship, seed)
+    meta = type(meta) == "table" and meta or {}
+    local fee = math.max(0, math.floor(tonumber(meta.promisedFee) or 0))
+    local quota = math.max(0, math.floor(tonumber(meta.minQuota) or 0))
+    local topic = (fee > 0) and "rv_call_arr_fee"
+        or ((quota > 0) and "rv_call_arr_quota" or "rv_call_arr_waived")
+    local fromDlg = selectFromDialogue("dt.trader.rv_call_arrived", "trader", "radio", relationship,
+        seed or "rv_call_arr", nil, {
+            topic = topic,
+            tokens = {
+                fee = tostring(fee),
+                quota = tostring(quota),
+            },
+        })
+    if fromDlg then return fromDlg end
+    if fee > 0 then
+        return string.format("Right outside your coordinates - bring the $%d cash we shook on and come meet us.", fee)
+    elseif quota > 0 then
+        return string.format("We're right outside your coordinates - come meet us for that $%d in business before we roll out.", quota)
+    end
+    return "We're right outside your coordinates with the packs ready. Come meet us before we roll out."
+end
+
 function Lines.RendezvousArrival(minQuota, relationship, seed)
     local quota = math.max(0, math.floor(tonumber(minQuota) or 0))
     local waived = quota <= 0

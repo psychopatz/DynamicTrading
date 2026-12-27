@@ -524,6 +524,103 @@ function Conversation.BuildSpec(traderID, actorID, options)
             for i = 1, #list do out[#out + 1] = list[i] end
             return out
         end
+    elseif channel.isRemote and type(options.incomingCall) == "table" then
+        local incCall = options.incomingCall
+        local callType = tostring(incCall.callType or "")
+        local incMeta = type(incCall.meta) == "table" and incCall.meta or {}
+        if callType == "dt.rendezvous_approaching" then
+            landing.nodes.landing.npc = type(DialogueLines.RendezvousCallApproaching) == "function"
+                and DialogueLines.RendezvousCallApproaching(incMeta, relationship, actorID .. ":rv_app")
+                or "Coming up the road toward your spot - area clear for us to pull in?"
+            local prevChoices = landing.nodes.landing.choices
+            landing.nodes.landing.choices = function(liveCtx, session)
+                local list = type(prevChoices) == "function" and prevChoices(liveCtx, session) or (prevChoices or {})
+                local out = {
+                    {
+                        id = "dt.rv_call.all_clear",
+                        text = "All clear - pull right up.",
+                        utterance = "All clear here - pull right up to my coordinates.",
+                        order = 2,
+                        response = "Copy that - keeping the pace up. See you in a few.",
+                    },
+                    {
+                        id = "dt.rv_call.meet_on_road",
+                        text = "Hold up - I'll come meet you on the road.",
+                        utterance = "Hold on - I'll walk out and meet you on the road.",
+                        variant = "warning",
+                        order = 3,
+                        response = "Works for me - follow my signal and wave us down when you spot the crew.",
+                        afterResponse = function()
+                            local swc = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
+                            if swc and type(swc.AddTracked) == "function" then
+                                swc.AddTracked(actorID, { pinnedBy = "auto_rendezvous", category = "trader" })
+                            end
+                            local nav = PsychopatzCore and PsychopatzCore.MapTrackingNavigator or nil
+                            if nav and type(nav.NavigateTo) == "function" then
+                                nav.NavigateTo(actorID)
+                            end
+                            return false
+                        end,
+                    },
+                    {
+                        id = "dt.rv_call.abort_too_hot",
+                        text = "Abort! Too hot here - call off the meet.",
+                        utterance = "Abort! Area's too hot right now - call off the meet and stay safe.",
+                        variant = "danger",
+                        order = 4,
+                        response = function() return Topics.CancelRendezvous(traderID) end,
+                    },
+                }
+                for i = 1, #list do out[#out + 1] = list[i] end
+                return out
+            end
+        elseif callType == "dt.rendezvous_arrived" then
+            landing.nodes.landing.npc = type(DialogueLines.RendezvousCallArrived) == "function"
+                and DialogueLines.RendezvousCallArrived(incMeta, relationship, actorID .. ":rv_arr")
+                or "We're right outside your coordinates with the packs ready. Come meet us before we roll out."
+            local prevChoices = landing.nodes.landing.choices
+            landing.nodes.landing.choices = function(liveCtx, session)
+                local list = type(prevChoices) == "function" and prevChoices(liveCtx, session) or (prevChoices or {})
+                local out = {
+                    {
+                        id = "dt.rv_call.guide_me",
+                        text = "On my way out - guide me to you.",
+                        utterance = "On my way out now - keep your radio keyed so I can spot you.",
+                        variant = "warning",
+                        order = 2,
+                        response = "Copy - keeping the signal live right here. Follow the marker and come look through the packs.",
+                        afterResponse = function()
+                            local swc = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
+                            if swc and type(swc.AddTracked) == "function" then
+                                swc.AddTracked(actorID, { pinnedBy = "auto_rendezvous", category = "trader" })
+                            end
+                            local nav = PsychopatzCore and PsychopatzCore.MapTrackingNavigator or nil
+                            if nav and type(nav.NavigateTo) == "function" then
+                                nav.NavigateTo(actorID)
+                            end
+                            return false
+                        end,
+                    },
+                    {
+                        id = "dt.rv_call.give_minutes",
+                        text = "Give me a couple minutes.",
+                        utterance = "Hold tight - give me a couple minutes to grab my gear.",
+                        order = 3,
+                        response = "No rush, just don't leave us hanging out in the open all day.",
+                    },
+                    {
+                        id = "dt.rv_call.cant_make_it",
+                        text = "Can't make it - sorry, head out.",
+                        utterance = "Something came up and I can't make it out - go ahead and head out.",
+                        variant = "danger",
+                        order = 4,
+                        response = function() return Topics.CancelRendezvous(traderID) end,
+                    },
+                }
+                for i = 1, #list do out[#out + 1] = list[i] end
+                return out
+            end
+        end
     elseif channel.isRemote and options.radioGuardPickup == true and leaderID ~= "" and leaderID ~= actorID then
         local pickup = TraderReferral.PerformRadioGuardPickup(conversationContext, record, actorID, leaderID, {
             provider = semanticOptions.provider, relationship = relationship, resolveActor = Context.ResolveActorReference,

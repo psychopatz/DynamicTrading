@@ -510,6 +510,81 @@ Dialogue.Define({
                 },
             },
         },
+
+        ["dt.trader.rv_call_approaching"] = {
+            {
+                id = "dt_rv_call_app_kin",
+                when = { bondClass = { "family", "lover" }, isEstranged = false, requiresTokens = { "dist" } },
+                lines = {
+                    "Almost there, {listener.vocative} - about {dist}m down the road from your spot. Everything clear out front?",
+                },
+            },
+            {
+                id = "dt_rv_call_app_warm",
+                when = { feelingFamily = "positive", requiresTokens = { "dist" } },
+                lines = {
+                    "Coming up the road toward your coordinates - roughly {dist}m out. Yard clear for us to pull up?",
+                    "Nearly at your spot, friend - about {dist}m away now. Want us to come straight in or meet on the road?",
+                },
+            },
+            {
+                id = "dt_rv_call_app_aversive",
+                when = { feelingFamily = "aversive", requiresTokens = { "dist" } },
+                lines = {
+                    "About {dist}m from your coordinates. Keep the street clear and have your end ready when I get there.",
+                },
+            },
+            {
+                id = "dt_rv_call_app_default",
+                tier = "fallback",
+                when = { requiresTokens = { "dist" } },
+                lines = {
+                    "Coming up the road toward your spot - about {dist}m out. Area clear for us to pull in?",
+                    "Heads up on the band - we're roughly {dist}m from your coordinates. Still good to meet?",
+                },
+            },
+        },
+
+        ["dt.trader.rv_call_arrived"] = {
+            {
+                id = "dt_rv_call_arr_kin",
+                when = { topic = "rv_call_arr_waived", bondClass = { "family", "lover" }, isEstranged = false },
+                lines = {
+                    "Made it outside your spot, {listener.vocative}. Step out whenever you're ready and we'll open the packs.",
+                },
+            },
+            {
+                id = "dt_rv_call_arr_fee",
+                when = { topic = "rv_call_arr_fee", requiresTokens = { "fee" } },
+                lines = {
+                    "Right outside your coordinates with the packs ready. Bring the ${fee} cash we shook on and come meet us.",
+                    "Pulled up to your spot like we agreed. Have that ${fee} ready and step on out before we roll out.",
+                },
+            },
+            {
+                id = "dt_rv_call_arr_quota",
+                when = { topic = "rv_call_arr_quota", requiresTokens = { "quota" } },
+                lines = {
+                    "We're right outside your coordinates - packs are ready. Come meet us for that ${quota} in business before we move on.",
+                    "Made it to your spot. Step out when you're ready - remember we agreed on at least ${quota} in trade or barter.",
+                },
+            },
+            {
+                id = "dt_rv_call_arr_waived",
+                when = { topic = "rv_call_arr_waived" },
+                lines = {
+                    "We're right outside your coordinates with the packs open. Come meet us before we get back on the road.",
+                    "Made it to your spot - step out whenever you're ready to browse.",
+                },
+            },
+            {
+                id = "dt_rv_call_arr_default",
+                tier = "fallback",
+                lines = {
+                    "We're right outside your coordinates - come meet us before we roll out.",
+                },
+            },
+        },
     },
 })
 
