@@ -541,6 +541,63 @@ T.suite("conversation_radio_ui.radio_handoff_and_rendezvous_negotiation", functi
         local demeanorLbl = Haggle.DescribeDemeanor({ patience = 1, maxPatience = 3, lockedOut = false, activeDiscount = 0 })
         T.equal(demeanorLbl, "Guarded", "patience=1 maps to diegetic Guarded demeanor")
 
+        -- 5c. Positive & Negative Haggle Traits (dt_silver_tongue / dt_bad_haggler) + Dialogue Variant Rotation
+        require "DTCommon/DTCommon_TradeTraits"
+        Haggle.ResetSession("trader_princess", "player:silver")
+        local silverRes = Haggle.Attempt({
+            traderID = "trader_princess",
+            playerKey = "player:silver",
+            requestedDiscount = 0.10,
+            relationship = { approval = 0, respect = 0 },
+            playerTraits = { "dt_silver_tongue" },
+            buyTotal = 60,
+            sellTotal = 0,
+        })
+        T.equal(silverRes.outcome, "accepted", "Silver Tongue boosts Day-1 Fair haggle into acceptance")
+        T.equal(silverRes.reasonTag, "silver_tongue", "Silver Tongue emits silver_tongue reasonTag")
+        T.equal(silverRes.maxPatience, 4, "Silver Tongue increases trader patience by +1 (3 -> 4)")
+
+        Haggle.ResetSession("trader_princess", "player:awkward")
+        local awkwardRes = Haggle.Attempt({
+            traderID = "trader_princess",
+            playerKey = "player:awkward",
+            requestedDiscount = 0.10,
+            relationship = { approval = 15, respect = 10 },
+            playerTraits = { "dt_bad_haggler" },
+            buyTotal = 60,
+            sellTotal = 0,
+        })
+        T.truthy(awkwardRes.outcome == "rejected" or awkwardRes.outcome == "counter",
+            "Awkward Haggler drags a normally passing Fair haggle into fail/counter")
+        T.equal(awkwardRes.reasonTag, "bad_haggler", "Awkward Haggler emits bad_haggler reasonTag")
+        T.equal(awkwardRes.maxPatience, 2, "Awkward Haggler reduces trader patience by -1 (3 -> 2)")
+
+        -- NPC with dt_bad_haggler acts as an easy mark (+16 player leverage)
+        Haggle.ResetSession("trader_easy", "player:neutral")
+        local easyRes = Haggle.Attempt({
+            traderID = "trader_easy",
+            playerKey = "player:neutral",
+            requestedDiscount = 0.08,
+            relationship = { approval = 0, respect = 0 },
+            traderTraits = { "dt_bad_haggler" },
+            buyTotal = 50,
+            sellTotal = 0,
+        })
+        T.equal(easyRes.outcome, "accepted", "trader with dt_bad_haggler is easier to haggle")
+        T.equal(easyRes.reasonTag, "easy_mark", "trader with dt_bad_haggler emits easy_mark reasonTag")
+
+        -- Multi-variant rotation across sequential calls with distinct seeds
+        local seenSilver = {}
+        local uniqueSilver = 0
+        for seq = 1, 12 do
+            local line = env.Lines.FormatHaggleReply(silverRes, { approval = 0 }, "t1:accepted:silver_tongue:4:10:" .. tostring(seq))
+            if line and not seenSilver[line] then
+                seenSilver[line] = true
+                uniqueSilver = uniqueSilver + 1
+            end
+        end
+        T.truthy(uniqueSilver >= 3, "haggle pool rotates through multiple distinct Silver Tongue lines: " .. tostring(uniqueSilver))
+
         -- 6. DT conversation landing nodes expose explicit portraitAnimation cues
         --    and mid-route intercepted rendezvous uses dedicated RendezvousIntercept greeting!
         local origPortraitSpec = CoreClient.GetPortraitSpec

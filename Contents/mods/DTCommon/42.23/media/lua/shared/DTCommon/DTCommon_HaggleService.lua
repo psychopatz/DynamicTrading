@@ -119,12 +119,16 @@ function Haggle.ClassifyTier(discount)
     return Haggle.TIERS.fair
 end
 
-local function computePatienceMax(traderTraits, relationship)
+local function computePatienceMax(traderTraits, relationship, playerTraits)
     local p = Haggle.BASE_PATIENCE
     local tradeTraits = rawget(DTCommon, "TradeTraits")
     if tradeTraits and type(tradeTraits.GetCommerceModifiers) == "function" then
         local tm = tradeTraits.GetCommerceModifiers(traderTraits)
         p = p + (tonumber(tm.patienceDelta) or 0)
+        if playerTraits then
+            local pm = tradeTraits.GetCommerceModifiers(playerTraits)
+            p = p + (tonumber(pm.patienceDelta) or 0)
+        end
     end
     local approval = tonumber(relationship and relationship.approval) or 0
     if approval >= 35 then p = p + 1 end
@@ -141,12 +145,12 @@ function Haggle.PlayerKey(player)
     return "player:local"
 end
 
-function Haggle.GetSession(traderID, playerKey, traderTraits, relationship)
+function Haggle.GetSession(traderID, playerKey, traderTraits, relationship, playerTraits)
     local pKey = Haggle.PlayerKey(playerKey)
     local key = tostring(traderID or "") .. "|" .. pKey
     local s = Haggle._sessions[key]
     if not s then
-        local maxP = computePatienceMax(traderTraits, relationship)
+        local maxP = computePatienceMax(traderTraits, relationship, playerTraits)
         s = {
             traderID = tostring(traderID or ""),
             playerKey = pKey,
@@ -229,22 +233,29 @@ function Haggle.EvaluateLeverage(spec, session)
         end
     end
 
-    -- 1. Trade traits (trader resistance vs. generosity; player negotiation perks)
+    -- 1. Trade traits (trader resistance/weakness vs. player haggle traits)
     local tradeTraits = rawget(DTCommon, "TradeTraits")
     if tradeTraits and type(tradeTraits.GetCommerceModifiers) == "function" then
         local tm = tradeTraits.GetCommerceModifiers(spec.traderTraits)
         local pm = tradeTraits.GetCommerceModifiers(spec.playerTraits)
-        local tBonus = (tonumber(tm.haggleBonus) or 0) * 100
-        local pBonus = (tonumber(pm.haggleBonus) or 0) * 100
-        -- Note: dt_shrewd gives +0.12 haggleBonus when on a player, but makes a
-        -- TRADER drive a harder bargain (patienceDelta < 0 / sellPriceMult > 1).
-        if (tonumber(tm.sellPriceMult) or 1.0) > 1.04 and (tonumber(tm.patienceDelta) or 0) < 0 then
-            addFactor("shrewd", -math.abs(tBonus ~= 0 and tBonus or 10))
-        elseif tBonus ~= 0 then
-            addFactor(tBonus > 0 and "generous" or "shrewd", tBonus)
+        local tResist = tonumber(tm.traderHaggleResist)
+        if tResist ~= nil and tResist ~= 0 then
+            -- Positive traderHaggleResist makes the trader harder to haggle with;
+            -- negative (e.g. NPC with dt_bad_haggler) makes them an easy mark!
+            addFactor(tResist > 0 and "shrewd" or "easy_mark", -tResist * 100)
+        else
+            local tBonus = (tonumber(tm.haggleBonus) or 0) * 100
+            if (tonumber(tm.sellPriceMult) or 1.0) > 1.04 and (tonumber(tm.patienceDelta) or 0) < 0 then
+                addFactor("shrewd", -math.abs(tBonus ~= 0 and tBonus or 10))
+            elseif tBonus ~= 0 then
+                addFactor(tBonus > 0 and "generous" or "shrewd", tBonus)
+            end
         end
-        if pBonus ~= 0 then
-            addFactor("player_skill", pBonus)
+        local pBonus = (tonumber(pm.haggleBonus) or 0) * 100
+        if pBonus > 0 then
+            addFactor("silver_tongue", pBonus)
+        elseif pBonus < 0 then
+            addFactor("bad_haggler", pBonus)
         end
     end
 
@@ -427,7 +438,7 @@ function Haggle.Attempt(spec)
     local playerKey = Haggle.PlayerKey(spec.playerKey)
     local relationship = type(spec.relationship) == "table" and spec.relationship or {}
     local discount = clamp(spec.requestedDiscount, 0.01, Haggle.MAX_DISCOUNT)
-    local session = Haggle.GetSession(traderID, playerKey, spec.traderTraits, relationship)
+    local session = Haggle.GetSession(traderID, playerKey, spec.traderTraits, relationship, spec.playerTraits)
 
     if session.lockedOut or session.patience <= 0 then
         return {
@@ -563,8 +574,8 @@ function Haggle.Attempt(spec)
     }
 end
 
-function Haggle.GetStateSummary(traderID, playerKey, traderTraits, relationship)
-    local s = Haggle.GetSession(traderID, Haggle.PlayerKey(playerKey), traderTraits, relationship)
+function Haggle.GetStateSummary(traderID, playerKey, traderTraits, relationship, playerTraits)
+    local s = Haggle.GetSession(traderID, Haggle.PlayerKey(playerKey), traderTraits, relationship, playerTraits)
     local summary = {
         patience = math.max(0, math.floor(tonumber(s.patience) or 0)),
         maxPatience = math.max(1, math.floor(tonumber(s.maxPatience) or Haggle.BASE_PATIENCE)),

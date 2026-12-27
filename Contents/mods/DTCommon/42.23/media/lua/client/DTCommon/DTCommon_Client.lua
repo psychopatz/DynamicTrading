@@ -262,7 +262,14 @@ function Client.HandleHaggleDealResult(args)
     local ctx = host and host.spec and host.spec.context or nil
     local rel = type(ctx) == "table" and ctx.relationship or nil
     local Lines = DTCommon and DTCommon.TraderDialogueLines or nil
-    local seed = tostring(args.traderID or "haggle") .. ":" .. tostring(args.outcome or "") .. ":" .. tostring(args.patience or 0)
+    Client._haggleReplySeq = (tonumber(Client._haggleReplySeq) or 0) + 1
+    local pctSig = math.floor(((tonumber(args.appliedDiscount or args.counterDiscount) or 0) * 100) + 0.5)
+    local seed = tostring(args.traderID or "haggle") .. ":"
+        .. tostring(args.outcome or "") .. ":"
+        .. tostring(args.reasonTag or "") .. ":"
+        .. tostring(args.patience or 0) .. ":"
+        .. tostring(pctSig) .. ":"
+        .. tostring(Client._haggleReplySeq)
     local reply = (Lines and type(Lines.FormatHaggleReply) == "function")
         and Lines.FormatHaggleReply(args, rel, seed)
         or tostring(args.replyText or "")

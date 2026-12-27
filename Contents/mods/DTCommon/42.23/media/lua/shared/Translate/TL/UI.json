@@ -31,5 +31,9 @@
     "UI_trait_dt_collector": "Kolektor",
     "UI_trait_dt_collector_desc": "Mas pinapahalagahan ang bihirang gamit kaysa karaniwang suplay.",
     "UI_trait_dt_pragmatic": "Praktikal",
-    "UI_trait_dt_pragmatic_desc": "Mas pinapahalagahan ang praktikal na kagamitan kaysa palamuti."
+    "UI_trait_dt_pragmatic_desc": "Mas pinapahalagahan ang praktikal na kagamitan kaysa palamuti.",
+    "UI_trait_dt_silver_tongue": "Matamis ang Dila",
+    "UI_trait_dt_silver_tongue_desc": "Magaling makipagtawaran sa kalakalan. Mas mataas ang tyansa ng diskwento at mas mahaba ang pasensya ng mangangalakal.",
+    "UI_trait_dt_bad_haggler": "Hindi Marunong Tumawad",
+    "UI_trait_dt_bad_haggler_desc": "Mabilis makainis sa tawaran at mas mahirap makakuha ng diskwento."
 }

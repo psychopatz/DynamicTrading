@@ -31,5 +31,9 @@
     "UI_trait_dt_collector": "Collector",
     "UI_trait_dt_collector_desc": "Values rare finds and unusual salvage above ordinary goods.",
     "UI_trait_dt_pragmatic": "Pragmatic",
-    "UI_trait_dt_pragmatic_desc": "Values practical survival gear over trinkets or luxury goods."
+    "UI_trait_dt_pragmatic_desc": "Values practical survival gear over trinkets or luxury goods.",
+    "UI_trait_dt_silver_tongue": "Silver Tongue",
+    "UI_trait_dt_silver_tongue_desc": "Natural smooth-talker at the trade counter. Stronger haggle odds and extra trader patience.",
+    "UI_trait_dt_bad_haggler": "Awkward Haggler",
+    "UI_trait_dt_bad_haggler_desc": "Fumbles negotiations and wears traders' patience thin faster. Harder to win haggle discounts."
 }

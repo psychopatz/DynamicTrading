@@ -433,6 +433,19 @@ local function loadHaggleService()
     return (ok and type(loaded) == "table") and loaded or nil
 end
 
+local function resolvePlayerHaggleTraits(player)
+    local actorTraits = PsychopatzCore and PsychopatzCore.ActorTraits or nil
+    if not actorTraits then
+        local okT, loadedT = pcall(require, "PsychopatzCore/Actors/PsychopatzActorTraits")
+        if okT and type(loadedT) == "table" then actorTraits = loadedT end
+    end
+    if actorTraits and type(actorTraits.GetPlayerTraits) == "function" and player then
+        local ok, list = pcall(actorTraits.GetPlayerTraits, player)
+        if ok and type(list) == "table" then return list end
+    end
+    return nil
+end
+
 local function handleHaggleDealOffer(player, args)
     local traderID = tostring(args.traderID or "")
     local accessMode = tostring(args.mode or "nearby")
@@ -458,12 +471,13 @@ local function handleHaggleDealOffer(player, args)
     local rel = (record and DTCommon.CoreActorPolicy and type(DTCommon.CoreActorPolicy.QuerySocialProjection) == "function")
         and DTCommon.CoreActorPolicy.QuerySocialProjection(record, player) or {}
     local pKey = haggle.PlayerKey(player)
+    local playerTraits = resolvePlayerHaggleTraits(player)
     local reqDisc = tonumber(args.requestedDiscount) or 0.10
     local buyTotal = math.max(0, tonumber(args.buyTotal) or 0)
     local sellTotal = math.max(0, tonumber(args.sellTotal) or 0)
     local grossTotal = math.max(tonumber(args.grossTotal) or 0, buyTotal + sellTotal)
     if grossTotal <= 0 then
-        local summaryEmpty = haggle.GetStateSummary(traderID, pKey, traits, rel)
+        local summaryEmpty = haggle.GetStateSummary(traderID, pKey, traits, rel, playerTraits)
         send(player, "HaggleDealResult", {
             traderID = traderID,
             outcome = "empty_counter",
@@ -488,6 +502,7 @@ local function handleHaggleDealOffer(player, args)
         playerName = pKey,
         requestedDiscount = reqDisc,
         traderTraits = traits,
+        playerTraits = playerTraits,
         relationship = rel,
         settlementID = ca and ca.currentSettlementID or nil,
         buyTotal = buyTotal,
@@ -540,7 +555,7 @@ local function handleHaggleDealOffer(player, args)
         anim = "no"
         branch = "HAGGLE_REJECTED"
     end
-    local summary = haggle.GetStateSummary(traderID, pKey, traits, rel)
+    local summary = haggle.GetStateSummary(traderID, pKey, traits, rel, playerTraits)
     send(player, "HaggleDealResult", {
         traderID = traderID,
         outcome = outcome,
@@ -779,6 +794,7 @@ local function handleHaggleRendezvousBid(player, args)
         playerName = pKey,
         requestedDiscount = reqDisc,
         traderTraits = traits,
+        playerTraits = resolvePlayerHaggleTraits(player),
         relationship = rel,
         buyTotal = baseAsk,
         sellTotal = 0,

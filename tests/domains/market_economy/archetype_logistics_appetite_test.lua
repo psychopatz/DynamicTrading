@@ -451,6 +451,23 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         }, {})
         T.truthy(vGlut.refused == true and vGlut.reason == "Market's flooded", "flat pricingContext.itemFlows triggers glut refusal")
 
+        -- Same-Trader Anti-Flip Guard: buying specialty Cranberry Juice from tavernkeeper
+        -- blocks immediate resale back to the SAME trader, while allowing sale to ANOTHER trader
+        -- or after the 24h cooldown expires.
+        local tavernA = { id = "t:anna", sp = "tavernkeeper", ca = { quirk = "none" } }
+        local tavernB = { id = "t:ben", sp = "tavernkeeper", ca = { quirk = "none" } }
+        local boughtJuice = {
+            getFullType = function() return "Base.CannedBeans" end,
+            getModData = function() return { dtBoughtFrom = { t = "t:anna", at = 100.0 } } end,
+        }
+        local vSame = App.Evaluate(tavernA, emptyStore, "Base.CannedBeans", boughtJuice, { nowHours = 100.5 }, {})
+        T.equal(vSame.refused, true, "same trader refuses immediately reselling just-bought item")
+        T.equal(vSame.reasonCode, "appetite_just_bought", "same-trader flip reports appetite_just_bought")
+        local vOther = App.Evaluate(tavernB, emptyStore, "Base.CannedBeans", boughtJuice, { nowHours = 100.5 }, {})
+        T.equal(vOther.refused, false, "different trader still accepts the bought item cleanly")
+        local vExpired = App.Evaluate(tavernA, emptyStore, "Base.CannedBeans", boughtJuice, { nowHours = 125.0 }, {})
+        T.equal(vExpired.refused, false, "same trader accepts item again after 24h cooldown")
+
         -- Bug #1: SnapshotSellRows preserves marketModifier, eventPriceMultiplier, relationship & slippage
         package.loaded["DTCommon/DTCommon_ItemFlow"] = nil
         package.loaded["DTCommon/DTCommon_MarketPricing"] = nil

@@ -422,6 +422,50 @@ function Service.ExecuteTradeBasket(player, request)
         return failure(traderID, "BASKET", rolled and saveReason or "rollback_failed")
     end
 
+    -- Stamp purchased items with originating traderID & world age so the player
+    -- cannot buy a specialty item (e.g. Cranberry Juice) and immediately flip it
+    -- right back to the same trader (selling to OTHER traders still works!).
+    if #buyTransfers > 0 then
+        local signals = PsychopatzCore and PsychopatzCore.EngineSignals or nil
+        local boughtAt = (signals and type(signals.GetWorldAgeHours) == "function")
+            and tonumber(signals.GetWorldAgeHours()) or nil
+        if boughtAt == nil then
+            local gt = type(getGameTime) == "function" and getGameTime() or nil
+            if gt and type(gt.getWorldAgeHours) == "function" then
+                local okH, h = pcall(gt.getWorldAgeHours, gt)
+                if okH then boughtAt = tonumber(h) end
+            end
+        end
+        local function stampBoughtItem(nativeItem)
+            if not nativeItem or type(nativeItem.getModData) ~= "function" then return end
+            local okM, md = pcall(nativeItem.getModData, nativeItem)
+            if okM and type(md) == "table" then
+                md.dtBoughtFrom = { t = tostring(traderID), at = boughtAt or 0 }
+            end
+        end
+        for i = 1, #buyTransfers do
+            local h = buyTransfers[i]
+            if type(h) == "table" and type(h.added) == "table" then
+                for j = 1, #h.added do
+                    local addedEntry = h.added[j]
+                    local res = type(addedEntry) == "table" and addedEntry.result or nil
+                    if type(res) == "table" then
+                        if type(res.getModData) == "function" then
+                            stampBoughtItem(res)
+                        else
+                            for k = 1, #res do
+                                local it = type(res[k]) == "table" and (res[k].item or res[k]) or res[k]
+                                stampBoughtItem(it)
+                            end
+                        end
+                    elseif res ~= nil then
+                        stampBoughtItem(res)
+                    end
+                end
+            end
+        end
+    end
+
     local progMod = rawget(DTCommon, "TraderProgression")
     local progResult = nil
     if progMod and type(progMod.RecordTrade) == "function" then

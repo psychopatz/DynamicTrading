@@ -39,6 +39,57 @@ local function computeSellUnitPriceFromBuyQuote(buyQuote, recordFactor)
     return sellPrice
 end
 
+local DisplayState = (Inventory and Inventory.DisplayState)
+    or (pcall(require, "PsychopatzCore/Inventory/PsychopatzInventoryDisplayState")
+        and PsychopatzCore and PsychopatzCore.Inventory and PsychopatzCore.Inventory.DisplayState)
+    or nil
+local okInvConst, InvConst = pcall(require, "PsychopatzCore/Inventory/PsychopatzInventoryConstants")
+if not okInvConst or type(InvConst) ~= "table" then InvConst = nil end
+local DEFAULT_FLUID_STATE_CACHE = {}
+
+local function probeDefaultFluidTooltipState(fullType)
+    if not fullType or fullType == "" then return nil end
+    local cached = DEFAULT_FLUID_STATE_CACHE[fullType]
+    if cached ~= nil then
+        return cached ~= false and cached or nil
+    end
+    local item = nil
+    if InventoryItemFactory and type(InventoryItemFactory.CreateItem) == "function" then
+        local ok, created = pcall(InventoryItemFactory.CreateItem, fullType)
+        if ok and created then item = created end
+    end
+    if not item and type(instanceItem) == "function" then
+        local ok, created = pcall(instanceItem, fullType)
+        if ok and created then item = created end
+    end
+    if item and DisplayState and type(DisplayState.ProjectNativeState) == "function" then
+        local okP, state = pcall(DisplayState.ProjectNativeState, item, { fullFluid = true, network = true })
+        if okP and type(state) == "table"
+            and (state.fluidPrimaryType ~= nil or state.fluidAmount ~= nil or state.fluidCapacity ~= nil)
+        then
+            DEFAULT_FLUID_STATE_CACHE[fullType] = state
+            return state
+        end
+    end
+    DEFAULT_FLUID_STATE_CACHE[fullType] = false
+    return nil
+end
+
+local function projectCompactTooltipState(itemRecord, fullType)
+    if not DisplayState or type(DisplayState.ProjectRecord) ~= "function" then
+        return nil
+    end
+    local ok, state, known = pcall(DisplayState.ProjectRecord, itemRecord, { network = true })
+    if ok and known == true and type(state) == "table" then
+        return state
+    end
+    -- Fallback for legacy/default-delta CODEC_FLUID bottles whose encoded delta was empty
+    if InvConst and tonumber(itemRecord and itemRecord[InvConst.CODEC_ID]) == InvConst.CODEC_FLUID then
+        return probeDefaultFluidTooltipState(fullType)
+    end
+    return nil
+end
+
 function Stock.SnapshotItems(record, existingStore, pricingContext)
     local store = existingStore
     local reason
@@ -60,6 +111,7 @@ function Stock.SnapshotItems(record, existingStore, pricingContext)
                 pricingContext)
             if buyQuote.ok then
                 local unitBuy = math.max(1, math.floor((buyQuote.unitPrice * recordFactor) + 0.5))
+                local tooltipState = projectCompactTooltipState(itemRecord, fullType)
                 if auditEnabled then
                     local sellQuote = Stock.Quote(fullType, DTCommon.OP_SELL, nil,
                         pricingContext)
@@ -73,6 +125,7 @@ function Stock.SnapshotItems(record, existingStore, pricingContext)
                             quantity = math.max(1, math.floor(tonumber(itemRecord[2]) or 1)),
                             unitPrice = unitBuy,
                             sellPrice = unitSell,
+                            tooltipState = tooltipState,
                             availabilityMultiplier = buyQuote.availabilityMultiplier,
                             marketModifier = buyQuote.marketModifier,
                             eventPriceMultiplier = buyQuote.eventPriceMultiplier,
@@ -93,6 +146,7 @@ function Stock.SnapshotItems(record, existingStore, pricingContext)
                         quantity = math.max(1, math.floor(tonumber(itemRecord[2]) or 1)),
                         unitPrice = unitBuy,
                         sellPrice = computeSellUnitPriceFromBuyQuote(buyQuote, recordFactor),
+                        tooltipState = tooltipState,
                         availabilityMultiplier = buyQuote.availabilityMultiplier,
                         marketModifier = buyQuote.marketModifier,
                         eventPriceMultiplier = buyQuote.eventPriceMultiplier,

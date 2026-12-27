@@ -24,6 +24,41 @@ Appetite.UNIVERSAL_JUNK_TAGS = {
 Appetite.NO_ARBITRAGE_RATIO = 0.92
 Appetite.MIN_CONDITION_RATIO = 0.15
 Appetite.GLUT_FLOW_THRESHOLD = 4.0
+Appetite.SAME_TRADER_RESALE_COOLDOWN_HOURS = 24.0
+
+local function currentWorldAgeHours()
+    local sig = PsychopatzCore and PsychopatzCore.EngineSignals or nil
+    if sig and type(sig.GetWorldAgeHours) == "function" then
+        local ok, h = pcall(sig.GetWorldAgeHours)
+        if ok and tonumber(h) ~= nil then return tonumber(h) end
+    end
+    local gt = type(getGameTime) == "function" and getGameTime() or nil
+    if gt and type(gt.getWorldAgeHours) == "function" then
+        local ok, h = pcall(gt.getWorldAgeHours, gt)
+        if ok and tonumber(h) ~= nil then return tonumber(h) end
+    end
+    return nil
+end
+
+local function isJustBoughtFromSameTrader(traderRecord, inventoryItem, pricingContext)
+    if not inventoryItem or type(inventoryItem.getModData) ~= "function" then return false end
+    local traderID = tostring(
+        (type(traderRecord) == "table" and (traderRecord.id or traderRecord.traderID))
+        or (type(pricingContext) == "table" and pricingContext.traderID)
+        or ""
+    )
+    if traderID == "" then return false end
+    local ok, md = pcall(inventoryItem.getModData, inventoryItem)
+    local stamp = ok and type(md) == "table" and md.dtBoughtFrom or nil
+    if type(stamp) ~= "table" or tostring(stamp.t or "") ~= traderID then return false end
+    local boughtAt = tonumber(stamp.at)
+    local nowH = (type(pricingContext) == "table" and tonumber(pricingContext.nowHours))
+        or currentWorldAgeHours()
+    if boughtAt ~= nil and nowH ~= nil and nowH >= boughtAt then
+        return (nowH - boughtAt) < Appetite.SAME_TRADER_RESALE_COOLDOWN_HOURS
+    end
+    return true
+end
 
 local function hashSeed(value)
     local h = 2166136261
@@ -218,6 +253,13 @@ function Appetite.Evaluate(traderRecord, store, fullType, inventoryItem, pricing
     local badReason, badCode = isHygieneBad(inventoryItem)
     if badReason then
         return refuse(badReason, badCode, quirk)
+    end
+
+    -- Stage 1b: Same-Trader Anti-Flip Guard (blocks buying an item and immediately
+    -- reselling it right back to the exact same trader as a [Specialty] item; hauling
+    -- to a different trader remains 100% allowed!)
+    if isJustBoughtFromSameTrader(traderRecord, inventoryItem, pricingContext) then
+        return refuse("Just bought from me", "appetite_just_bought", quirk)
     end
 
     local salvageHit = false
