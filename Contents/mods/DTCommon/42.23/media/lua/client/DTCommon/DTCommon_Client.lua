@@ -853,4 +853,28 @@ end
 
 pcall(require, "DTCommon/DTCommon_IncomingCalls")
 
+-- Register merchant-flavored danger heads-up lines on Core's shared DangerGuard
+-- so DTAbstract and DTLive traders warn in-character during approaching threats.
+local okDG, CoreDangerGuard = pcall(require, "PsychopatzCore/UI/Conversation/PsychopatzConversationDangerGuard")
+if okDG and type(CoreDangerGuard) == "table"
+    and type(CoreDangerGuard.RegisterWarningLineProvider) == "function"
+then
+    local TRADER_WARN_LINES = {
+        "Watch out - zed heading straight for us from %s! Pack it up!",
+        "Heads up! Dead one closing from %s - grab your gear!",
+        "Cut the deal short - company coming in from %s!",
+    }
+    local warnSeq = 0
+    CoreDangerGuard.RegisterWarningLineProvider("dynamictrading:trader_danger", function(info, ctx)
+        if type(ctx) ~= "table" or ctx.isTradeWindow ~= true then return nil end
+        if type(info) == "table" and info.panic == true then
+            return "Watch out - right on top of us! Pack it up!"
+        end
+        warnSeq = warnSeq + 1
+        local bearing = tostring((type(info) == "table" and info.threatBearing) or "nearby")
+        local tmpl = TRADER_WARN_LINES[((warnSeq - 1) % #TRADER_WARN_LINES) + 1]
+        return string.format(tmpl, bearing)
+    end, 70)
+end
+
 return Client

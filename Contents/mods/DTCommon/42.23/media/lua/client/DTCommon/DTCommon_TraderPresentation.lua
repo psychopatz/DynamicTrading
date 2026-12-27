@@ -641,6 +641,19 @@ local function resolveLiveOrAbstractTraderPos(view, actorID)
     return nil, nil, nil, "unknown", npcID
 end
 
+local pncPortraitResolved = false
+local pncPortraitMod = nil
+local function getPNCPortraitSpec()
+    if not pncPortraitResolved then
+        pncPortraitResolved = true
+        local okPNC, loaded = pcall(require, "PNC/UI/PNC_ClientPortraitSpec")
+        if okPNC and type(loaded) == "table" and type(loaded.Build) == "function" then
+            pncPortraitMod = loaded
+        end
+    end
+    return pncPortraitMod
+end
+
 local trackingOK, MapTracking = pcall(require, "PsychopatzCore/World/PsychopatzMapTracking")
 if trackingOK and type(MapTracking) == "table"
     and type(MapTracking.RegisterMetadataProvider) == "function"
@@ -661,8 +674,8 @@ then
             })
             local tx, ty, tz, presence, npcID = resolveLiveOrAbstractTraderPos(view, actorID)
             local portraitSpec = nil
-            local okPNC, pncPortrait = pcall(require, "PNC/UI/PNC_ClientPortraitSpec")
-            if okPNC and type(pncPortrait) == "table" and type(pncPortrait.Build) == "function" and npcID ~= "" then
+            local pncPortrait = getPNCPortraitSpec()
+            if pncPortrait and npcID ~= "" then
                 local okSpec, built = pcall(pncPortrait.Build, { id = npcID, actorID = actorID }, {
                     faceOnly = true, includeCurrentClothing = true, clothingMode = "current",
                 })

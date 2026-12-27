@@ -15,11 +15,13 @@ DTCommon.TraderDemeanor = DTCommon.TraderDemeanor or {}
 
 local Demeanor = DTCommon.TraderDemeanor
 
-Demeanor.VERSION = 2
+Demeanor.VERSION = 3
 Demeanor.CUTOFF_APPROVAL = -20
 Demeanor.IRRITATED_APPROVAL = -8
 Demeanor.FAVORITE_APPROVAL = 25
 Demeanor.CREW_RIPPLE_RATIO = 0.50
+Demeanor.WALKAWAY_COOLDOWN_HOURS = 24.0
+Demeanor.AGGRO_COOLDOWN_HOURS = 72.0
 
 Demeanor.STANDING_LABELS = {
     cutoff    = "Cut Off",
@@ -216,7 +218,10 @@ function Demeanor.ResolveStanding(record, player)
     local familiarity = proj and tonumber(proj.familiarity) or 0
     local trades = (proj and proj.commercial and tonumber(proj.commercial.totalTrades)) or 0
     local relMod = priceCtx and tonumber(priceCtx.relationshipModifier) or 0
-    local fedUp = type(record) == "table" and record.ca and record.ca.fedUp == true
+    local nowH = worldAge()
+    local refuseUntil = type(record) == "table" and record.ca and tonumber(record.ca.refuseTradeUntil) or nil
+    local cooldownLocked = refuseUntil ~= nil and nowH > 0 and nowH < refuseUntil
+    local fedUp = (type(record) == "table" and record.ca and record.ca.fedUp == true) or cooldownLocked
 
     local id = "stranger"
     if fedUp then
@@ -304,8 +309,98 @@ function Demeanor.IsTradeLockedOut(record, player)
     return st.lockedOut == true, st
 end
 
--- Core SocialActRegistry consequence hook: applies DT trade lockout and caravan
--- crew ripple whenever ANY Core social act lands on a DynamicTrading trader.
+local function hasTrait(record, traitID)
+    local traits = type(record) == "table" and (record.traits or (record.ca and record.ca.traits)) or nil
+    if type(traits) ~= "table" then return false end
+    if traits[traitID] == true then return true end
+    for i = 1, #traits do
+        if tostring(traits[i]) == traitID then return true end
+    end
+    return false
+end
+
+-- Personality-driven escalation evaluation (shared by DTAbstract and DTLive):
+--   * Low bravery / afraid traders ALWAYS walk away / flee (never suicide into combat)
+--   * High aggression / rough / armed traders escalate to "aggro" on THREATEN or
+--     repeated post-cutoff abuse (hostilityCount >= 4 or approval <= -35)
+function Demeanor.EvaluateEscalationOutcome(record, event, profile)
+    local actID = string.upper(tostring(event and event.actID or ""))
+    local approval = tonumber(event and event.approval) or 0
+    local hostility = tonumber(event and event.hostilityCount) or 0
+    local wasFedUp = type(record) == "table" and record.ca and record.ca.fedUp == true
+    local axes = (type(profile) == "table" and type(profile.axes) == "table") and profile.axes or {}
+    local aggression = tonumber(axes.aggression) or 50
+    local bravery = tonumber(axes.bravery) or 50
+    local forgiveness = tonumber(axes.forgiveness) or 50
+    local voiceReg = type(profile) == "table" and tostring(profile.voiceRegister or "") or ""
+    local feeling = tostring(event and event.feeling or "")
+    local isNegative = (actID == "INSULT" or actID == "HOSTILE_REMARK" or actID == "MOCK" or actID == "THREATEN")
+    if not isNegative then return nil, false end
+
+    local isShrewdOrArms = hasTrait(record, "dt_shrewd")
+        or tostring(record and (record.sp or (record.ca and record.ca.specialtyID)) or "") == "arms"
+    local isGenerous = hasTrait(record, "dt_generous") or forgiveness >= 68
+    local cutoffThreshold = isShrewdOrArms and 2 or (isGenerous and 4 or 3)
+    local triggersFedUp = (event and event.fedUp == true)
+        or actID == "THREATEN"
+        or hostility >= cutoffThreshold
+        or approval <= Demeanor.CUTOFF_APPROVAL
+
+    if not triggersFedUp then
+        return nil, false
+    end
+
+    -- Low-bravery / afraid traders never aggro; they pack up and walk away cleanly.
+    if bravery <= 35 or feeling == "afraid" then
+        return "walk_away", false
+    end
+
+    local canAggro = (aggression >= 62) or (voiceReg == "rough") or isShrewdOrArms or (bravery >= 60 and approval <= -35)
+    local aggroTrigger = (actID == "THREATEN" and canAggro)
+        or (wasFedUp and hostility >= (cutoffThreshold + 1) and canAggro)
+        or (approval <= -35 and bravery >= 55 and hostility >= cutoffThreshold)
+    if aggroTrigger then
+        return "aggro", true
+    end
+    return "walk_away", false
+end
+
+local function syncHagglePatienceOnSocialAct(traderID, player, actID, isFedUp)
+    local haggle = rawget(DTCommon, "Haggle")
+    if not haggle or type(haggle.GetSession) ~= "function" then return end
+    local pKey = type(haggle.PlayerKey) == "function" and haggle.PlayerKey(player) or "player:local"
+    local sess = haggle.GetSession(traderID, pKey)
+    if type(sess) ~= "table" then return end
+    if isFedUp then
+        sess.patience = 0
+        sess.lockedOut = true
+        sess.activeDiscount = 0
+        sess.counterOffer = nil
+    elseif actID == "INSULT" or actID == "HOSTILE_REMARK" or actID == "MOCK" or actID == "THREATEN" then
+        sess.patience = math.max(0, (tonumber(sess.patience) or 3) - 1)
+        if sess.patience <= 0 then
+            sess.lockedOut = true
+            sess.activeDiscount = 0
+            sess.counterOffer = nil
+        end
+    end
+end
+
+local function triggerWorldEscalation(rec, player, outcome)
+    if type(rec) ~= "table" or not outcome then return false end
+    local traderID = tostring(rec.id or (rec.ca and rec.ca.actorID) or "")
+    if traderID == "" then return false end
+    local world = rawget(DTCommon, "TraderWorld")
+    if world and type(world.HandleSocialEscalation) == "function" then
+        local ok = pcall(world.HandleSocialEscalation, traderID, rec, player, outcome)
+        return ok == true
+    end
+    return false
+end
+
+-- Core SocialActRegistry consequence hook: applies DT trade lockout, haggle
+-- patience sync, caravan crew ripple, and DTAbstract/DTLive world escalation
+-- (walk away or aggro) whenever ANY Core social act lands on a trader.
 local function onCoreSocialActApplied(event)
     if type(event) ~= "table" then return nil end
     local rec = findTraderRecordByActorID(event.actorID)
@@ -314,15 +409,27 @@ local function onCoreSocialActApplied(event)
 
     local actID = string.upper(tostring(event.actID or ""))
     local approval = tonumber(event.approval) or 0
-    local fedUp = event.fedUp == true
+    local nowH = worldAge()
+    local seedObj = resolveActorSeed(rec)
+    local pMod = getPersonalityMod()
+    local profile = pMod and type(pMod.Resolve) == "function" and pMod.Resolve(seedObj) or nil
 
-    if actID == "THREATEN" or fedUp or (event.valence == "negative" and approval <= Demeanor.CUTOFF_APPROVAL) then
+    local escalationAction, aggro = Demeanor.EvaluateEscalationOutcome(rec, event, profile)
+    if escalationAction ~= nil then
         rec.ca.fedUp = true
+        local cdHours = aggro and Demeanor.AGGRO_COOLDOWN_HOURS or Demeanor.WALKAWAY_COOLDOWN_HOURS
+        rec.ca.refuseTradeUntil = nowH + cdHours
+        if aggro then rec.ca.aggroTriggeredAt = nowH end
     elseif actID == "APOLOGIZE" then
-        if approval > Demeanor.CUTOFF_APPROVAL and event.feeling ~= "suspicious" then
+        local refuseUntil = tonumber(rec.ca.refuseTradeUntil) or 0
+        local cooledDown = (refuseUntil <= 0) or (nowH >= refuseUntil)
+        if approval > Demeanor.CUTOFF_APPROVAL and event.feeling ~= "suspicious" and cooledDown then
             rec.ca.fedUp = false
+            rec.ca.refuseTradeUntil = nil
         end
     end
+
+    syncHagglePatienceOnSocialAct(rec.id or event.actorID, event.player or event.targetKey, actID, escalationAction ~= nil)
 
     local dApp = type(event.appliedDelta) == "table" and tonumber(event.appliedDelta.approval) or 0
     local dRes = type(event.appliedDelta) == "table" and tonumber(event.appliedDelta.respect) or 0
@@ -331,9 +438,22 @@ local function onCoreSocialActApplied(event)
     if math.abs(dApp) >= 8 then
         rippled = rippleToCaravanCrew(rec, event.actorID, event.targetKey, "social." .. string.lower(actID), dApp, dRes, dFam)
     end
+
+    if escalationAction ~= nil then
+        local dtGossip = rawget(DTCommon, "Gossip")
+        if dtGossip and type(dtGossip.EmitPlayerReputation) == "function" then
+            pcall(dtGossip.EmitPlayerReputation, "player_hostile_customer",
+                tostring(event.targetKey or "player:local"),
+                rec.ca and rec.ca.currentSettlementID or nil, nowH)
+        end
+        triggerWorldEscalation(rec, event.player, escalationAction)
+    end
+
     return {
         traderID = rec.id,
         fedUp = rec.ca.fedUp == true,
+        aggro = aggro == true,
+        escalationAction = escalationAction,
         crewRippled = rippled,
     }
 end

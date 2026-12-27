@@ -455,6 +455,75 @@ function Provider.releaseRendezvous(_, record, outcomeKind)
     return true
 end
 
+function Provider.onSocialEscalation(traderID, record, player, outcome, now)
+    if not authority() then return false, "server_authority_required" end
+    outcome = tostring(outcome or "walk_away")
+    local ca = type(record) == "table" and record.ca or nil
+    local memberIDs = {}
+    local seen = {}
+    local function pushID(id)
+        local s = tostring(id or "")
+        if s ~= "" and not seen[s] then seen[s] = true; memberIDs[#memberIDs + 1] = s end
+    end
+    pushID(ca and ca.actorID)
+    pushID(record and record.l)
+    if type(record and record.m) == "table" then
+        for i = 1, #record.m do pushID(record.m[i]) end
+    end
+
+    local reg = PNC and PNC.Registry or nil
+    if outcome == "aggro" and reg and type(reg.Get) == "function" then
+        -- Escalate live merchant + armed caravan guards into real player-targeted hostility!
+        local escalated = 0
+        for i = 1, #memberIDs do
+            local npcRec = reg.Get(memberIDs[i])
+            if type(npcRec) == "table" and npcRec.alive ~= false then
+                npcRec.hostility = type(npcRec.hostility) == "table" and npcRec.hostility or {}
+                npcRec.hostility.mode = "hostile_any_player"
+                npcRec.hostility.attackPlayers = true
+                npcRec.tacticalClass = "hostile"
+                npcRec.runtime = type(npcRec.runtime) == "table" and npcRec.runtime or {}
+                if player then
+                    npcRec.runtime.target = {
+                        kind = "player",
+                        player = player,
+                        worldObject = player,
+                    }
+                    npcRec.runtime.inCombatUntil = (PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0) + 45000
+                end
+                if type(reg.MarkDirty) == "function" then
+                    pcall(reg.MarkDirty, npcRec, "dt_social_aggro")
+                end
+                escalated = escalated + 1
+            end
+        end
+        if PNC.Factions and type(PNC.Factions.OnRelationshipChanged) == "function" and #memberIDs > 0 then
+            local leaderRec = reg.Get(memberIDs[1])
+            if leaderRec then
+                local pKey = (PNC.PlayerCharacters and type(PNC.PlayerCharacters.GetEntityKey) == "function" and player)
+                    and PNC.PlayerCharacters.GetEntityKey(player) or "player:local"
+                pcall(PNC.Factions.OnRelationshipChanged, leaderRec, pKey, {
+                    state = "enemy",
+                    lastEvaluatedAt = worldAge(now),
+                })
+            end
+        end
+        return escalated > 0, "aggro"
+    end
+
+    -- Walk-away: release any rendezvous stop and send the live caravan packing to its next settlement
+    pcall(Provider.releaseRendezvous, traderID, record, outcome)
+    local world = DTCommon and DTCommon.TraderWorld or nil
+    if world and type(world.SelectDestination) == "function" and type(world.BeginJourney) == "function" then
+        local cur = ca and (ca.currentSettlementID or ca.homeSettlementID) or nil
+        local dest = world.SelectDestination(traderID, cur, now)
+        if dest and dest.settlementID then
+            pcall(world.BeginJourney, traderID, dest.settlementID, { now = now })
+        end
+    end
+    return true, "walk_away"
+end
+
 if Providers then
     Providers.Register(Provider.ID, {
         kind = "physical",
@@ -470,6 +539,7 @@ if Providers then
         pollMovement = Provider.pollMovement,
         haltRendezvousHere = Provider.haltRendezvousHere,
         releaseRendezvous = Provider.releaseRendezvous,
+        onSocialEscalation = Provider.onSocialEscalation,
         getPosition = function(traderID, _, now)
             local runtime = DTLive.ProviderRuntime
             if runtime and type(runtime.GetPosition) == "function" then

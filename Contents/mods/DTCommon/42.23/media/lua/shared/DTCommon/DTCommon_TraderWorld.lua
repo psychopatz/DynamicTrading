@@ -271,6 +271,40 @@ function World.AdvanceTrader(traderID, now)
     return started and "departed" or nil, startReason
 end
 
+-- Unified social escalation world handler (shared across DTAbstract & DTLive):
+-- drops active rendezvous, marks projection dirty, and delegates physical/abstract
+-- departure or aggro directly to the active representation provider.
+function World.HandleSocialEscalation(traderID, record, player, outcome)
+    if not authority() then return false, "server_authority_required" end
+    record = record or (Service and Service.GetRecord and Service.GetRecord(traderID))
+    if not record then return false, "trader_not_found" end
+    outcome = tostring(outcome or "walk_away")
+    local now = worldAge()
+    local provider, _, policy = activeProvider(record)
+
+    -- Cancel any active rendezvous so a pissed-off caravan doesn't sit in the player's yard
+    if type(policy.route) == "table" and policy.route.active == true
+        and type(World.CancelRendezvous) == "function"
+    then
+        pcall(World.CancelRendezvous, traderID, { now = now, reason = "social_" .. outcome, polite = false })
+    end
+
+    if provider and type(provider.onSocialEscalation) == "function" then
+        pcall(provider.onSocialEscalation, traderID, record, player, outcome, now)
+    elseif outcome == "walk_away" and type(World.SelectDestination) == "function"
+        and type(World.BeginJourney) == "function"
+    then
+        local current = policy.currentSettlementID or policy.homeSettlementID
+        local dest = World.SelectDestination(traderID, current, now)
+        if dest and dest.settlementID then
+            pcall(World.BeginJourney, traderID, dest.settlementID, { now = now })
+        end
+    end
+
+    World.MarkProjectionDirty()
+    return true, outcome
+end
+
 -- Reconstructs any active rendezvous contract from persisted `ca.route` on load
 -- (handles saves created before the Core `rendezvous` shard existed).
 function World.ReconcileRendezvousContracts(now)

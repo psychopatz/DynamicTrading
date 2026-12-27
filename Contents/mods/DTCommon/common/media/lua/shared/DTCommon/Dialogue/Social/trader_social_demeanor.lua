@@ -1,6 +1,8 @@
--- DynamicTrading feeling-aware trader social reactions & gift pools.
+-- DynamicTrading feeling-aware trader social reactions & multi-tier escalation pools.
 -- Unified onto PsychopatzCore.Feeling (12 canonical feelings) + Core social.act.*
 -- pools (additive `role = "trader"` entries - zero split demeanor enum).
+-- Covers 4 distinct escalation tiers (Bristled -> Final Warning -> Cut Off -> Aggro)
+-- across voice registers so consecutive interactions never repeat the same line.
 -- Pure ASCII (-), 1993 Knox Country voice.
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
@@ -8,31 +10,71 @@ local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 Dialogue.Define({
     owner = "DynamicTrading",
     pools = {
-        -- Additive trader-specific lines directly in Core `social.act.*` pools
         ["social.act.insult"] = {
+            -- Tier 4: Aggro (armed / rough / high-aggression traders snap into combat)
+            {
+                id = "dt_act_insult_aggro",
+                tier = "override",
+                when = { role = "trader", topic = "aggro" },
+                lines = {
+                    "You just talked yourself into a fight. Draw or run - your choice!",
+                    "That's the last mouthful you ever throw at my crew. Boys, teach 'em some manners!",
+                    "Enough talk! Step off my road or I'm putting you in the dirt right here!",
+                    "Keep running that mouth and you'll leave without your boots. Let's go!",
+                },
+            },
+            -- Tier 3: Fed Up (pack closes, trader walks away / refuses trade)
             {
                 id = "dt_act_insult_fed_up",
                 tier = "override",
                 when = { role = "trader", fed_up = true },
                 lines = {
-                    "That's it - pack's closed to you. Apologize and mean it, or take your cash down the highway.",
+                    "That's it - pack's closed to you. Take your cash and your attitude down the highway.",
                     "I've heard enough out of you. We're done trading until you learn some manners.",
+                    "Closing the ledger right now. Find somebody else dumb enough to put up with your mouth.",
+                    "Save your breath - I'm strapping the packs shut. Catch another caravan if they'll have you.",
+                    "Three strikes, pal. Pack's zipped and I'm moving on.",
                 },
             },
+            -- Tier 2: Final Warning (annoyed = true, one step before cutoff)
+            {
+                id = "dt_act_insult_warning_rough",
+                when = { role = "trader", annoyed = true, voiceRegister = "rough" },
+                lines = {
+                    "One more word like that and the pack zips shut - maybe worse. Watch yourself.",
+                    "You're standing on my very last nerve. Keep testing me and see how fast we pack up.",
+                    "Last warning before I shut this whole deal down and tell my guards to step forward.",
+                    "Push me one more time and you're walking away empty-handed. Final warning.",
+                },
+            },
+            {
+                id = "dt_act_insult_warning_afraid",
+                when = { role = "trader", annoyed = true, feeling = "afraid" },
+                lines = {
+                    "Hey - stop it! One more crack like that and I'm grabbing my pack and leaving!",
+                    "I'm warning you, knock it off or I'm out of here right now!",
+                    "Don't push me - I don't need your cash bad enough to stand here and take abuse!",
+                },
+            },
+            {
+                id = "dt_act_insult_warning_mercantile",
+                when = { role = "trader", annoyed = true },
+                lines = {
+                    "You're one smart remark away from me locking this pack shut for the day. Cool it.",
+                    "Final warning - keep running your mouth and my prices won't matter because I won't sell to you.",
+                    "My patience is razor thin right now. Apologize, buy your gear, or take a hike.",
+                    "Last chance to act like a civilized customer before I call this stop off.",
+                },
+            },
+            -- Tier 1: Bristled (first insult / irritated pushback)
             {
                 id = "dt_act_insult_angry_rough",
                 when = { role = "trader", feeling = "angry", voiceRegister = "rough" },
                 lines = {
-                    "Say that one more time and I'm zipping this pack shut for good. Prices just went up.",
-                    "Wrong trader to mouth off to, pal. Keep it up and you're walking out with nothing.",
-                },
-            },
-            {
-                id = "dt_act_insult_mercantile",
-                when = { role = "trader", feelingFamily = "aversive", voiceRegister = "mercantile" },
-                lines = {
-                    "Big mouth costs extra on my route - I'm tacking an attitude tax onto everything you touch.",
-                    "Talk cheap all you want, it just makes my prices steeper.",
+                    "Wrong trader to mouth off to, pal. Keep it up and you're paying double.",
+                    "Bold talk from somebody shopping out of my pack. Watch your tone.",
+                    "Careful - my guards don't have half my patience for loudmouths.",
+                    "You always greet the people hauling your supplies like that? Prices just went up.",
                 },
             },
             {
@@ -41,25 +83,141 @@ Dialogue.Define({
                 lines = {
                     "Hey - back off! I'm just trying to trade here. Keep talking like that and I'm packing up.",
                     "Don't start trouble with me. Watch your tone or I'm moving on.",
+                    "Easy! No need to get nasty - just tell me what you want and keep it civil.",
+                    "Look, I'm not looking for a fight, alright? Dial it back.",
+                },
+            },
+            {
+                id = "dt_act_insult_mercantile",
+                when = { role = "trader", feelingFamily = "aversive", voiceRegister = "mercantile" },
+                lines = {
+                    "Big mouth costs extra on my route - I'm tacking an attitude tax onto everything you touch.",
+                    "Talk cheap all you want, it just makes my prices steeper.",
+                    "Every insult adds five percent to the ledger. Keep talking if your wallet's that heavy.",
+                    "Funny way to ask for a fair price. Keep it civil or shop somewhere else.",
+                    "I haul freight through dead towns for a living - I don't take lip for free.",
+                },
+            },
+            {
+                id = "dt_act_insult_default",
+                tier = "fallback",
+                when = { role = "trader" },
+                lines = {
+                    "Watch the mouth if you want to keep browsing my pack.",
+                    "Keep talking like that and prices are climbing fast.",
+                    "Nobody forces you to trade with me - drop the attitude or move along.",
+                    "Cute. That little remark just cost you any goodwill you had left.",
+                    "Check your tone, friend - polite customers get the good deals.",
+                },
+            },
+        },
+
+        ["social.act.hostile_remark"] = {
+            {
+                id = "dt_act_hostile_aggro",
+                tier = "override",
+                when = { role = "trader", topic = "aggro" },
+                lines = {
+                    "Alright, that's enough out of you - weapons up!",
+                    "You wanted trouble on this road? You just found it!",
+                    "Pack's off the table. Stand back or fight!",
+                },
+            },
+            {
+                id = "dt_act_hostile_fed_up",
+                tier = "override",
+                when = { role = "trader", fed_up = true },
+                lines = {
+                    "Done with your attitude. Pack's closed - move along.",
+                    "Not wasting another minute on a hostile loudmouth. We're packing up.",
+                    "Trade's off. Come back when you've cooled your head.",
+                },
+            },
+            {
+                id = "dt_act_hostile_warning",
+                when = { role = "trader", annoyed = true },
+                lines = {
+                    "Careful - one more crack like that and this counter's closed for good.",
+                    "You're pushing straight toward a closed pack. Ease up.",
+                    "Last warning. Keep it civil or find another merchant.",
+                },
+            },
+            {
+                id = "dt_act_hostile_default",
+                tier = "fallback",
+                when = { role = "trader" },
+                lines = {
+                    "Easy there. Snapping at the guy holding the supplies isn't bright.",
+                    "Keep the hostility down or the prices go up.",
+                    "Bad mood? Don't take it out on my ledger.",
+                    "Watch your tone - I've walked away from bigger wallets than yours.",
+                },
+            },
+        },
+
+        ["social.act.mock"] = {
+            {
+                id = "dt_act_mock_fed_up",
+                tier = "override",
+                when = { role = "trader", fed_up = true },
+                lines = {
+                    "Laugh all the way down the highway - my pack's closed to you.",
+                    "Done being your punchline. Find another trader.",
+                    "Real hilarious. Now buy your gear somewhere else.",
+                },
+            },
+            {
+                id = "dt_act_mock_default",
+                tier = "fallback",
+                when = { role = "trader" },
+                lines = {
+                    "Keep cracking wise and see what happens to my prices.",
+                    "Everybody's a comedian until they need bandages and ammo.",
+                    "Mock the stock all you want - nobody's making you buy it.",
+                    "Cute. Let's see how funny you feel when I bump the sticker price.",
                 },
             },
         },
 
         ["social.act.threaten"] = {
             {
+                id = "dt_act_threat_aggro",
+                tier = "override",
+                when = { role = "trader", topic = "aggro" },
+                lines = {
+                    "Try it! Crew, draw weapons - this one thinks they can rob us!",
+                    "You just threatened the wrong caravan! Drop 'em!",
+                    "Big mistake pulling that on an armed outfit. Let's see what you've got!",
+                    "Threaten my crew and you don't walk away! Weapons up!",
+                },
+            },
+            {
                 id = "dt_act_threat_angry",
                 when = { role = "trader", feeling = "angry" },
                 lines = {
                     "Try it and see what happens. Pack's closed - step back right now.",
                     "Not the first loudmouth to threaten me on the road. Get out of my face.",
+                    "You threaten me, business is dead. Back off before my crew steps in.",
+                    "Keep your hands where I can see them and walk away. We're done.",
                 },
             },
             {
                 id = "dt_act_threat_afraid",
                 when = { role = "trader", feeling = "afraid" },
                 lines = {
-                    "Whoa - easy! Trade's over. Back off before my crew steps in.",
-                    "You threaten me, we're done. Pack's closed - keep walking.",
+                    "Whoa - easy! Trade's over. Back off, I'm packing up right now!",
+                    "You threaten me, we're done. Pack's closed - I'm leaving!",
+                    "Alright, alright, don't do anything crazy - I'm moving on!",
+                },
+            },
+            {
+                id = "dt_act_threat_default",
+                tier = "fallback",
+                when = { role = "trader" },
+                lines = {
+                    "Threaten a trader and the deal dies on the spot. Step back.",
+                    "We're done here. Pull that again and my guards won't just talk.",
+                    "Pack's shut. Walk away before somebody gets hurt.",
                 },
             },
         },
@@ -71,6 +229,7 @@ Dialogue.Define({
                 lines = {
                     "Words are cheap out here. Bring me a real peace offering if you want me to open my pack again.",
                     "Not buying a quick 'sorry' after that mouth. Show me some goodwill first.",
+                    "Talk's easy once the pack closes. Prove you mean it next time we cross paths.",
                 },
             },
             {
@@ -79,6 +238,17 @@ Dialogue.Define({
                 lines = {
                     "Alright, alright - road wears everybody thin. Keep it civil and we can do business again.",
                     "Appreciate you owning up to it. Pack's open again - just watch the tone.",
+                    "Fair enough, water under the bridge. Let's stick to honest trading.",
+                },
+            },
+            {
+                id = "dt_act_apology_default",
+                tier = "fallback",
+                when = { role = "trader" },
+                lines = {
+                    "Alright, I hear you. Keep a civil tongue and we'll call it even.",
+                    "Everyone loses their temper out here once in a while. Let's reset.",
+                    "Fair enough. Just keep it respectful at the counter.",
                 },
             },
         },
@@ -90,6 +260,7 @@ Dialogue.Define({
                 lines = {
                     "Takes real work keeping stock this clean in 1993 - glad someone notices.",
                     "Appreciate that. I don't haul junk, plain and simple.",
+                    "Built this route on quality gear and straight numbers. Good to hear it shows.",
                 },
             },
             {
@@ -106,6 +277,7 @@ Dialogue.Define({
                 lines = {
                     "Appreciate the kind words - keeps a long stretch of highway bearable.",
                     "Thanks, means a lot out here. Let me know if anything in the pack catches your eye.",
+                    "Nice to meet somebody with manners left in Knox County.",
                 },
             },
         },
@@ -136,6 +308,7 @@ Dialogue.Define({
                 lines = {
                     "Hah! Needed that - hauling freight past dead towns gets grim fast.",
                     "Good one. Stick around, you're better company than half my route.",
+                    "Alright, you got a laugh out of me - maybe I'll go easy on your next deal.",
                 },
             },
         },
@@ -151,93 +324,14 @@ Dialogue.Define({
             },
         },
 
-        -- Trader-specific favorite/standing greetings & road smalltalk (Core Feeling predicates)
-        ["dt.trader.demeanor_social"] = {
+        ["social.act.thank"] = {
             {
-                id = "dt_dem_fav_kin",
-                when = { topic = "favorite_greeting", bondClass = { "family", "lover" }, isEstranged = false },
+                id = "dt_act_thank_warm",
+                when = { role = "trader", feelingFamily = "positive" },
                 lines = {
-                    "Well look who made it back in one piece, {listener.vocative}! Kept the good stuff aside for you.",
-                    "Always a weight off my chest seeing you on the road, {listener.vocative}. Pack's wide open.",
-                },
-            },
-            {
-                id = "dt_dem_fav_flirty",
-                when = { topic = "favorite_greeting", feeling = "flirty" },
-                lines = {
-                    "Well hey there - my favorite face on the whole route. Come see what I saved for you.",
-                    "Always makes a long haul worth it when you walk up. Pack's wide open.",
-                },
-            },
-            {
-                id = "dt_dem_fav_grateful",
-                when = { topic = "favorite_greeting", feeling = "grateful" },
-                lines = {
-                    "Still haven't forgotten how you came through for me - I'll cut you my best rate today.",
-                    "Always glad to see you roll up. Saved the cleanest stock for my favorite regular.",
-                },
-            },
-            {
-                id = "dt_dem_fav_proud",
-                when = { topic = "favorite_greeting", feeling = "proud" },
-                lines = {
-                    "Good to see someone who actually knows quality gear when they see it. Step right up.",
-                    "Best buyer on my whole route. Come look over the top-shelf stock before anyone else sees it.",
-                },
-            },
-            {
-                id = "dt_dem_fav_happy",
-                when = { topic = "favorite_greeting", feelingFamily = "positive" },
-                lines = {
-                    "Well look who it is - my favorite customer! Set aside a few good picks in case you rolled through.",
-                    "Always brightens a long haul seeing you walk up. What can I grab for you today?",
-                },
-            },
-            {
-                id = "dt_dem_cutoff_angry",
-                when = { topic = "insult_fed_up", feelingFamily = "aversive" },
-                lines = {
-                    "Pack's zipped shut. Don't bother asking to buy a thing until you make this right.",
-                    "Told you we're done trading. Apologize and mean it, or move along.",
-                },
-            },
-            {
-                id = "dt_dem_smalltalk_sad",
-                when = { topic = "smalltalk", feelingFamily = "vulnerable" },
-                lines = {
-                    "Hanging in there, barely - long week on the road. You staying safe out there?",
-                    "Rough stretch lately, not gonna lie. Good to trade a few quiet words though.",
-                },
-            },
-            {
-                id = "dt_dem_smalltalk_aversive",
-                when = { topic = "smalltalk", feelingFamily = "aversive" },
-                lines = {
-                    "Still breathing, still hauling. You buying something or just chatting?",
-                    "Roads are lousy, dead are everywhere - same as yesterday. Need gear?",
-                },
-            },
-            {
-                id = "dt_dem_smalltalk_positive",
-                when = { topic = "smalltalk", feelingFamily = "positive" },
-                lines = {
-                    "Doing alright considering the state of the county - keeping the boots moving and the stock turning.",
-                    "Can't complain as long as the dead stay off the shoulder. How are you holding up out there?",
-                },
-            },
-            {
-                id = "dt_dem_neg_fallback",
-                tier = "fallback",
-                when = { feelingFamily = "aversive" },
-                lines = {
-                    "Keep it short - I'm not in the mood for chatter.",
-                },
-            },
-            {
-                id = "dt_dem_default",
-                tier = "fallback",
-                lines = {
-                    "Stay sharp out there - let me know if you want to look over what I'm carrying.",
+                    "Anytime, friend. Good doing business with somebody polite.",
+                    "You're welcome - stay sharp out there on the road.",
+                    "Don't mention it. Always happy to supply a steady customer.",
                 },
             },
         },
@@ -336,3 +430,5 @@ Dialogue.Define({
         },
     },
 })
+
+return true

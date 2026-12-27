@@ -310,7 +310,10 @@ Presentations.Register("DTCommon", {
                 end
                 return client.SubmitTradeBasket(traderID, buyRows, sellRows, commitOpts)
             end,
-            onClose = function(tradeStats)
+            onClose = function(tradeStats, closeOpts)
+                if type(closeOpts) == "table" and closeOpts.suppressResume == true then
+                    return
+                end
                 local convo = PsychopatzCore and PsychopatzCore.Conversation or nil
                 if convo and type(convo.Resume) == "function" and convo.instance then
                     convo.Resume()

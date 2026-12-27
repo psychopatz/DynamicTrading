@@ -1,3 +1,4 @@
+if DTAbstract and DTAbstract.Enabled == false then return end
 -- DTAbstract representation provider for DTCommon.TraderWorld.
 -- Canonical survivor identity, group membership, geography and movement live in
 -- PsychopatzCore SurvivorWorld. DTAbstract only binds commercial roles and
@@ -276,6 +277,7 @@ if Providers then
         pollMovement = Provider.pollMovement,
         haltRendezvousHere = Provider.haltRendezvousHere,
         releaseRendezvous = Provider.releaseRendezvous,
+        onSocialEscalation = Provider.onSocialEscalation,
         isConversationHeld = Provider.IsConversationHeld,
         reconcileRecord = Provider.reconcileRecord,
         getPosition = Provider.getPosition,

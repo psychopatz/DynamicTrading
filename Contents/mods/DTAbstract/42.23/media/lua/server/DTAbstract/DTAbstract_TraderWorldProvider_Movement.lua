@@ -324,6 +324,26 @@ function M.Attach(Provider, I)
         return true
     end
 
+    function Provider.onSocialEscalation(traderID, record, _player, outcome, now)
+        if type(Provider.ReleaseConversationHold) == "function" then
+            pcall(Provider.ReleaseConversationHold, traderID, record, now)
+        end
+        if type(Provider.releaseRendezvous) == "function" then
+            pcall(Provider.releaseRendezvous, traderID, record, outcome)
+        end
+        -- Dispatch the abstract caravan to depart immediately toward another settlement
+        local world = DTCommon and DTCommon.TraderWorld or nil
+        if world and type(world.SelectDestination) == "function" and type(world.BeginJourney) == "function" then
+            local ca = type(record) == "table" and record.ca or nil
+            local cur = ca and (ca.currentSettlementID or ca.homeSettlementID) or nil
+            local dest = world.SelectDestination(traderID, cur, now)
+            if dest and dest.settlementID then
+                pcall(world.BeginJourney, traderID, dest.settlementID, { now = now })
+            end
+        end
+        return true, outcome
+    end
+
     function Provider.reconcileRecord(traderID, record)
         local ca = record and record.ca or nil
         if not ca then return false, "trader_policy_missing" end

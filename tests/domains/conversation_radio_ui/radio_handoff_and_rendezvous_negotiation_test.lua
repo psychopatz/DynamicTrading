@@ -748,6 +748,87 @@ T.suite("conversation_radio_ui.radio_handoff_and_rendezvous_negotiation", functi
         end
         T.equal(sawGuide, true, "arrived call exposes Guide Me arrow quick reply")
 
+        -- 10. Trade Mood Escalation, Non-Repeating Insult Varieties, Personality Walk-Away vs Aggro,
+        --     and Clean TradeWindow Atomic Close (zero orphaned ConversationView fade)
+        require "DTCommon/Dialogue/Social/trader_social_demeanor"
+        require "DTCommon/Dialogue/Social/trader_insult_ext"
+        local Demeanor = require "DTCommon/DTCommon_TraderDemeanor"
+        local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
+        -- Verify consecutive insults on the same actorID never repeat the same line back-to-back
+        local prevInsult = nil
+        local uniqueInsults = {}
+        local uniqueCount = 0
+        for turn = 1, 5 do
+            local line = Dialogue.Select("social.act.insult", {
+                actorID = "npc_anna_test",
+                role = "trader",
+                roleID = "trader",
+                channel = "in_person",
+                channelMedium = "in_person",
+                feeling = "annoyed",
+                feelingFamily = "aversive",
+                voiceRegister = "mercantile",
+                hostilityCount = 1,
+                annoyed = false,
+                fed_up = false,
+            }, nil, "req:" .. tostring(turn))
+            T.truthy(type(line) == "string" and line ~= "", "insult tier 1 selects a line")
+            T.truthy(line ~= prevInsult, "consecutive insults on same speaker do not repeat back-to-back: " .. tostring(line))
+            prevInsult = line
+            if not uniqueInsults[line] then uniqueInsults[line] = true; uniqueCount = uniqueCount + 1 end
+        end
+        T.truthy(uniqueCount >= 3, "insult pool provides >= 3 distinct lines: " .. tostring(uniqueCount))
+
+        -- Tier 2 warning, Tier 3 fed_up, Tier 4 aggro each resolve distinct escalated lines
+        local warnLine = Dialogue.Select("social.act.insult", {
+            actorID = "npc_anna_test", role = "trader", roleID = "trader",
+            channel = "in_person", annoyed = true, fed_up = false,
+        }, nil, "req:warn")
+        local fedUpLine = Dialogue.Select("social.act.insult", {
+            actorID = "npc_anna_test", role = "trader", roleID = "trader",
+            channel = "in_person", annoyed = false, fed_up = true,
+        }, nil, "req:fedup")
+        local aggroLine = Dialogue.Select("social.act.insult", {
+            actorID = "npc_anna_test", role = "trader", roleID = "trader",
+            channel = "in_person", fed_up = true, topic = "aggro",
+        }, nil, "req:aggro")
+        T.truthy(warnLine ~= fedUpLine and fedUpLine ~= aggroLine,
+            "escalation tiers (warning / fed_up / aggro) select distinct lines")
+
+        -- Personality-driven escalation: timid trader walks away, rough/aggressive trader aggros on THREATEN
+        local timidRec = { id = "t_timid", sp = "food", ca = { actorID = "npc_timid" } }
+        local timidOutcome, timidAggro = Demeanor.EvaluateEscalationOutcome(timidRec, {
+            actID = "THREATEN", approval = -25, hostilityCount = 3, fedUp = true, feeling = "afraid",
+        }, { axes = { aggression = 25, bravery = 25, forgiveness = 50 }, voiceRegister = "cautious" })
+        T.equal(timidOutcome, "walk_away", "afraid/low-bravery trader walks away instead of aggroing")
+        T.equal(timidAggro, false, "timid trader does not aggro")
+
+        local roughRec = { id = "t_rough", sp = "arms", ca = { actorID = "npc_rough" } }
+        local roughOutcome, roughAggro = Demeanor.EvaluateEscalationOutcome(roughRec, {
+            actID = "THREATEN", approval = -20, hostilityCount = 2, fedUp = true, feeling = "angry",
+        }, { axes = { aggression = 75, bravery = 70, forgiveness = 20 }, voiceRegister = "rough" })
+        T.equal(roughOutcome, "aggro", "armed/high-aggression trader escalates to aggro on threat")
+        T.equal(roughAggro, true, "rough trader aggro flag true")
+
+        -- TradeWindow receives clean social escalation close instead of leaving suspended ConversationView fading over it
+        local SocialClient = require "PsychopatzCore/Actors/PsychopatzActorSocialClient"
+        SocialClient.ApplyResult({
+            actorID = "npc_princess",
+            actID = "INSULT",
+            accepted = true,
+            approval = -12,
+            respect = -8,
+            hostilityCount = 2,
+            annoyed = true,
+            fedUp = false,
+            feeling = "angry",
+            feelingFamily = "aversive",
+            feelingIntensity = "moderate",
+        })
+        local cachedSt = SocialClient.GetState("npc_princess")
+        T.equal(cachedSt.feeling, "angry", "ActorSocialClient preserves live feeling for TradeWindow Mood display")
+        T.equal(cachedSt.annoyed, true, "ActorSocialClient preserves live annoyed flag")
+
         MapTracking.ResetForTests()
     end)
 end)
