@@ -22,7 +22,7 @@ Curation.NOVELTY_JUNK_TAGS = {
 Curation.UNIVERSAL_SURVIVAL_TAGS = {
     "Trade.Staple",
     "FoodNonPerishable",
-    "BeverageWater",
+    "LiquidWater",
     "FirstAid",
     "Tool",
     "LiquidFuel",
@@ -72,7 +72,14 @@ function Curation.MatchesSelector(selector, row, tagSet)
         return tostring(row.category or "") == string.sub(sel, 5)
     end
     if string.sub(sel, 1, 4) == "sub:" then
-        return tostring(row.subcategory or "") == string.sub(sel, 5)
+        local wantedSub = string.sub(sel, 5)
+        local rowSub = tostring(row.subcategory or "")
+        if rowSub == wantedSub then return true end
+        local rowCat = tostring(row.category or "")
+        if rowCat ~= "" and rowSub ~= "" and (rowCat .. "." .. rowSub) == wantedSub then
+            return true
+        end
+        return false
     end
     if string.sub(sel, 1, 4) == "tag:" then
         local wanted = string.sub(sel, 5)
@@ -88,18 +95,33 @@ function Curation.MatchesSelector(selector, row, tagSet)
     return tagSet[sel] == true
 end
 
-function Curation.IsAllowedForStock(row, archetype)
+local function hasExplicitAllowTag(stockPolicy, row, tagSet)
+    local allowTags = type(stockPolicy) == "table" and stockPolicy.allowTags or nil
+    if type(allowTags) ~= "table" or #allowTags == 0 then return false end
+    for i = 1, #allowTags do
+        local token = tostring(allowTags[i] or "")
+        if token ~= "" then
+            if tagSet[token] == true or Curation.MatchesSelector(token, row, tagSet) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+function Curation.IsAllowedForStock(row, archetype, options)
     if type(row) ~= "table" then return false end
     local stockPolicy = type(archetype) == "table" and archetype.stockPolicy or nil
     local allowNovelty = stockPolicy ~= nil and stockPolicy.allowNoveltyJunk == true
-    local allowFresh = stockPolicy ~= nil and stockPolicy.allowFreshPerishables == true
+    local allowFresh = (stockPolicy ~= nil and stockPolicy.allowFreshPerishables == true)
+        or (type(options) == "table" and options.coldStorage == true)
     local tagSet = collectTagSet(row)
 
     if tagSet["Trade.Unsellable"] == true or tagSet["Hazard.Broken"] == true then
         return false, "unsellable"
     end
 
-    if not allowNovelty then
+    if not allowNovelty and not hasExplicitAllowTag(stockPolicy, row, tagSet) then
         for blockedTag in pairs(Curation.NOVELTY_JUNK_TAGS) do
             if tagSet[blockedTag] == true then
                 return false, "novelty_junk"
@@ -145,7 +167,8 @@ function Curation.RoleStackCap(row, fullType)
     end
     -- Small consumables / ammo / fasteners / bandages: 3-15
     if tagSet["Ammo"] == true or tagSet["AmmoBox"] == true
-        or tagSet["Bandage"] == true or tagSet["ResourceHardware"] == true
+        or tagSet["Bandage"] == true or tagSet["MaterialHardware"] == true
+        or tagSet["ResourceHardware"] == true
         or string.find(ft, "Bandage", 1, true)
         or string.find(ft, "Nails", 1, true)
         or string.find(ft, "Screws", 1, true)

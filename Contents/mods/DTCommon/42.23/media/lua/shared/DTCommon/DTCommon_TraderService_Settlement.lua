@@ -192,6 +192,94 @@ function I.applyPostTradeEffects(traderID, record, player, requestID, pricingCon
                 end
             end
         end
+        -- Organic settlement growth from player trade volume & essential relief goods.
+        if marketSvc and type(marketSvc.ApplyCommunityGrowth) == "function" then
+            local gross = math.max(0, tonumber(buyTotal) or 0) + math.max(0, tonumber(sellTotal) or 0)
+            local gateway = rawget(DTCommon, "MarketSenseGateway")
+            local priceScale = (gateway and type(gateway.GetPriceScaleFactor) == "function")
+                and (tonumber(gateway.GetPriceScaleFactor()) or 1.0) or 1.0
+            if priceScale <= 0 then priceScale = 1.0 end
+            local normGross = gross / priceScale
+            local essentialUnits = 0
+            local phSupplyMap = {}
+            local phResFood, phResWater, phResSup = 0, 0, 0
+            for i = 1, #(sellRows or {}) do
+                local row = sellRows[i]
+                local qty = math.max(0, math.floor(tonumber(row and row.quantity) or 0))
+                if qty > 0 and row.fullType then
+                    local fact = gateway and type(gateway.Get) == "function" and gateway.Get(row.fullType) or nil
+                    local cat = fact and fact.category or nil
+                    if cat == "Food" then
+                        essentialUnits = essentialUnits + qty
+                        phSupplyMap.food = (phSupplyMap.food or 0) + qty
+                        phResFood = phResFood + qty * 2
+                    elseif cat == "Liquid" then
+                        essentialUnits = essentialUnits + qty
+                        phResWater = phResWater + qty * 2
+                    elseif cat == "Medical" then
+                        essentialUnits = essentialUnits + qty
+                        phSupplyMap.medicine = (phSupplyMap.medicine or 0) + qty
+                        phResSup = phResSup + qty
+                    elseif cat == "Building" or cat == "Resource" then
+                        essentialUnits = essentialUnits + qty
+                        phSupplyMap.materials = (phSupplyMap.materials or 0) + qty
+                        phResSup = phResSup + qty
+                    elseif cat == "Tool" then
+                        essentialUnits = essentialUnits + qty
+                        phSupplyMap.tools = (phSupplyMap.tools or 0) + qty
+                        phResSup = phResSup + qty
+                    elseif cat == "Weapon" then
+                        phSupplyMap.ammunition = (phSupplyMap.ammunition or 0) + qty
+                    end
+                end
+            end
+            local isResident = record and record.ca and record.ca.worldRole == "resident"
+            if normGross >= 40 or essentialUnits > 0 then
+                local wGain = math.min(0.035, (normGross / 4500) + (essentialUnits * 0.0025))
+                if not isResident then wGain = wGain * 0.5 end
+                local tGain = math.floor(math.min(600, gross * (isResident and 0.12 or 0.05)))
+                local nowH = 0
+                local signals = PsychopatzCore and PsychopatzCore.EngineSignals or nil
+                if signals and type(signals.GetWorldAgeHours) == "function" then
+                    nowH = tonumber(signals.GetWorldAgeHours()) or 0
+                end
+                pcall(marketSvc.ApplyCommunityGrowth, pricingContext.settlementID, {
+                    source = "player_trade",
+                    wealthDelta = wGain,
+                    treasuryDelta = tGain,
+                    now = nowH,
+                })
+            end
+            -- Bi-directional feedback into Project Hoomans community supplies & starvation relief
+            if essentialUnits > 0 and PNC and PNC.Communities then
+                if type(PNC.Communities.AddSupply) == "function" then
+                    for supCat, amt in pairs(phSupplyMap) do
+                        pcall(PNC.Communities.AddSupply, pricingContext.settlementID, supCat, math.min(25, amt))
+                    end
+                end
+                if type(PNC.Communities.Get) == "function" then
+                    local okComm, comm = pcall(PNC.Communities.Get, pricingContext.settlementID)
+                    if okComm and type(comm) == "table" and comm.status ~= "COLLAPSED" then
+                        comm.resources = type(comm.resources) == "table" and comm.resources or {}
+                        if phResFood > 0 then
+                            comm.resources.food = (tonumber(comm.resources.food) or 0) + math.min(30, phResFood)
+                        end
+                        if phResWater > 0 then
+                            comm.resources.water = (tonumber(comm.resources.water) or 0) + math.min(30, phResWater)
+                        end
+                        if phResSup > 0 then
+                            comm.resources.supplies = (tonumber(comm.resources.supplies) or 0) + math.min(20, phResSup)
+                        end
+                        if (tonumber(comm.resources.food) or 0) >= 10
+                            and (tonumber(comm.resources.water) or 0) >= 10
+                            and (tonumber(comm.starvationHours) or 0) > 0
+                        then
+                            comm.starvationHours = math.max(0, (tonumber(comm.starvationHours) or 0) - 18)
+                        end
+                    end
+                end
+            end
+        end
     end
     if #(sellRows or {}) > 0 then
         local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
@@ -249,12 +337,16 @@ function I.applyPostTradeEffects(traderID, record, player, requestID, pricingCon
             if rec and rec.alive ~= false then squadMembers[#squadMembers + 1] = rec end
         end
         if #squadMembers > 0 then
+            local gwBag = rawget(DTCommon, "MarketSenseGateway")
             for i = 1, #sellRows do
                 local row = sellRows[i]
                 if type(row) == "table" and row.fullType then
+                    local fact = gwBag and type(gwBag.Get) == "function" and gwBag.Get(row.fullType) or nil
+                    local isBag = fact and fact.category == "Container" and fact.subcategory == "Bag"
                     pcall(PNC.Inventory.ReconcileSquadLoadout, squadMembers,
-                        { type = row.fullType, stack = 1 }, "caravan_trade_upgrade",
-                        { minDeltaRatio = 0.20, addToRecipientInventory = true })
+                        { type = row.fullType, stack = 1 },
+                        isBag and "caravan_bag_upgrade" or "caravan_trade_upgrade",
+                        { minDeltaRatio = isBag and 0.05 or 0.20, addToRecipientInventory = true })
                 end
             end
         end

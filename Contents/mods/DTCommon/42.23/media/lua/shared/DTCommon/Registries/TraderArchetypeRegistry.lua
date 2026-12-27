@@ -12,7 +12,7 @@ local Archetypes = DTCommon.TraderArchetypes
 local EXT_KEY = "dt.trade"
 
 Archetypes.ALL_CATEGORIES = {
-    "Food", "Beverage", "Liquid", "Medical", "Tool", "Weapon",
+    "Food", "Liquid", "Medical", "Tool", "Weapon",
     "Clothing", "Container", "Electronics", "Literature", "Building",
     "Resource", "Misc",
 }
@@ -93,15 +93,23 @@ end
 local function normalizeStockPolicy(raw, definition)
     raw = type(raw) == "table" and raw or {}
     local categories = copyStrings(raw.categories or definition.categories)
-    if #categories == 0 then categories[1] = "Food" end
+    local subcategories = copyStrings(raw.subcategories or definition.subcategories)
+    local tags = copyStrings(raw.tags)
+    if #categories == 0 and #subcategories == 0 and #tags == 0 then
+        categories[1] = "Food"
+    end
     local qRange = type(raw.quantityRange) == "table" and raw.quantityRange
         or (type(definition.quantityRange) == "table" and definition.quantityRange or nil)
     local qMin = qRange and math.max(1, math.floor(tonumber(qRange[1]) or 1)) or 1
     local qMax = qRange and math.max(qMin, math.floor(tonumber(qRange[2]) or 4)) or 4
     return {
         categories = categories,
-        subcategories = copyStrings(raw.subcategories or definition.subcategories),
+        subcategories = subcategories,
+        tags = tags,
         secondaryCategories = copyStrings(raw.secondaryCategories),
+        secondarySubcategories = copyStrings(raw.secondarySubcategories),
+        secondaryTags = copyStrings(raw.secondaryTags),
+        allowTags = copyStrings(raw.allowTags),
         includeSurvivalStaples = raw.includeSurvivalStaples ~= false,
         allowFreshPerishables = raw.allowFreshPerishables == true,
         allowNoveltyJunk = raw.allowNoveltyJunk == true,

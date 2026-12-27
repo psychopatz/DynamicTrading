@@ -10,8 +10,6 @@
     "Sandbox_DTCommon.StockItemsPerTrader_tooltip": "Bilang ng iba't ibang item ng MarketSense na ibebenta ng bagong mangangalakal.",
     "Sandbox_DTCommon.ModdedItemMixPercent": "Bahagi ng Modded Items (Porsyento)",
     "Sandbox_DTCommon.ModdedItemMixPercent_tooltip": "Target na porsyento ng mga slot na nakalaan sa mga kwalipikadong Workshop modded items.",
-    "Sandbox_DTCommon.BroadcastPlayerNamesInMarketNews": "Ipakita ang Pangalan ng Player sa Balita",
-    "Sandbox_DTCommon.BroadcastPlayerNamesInMarketNews_tooltip": "Kapag naka-on sa multiplayer, maaaring banggitin ng balita sa merkado ang pangalan ng player na nagpabago ng presyo.",
     "Sandbox_DTCommon.BaseBudgetMin": "Panimulang Budget ng Mangangalakal (Min)",
     "Sandbox_DTCommon.BaseBudgetMin_tooltip": "Pinakamababang panimulang pera ng bagong mangangalakal.",
     "Sandbox_DTCommon.BaseBudgetMax": "Panimulang Budget ng Mangangalakal (Max)",

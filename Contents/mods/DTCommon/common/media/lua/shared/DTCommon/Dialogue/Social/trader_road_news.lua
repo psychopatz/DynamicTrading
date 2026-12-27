@@ -56,8 +56,24 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_news_afraid",
+                when = { feeling = "afraid" },
+                lines = {
+                    "Stay off the main stretch - heard bad chatter and my gut's screaming trouble.",
+                    "Too many dead drifting across the crossroads lately... move fast if you head out.",
+                },
+            },
+            {
+                id = "dt_news_grateful",
+                when = { feeling = "grateful", requiresTokens = { "slot.gossip_summary" } },
+                lines = {
+                    "Least I can do after how you helped me: heard {slot.gossip_summary} {slot.gossip_time}. Watch your step.",
+                    "Owe you a straight tip - runners passed word {slot.gossip_time} about {slot.gossip_summary}.",
+                },
+            },
+            {
                 id = "dt_news_warm",
-                when = { stance = "positive", requiresTokens = { "slot.gossip_summary" } },
+                when = { feelingFamily = "positive", requiresTokens = { "slot.gossip_summary" } },
                 lines = {
                     "Just for you - caught word {slot.gossip_time} about {slot.gossip_summary}. Stay clear if you're heading that way.",
                     "Wanted to give you a heads-up: folks were talking {slot.gossip_time} about {slot.gossip_summary}.",
@@ -65,7 +81,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_news_neg",
-                when = { stance = "negative" },
+                when = { feelingFamily = "aversive" },
                 lines = {
                     "Road's dangerous. Figure out the rest yourself.",
                     "Not running a free newspaper out here. Watch your own back.",

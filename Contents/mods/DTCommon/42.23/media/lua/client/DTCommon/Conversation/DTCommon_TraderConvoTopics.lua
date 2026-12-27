@@ -65,6 +65,7 @@ local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 require "PsychopatzCore/Dialogue/Social/env_hooks"
 require "DTCommon/Dialogue/Social/trader_market_rumors"
 require "DTCommon/Dialogue/Social/trader_road_news"
+require "DTCommon/Dialogue/Social/trader_operations"
 
 local function resolveDialogueText(poolID, ctx, tokens, fallback)
     if Dialogue and type(Dialogue.HasPool) == "function" and Dialogue.HasPool(poolID) then
@@ -72,6 +73,51 @@ local function resolveDialogueText(poolID, ctx, tokens, fallback)
         if type(text) == "string" and text ~= "" then return text end
     end
     return fallback
+end
+
+function Topics.BusinessStatusResponse(traderID, context)
+    local rec = Context.RecordFor(traderID)
+    local ca = type(rec) == "table" and type(rec.ca) == "table" and rec.ca or {}
+    local worldRole = string.lower(tostring(ca.worldRole or (type(context) == "table" and context.worldRole) or "roaming"))
+    local topic = "default"
+
+    if worldRole == "resident" or worldRole == "settlement" then
+        local settlementID = (type(context) == "table" and context.settlementID)
+            or ca.homeSettlementID or ca.currentSettlementID or nil
+        local mSvc = rawget(DTCommon, "SettlementMarket")
+        local market = settlementID and mSvc and type(mSvc.Get) == "function" and mSvc.Get(settlementID) or nil
+        local maturity = mSvc and type(mSvc.ResolveMaturity) == "function"
+            and mSvc.ResolveMaturity(market) or nil
+        local mID = maturity and maturity.id or "post"
+        if mID == "camp" then
+            topic = "settlement_camp"
+        elseif mID == "hub" then
+            topic = "settlement_hub"
+        else
+            topic = "settlement_post"
+        end
+    else
+        local progMod = rawget(DTCommon, "TraderProgression")
+        local prog = progMod and type(progMod.Get) == "function" and progMod.Get(rec) or nil
+        local carry = progMod and type(progMod.CarryBreakdown) == "function" and progMod.CarryBreakdown(rec) or nil
+        local crew = carry and carry.crewCount or 1
+        local bagCount = carry and #(carry.wornBags or {}) or 0
+        local hasCold = prog ~= nil and prog.upgrades and prog.upgrades.coldStorage == true
+        local hasPack = bagCount > 0 or (prog ~= nil and prog.upgrades and (tonumber(prog.upgrades.pack) or 0) > 0)
+        if crew >= 4 then
+            topic = "caravan_large_crew"
+        elseif crew >= 2 then
+            topic = "caravan_growing_crew"
+        elseif hasPack and not hasCold then
+            topic = "caravan_needs_cooler"
+        elseif hasPack then
+            topic = "caravan_equipped_solo"
+        else
+            topic = "caravan_needs_pack"
+        end
+    end
+    return resolveDialogueText("dt.trader.operations", { topic = topic }, nil,
+        "Keeping the shelves turning one stop at a time. Good gear and steady trades keep us on the road.")
 end
 
 function Topics.FormatRoadNewsTopic(top)
@@ -188,20 +234,50 @@ function Topics.WeatherResponse()
     return WEATHER_FALLBACKS[tag] or WEATHER_FALLBACKS.clear
 end
 
+local SELECTOR_FRIENDLY_LABELS = {
+    ["tag:Trade.Unsellable"] = "broken junk",
+    ["tag:Trade.Novelty"] = "novelties",
+    ["tag:Trade.Luxury"] = "valuables",
+    ["tag:Trade.Staple"] = "everyday staples",
+    ["tag:Trade.Specialty"] = "specialty gear",
+    ["tag:LiquidWater"] = "clean water",
+    ["tag:LiquidFuel"] = "fuel",
+    ["tag:LiquidHairDye"] = "hair dye",
+    ["tag:FoodPetFood"] = "pet food",
+    ["tag:Smoking"] = "smokes",
+    ["tag:BrokenWeapon"] = "broken weapons",
+    ["sub:Liquid.Medical"] = "medical supplies",
+    ["sub:Liquid.Fuel"] = "fuel",
+    ["sub:Liquid.Water"] = "water",
+    ["sub:Liquid.Alcohol"] = "alcohol",
+    ["sub:Container.MedicalKit"] = "medkits",
+    ["sub:Misc.Safety"] = "safety gear",
+    ["sub:Misc.Utility"] = "auto parts",
+    ["sub:Misc.Security"] = "locks & keys",
+}
+
 local function formatSelectorLabel(sel)
-    local text = tostring(sel or "")
-    text = string.gsub(text, "^[a-z]+:", "")
+    local raw = tostring(sel or "")
+    if SELECTOR_FRIENDLY_LABELS[raw] then
+        return SELECTOR_FRIENDLY_LABELS[raw]
+    end
+    local text = string.gsub(raw, "^[a-z]+:", "")
+    text = string.gsub(text, "^[A-Za-z]+%.", "")
     text = string.gsub(text, "Quality%.", "")
+    text = string.gsub(text, "Theme%.", "")
+    text = string.gsub(text, "Trade%.", "")
     text = string.gsub(text, "Beverage", "")
     text = string.gsub(text, "Liquid", "")
     text = string.gsub(text, "FoodNonPerishable", "canned ")
     text = string.gsub(text, "Gardening", "")
     text = string.gsub(text, "Resource", "")
+    text = string.gsub(text, "Material", "")
     text = string.gsub(text, "Electronics", "")
     text = string.gsub(text, "Container", "")
     text = string.gsub(text, "Literature", "")
     text = string.gsub(text, "Clothing", "")
     text = string.gsub(text, "(%l)(%u)", "%1 %2")
+    text = string.gsub(text, "%.", " ")
     text = string.gsub(text, "%s+", " ")
     text = string.gsub(text, "^%s+", "")
     text = string.gsub(text, "%s+$", "")

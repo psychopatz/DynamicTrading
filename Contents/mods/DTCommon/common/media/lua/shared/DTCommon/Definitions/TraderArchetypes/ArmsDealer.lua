@@ -15,9 +15,9 @@ Actors.Archetypes:Extend("arms", {
                 { tag = "Firearm", count = 1, minQty = 1, maxQty = 1, chance = 0.75, preferModded = true, restock = true },
             },
             stockPolicy = {
-                categories = { "Weapon", "Container", "Clothing" },
-                subcategories = { "Weapon.Ammo", "Weapon.Firearm", "Weapon.Melee" },
-                secondaryCategories = { "Resource", "Medical" },
+                categories = { "Weapon" },
+                subcategories = { "Weapon.Ammo", "Weapon.Firearm", "Weapon.Part", "Weapon.Explosive", "Container.Ammo", "Clothing.ProtectiveGear" },
+                secondarySubcategories = { "Weapon.Melee", "Container.Bag", "Misc.Safety" },
                 includeSurvivalStaples = true,
                 allowFreshPerishables = false,
                 allowNoveltyJunk = false,
@@ -25,11 +25,11 @@ Actors.Archetypes:Extend("arms", {
                 quantityRange = { 1, 3 },
             },
             buyPolicy = {
-                prefers = { "cat:Weapon", "tag:Ammo", "tag:AmmoBox", "tag:Firearm", "tag:WeaponPart", "tag:ProtectiveGear" },
-                accepts = { "tag:ContainerBag", "tag:FirstAid", "tag:BeverageWater", "tag:FoodNonPerishableCanned", "tag:ResourceMetal" },
+                prefers = { "cat:Weapon", "tag:Ammo", "tag:AmmoBox", "tag:Firearm", "tag:WeaponPart", "tag:WeaponExplosive", "tag:ProtectiveGear", "sub:Container.Ammo" },
+                accepts = { "tag:ContainerBag", "tag:FirstAid", "tag:LiquidWater", "tag:FoodNonPerishableCanned", "tag:MaterialMetalworking" },
                 refuses = {
                     "tag:Trade.Unsellable", "tag:GardeningCompost", "tag:GardeningFertilizer",
-                    "tag:LiquidHairDye", "tag:LiquidBlood", "tag:FoodPetFood", "tag:Smoking",
+                    "tag:LiquidHairDye", "tag:FoodPetFood", "tag:Smoking",
                 },
                 acceptOffTrade = false,
                 salvageBroken = false,

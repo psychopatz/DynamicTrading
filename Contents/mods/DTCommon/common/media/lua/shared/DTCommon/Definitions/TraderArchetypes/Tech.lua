@@ -15,8 +15,10 @@ Actors.Archetypes:Extend("tech", {
                 { tag = "ElectronicsRadio", count = 1, minQty = 1, maxQty = 1, chance = 0.70, preferModded = true, restock = true },
             },
             stockPolicy = {
-                categories = { "Electronics", "Literature", "Tool", "Resource" },
+                categories = { "Electronics" },
+                subcategories = { "Tool.Measurement", "Tool.Craft", "Literature.SkillBook", "Literature.Recipe" },
                 secondaryCategories = { "Container" },
+                secondaryTags = { "MaterialMetalworking", "MaterialChemical" },
                 includeSurvivalStaples = true,
                 allowFreshPerishables = false,
                 allowNoveltyJunk = false,
@@ -25,10 +27,10 @@ Actors.Archetypes:Extend("tech", {
             },
             buyPolicy = {
                 prefers = { "cat:Electronics", "tag:ElectronicsBattery", "tag:ElectronicsRadio", "tag:ElectronicsGenerator", "tag:SkillBook", "tag:LiteratureRecipe" },
-                accepts = { "cat:Tool", "tag:ResourceParts", "tag:ResourceMetal", "tag:BeverageWater", "tag:FoodNonPerishableCanned" },
+                accepts = { "cat:Tool", "tag:MaterialMetalworking", "tag:MaterialHardware", "tag:LiquidWater", "tag:FoodNonPerishableCanned" },
                 refuses = {
                     "tag:Trade.Unsellable", "tag:GardeningCompost", "tag:GardeningFertilizer",
-                    "tag:LiquidHairDye", "tag:LiquidBlood", "tag:FoodPetFood", "tag:Smoking",
+                    "tag:LiquidHairDye", "tag:FoodPetFood", "tag:Smoking",
                 },
                 acceptOffTrade = false,
                 salvageBroken = false,

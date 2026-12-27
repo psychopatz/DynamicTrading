@@ -6,6 +6,9 @@ local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 
 Dialogue.Define({
     owner = "DynamicTrading",
+    poolMeta = {
+        ["dt.trader.trade_choice"] = { feelingPolicy = "utility" },
+    },
     pools = {
         ["dt.trader.trade_reply"] = {
             {
@@ -49,8 +52,37 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_trade_live_grateful",
+                when = { channel = "in_person", feeling = "grateful" },
+                lines = {
+                    "For you? Pack's wide open - take your pick and I'll treat you right.",
+                    "Always glad to open the pack for someone who actually came through for me.",
+                },
+            },
+            {
+                id = "dt_trade_live_flirty",
+                when = { channel = "in_person", feeling = "flirty" },
+                lines = {
+                    "Step a little closer and see what I saved for you in the pack.",
+                },
+            },
+            {
+                id = "dt_trade_live_suspicious",
+                when = { channel = "in_person", feeling = "suspicious" },
+                lines = {
+                    "Look with your eyes, not your hands - tell me what you're buying.",
+                },
+            },
+            {
+                id = "dt_trade_live_afraid",
+                when = { channel = "in_person", feeling = "afraid" },
+                lines = {
+                    "Make it quick - I don't like staying unzipped out in the open right now.",
+                },
+            },
+            {
                 id = "dt_trade_live_hostile",
-                when = { channel = "in_person", stance = "negative" },
+                when = { channel = "in_person", feelingFamily = "aversive" },
                 lines = {
                     "Keep it brief. I'm watching every single item.",
                     "Make it quick and keep your hands where I see them.",
@@ -58,7 +90,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_trade_live_warm",
-                when = { channel = "in_person", stance = "positive" },
+                when = { channel = "in_person", feelingFamily = "positive" },
                 lines = {
                     "Always good doing business. Take a look at what I'm carrying.",
                     "Right here for you - let me know what catches your eye.",
@@ -101,8 +133,22 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_watch_live_afraid",
+                when = { channel = "in_person", feeling = "afraid" },
+                lines = {
+                    "Too much movement past the treeline - keep your voice low and stay sharp.",
+                },
+            },
+            {
+                id = "dt_watch_live_proud",
+                when = { channel = "in_person", feeling = "proud" },
+                lines = {
+                    "Perimeter's locked down tight - nothing gets past my watch.",
+                },
+            },
+            {
                 id = "dt_watch_live_hostile",
-                when = { channel = "in_person", stance = "negative" },
+                when = { channel = "in_person", feelingFamily = "aversive" },
                 lines = {
                     "Clear enough if you keep moving.",
                     "Wouldn't drop my guard around strangers. Keep your distance.",
@@ -110,7 +156,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_watch_live_warm",
-                when = { channel = "in_person", stance = "positive" },
+                when = { channel = "in_person", feelingFamily = "positive" },
                 lines = {
                     "Road's been mostly quiet on our side. Watch the corners near town.",
                     "Steady shift so far. Good to have decent folks passing through.",
@@ -136,8 +182,22 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_occ_trader_proud",
+                when = { role = "trader", feeling = "proud" },
+                lines = {
+                    "I keep supplies moving across half of Knox County - best pack on the road.",
+                },
+            },
+            {
+                id = "dt_occ_trader_sad",
+                when = { role = "trader", feeling = "sad" },
+                lines = {
+                    "Trader, if you can still call it that - mostly hauling what's left between quiet towns.",
+                },
+            },
+            {
                 id = "dt_occ_trader_warm",
-                when = { role = "trader", stance = "positive" },
+                when = { role = "trader", feelingFamily = "positive" },
                 lines = {
                     "I run this pack along the county roads - always glad to deal with honest folks like you.",
                     "Merchant by necessity these days. I haul what settlements need and try to trade fair.",
@@ -184,7 +244,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_occ_trader_live_hostile",
-                when = { role = "trader", channel = "in_person", stance = "negative" },
+                when = { role = "trader", channel = "in_person", feelingFamily = "aversive" },
                 lines = { "I'm the one with the supplies. Don't push your luck." },
             },
             {
@@ -230,8 +290,15 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_ref_grateful",
+                when = { feeling = "grateful" },
+                lines = {
+                    "Go see our merchant - I'll put in a good word so they cut you a fair deal.",
+                },
+            },
+            {
                 id = "dt_ref_warm",
-                when = { stance = "positive" },
+                when = { feelingFamily = "positive" },
                 lines = {
                     "I'm just on security duty - head over to our merchant, they've got fresh gear packed.",
                     "Good seeing you - our trader's got the pack open if you're looking to barter.",
@@ -239,7 +306,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_ref_neg",
-                when = { stance = "negative" },
+                when = { feelingFamily = "aversive" },
                 lines = {
                     "Wrong person. Take your business to the merchant and keep your hands visible.",
                     "I'm security, not a clerk. Deal with our trader or move along.",
@@ -315,8 +382,29 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_pt_deal_grateful",
+                when = { didTrade = true, feeling = "grateful" },
+                lines = {
+                    "Seriously, appreciate the fair trade - come back anytime and I'll look out for you.",
+                },
+            },
+            {
+                id = "dt_pt_deal_proud",
+                when = { didTrade = true, feeling = "proud" },
+                lines = {
+                    "Now that's how business ought to be done. Need anything else from the pack?",
+                },
+            },
+            {
+                id = "dt_pt_deal_sad",
+                when = { didTrade = true, feelingFamily = "vulnerable" },
+                lines = {
+                    "Appreciate it... every fair swap helps keep us going another day.",
+                },
+            },
+            {
                 id = "dt_pt_deal_warm",
-                when = { didTrade = true, stance = "positive" },
+                when = { didTrade = true, feelingFamily = "positive" },
                 lines = {
                     "Pleasure doing business with you. Anything else while I've got the pack open?",
                     "Solid swap. Need anything else while we're stopped?",
@@ -324,7 +412,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_pt_deal_neg",
-                when = { didTrade = true, stance = "negative" },
+                when = { didTrade = true, feelingFamily = "aversive" },
                 lines = {
                     "There. Take your stuff. We done?",
                     "Done. Anything else, make it quick.",
@@ -375,7 +463,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_gr_live_named_warm",
-                when = { channel = "in_person", revealName = true, stance = "positive", requiresTokens = { "target.name" } },
+                when = { channel = "in_person", revealName = true, feelingFamily = "positive", requiresTokens = { "target.name" } },
                 lines = { "Oh, I'm just keeping watch. {target.name} is the merchant - go talk to them if you want to buy something." },
             },
             {
@@ -395,7 +483,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_gr_live_neg",
-                when = { stance = "negative" },
+                when = { feelingFamily = "aversive" },
                 lines = { "Do I look like a shopkeeper? Go bother the merchant over there." },
             },
             {
@@ -418,7 +506,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_mr_live_named_warm",
-                when = { channel = "in_person", revealName = true, stance = "positive", requiresTokens = { "target.name" } },
+                when = { channel = "in_person", revealName = true, feelingFamily = "positive", requiresTokens = { "target.name" } },
                 lines = { "That's {target.name} - keeps watch and watches my back out on the road." },
             },
             {
@@ -438,7 +526,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_mr_live_neg",
-                when = { stance = "negative" },
+                when = { feelingFamily = "aversive" },
                 lines = { "My guard doesn't need to know you. Stick to trading." },
             },
             {
@@ -459,7 +547,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_rgp_named_warm",
-                when = { revealName = true, stance = "positive", requiresTokens = { "target.name" } },
+                when = { revealName = true, feelingFamily = "positive", requiresTokens = { "target.name" } },
                 lines = {
                     "Hold on, I'm on watch right now - I'll pass the radio to {target.name}, our merchant.",
                     "Good catching you on the band - getting {target.name} on the line for you now.",
@@ -472,7 +560,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_rgp_neg",
-                when = { stance = "negative" },
+                when = { feelingFamily = "aversive" },
                 lines = {
                     "What do you want? I'm not the merchant - wait a second.",
                     "Keep it short - I'm on security watch, not taking orders.",
@@ -498,8 +586,15 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_ay_flirty",
+                when = { feeling = "flirty" },
+                lines = {
+                    "Curious about me already? Go ahead - ask whatever you like.",
+                },
+            },
+            {
                 id = "dt_ay_warm",
-                when = { stance = "positive" },
+                when = { feelingFamily = "positive" },
                 lines = {
                     "Sure thing - what do you want to know about me?",
                     "Always happy to chat with a straight shooter. Ask away.",
@@ -507,7 +602,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_ay_neg",
-                when = { stance = "negative" },
+                when = { feelingFamily = "aversive" },
                 lines = {
                     "Depends on why you're asking. Make it quick.",
                     "Not big on sharing my life story with everyone on the road. What do you want?",
@@ -533,8 +628,15 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_idp_suspicious",
+                when = { feeling = "suspicious" },
+                lines = {
+                    "Slow down - tell me who you run with before asking for my name.",
+                },
+            },
+            {
                 id = "dt_idp_warm",
-                when = { stance = "positive" },
+                when = { feelingFamily = "positive" },
                 lines = {
                     "Tell me your name first, and I'll gladly give you mine.",
                     "Fair swap - give me your name and I'll tell you who you're trading with.",
@@ -542,7 +644,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_idp_neg",
-                when = { stance = "negative" },
+                when = { feelingFamily = "aversive" },
                 lines = {
                     "Names cost trust out here. Give me yours first.",
                     "Not handing out my name to strangers. Who's asking?",

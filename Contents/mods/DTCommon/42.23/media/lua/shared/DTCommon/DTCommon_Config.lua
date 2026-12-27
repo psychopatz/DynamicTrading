@@ -12,7 +12,6 @@ Config.DEFAULTS = {
     SeparateTraderPool = true,
     StockItemsPerTrader = 18,
     ModdedItemMixPercent = 30,
-    BroadcastPlayerNamesInMarketNews = false,
     BaseBudgetMin = 600,
     BaseBudgetMax = 2400,
     TraderBuyStrictness = 1, -- 1 = Realistic, 2 = Lenient, 3 = Open
@@ -82,8 +81,9 @@ function Config.GetModdedItemMixPercent()
     return readInt("ModdedItemMixPercent", 0, 80, Config.DEFAULTS.ModdedItemMixPercent)
 end
 
+-- Player-driven market gossip (gluts/shortages) is always-on core behavior.
 function Config.ShouldBroadcastPlayerNamesInMarketNews()
-    return readBool("BroadcastPlayerNamesInMarketNews", Config.DEFAULTS.BroadcastPlayerNamesInMarketNews)
+    return true
 end
 
 function Config.GetBudgetRange()

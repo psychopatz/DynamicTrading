@@ -22,7 +22,7 @@ local HOT_CA = {
     "currentSettlementID", "lastSettlementID", "destinationSettlementID",
     "originSettlementID", "lifecycleState", "journeyID", "journeyState",
     "cooldownUntil", "worldRevision", "visitCount", "lastVisitAt",
-    "lastVisitID", "recentVisitIDs", "retiredAt", "lastRestockAt",
+    "lastVisitID", "recentVisitIDs", "retiredAt", "lastRestockAt", "prog",
 }
 
 local function _sortRetired(a, b)

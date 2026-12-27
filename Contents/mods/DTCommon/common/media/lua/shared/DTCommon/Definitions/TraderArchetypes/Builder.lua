@@ -12,11 +12,13 @@ Actors.Archetypes:Extend("builder", {
             guaranteedStock = {
                 { fullType = "Base.NailsBox", minQty = 2, maxQty = 5, chance = 0.90, restock = true },
                 { tag = "ToolCarpentry", count = 2, minQty = 1, maxQty = 2, preferModded = true, restock = true },
-                { tag = "ResourceHardware", count = 2, minQty = 2, maxQty = 6, restock = true },
+                { tag = "MaterialHardware", count = 2, minQty = 2, maxQty = 6, restock = true },
             },
             stockPolicy = {
                 categories = { "Building", "Resource", "Tool" },
-                secondaryCategories = { "Container", "Clothing" },
+                subcategories = { "Building.Fixture", "Building.Infrastructure", "Building.Crafting", "Building.Logistics" },
+                secondaryCategories = { "Container" },
+                secondarySubcategories = { "Clothing.ProtectiveGear", "Misc.Safety" },
                 includeSurvivalStaples = true,
                 allowFreshPerishables = false,
                 allowNoveltyJunk = false,
@@ -24,10 +26,10 @@ Actors.Archetypes:Extend("builder", {
                 quantityRange = { 2, 6 },
             },
             buyPolicy = {
-                prefers = { "cat:Building", "tag:ToolCarpentry", "tag:ToolMasonry", "tag:ResourceHardware", "tag:ResourceMetal", "tag:MaterialWood" },
-                accepts = { "cat:Tool", "cat:Resource", "tag:FoodNonPerishableCanned", "tag:BeverageWater", "tag:FirstAid" },
+                prefers = { "cat:Building", "tag:ToolCarpentry", "tag:ToolCraft", "tag:MaterialHardware", "tag:MaterialConstruction", "tag:MaterialMetalworking", "tag:MaterialPottery" },
+                accepts = { "cat:Tool", "cat:Resource", "tag:FoodNonPerishableCanned", "tag:LiquidWater", "tag:FirstAid" },
                 refuses = {
-                    "tag:Trade.Unsellable", "tag:LiquidHairDye", "tag:LiquidBlood",
+                    "tag:Trade.Unsellable", "tag:LiquidHairDye",
                     "tag:FoodPetFood", "tag:Smoking",
                 },
                 acceptOffTrade = false,

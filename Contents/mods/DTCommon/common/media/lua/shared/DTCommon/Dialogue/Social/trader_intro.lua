@@ -17,8 +17,24 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_intro_trader_grateful",
+                when = { role = "trader", feeling = "grateful", hasPlayerName = true, requiresTokens = { "player", "npc" } },
+                facts = { "identity.name" },
+                lines = {
+                    "Really glad to finally put a name to your face, {player}. I'm {npc} - won't forget your kindness.",
+                },
+            },
+            {
+                id = "dt_intro_trader_suspicious",
+                when = { role = "trader", feeling = "suspicious", hasPlayerName = true, requiresTokens = { "player", "npc" } },
+                facts = { "identity.name" },
+                lines = {
+                    "{player}, huh? Call me {npc} - keep your hands clear of the pack while we talk.",
+                },
+            },
+            {
                 id = "dt_intro_trader_warm",
-                when = { role = "trader", hasPlayerName = true, stance = "positive", requiresTokens = { "player", "npc" } },
+                when = { role = "trader", hasPlayerName = true, feelingFamily = "positive", requiresTokens = { "player", "npc" } },
                 facts = { "identity.name" },
                 lines = {
                     "Good to meet a fair customer, {player}. Name's {npc}.",
@@ -27,7 +43,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_intro_trader_hostile",
-                when = { role = "trader", hasPlayerName = true, stance = "negative", requiresTokens = { "player", "npc" } },
+                when = { role = "trader", hasPlayerName = true, feelingFamily = "aversive", requiresTokens = { "player", "npc" } },
                 facts = { "identity.name" },
                 lines = {
                     "{player}, alright. I'm {npc}. Stick to business.",

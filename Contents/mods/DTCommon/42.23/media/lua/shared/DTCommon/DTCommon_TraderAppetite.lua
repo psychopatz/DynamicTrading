@@ -82,6 +82,27 @@ function Appetite.ResolveQuirk(traderRecord)
     return "none"
 end
 
+local function isUniversalSurvivalStaple(metaRow, tagSet)
+    if type(metaRow) ~= "table" then return false end
+    tagSet = type(tagSet) == "table" and tagSet or {}
+    if tagSet["FoodPetFood"] == true or tagSet["Trade.Unsellable"] == true
+        or tagSet["Hazard.Broken"] == true or tagSet["Trade.Novelty"] == true
+    then
+        return false
+    end
+    local cat = tostring(metaRow.category or "")
+    if cat == "Food" then
+        return true
+    end
+    if tagSet["LiquidWater"] == true or tagSet["BeverageWater"] == true then
+        return true
+    end
+    if tagSet["FirstAid"] == true then
+        return true
+    end
+    return false
+end
+
 local function matchesAny(selectors, metaRow, tagSet)
     if type(selectors) ~= "table" then return false end
     for i = 1, #selectors do
@@ -280,13 +301,17 @@ function Appetite.Evaluate(traderRecord, store, fullType, inventoryItem, pricing
     end
 
     if salvageHit then
+        local explicitSalvagePrefer = buyPolicy
+            and tagSet["Hazard.Broken"] ~= true
+            and (inventoryItem == nil or not isSeverelyDamaged(inventoryItem, nil))
+            and matchesAny(buyPolicy.prefers, metaRow, tagSet)
         return {
             accepted = true,
             refused = false,
-            tier = "RELUCTANT",
+            tier = explicitSalvagePrefer and "ACCEPTED" or "RELUCTANT",
             reason = "Salvage",
             reasonCode = nil,
-            buybackMult = 0.30,
+            buybackMult = explicitSalvagePrefer and 0.45 or 0.30,
             maxAcceptQty = maxAcceptQty,
             quirk = quirk,
         }
@@ -336,13 +361,18 @@ function Appetite.Evaluate(traderRecord, store, fullType, inventoryItem, pricing
     end
 
     if quirkPrefers or matchesAny(buyPolicy.prefers, metaRow, tagSet) then
+        local progMod = rawget(DTCommon, "TraderProgression")
+        local tierBonus = (progMod and type(progMod.BuybackBonus) == "function")
+            and progMod.BuybackBonus(traderRecord) or 0
+        local baseMult = tonumber(buyPolicy.affinityBuyback) or 0.68
+        local effectiveMult = math.min(Appetite.NO_ARBITRAGE_RATIO, baseMult + tierBonus)
         return {
             accepted = true,
             refused = false,
             tier = "PREFERRED",
             reason = nil,
             reasonCode = nil,
-            buybackMult = tonumber(buyPolicy.affinityBuyback) or 0.68,
+            buybackMult = effectiveMult,
             maxAcceptQty = maxAcceptQty,
             quirk = quirk,
         }
@@ -356,6 +386,20 @@ function Appetite.Evaluate(traderRecord, store, fullType, inventoryItem, pricing
             refused = false,
             tier = "ACCEPTED",
             reason = nil,
+            reasonCode = nil,
+            buybackMult = mult,
+            maxAcceptQty = maxAcceptQty,
+            quirk = quirk,
+        }
+    end
+
+    if isUniversalSurvivalStaple(metaRow, tagSet) then
+        local mult = (tagSet["Trade.Perishable"] == true or tagSet["FoodPerishable"] == true) and 0.45 or 0.48
+        return {
+            accepted = true,
+            refused = false,
+            tier = "ACCEPTED",
+            reason = "Survival staple",
             reasonCode = nil,
             buybackMult = mult,
             maxAcceptQty = maxAcceptQty,

@@ -279,6 +279,124 @@ function Registry.ApplyDelta(settlementID, delta, options)
     return committed, true
 end
 
+-- Pure read-only maturity classification derived from existing market.wealth
+-- and optional Project Hoomans community metadata (zero parallel save fields).
+function Registry.ResolveMaturity(market, community)
+    local wealth = tonumber(type(market) == "table" and market.wealth or market) or 0.5
+    local mode = type(community) == "table" and string.lower(tostring(community.mode or "")) or ""
+    if mode == "camped" or mode == "staging" or wealth < 0.35 then
+        return {
+            id = "camp",
+            label = "Camp",
+            maxGrade = 2,
+            budgetScale = 0.35,
+            canRecruitCrew = false,
+        }
+    end
+    if wealth >= 0.65 then
+        return {
+            id = "hub",
+            label = "Trading Hub",
+            maxGrade = 4,
+            budgetScale = 1.50,
+            canRecruitCrew = true,
+        }
+    end
+    return {
+        id = "post",
+        label = "Trading Post",
+        maxGrade = 3,
+        budgetScale = 1.00,
+        canRecruitCrew = false,
+    }
+end
+
+local GROWTH_RESOURCE_TO_CATEGORY = {
+    food = "Food",
+    water = "Liquid",
+    medical = "Medical",
+    medicine = "Medical",
+    materials = "Building",
+    supplies = "Resource",
+    tools = "Tool",
+    ammunition = "Weapon",
+}
+
+-- Single server-authoritative seam for organic settlement growth and shocks
+-- driven by PH scavenging, resident trading excursions, player trades, or raids.
+function Registry.ApplyCommunityGrowth(settlementID, spec, options)
+    if not authority() then return nil, "server_authority_required" end
+    local id = boundedID(settlementID)
+    if id == "" then return nil, "settlement_id_required" end
+    local current = Registry.Get(id)
+    if not current then return nil, "market_not_found" end
+    spec = type(spec) == "table" and spec or {}
+    options = type(options) == "table" and options or {}
+
+    local wealthDelta = clamp(spec.wealthDelta, -0.25, 0.25, 0)
+    local treasuryDelta = math.floor(tonumber(spec.treasuryDelta) or 0)
+    local nextCats = {}
+    for k, v in pairs(current.categories or {}) do
+        nextCats[k] = { supply = v.supply, demand = v.demand }
+    end
+
+    local changed = false
+    if type(spec.yields) == "table" then
+        for resKey, rawAmt in pairs(spec.yields) do
+            local amt = tonumber(rawAmt) or 0
+            local cat = GROWTH_RESOURCE_TO_CATEGORY[string.lower(tostring(resKey or ""))]
+                or (nextCats[tostring(resKey)] and tostring(resKey))
+            if cat and amt ~= 0 then
+                local curCat = nextCats[cat] or { supply = 0.5, demand = 0.5 }
+                local shift = clamp(amt * 0.012, -0.18, 0.18, 0)
+                local ns = clamp(curCat.supply + shift, 0.05, 0.98, 0.5)
+                local nd = clamp(curCat.demand - shift * 0.85, 0.05, 0.98, 0.5)
+                if ns ~= curCat.supply or nd ~= curCat.demand then changed = true end
+                nextCats[cat] = { supply = ns, demand = nd }
+            end
+        end
+    end
+
+    if type(spec.categories) == "table" then
+        for cat, delta in pairs(spec.categories) do
+            if type(delta) == "table" then
+                local curCat = nextCats[cat] or { supply = 0.5, demand = 0.5 }
+                local ns = clamp(curCat.supply + clamp(delta.supplyDelta, -0.35, 0.35, 0), 0.05, 0.98, 0.5)
+                local nd = clamp(curCat.demand + clamp(delta.demandDelta, -0.35, 0.35, 0), 0.05, 0.98, 0.5)
+                if ns ~= curCat.supply or nd ~= curCat.demand then changed = true end
+                nextCats[cat] = { supply = ns, demand = nd }
+            end
+        end
+    end
+
+    local nextWealth = clamp((tonumber(current.wealth) or 0.5) + wealthDelta, 0.15, 0.95, 0.5)
+    if nextWealth ~= current.wealth then changed = true end
+
+    local curTreasury = math.max(0, math.floor(tonumber(current.treasury) or 0))
+    local nextTreasury = math.max(0, math.min(50000, curTreasury + treasuryDelta))
+    if nextTreasury ~= curTreasury then changed = true end
+
+    local now = tonumber(options.now or spec.now)
+    local nextUpdated = now and clamp(now, current.lastUpdateAt, MAX_TIMESTAMP, current.lastUpdateAt)
+        or current.lastUpdateAt
+    if not changed and nextUpdated == current.lastUpdateAt then
+        return current, false
+    end
+
+    local candidate = {
+        profileID = current.profileID,
+        wealth = nextWealth,
+        treasury = nextTreasury,
+        lastUpdateAt = nextUpdated,
+        categories = nextCats,
+        itemFlows = current.itemFlows,
+        wantedTags = current.wantedTags,
+    }
+    local committed, reason = Registry.Commit(id, candidate, options.expectedRevision or current.revision)
+    if not committed then return nil, reason end
+    return committed, true
+end
+
 function Registry.Recover(settlementID, elapsedHours, options)
     local id = boundedID(settlementID)
     local current

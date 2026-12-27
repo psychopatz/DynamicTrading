@@ -282,7 +282,7 @@ T.suite("market_economy.economy_soak_90d", function()
         local glutEv = env.Events.Get(glutID)
         local shortEv = env.Events.Get(shortID)
         assert(glutEv and glutEv.params.targetLabel == "Cabbage", "item_glut carries targetLabel")
-        assert(glutEv.params.actorHint == nil, "BroadcastPlayerNamesInMarketNews defaults false")
+        assert(glutEv.params.actorHint == "Bob", "player market gossip always attributes actorHint")
         assert(shortEv and shortEv.modifiers[1].priceMultiplier == 1.55, "item_shortage spikes price")
 
         -- Verify strict loop guard prefix

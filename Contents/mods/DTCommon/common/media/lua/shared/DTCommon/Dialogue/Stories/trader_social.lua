@@ -37,8 +37,22 @@ Stories.Define({
             },
         },
         {
+            id = "dt_story_open_grateful",
+            when = { feeling = "grateful" },
+            lines = {
+                "Still remember how you came through for me - pack's open and I'll treat you right today.",
+            },
+        },
+        {
+            id = "dt_story_open_afraid",
+            when = { feeling = "afraid" },
+            lines = {
+                "Keep your voice down - roads felt hot coming in. Let's make our swap fast.",
+            },
+        },
+        {
             id = "dt_story_open_warm",
-            when = { stance = "positive" },
+            when = { feelingFamily = "positive" },
             lines = {
                 "Good to see a friendly face on the road. Looking to trade or catching your breath?",
                 "Glad you stopped by. Ready to look at stock or just swap news?",
@@ -46,7 +60,7 @@ Stories.Define({
         },
         {
             id = "dt_story_open_guarded",
-            when = { stance = "negative" },
+            when = { feelingFamily = "aversive" },
             lines = {
                 "Keep your hands where I can see them. Here to trade or waste my daylight?",
             },
@@ -75,7 +89,7 @@ Stories.Define({
                 "Long as the gear's solid, I'm happy to pay a fair price. Rough roads out there.",
                 "You haul supplies through this mess, you earn your cut. Let's make a fair deal.",
             },
-            aiBias = { compassion = 2, sociability = 1, friend = 2, family = 3, lover = 3, forthcoming = 2, aggression = -1 },
+            aiBias = { compassion = 2, sociability = 1, friend = 2, family = 3, lover = 3, forthcoming = 2, happy = 2, grateful = 3, aggression = -1 },
             replies = {
                 {
                     id = "dt_story_fair_kin",
@@ -118,7 +132,7 @@ Stories.Define({
                 "I know what supplies are worth out here. Cut the padding and give me real numbers.",
                 "Skip the tourist markup and give me honest numbers.",
             },
-            aiBias = { materialism = 2, bravery = 1, aggression = 1, tactical = 1 },
+            aiBias = { materialism = 2, bravery = 1, aggression = 1, tactical = 1, proud = 2, suspicious = 2 },
             replies = {
                 {
                     id = "dt_story_haggle_material",

@@ -85,12 +85,13 @@ local function resolveNow(options, market)
     return math.max(now, number(market and market.lastUpdateAt, 0))
 end
 
+-- Player-driven market gossip is core always-on behavior so gluts and
+-- shortages feel alive (attributes player name when known, else traveler).
 local function shouldBroadcastActor(options)
-    local cfg = rawget(DTCommon, "Config")
-    if cfg and type(cfg.ShouldBroadcastPlayerNamesInMarketNews) == "function" then
-        return cfg.ShouldBroadcastPlayerNamesInMarketNews() == true
+    if type(options) == "table" and options.broadcastActorNames == false then
+        return false
     end
-    return type(options) == "table" and options.broadcastActorNames == true
+    return true
 end
 
 local function marketSvc() return rawget(DTCommon, "SettlementMarket") end
@@ -259,7 +260,15 @@ function Producer.EvaluateSettlement(settlementID, options)
         end
     end
 
-    local actorHint = shouldBroadcastActor(options) and options.actorHint or nil
+    local actorHint = nil
+    if shouldBroadcastActor(options) then
+        local rawHint = options.actorHint
+        if rawHint ~= nil and tostring(rawHint) ~= "" then
+            actorHint = tostring(rawHint)
+        else
+            actorHint = "some traveler"
+        end
+    end
     local gateway = rawget(DTCommon, "MarketSenseGateway")
     local archetypes = reg.List()
     local flowKeys = {}

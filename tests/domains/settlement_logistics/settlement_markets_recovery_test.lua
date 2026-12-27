@@ -3403,7 +3403,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             "reloaded market keeps its profile identity")
 
         local profileDiagnostics = DTCommon.MarketProfiles.Diagnostics()
-        T.equal(profileDiagnostics.profileCount, 5,
+        T.equal(profileDiagnostics.profileCount, 6,
             "profile diagnostics expose the bounded profile set")
         T.truthy(profileDiagnostics.categoryCount > 0,
             "profile diagnostics expose category coverage")

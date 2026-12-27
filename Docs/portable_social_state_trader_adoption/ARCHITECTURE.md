@@ -92,6 +92,15 @@ Conversation may mention only grounded facts.
 
 DTAbstract remote conversation uses the same Core actor/social state without Hoomans.
 
+## Unified Primitive Feelings & Social Acts (No Split Demeanor)
+
+DynamicTrading must not own a separate trader demeanor enum, duplicate insult counter, or parallel social-act dispatcher (see `psychopatzCore/Docs/Jobs/UnifiedPrimitiveFeeling/ARCHITECTURE.md`):
+
+- **Feelings:** Resolve trader emotional tone strictly through `PsychopatzCore.Feeling` (12 canonical feelings across `positive`, `vulnerable`, `aversive`, `baseline`; 0 bytes persisted) combined with Core `PsychopatzActorPersonality` (`voiceRegister`, `socialStyle`, 7 axes) and `PsychopatzConvoAtmosphere` (session patience).
+- **Social Acts & Consequences:** Route insults, threats, apologies, compliments, gifts, flirts, comfort, and jokes through `PsychopatzCore.ConvoEngine.SocialNLU` -> `SocialActRegistry` -> `PsychopatzActorSocialServer`. Attach DT-specific trade consequences (hostile customer cutoff, haggle willingness, deal warmth) via `SocialActRegistry.RegisterConsequenceHook`.
+- **Dialogue Authoring:** Add trader-flavored reactions additively into `social.act.*` (`when = { role = "trader", feeling = ... }` or `feelingFamily = ...`) and `dt.trader.*` pools so Core's compositional `feeling.opener` + fallback ladder (`feeling+voiceRegister -> feeling -> feelingFamily -> stance -> fallback`) works identically in live gameplay and `tools/trading_sandbox/`.
+- **Spoken Trade Parity:** Every trade outcome (purchase, sale, barter, gift, refusal, hostile cutoff) emits natural two-sided Knox Country dialogue (`Player -> Trader`) with zero raw engine codes or `"Tier/XP"` meta-labels.
+
 ## Multiplayer
 
 The client never submits trust/memory deltas.

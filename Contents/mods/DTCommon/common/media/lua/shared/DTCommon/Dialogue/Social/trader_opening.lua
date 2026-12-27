@@ -67,8 +67,64 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_open_trader_grateful_ip",
+                when = { role = "trader", feeling = "grateful", channel = "in_person" },
+                lines = {
+                    "Hey - still owe you for helping me out. Pack's wide open and I'll treat you right.",
+                    "Always good seeing someone who actually backs up their neighbors. What do you need?",
+                },
+            },
+            {
+                id = "dt_open_trader_flirty_ip",
+                when = { role = "trader", feeling = "flirty", channel = "in_person" },
+                lines = {
+                    "Well hey there - always find a way to make a dusty road look better. Want a peek at the good stock?",
+                    "Best face on my whole route just walked up. Come see what I saved for you.",
+                },
+            },
+            {
+                id = "dt_open_trader_proud_ip",
+                when = { role = "trader", feeling = "proud", channel = "in_person" },
+                lines = {
+                    "Picked up some top-shelf gear on this last run - step right up and take a look.",
+                    "Stock's looking sharper than anywhere else in Knox County right now. Need supplies?",
+                },
+            },
+            {
+                id = "dt_open_trader_afraid_ip",
+                when = { role = "trader", feeling = "afraid", channel = "in_person" },
+                lines = {
+                    "Keep it quiet and make it quick - roads felt way too hot coming in here.",
+                    "Easy now, my nerves are shot from the last stretch. Tell me what you need fast.",
+                },
+            },
+            {
+                id = "dt_open_trader_sad_ip",
+                when = { role = "trader", feeling = "sad", channel = "in_person" },
+                lines = {
+                    "Rough week out there... sorry, pack's still open if you need supplies.",
+                    "Lost a good stop down the highway, so bear with me. What are you looking for?",
+                },
+            },
+            {
+                id = "dt_open_trader_suspicious_ip",
+                when = { role = "trader", feeling = "suspicious", channel = "in_person" },
+                lines = {
+                    "Hold up right there - hands visible while we talk prices.",
+                    "Not sure I trust your angle yet, stranger. State what you're buying.",
+                },
+            },
+            {
+                id = "dt_open_trader_angry_ip",
+                when = { role = "trader", feeling = "angry", channel = "in_person" },
+                lines = {
+                    "You're lucky I'm even unzipping this pack. State your business and don't push it.",
+                    "Short on patience right now - buy what you came for and move along.",
+                },
+            },
+            {
                 id = "dt_open_trader_warm_ip",
-                when = { role = "trader", channel = "in_person", stance = "positive" },
+                when = { role = "trader", channel = "in_person", feelingFamily = "positive" },
                 lines = {
                     "Good to see you again. Got a few decent finds saved if you're looking.",
                     "Always got time for a fair customer. What are you after today?",

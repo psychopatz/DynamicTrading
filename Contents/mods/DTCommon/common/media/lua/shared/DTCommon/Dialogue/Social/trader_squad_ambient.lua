@@ -8,6 +8,28 @@ Dialogue.Define({
     pools = {
         ["squad.ambient.greeting"] = {
             {
+                id = "dt_squad_greet_trader_happy",
+                when = { role = "trader", feelingFamily = "positive" },
+                lines = {
+                    "Hey, step right in! Good to have friendly company around the packs.",
+                    "Welcome in, friend - pick who you want to talk to or check the stock.",
+                },
+            },
+            {
+                id = "dt_squad_greet_trader_afraid",
+                when = { role = "trader", feeling = "afraid" },
+                lines = {
+                    "Keep low and speak quiet - we're staying ready to move at a second's notice.",
+                },
+            },
+            {
+                id = "dt_squad_greet_guard_aversive",
+                when = { role = "guard", feelingFamily = "aversive" },
+                lines = {
+                    "Hands clear of your belt and keep two steps back from the packs.",
+                },
+            },
+            {
                 id = "dt_squad_greet_trader",
                 when = { role = "trader" },
                 lines = {
@@ -35,6 +57,30 @@ Dialogue.Define({
         },
 
         ["squad.ambient.banter"] = {
+            {
+                id = "dt_squad_banter_afraid",
+                when = { feeling = "afraid" },
+                lines = {
+                    "Did you hear that past the ditch? Keep your rifle up.",
+                    "Feels way too quiet on this stretch - let's not linger.",
+                },
+            },
+            {
+                id = "dt_squad_banter_sad",
+                when = { feeling = "sad" },
+                lines = {
+                    "Feels like fewer lights on at the town stops every week.",
+                    "Long miles and too many empty porches left behind us.",
+                },
+            },
+            {
+                id = "dt_squad_banter_positive",
+                when = { feelingFamily = "positive" },
+                lines = {
+                    "Not a bad haul today - should make camp before dark.",
+                    "Good trade weather for once. Beats slogging through mud.",
+                },
+            },
             {
                 id = "dt_squad_banter_guard",
                 when = { role = "guard" },

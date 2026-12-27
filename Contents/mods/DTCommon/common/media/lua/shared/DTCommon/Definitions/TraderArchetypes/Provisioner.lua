@@ -11,13 +11,13 @@ Actors.Archetypes:Extend("provisioner", {
             profileBias = { farm = 5, default = 2 },
             guaranteedStock = {
                 { tag = "FoodNonPerishableCanned", count = 2, minQty = 2, maxQty = 6, restock = true },
-                { tag = "BeverageWater", count = 2, minQty = 2, maxQty = 6, restock = true },
+                { tag = "LiquidWater", count = 2, minQty = 2, maxQty = 6, restock = true },
                 { tag = "FoodNonPerishable", count = 2, minQty = 2, maxQty = 5, preferModded = true, restock = true },
             },
             stockPolicy = {
-                categories = { "Food", "Beverage" },
-                subcategories = { "Beverage.Water" },
-                secondaryCategories = { "Container", "Tool" },
+                categories = { "Food" },
+                subcategories = { "Food.NonPerishable", "Food.Preserved", "Liquid.Water", "Liquid.Juice", "Liquid.Soda", "Liquid.Dairy", "Tool.Cooking" },
+                secondarySubcategories = { "Container.Cooler", "Container.Liquid", "Container.Parcel", "Misc.Fire" },
                 includeSurvivalStaples = true,
                 allowFreshPerishables = false,
                 allowNoveltyJunk = false,
@@ -25,11 +25,11 @@ Actors.Archetypes:Extend("provisioner", {
                 quantityRange = { 2, 6 },
             },
             buyPolicy = {
-                prefers = { "cat:Food", "cat:Beverage", "tag:FoodNonPerishable", "tag:BeverageWater", "tag:Cooking" },
-                accepts = { "tag:GardeningSeed", "tag:GardeningSeedPacket", "cat:Container", "tag:MaterialFireSource", "tag:FirstAid" },
+                prefers = { "cat:Food", "sub:Liquid.Water", "sub:Liquid.Juice", "sub:Liquid.Soda", "sub:Liquid.Dairy", "tag:FoodNonPerishable", "tag:LiquidWater", "tag:Cooking" },
+                accepts = { "tag:GardeningSeed", "tag:GardeningSeedPacket", "cat:Container", "sub:Misc.Fire", "tag:FirstAid" },
                 refuses = {
                     "tag:Trade.Unsellable", "tag:GardeningCompost", "tag:LiquidHairDye",
-                    "tag:LiquidBlood", "tag:Smoking", "tag:BrokenWeapon",
+                    "tag:Smoking", "tag:BrokenWeapon",
                 },
                 acceptOffTrade = false,
                 salvageBroken = false,

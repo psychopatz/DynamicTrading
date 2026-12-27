@@ -4,7 +4,7 @@ local T = require("tools.test_kernel.lua.kernel").forMod("DTCommon")
 T.suite("market_economy.stock_generation_parity", function()
     local function buildRichCatalog()
         local categories = {
-            "Food", "Beverage", "Liquid", "Medical", "Tool", "Weapon",
+            "Food", "Liquid", "Medical", "Tool", "Weapon",
             "Clothing", "Container", "Electronics", "Literature", "Building",
             "Resource", "Misc",
         }
@@ -21,7 +21,7 @@ T.suite("market_economy.stock_generation_parity", function()
                 local srcMod = isModded and modPrefix or "Vanilla"
                 local fullType = modPrefix .. "." .. letter .. cat .. string.format("%02d", j)
                 local sub = (cat == "Liquid" and j <= 6 and "Fuel")
-                    or (cat == "Beverage" and j <= 6 and "Water")
+                    or (cat == "Liquid" and j <= 10 and "Water")
                     or (cat == "Weapon" and j <= 6 and "Ammo")
                     or "General"
                 local rarity = (j == 19 and "Rarity.UltraRare")

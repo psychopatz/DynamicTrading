@@ -216,6 +216,19 @@ function Service.Snapshot(traderID, player, accessOptions)
             snapshot.archetypeLabel = tostring(arch.label)
         end
     end
+    local progMod = rawget(DTCommon, "TraderProgression")
+    local progState = progMod and type(progMod.Get) == "function" and progMod.Get(record) or nil
+    if progState then
+        snapshot.tradeTier = progState.tier
+        snapshot.tradeTierLabel = progMod.GetTierLabel(progState.tier)
+        snapshot.progression = {
+            tier = progState.tier,
+            xp = progState.xp,
+            ordersFilled = progState.ordersFilled,
+            routesDone = progState.routesDone,
+            upgrades = progState.upgrades,
+        }
+    end
     if player and Policy and type(Policy.QuerySocialProjection) == "function" then
         snapshot.social = Policy.QuerySocialProjection(record, player)
     end
@@ -255,6 +268,12 @@ function Service.ExecuteTradeBasket(player, request)
     local accessOK, reason = Internal.validateAccess(
         player, record, request.mode, request.actorID, { allowRadio = false })
     if not accessOK then return failure(traderID, "BASKET", reason) end
+    local demeanorMod = rawget(DTCommon, "TraderDemeanor")
+    if demeanorMod and type(demeanorMod.IsTradeLockedOut) == "function"
+        and demeanorMod.IsTradeLockedOut(record, player)
+    then
+        return failure(traderID, "BASKET", "trader_hostile_cutoff")
+    end
     local pricingContext = buildPricingContext(record, player)
     local versionOK, versionReason = Internal.requestVersion(request, record, pricingContext)
     if not versionOK then return failure(traderID, "BASKET", versionReason) end
@@ -381,6 +400,17 @@ function Service.ExecuteTradeBasket(player, request)
         return failure(traderID, "BASKET", rolled and saveReason or "rollback_failed")
     end
 
+    local progMod = rawget(DTCommon, "TraderProgression")
+    local progResult = nil
+    if progMod and type(progMod.RecordTrade) == "function" then
+        local okProg, resProg = pcall(
+            progMod.RecordTrade,
+            record, sellSelections, buySelections, buyTotal, sellTotal, pricingContext
+        )
+        if okProg and type(resProg) == "table" then
+            progResult = resProg
+        end
+    end
     stockMod.SaveAndTransmit()
     Internal.applyPostTradeEffects(
         traderID, record, player, requestID, pricingContext,
@@ -428,6 +458,7 @@ function Service.ExecuteTradeBasket(player, request)
         eventRevision = pricingContext.eventRevision,
         quoteContextRevision = pricingContext.quoteContextRevision,
         settlementID = pricingContext.settlementID,
+        progression = progResult,
         snapshot = snapshot,
         reason = snapshotReason,
     }

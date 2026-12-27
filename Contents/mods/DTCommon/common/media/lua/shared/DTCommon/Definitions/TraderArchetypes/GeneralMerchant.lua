@@ -11,13 +11,13 @@ Actors.Archetypes:Extend("general", {
             profileBias = { default = 3, commercial = 3 },
             guaranteedStock = {
                 { tag = "FoodNonPerishable", count = 2, minQty = 2, maxQty = 5, restock = true },
-                { tag = "BeverageWater", count = 1, minQty = 2, maxQty = 5, restock = true },
+                { tag = "LiquidWater", count = 1, minQty = 2, maxQty = 5, restock = true },
                 { tag = "FirstAid", count = 1, minQty = 2, maxQty = 4, restock = true },
                 { tag = "Tool", count = 1, minQty = 1, maxQty = 2, chance = 0.85, restock = true },
             },
             stockPolicy = {
                 categories = {
-                    "Food", "Beverage", "Liquid", "Medical", "Tool", "Weapon",
+                    "Food", "Liquid", "Medical", "Tool", "Weapon",
                     "Clothing", "Container", "Electronics", "Literature", "Building",
                     "Resource", "Misc",
                 },
@@ -28,11 +28,11 @@ Actors.Archetypes:Extend("general", {
                 quantityRange = { 1, 4 },
             },
             buyPolicy = {
-                prefers = { "tag:FoodNonPerishable", "tag:BeverageWater", "tag:FirstAid", "tag:LiquidFuel", "tag:AmmoBox" },
-                accepts = { "cat:Food", "cat:Beverage", "cat:Medical", "cat:Tool", "cat:Weapon", "cat:Clothing", "cat:Container", "cat:Electronics", "cat:Literature", "cat:Building", "cat:Resource" },
+                prefers = { "tag:FoodNonPerishable", "tag:LiquidWater", "tag:FirstAid", "tag:LiquidFuel", "tag:AmmoBox" },
+                accepts = { "cat:Food", "cat:Liquid", "cat:Medical", "cat:Tool", "cat:Weapon", "cat:Clothing", "cat:Container", "cat:Electronics", "cat:Literature", "cat:Building", "cat:Resource" },
                 refuses = {
                     "tag:Trade.Unsellable", "tag:GardeningCompost", "tag:LiquidHairDye",
-                    "tag:LiquidBlood", "tag:BrokenWeapon",
+                    "tag:BrokenWeapon",
                 },
                 acceptOffTrade = true,
                 salvageBroken = false,

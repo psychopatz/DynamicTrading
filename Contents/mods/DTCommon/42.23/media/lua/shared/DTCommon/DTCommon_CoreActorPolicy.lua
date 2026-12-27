@@ -102,8 +102,10 @@ function Policy.New(spec)
             nextAt = number(spec.restockNextAt,
                 number(spec.restock and spec.restock.nextAt, 0)),
             earnedOnly = spec.restockEarnedOnly ~= false,
-            lastAt = number(spec.restockLastAt, 0),
-            count = math.max(0, math.floor(number(spec.restockCount, 0))),
+            lastAt = number(spec.restockLastAt,
+                number(spec.restock and spec.restock.lastAt, 0)),
+            count = math.max(0, math.floor(number(spec.restockCount,
+                number(spec.restock and spec.restock.count, 0)))),
         },
         visitCount = math.max(0, math.floor(number(spec.visitCount, 0))),
         lastVisitAt = number(spec.lastVisitAt, 0),
@@ -130,6 +132,9 @@ function Policy.New(spec)
         worldRevision = math.max(0, math.floor(number(spec.worldRevision, 0))),
         specialtyID = text(spec.specialtyID, nil),
         targetBudget = spec.targetBudget ~= nil and math.max(0, math.floor(number(spec.targetBudget, 0))) or nil,
+        quirk = text(spec.quirk, nil),
+        prog = type(spec.prog) == "table" and spec.prog or nil,
+        fedUp = spec.fedUp == true and true or nil,
     }
 end
 

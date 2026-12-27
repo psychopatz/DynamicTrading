@@ -9,7 +9,7 @@ Actors.Archetypes:Extend("drifter", {
             tier = "scrap",
             excludeFromMerchantPool = true,
             guaranteedStock = {
-                { tag = "ResourceParts", count = 1, minQty = 1, maxQty = 2, chance = 0.70, restock = true },
+                { tag = "MaterialHardware", count = 1, minQty = 1, maxQty = 2, chance = 0.70, restock = true },
             },
             stockPolicy = {
                 categories = { "Misc", "Resource", "Literature", "Clothing" },
@@ -22,9 +22,9 @@ Actors.Archetypes:Extend("drifter", {
                 maxBasePrice = 60,
             },
             buyPolicy = {
-                prefers = { "tag:FoodNonPerishable", "tag:BeverageWater", "tag:FirstAid" },
-                accepts = { "cat:Food", "cat:Beverage", "cat:Medical", "cat:Resource", "cat:Tool" },
-                refuses = { "tag:Trade.Unsellable", "tag:LiquidBlood", "tag:LiquidHairDye" },
+                prefers = { "tag:FoodNonPerishable", "tag:LiquidWater", "tag:FirstAid" },
+                accepts = { "cat:Food", "cat:Liquid", "cat:Medical", "cat:Resource", "cat:Tool" },
+                refuses = { "tag:Trade.Unsellable", "tag:LiquidHairDye" },
                 acceptOffTrade = true,
                 salvageBroken = true,
                 maxHoldMultiplier = 0.75,

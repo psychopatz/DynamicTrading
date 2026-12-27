@@ -158,10 +158,11 @@ local function resolvePublicTitle(traderID, snapshot, options)
             or (ca and ca.actorID)
             or (record and record.l)
             or nil
+        local archLabel = snapshot and snapshot.archetypeLabel or nil
         local ok, name = pcall(pres.ResolvePublicName, traderID, actorID, record, {
             fallback = "Stranger",
             includeRole = true,
-            archetypeLabel = snapshot and snapshot.archetypeLabel or nil,
+            archetypeLabel = archLabel,
             provider = options.provider or (ca and ca.provider) or nil,
         })
         if ok and name and tostring(name) ~= "" then
@@ -219,7 +220,18 @@ Presentations.Register("DTCommon", {
                 })
             end,
             allowShortfallGift = true,
-            commit = function(_, buyRows, sellRows, commitOpts)
+            commit = function(win, buyRows, sellRows, commitOpts)
+                local targetWin = win or activeFor(traderID)
+                if type(targetWin) == "table" then
+                    targetWin._lastTradeRequest = {
+                        buyRows = buyRows,
+                        sellRows = sellRows,
+                        buyTotal = commitOpts and commitOpts.buyTotal or nil,
+                        sellTotal = commitOpts and commitOpts.sellTotal or nil,
+                        giftedShortfall = commitOpts and commitOpts.acceptShortfallAsGift and commitOpts.shortfall or 0,
+                        traderCash = snapshot and snapshot.budget or 0,
+                    }
+                end
                 return client.SubmitTradeBasket(traderID, buyRows, sellRows, commitOpts)
             end,
             onClose = function(tradeStats)
@@ -231,18 +243,33 @@ Presentations.Register("DTCommon", {
                     if session then
                         local ctx = view.spec and view.spec.context or nil
                         local rel = ctx and ctx.relationship or nil
-                        local line = (type(tradeStats) == "table" and type(tradeStats.lastGiftThankYouLine) == "string"
-                            and tradeStats.lastGiftThankYouLine ~= "" and tradeStats.lastGiftThankYouLine)
-                            or DialogueLines.PostTradeReaction(
-                                rel,
-                                tradeStats,
-                                tostring(traderID) .. ":" .. tostring(tradeStats and tradeStats.trades or 0)
-                            )
-                        if line and line ~= "" then
-                            if type(session.queueMessage) == "function" then
-                                session:queueMessage("npc", { text = line, fallback = line })
-                            elseif type(session.append) == "function" then
-                                session:append("npc", { text = line, fallback = line })
+                        local trades = type(tradeStats) == "table" and (tonumber(tradeStats.trades) or 0) or 0
+                        if trades == 0 and type(DialogueLines.FormatTradeBeat) == "function" then
+                            local beat = DialogueLines.FormatTradeBeat({}, { walkAway = true }, rel, { traderID = traderID })
+                            if beat and beat.playerLine and type(session.append) == "function" then
+                                session:append("player", { text = beat.playerLine, fallback = beat.playerLine })
+                            end
+                            if beat and beat.npcLine then
+                                if type(session.queueMessage) == "function" then
+                                    session:queueMessage("npc", { text = beat.npcLine, fallback = beat.npcLine })
+                                elseif type(session.append) == "function" then
+                                    session:append("npc", { text = beat.npcLine, fallback = beat.npcLine })
+                                end
+                            end
+                        elseif not (type(tradeStats) == "table" and tradeStats._spokeLastBeat == true) then
+                            local line = (type(tradeStats) == "table" and type(tradeStats.lastGiftThankYouLine) == "string"
+                                and tradeStats.lastGiftThankYouLine ~= "" and tradeStats.lastGiftThankYouLine)
+                                or DialogueLines.PostTradeReaction(
+                                    rel,
+                                    tradeStats,
+                                    tostring(traderID) .. ":" .. tostring(trades)
+                                )
+                            if line and line ~= "" then
+                                if type(session.queueMessage) == "function" then
+                                    session:queueMessage("npc", { text = line, fallback = line })
+                                elseif type(session.append) == "function" then
+                                    session:append("npc", { text = line, fallback = line })
+                                end
                             end
                         end
                     end
@@ -270,6 +297,34 @@ Presentations.Register("DTCommon", {
         local window = activeFor(context and context.traderID)
         if not window or not api or type(api.OnTradeResult) ~= "function" then
             return false
+        end
+        -- Emit two-sided spoken trade exchange (or natural refusal) into the
+        -- live PsychopatzCore.Conversation session so there is zero silent magic.
+        local convo = PsychopatzCore and PsychopatzCore.Conversation or nil
+        local view = convo and convo.instance or nil
+        local session = view and view.session or nil
+        if session and type(DialogueLines.FormatTradeBeat) == "function" and type(context.result) == "table" then
+            local ctx = view.spec and view.spec.context or nil
+            local rel = ctx and ctx.relationship or nil
+            local beat = DialogueLines.FormatTradeBeat(window._lastTradeRequest or {}, context.result, rel, {
+                traderID = context.traderID,
+                archetypeID = ctx and ctx.archetypeID or nil,
+            })
+            if beat then
+                if beat.playerLine and type(session.append) == "function" then
+                    session:append("player", { text = beat.playerLine, fallback = beat.playerLine })
+                end
+                if beat.npcLine then
+                    if type(session.queueMessage) == "function" then
+                        session:queueMessage("npc", { text = beat.npcLine, fallback = beat.npcLine })
+                    elseif type(session.append) == "function" then
+                        session:append("npc", { text = beat.npcLine, fallback = beat.npcLine })
+                    end
+                end
+                if type(window.tradeStats) == "table" then
+                    window.tradeStats._spokeLastBeat = true
+                end
+            end
         end
         return api.OnTradeResult(context.result)
     end,

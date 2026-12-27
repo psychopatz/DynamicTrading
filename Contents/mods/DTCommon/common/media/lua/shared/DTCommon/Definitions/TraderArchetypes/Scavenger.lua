@@ -10,7 +10,7 @@ Actors.Archetypes:Extend("scavenger", {
             excludeFromMerchantPool = false,
             profileBias = { default = 3, farm = 2 },
             guaranteedStock = {
-                { tag = "ResourceParts", count = 2, minQty = 2, maxQty = 5, restock = true },
+                { tag = "MaterialHardware", count = 2, minQty = 2, maxQty = 5, restock = true },
                 { tag = "FoodNonPerishable", count = 1, minQty = 1, maxQty = 3, restock = true },
                 { tag = "Tool", count = 1, minQty = 1, maxQty = 2, chance = 0.80, restock = true },
             },
@@ -24,9 +24,9 @@ Actors.Archetypes:Extend("scavenger", {
                 quantityRange = { 1, 4 },
             },
             buyPolicy = {
-                prefers = { "cat:Resource", "cat:Tool", "tag:ResourceParts", "tag:MaterialFireSource", "tag:LiteratureRecipe" },
-                accepts = { "cat:Food", "cat:Beverage", "cat:Medical", "cat:Container", "cat:Electronics", "cat:Literature" },
-                refuses = { "tag:Trade.Unsellable", "tag:LiquidBlood" },
+                prefers = { "cat:Resource", "cat:Tool", "tag:MaterialHardware", "sub:Misc.Fire", "tag:LiteratureRecipe" },
+                accepts = { "cat:Food", "cat:Liquid", "cat:Medical", "cat:Container", "cat:Electronics", "cat:Literature", "cat:Misc" },
+                refuses = { "tag:Trade.Unsellable" },
                 acceptOffTrade = true,
                 salvageBroken = true,
                 maxHoldMultiplier = 1.0,

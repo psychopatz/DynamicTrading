@@ -74,8 +74,24 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_rumor_proud_quiet",
+                when = { feeling = "proud" },
+                lines = {
+                    "No big shortages today - mostly because outfits like mine have been keeping shelves stocked.",
+                    "Market's holding steady right now, and my stock's still beating the town posts on quality.",
+                },
+            },
+            {
+                id = "dt_rumor_suspicious_quiet",
+                when = { feeling = "suspicious" },
+                lines = {
+                    "Prices are steady - why, you looking to dump something sketchy on me?",
+                    "Quiet week on the books. Keep your offers honest and we'll stay square.",
+                },
+            },
+            {
                 id = "dt_rumor_warm_quiet",
-                when = { stance = "positive" },
+                when = { feelingFamily = "positive" },
                 lines = {
                     "Steady week on the roads - good time to trade fair before the next shortage hits.",
                     "Prices are holding even today. Stick with me and I'll keep you posted when demand jumps.",
@@ -83,7 +99,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_rumor_neg_quiet",
-                when = { stance = "negative" },
+                when = { feelingFamily = "aversive" },
                 lines = {
                     "Market tips aren't free. Buy something or figure out prices yourself.",
                     "Prices are whatever I say they are. Trade or move along.",

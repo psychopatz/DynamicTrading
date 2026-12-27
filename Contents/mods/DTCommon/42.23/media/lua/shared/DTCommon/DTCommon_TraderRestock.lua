@@ -26,8 +26,15 @@ local function isSpoiledRecord(itemRecord)
 end
 
 local function resolveTargetBudget(record, market)
+    local progMod = rawget(DTCommon, "TraderProgression")
+    local progMult = (progMod and type(progMod.BudgetMultiplier) == "function")
+        and progMod.BudgetMultiplier(record) or 1.0
     if type(record) == "table" and tonumber(record.tb) and tonumber(record.tb) > 0 then
-        return math.floor(tonumber(record.tb))
+        local baseTb = math.floor(tonumber(record.tb))
+        if progMod and progMod.Get(record) then
+            return math.max(100, math.floor((baseTb * progMult) / 10 + 0.5) * 10)
+        end
+        return baseTb
     end
     local archetypes = rawget(DTCommon, "TraderArchetypes")
     local specID = record and (record.sp or (record.ca and record.ca.specialtyID)) or nil
@@ -35,12 +42,13 @@ local function resolveTargetBudget(record, market)
         and archetypes.Get(specID) or nil
     if archetypes and type(archetypes.DeriveBudget) == "function" then
         local worldRole = record and record.ca and record.ca.worldRole or nil
-        return archetypes.DeriveBudget(
+        local derived = archetypes.DeriveBudget(
             record and (record.id or record.n) or "trader",
             spec,
             market and market.profileID or "default",
             { worldRole = worldRole }
         )
+        return math.max(100, math.floor((derived * progMult) / 10 + 0.5) * 10)
     end
     return 1000
 end
@@ -102,30 +110,55 @@ function Restock.Run(record, stock, options)
         return nil, "restock_not_due"
     end
 
-    -- 1. Expire spoiled perishables & trim 30-50% of stale/overstocked slots
+    -- 1. Expire spoiled perishables (cold storage shields perishables) & trim stale slots
+    --    while preserving recently player-sold items for organic SP/MP stock persistence.
+    local progMod = rawget(DTCommon, "TraderProgression")
+    local prog = (progMod and type(progMod.Get) == "function") and progMod.Get(record) or nil
+    local hasColdStorage = prog ~= nil and prog.upgrades and prog.upgrades.coldStorage == true
+    local invMod = PsychopatzCore and PsychopatzCore.Inventory or nil
     local removedSpoiled = 0
     local trimmedStale = 0
-    if type(stock.iterate) == "function" and type(stock.removeRecord) == "function" then
+    local protectedSold = 0
+    local canRemove = type(stock.removeRecord) == "function" or type(stock.remove) == "function"
+    if type(stock.iterate) == "function" and canRemove then
         local toDrop = {}
-        local allRecs = {}
+        local trimmable = {}
         local iter = stock:iterate()
         local rec = iter()
         while rec do
-            if isSpoiledRecord(rec) then
-                toDrop[#toDrop + 1] = rec
+            local recFt = nil
+            if type(stock.resolveFullType) == "function" then
+                recFt = stock:resolveFullType(rec)
+            elseif type(rec) == "table" and type(rec.fullType) == "string" and rec.fullType ~= "" then
+                recFt = rec.fullType
+            elseif type(rec) == "table" and tonumber(rec[1]) and invMod and type(invMod.getItemFullType) == "function" then
+                recFt = invMod.getItemFullType(rec[1])
+            end
+            local recQty = (type(rec) == "table" and math.max(1, math.floor(tonumber(rec[2] or rec.quantity) or 1))) or 1
+            if isSpoiledRecord(rec) and not hasColdStorage then
+                toDrop[#toDrop + 1] = { rec = rec, ft = recFt, qty = recQty }
                 removedSpoiled = removedSpoiled + 1
+            elseif recFt and progMod and type(progMod.IsPlayerSoldProtected) == "function"
+                and progMod.IsPlayerSoldProtected(record, recFt)
+            then
+                protectedSold = protectedSold + 1
             else
-                allRecs[#allRecs + 1] = rec
+                trimmable[#trimmable + 1] = { rec = rec, ft = recFt, qty = recQty }
             end
             rec = iter()
         end
-        local trimCount = math.floor(#allRecs * Restock.STALE_TRIM_RATIO)
+        local trimCount = math.floor(#trimmable * Restock.STALE_TRIM_RATIO)
         for i = 1, trimCount do
-            toDrop[#toDrop + 1] = allRecs[i]
+            toDrop[#toDrop + 1] = trimmable[i]
             trimmedStale = trimmedStale + 1
         end
         for i = 1, #toDrop do
-            pcall(stock.removeRecord, stock, toDrop[i])
+            local drop = toDrop[i]
+            if type(stock.removeRecord) == "function" then
+                pcall(stock.removeRecord, stock, drop.rec)
+            elseif drop.ft and type(stock.remove) == "function" then
+                pcall(stock.remove, stock, drop.ft, drop.qty)
+            end
         end
     end
 
@@ -179,9 +212,11 @@ function Restock.Run(record, stock, options)
                 settlementProfileID = market and market.profileID or nil,
                 wealth = market and market.wealth or 0.5,
                 worldRole = worldRole,
+                progression = prog,
+                coldStorage = hasColdStorage,
                 maxWeight = maxWeight,
                 usedWeight = (type(stock.getWeight) == "function") and (tonumber(stock:getWeight()) or 0) or 0,
-                itemCount = options.itemCount or 6,
+                itemCount = options.itemCount or (6 + ((progMod and type(progMod.ExtraSlots) == "function") and progMod.ExtraSlots(record) or 0)),
             }, stockMod.Price)
             for i = 1, #(candidates or {}) do
                 local c = candidates[i]
@@ -212,13 +247,26 @@ function Restock.Run(record, stock, options)
         nextAt = now + interval,
         count = restockCount,
     }
+    if progMod and type(progMod.OnRestockCycle) == "function" then
+        progMod.OnRestockCycle(record)
+    end
+    local crewRecruited = nil
+    if progMod and type(progMod.EvaluateCrewRecruitment) == "function" then
+        crewRecruited = progMod.EvaluateCrewRecruitment(record, {
+            source = "restock",
+            settlementID = settlementID,
+            market = market,
+        })
+    end
     record.lastRestockAt = now
     record.ca.lastRestockAt = now
     return {
         added = added,
         removedSpoiled = removedSpoiled,
         trimmedStale = trimmedStale,
+        protectedSold = protectedSold,
         cashDelta = cashDelta,
+        crewRecruited = crewRecruited,
         nextAt = record.ca.restock.nextAt,
         count = restockCount,
     }

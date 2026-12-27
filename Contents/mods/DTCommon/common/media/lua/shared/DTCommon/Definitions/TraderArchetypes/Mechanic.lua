@@ -12,12 +12,15 @@ Actors.Archetypes:Extend("mechanic", {
             guaranteedStock = {
                 { fullType = "Base.PetrolCan", minQty = 1, maxQty = 3, chance = 0.90, restock = true },
                 { tag = "ToolMechanics", count = 2, minQty = 1, maxQty = 2, preferModded = true, restock = true },
-                { tag = "ResourceParts", count = 2, minQty = 2, maxQty = 5, restock = true },
+                { tag = "MaterialMaintenance", count = 2, minQty = 2, maxQty = 5, restock = true },
             },
             stockPolicy = {
-                categories = { "Liquid", "Tool", "Electronics", "Resource" },
-                subcategories = { "Liquid.Fuel" },
-                secondaryCategories = { "Building", "Container" },
+                subcategories = {
+                    "Liquid.Fuel", "Liquid.Industrial", "Tool.Mechanics", "Tool.Maintenance",
+                    "Misc.Utility", "Misc.Security", "Electronics.Battery", "Electronics.Generator", "Electronics.Power",
+                },
+                tags = { "MaterialMaintenance", "MaterialChemical", "MaterialMetalworking" },
+                secondarySubcategories = { "Misc.Safety", "Container.Utility", "Container.ToolRoll", "Building.Infrastructure" },
                 includeSurvivalStaples = true,
                 allowFreshPerishables = false,
                 allowNoveltyJunk = false,
@@ -25,11 +28,15 @@ Actors.Archetypes:Extend("mechanic", {
                 quantityRange = { 1, 4 },
             },
             buyPolicy = {
-                prefers = { "sub:Liquid.Fuel", "tag:LiquidFuel", "tag:ResourceFuel", "tag:ToolMechanics", "tag:ToolWelding", "tag:ResourceParts", "tag:ResourceMetal" },
-                accepts = { "cat:Tool", "cat:Electronics", "tag:ElectronicsBattery", "tag:FoodNonPerishableCanned", "tag:BeverageWater" },
+                prefers = {
+                    "sub:Liquid.Fuel", "sub:Liquid.Industrial", "tag:LiquidFuel", "tag:ToolMechanics",
+                    "tag:ToolMaintenance", "tag:MaterialMaintenance", "tag:MaterialMetalworking",
+                    "sub:Misc.Utility", "sub:Misc.Security", "tag:ElectronicsBattery", "tag:ElectronicsGenerator",
+                },
+                accepts = { "cat:Tool", "cat:Electronics", "sub:Misc.Safety", "tag:FoodNonPerishableCanned", "tag:LiquidWater" },
                 refuses = {
                     "tag:Trade.Unsellable", "tag:GardeningCompost", "tag:GardeningFertilizer",
-                    "tag:LiquidHairDye", "tag:LiquidBlood", "tag:FoodPetFood", "tag:Smoking",
+                    "tag:LiquidHairDye", "tag:FoodPetFood", "tag:Smoking",
                 },
                 acceptOffTrade = false,
                 salvageBroken = true,

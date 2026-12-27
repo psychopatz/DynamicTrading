@@ -48,14 +48,6 @@ option DTCommon.ModdedItemMixPercent
     translation = DTCommon.ModdedItemMixPercent,
 }
 
-option DTCommon.BroadcastPlayerNamesInMarketNews
-{
-    type = boolean,
-    default = false,
-    page = DTCommon,
-    translation = DTCommon.BroadcastPlayerNamesInMarketNews,
-}
-
 option DTCommon.BaseBudgetMin
 {
     type = integer,

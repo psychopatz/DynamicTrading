@@ -36,12 +36,17 @@ local PROFILE = {
     },
     roleArchetypes = {
         leader    = { "quartermaster", "general" },
-        trader    = { "general", "quartermaster", "provisioner", "arms", "medic", "mechanic", "outfitter", "tech" },
+        trader    = {
+            "general", "quartermaster", "provisioner", "farmer", "butcher",
+            "outdoorsman", "bartender", "medic", "arms", "blacksmith",
+            "builder", "mechanic", "tech", "outfitter", "archivist",
+            "pawnbroker", "homegoods",
+        },
         guard     = { "guard.shotgun", "guard.sidearm" },
         medic     = "medic",
         mechanic  = "mechanic",
         scavenger = "scavenger",
-        laborer   = { "builder", "general" },
+        laborer   = { "builder", "blacksmith", "farmer", "general" },
         civilian  = "general",
     },
     kitModifiers = {

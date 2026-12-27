@@ -46,13 +46,21 @@ T.suite("market_economy.archetype_logistics_appetite", function()
             "DTCommon/Definitions/TraderArchetypes/Provisioner",
             "DTCommon/Definitions/TraderArchetypes/ArmsDealer",
             "DTCommon/Definitions/TraderArchetypes/Quartermaster",
-            "DTCommon/Definitions/TraderArchetypes/FuelMechanic",
+            "DTCommon/Definitions/TraderArchetypes/Mechanic",
             "DTCommon/Definitions/TraderArchetypes/Builder",
             "DTCommon/Definitions/TraderArchetypes/Outfitter",
-            "DTCommon/Definitions/TraderArchetypes/TechSalvager",
+            "DTCommon/Definitions/TraderArchetypes/Tech",
             "DTCommon/Definitions/TraderArchetypes/Scavenger",
             "DTCommon/Definitions/TraderArchetypes/GeneralMerchant",
-            "DTCommon/Definitions/TraderArchetypes/SurvivorBarter",
+            "DTCommon/Definitions/TraderArchetypes/Drifter",
+            "DTCommon/Definitions/TraderArchetypes/Farmer",
+            "DTCommon/Definitions/TraderArchetypes/Butcher",
+            "DTCommon/Definitions/TraderArchetypes/Outdoorsman",
+            "DTCommon/Definitions/TraderArchetypes/Bartender",
+            "DTCommon/Definitions/TraderArchetypes/Blacksmith",
+            "DTCommon/Definitions/TraderArchetypes/Archivist",
+            "DTCommon/Definitions/TraderArchetypes/Pawnbroker",
+            "DTCommon/Definitions/TraderArchetypes/HomeGoods",
             "DTCommon/Registries/MarketEventRegistry",
             "DTCommon/Definitions/MarketEvents/ItemGlut",
             "DTCommon/Definitions/MarketEvents/ItemShortage",
@@ -145,12 +153,20 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         local Builtins = loadDTBuiltins()
         local Arch = Builtins.TraderArchetypes
         local list = Arch.List()
-        T.equal(#list, 11, "all 11 dt.trade extensions self-registered")
+        T.equal(#list, 19, "all 19 dt.trade archetypes self-registered")
         T.truthy(Arch.Get("medic"), "medic registered")
         T.truthy(Arch.Get("mechanic"), "mechanic registered")
         T.truthy(Arch.Get("arms"), "arms registered")
         T.truthy(Arch.Get("builder"), "builder registered")
         T.truthy(Arch.Get("tech"), "tech registered")
+        T.truthy(Arch.Get("farmer"), "farmer self-registered")
+        T.truthy(Arch.Get("butcher"), "butcher self-registered")
+        T.truthy(Arch.Get("outdoorsman"), "outdoorsman self-registered")
+        T.truthy(Arch.Get("bartender"), "bartender self-registered")
+        T.truthy(Arch.Get("blacksmith"), "blacksmith self-registered")
+        T.truthy(Arch.Get("archivist"), "archivist self-registered")
+        T.truthy(Arch.Get("pawnbroker"), "pawnbroker self-registered")
+        T.truthy(Arch.Get("homegoods"), "homegoods self-registered")
         local scrap = Arch.Get("drifter")
         T.truthy(scrap and scrap.excludeFromMerchantPool == true, "drifter excluded from pool")
         for i = 1, 20 do

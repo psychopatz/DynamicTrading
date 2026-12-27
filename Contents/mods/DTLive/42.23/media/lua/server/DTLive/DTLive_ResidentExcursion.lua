@@ -290,6 +290,35 @@ local function onExcursion(payload)
     end
 
     if payload.state == "AT_HOME" then
+        -- Credit home settlement market & PH community supplies when returning
+        -- from a completed commercial excursion so trading runs grow the town.
+        local visitedAt = tonumber(payload.visitedAt) or 0
+        if visitedAt > 0 and payload.homeCommunityID then
+            local markets = DTCommon and DTCommon.SettlementMarket or nil
+            if markets and type(markets.ApplyCommunityGrowth) == "function" then
+                pcall(markets.ApplyCommunityGrowth, payload.homeCommunityID, {
+                    source = "resident_excursion",
+                    wealthDelta = 0.025,
+                    treasuryDelta = 280,
+                    yields = { food = 4, supplies = 4, materials = 3 },
+                    now = now,
+                })
+            end
+            if PNC and PNC.Communities then
+                if type(PNC.Communities.AddSupply) == "function" then
+                    pcall(PNC.Communities.AddSupply, payload.homeCommunityID, "food", 4)
+                    pcall(PNC.Communities.AddSupply, payload.homeCommunityID, "materials", 3)
+                end
+                if type(PNC.Communities.Get) == "function" then
+                    local okC, comm = pcall(PNC.Communities.Get, payload.homeCommunityID)
+                    if okC and type(comm) == "table" and comm.status ~= "COLLAPSED" then
+                        comm.resources = type(comm.resources) == "table" and comm.resources or {}
+                        comm.resources.food = (tonumber(comm.resources.food) or 0) + 6
+                        comm.resources.supplies = (tonumber(comm.resources.supplies) or 0) + 4
+                    end
+                end
+            end
+        end
         return updateState(traderID, {
             currentProvided = true,
             currentSettlementID = payload.homeCommunityID,

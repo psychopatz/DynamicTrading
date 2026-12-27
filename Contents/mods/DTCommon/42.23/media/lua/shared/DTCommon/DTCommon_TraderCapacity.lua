@@ -29,10 +29,10 @@ Capacity.TIERS = {
         fillMax = 0.75,
     },
     resident = {
-        minWeight = 400,
-        maxWeight = 800,
+        minWeight = 140,
+        maxWeight = 850,
         clampMax = 1000,
-        minSlots = 24,
+        minSlots = 16,
         maxSlots = 40,
         fillMin = 0.45,
         fillMax = 0.75,
@@ -145,7 +145,13 @@ function Capacity.ResolveMaxWeight(record, store, options)
     local base
     if tierName == "resident" then
         local wealth = resolveWealth(record, options)
-        base = tier.minWeight + (tier.maxWeight - tier.minWeight) * wealth
+        if wealth < 0.35 then
+            -- Scrappy/poor camp: compact barter stall (140..280 wt) that grows with the camp
+            base = 140 + (wealth / 0.35) * 140
+        else
+            -- Established post (400..600 wt) -> commercial hub (610..850 wt)
+            base = 400 + ((wealth - 0.35) / 0.65) * 450
+        end
     else
         local span = math.max(0, tier.maxWeight - tier.minWeight)
         local h = hashSeed(seed .. "|cap|" .. tierName)
@@ -153,8 +159,24 @@ function Capacity.ResolveMaxWeight(record, store, options)
     end
     local mult = type(archetype) == "table" and tonumber(archetype.capacityMultiplier) or 1.0
     if not mult or mult <= 0 then mult = 1.0 end
-    local computed = math.floor(base * mult + 0.5)
-    return clamp(computed, tier.minWeight, tier.clampMax)
+    local progMod = rawget(DTCommon, "TraderProgression")
+    local progMult = (progMod and type(progMod.CapacityMultiplier) == "function")
+        and progMod.CapacityMultiplier(record) or 1.0
+    local computed = math.floor(base * mult * progMult + 0.5)
+    local capCeiling = math.floor(tier.clampMax * math.max(1.0, progMult) + 0.5)
+    -- For roaming caravans with physically worn bags or recruited crew members,
+    -- use the grounded (crewCount * 20 + sum(wornBags)) carry floor in parity
+    -- with DTLive_CaravanService_Spec.
+    if tierName == "roaming" and progMod and type(progMod.CarryBreakdown) == "function" then
+        local carry = progMod.CarryBreakdown(record)
+        if type(carry) == "table" and (carry.wornBagWeight > 0 or carry.crewCount > 1) then
+            local physicalCarry = math.floor(carry.totalPhysicalWeight * mult + 0.5)
+            local grownBase = math.floor((base + carry.wornBagWeight + ((carry.crewCount - 1) * 20)) * mult + 0.5)
+            computed = math.max(computed, physicalCarry, grownBase)
+            capCeiling = math.max(capCeiling, math.floor(320 * mult + 0.5))
+        end
+    end
+    return clamp(computed, tier.minWeight, capCeiling)
 end
 
 function Capacity.ResolveSlotLimit(record, archetype, options)
@@ -168,17 +190,20 @@ function Capacity.ResolveSlotLimit(record, archetype, options)
             return math.floor(clamp(explicit, tier.minSlots, tier.maxSlots))
         end
     end
+    local progMod = rawget(DTCommon, "TraderProgression")
+    local extra = (progMod and type(progMod.ExtraSlots) == "function")
+        and progMod.ExtraSlots(record) or 0
     local cfg = rawget(DTCommon, "Config")
     if tierName == "roaming" and cfg and type(cfg.GetStockItemsPerTrader) == "function" then
         local configured = tonumber(cfg.GetStockItemsPerTrader())
         if configured and configured >= 1 then
-            return math.floor(clamp(configured, 6, 48))
+            return math.floor(clamp(configured + extra, 6, 48))
         end
     end
     local seed = resolveSeed(record, options)
     local span = math.max(1, tier.maxSlots - tier.minSlots + 1)
     local h = hashSeed(seed .. "|slots|" .. tierName)
-    return tier.minSlots + (h % span)
+    return math.min(48, tier.minSlots + (h % span) + extra)
 end
 
 function Capacity.ResolveFillTarget(record, seed, archetype, options)

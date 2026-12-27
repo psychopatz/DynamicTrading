@@ -77,6 +77,25 @@ Profiles.Register("industrial", {
     },
 })
 
+Profiles.Register("refugee", {
+    wealth = 0.22,
+    categories = {
+        Food = { supply = 0.20, demand = 0.90 },
+        Beverage = { supply = 0.22, demand = 0.85 },
+        Liquid = { supply = 0.25, demand = 0.85 },
+        Medical = { supply = 0.20, demand = 0.90 },
+        Tool = { supply = 0.30, demand = 0.72 },
+        Weapon = { supply = 0.25, demand = 0.70 },
+        Clothing = { supply = 0.35, demand = 0.65 },
+        Container = { supply = 0.30, demand = 0.70 },
+        Electronics = { supply = 0.20, demand = 0.55 },
+        Literature = { supply = 0.30, demand = 0.45 },
+        Building = { supply = 0.28, demand = 0.78 },
+        Resource = { supply = 0.32, demand = 0.72 },
+        Misc = { supply = 0.42, demand = 0.50 },
+    },
+})
+
 Profiles.Register("commercial", {
     wealth = 0.70,
     categories = {

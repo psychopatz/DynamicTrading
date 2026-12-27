@@ -236,7 +236,7 @@ function Inspector.ListPossibleSellables(archetypeID, options)
         seen[ft] = true
         local okPrice, unitPrice, priceReason = priceFor(ft, row)
         local allowed, curReason = true, nil
-        if pool ~= "guaranteed" then
+        if pool ~= "guaranteed" or (extra and not extra.fullType) then
             allowed, curReason = cur.IsAllowedForStock(row, archetype)
         end
         local excludedReason = nil
@@ -322,11 +322,16 @@ function Inspector.ListPossibleSellables(archetypeID, options)
         end
     end
 
-    -- 2. Specialty Core subcategories + categories
+    -- 2. Specialty Core subcategories + tags + categories
     local stockPolicy = archetype.stockPolicy or {}
     local subs = stockPolicy.subcategories or {}
     for i = 1, #subs do
         local rows = sampleAll({ subcategory = subs[i], seed = seed .. "|sub|" .. subs[i] })
+        for j = 1, #rows do pushCandidate(rows[j], "core") end
+    end
+    local coreTags = stockPolicy.tags or {}
+    for i = 1, #coreTags do
+        local rows = sampleAll({ tag = coreTags[i], seed = seed .. "|tag|" .. coreTags[i] })
         for j = 1, #rows do pushCandidate(rows[j], "core") end
     end
     local cats = stockPolicy.categories or {}
@@ -335,7 +340,17 @@ function Inspector.ListPossibleSellables(archetypeID, options)
         for j = 1, #rows do pushCandidate(rows[j], "core") end
     end
 
-    -- 3. Secondary categories
+    -- 3. Secondary subcategories + tags + categories
+    local secSubs = stockPolicy.secondarySubcategories or {}
+    for i = 1, #secSubs do
+        local rows = sampleAll({ subcategory = secSubs[i], seed = seed .. "|secsub|" .. secSubs[i] })
+        for j = 1, #rows do pushCandidate(rows[j], "secondary") end
+    end
+    local secTags = stockPolicy.secondaryTags or {}
+    for i = 1, #secTags do
+        local rows = sampleAll({ tag = secTags[i], seed = seed .. "|sectag|" .. secTags[i] })
+        for j = 1, #rows do pushCandidate(rows[j], "secondary") end
+    end
     local secCats = stockPolicy.secondaryCategories or {}
     for i = 1, #secCats do
         local rows = sampleAll({ category = secCats[i], seed = seed .. "|sec|" .. secCats[i] })

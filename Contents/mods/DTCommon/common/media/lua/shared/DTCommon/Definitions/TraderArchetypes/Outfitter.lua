@@ -15,8 +15,10 @@ Actors.Archetypes:Extend("outfitter", {
                 { tag = "ToolTailoring", count = 1, minQty = 1, maxQty = 2, chance = 0.80, restock = true },
             },
             stockPolicy = {
-                categories = { "Clothing", "Container", "Tool" },
-                secondaryCategories = { "Resource", "Accessory" },
+                categories = { "Clothing" },
+                subcategories = { "Container.Bag", "Container.Wearable", "Container.Wallet", "Clothing.Accessory" },
+                tags = { "ToolTailoring", "MaterialTailoring" },
+                secondaryCategories = { "Container" },
                 includeSurvivalStaples = true,
                 allowFreshPerishables = false,
                 allowNoveltyJunk = false,
@@ -24,11 +26,11 @@ Actors.Archetypes:Extend("outfitter", {
                 quantityRange = { 1, 3 },
             },
             buyPolicy = {
-                prefers = { "cat:Clothing", "cat:Container", "tag:ContainerBag", "tag:ProtectiveGear", "tag:ResourceFabric", "tag:ToolTailoring" },
-                accepts = { "cat:Tool", "tag:BeverageWater", "tag:FoodNonPerishable", "tag:FirstAid" },
+                prefers = { "cat:Clothing", "cat:Container", "tag:ContainerBag", "tag:ProtectiveGear", "tag:MaterialTailoring", "tag:ToolTailoring" },
+                accepts = { "cat:Tool", "tag:LiquidWater", "tag:FoodNonPerishable", "tag:FirstAid" },
                 refuses = {
                     "tag:Trade.Unsellable", "tag:GardeningCompost", "tag:GardeningFertilizer",
-                    "tag:LiquidHairDye", "tag:LiquidBlood", "tag:BrokenWeapon", "tag:FoodPetFood", "tag:Smoking",
+                    "tag:LiquidHairDye", "tag:BrokenWeapon", "tag:FoodPetFood", "tag:Smoking",
                 },
                 acceptOffTrade = false,
                 salvageBroken = false,

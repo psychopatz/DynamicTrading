@@ -15,8 +15,22 @@ Dialogue.Define({
                 },
             },
             {
+                id = "ftrad_proud",
+                when = { feeling = "proud", requiresTokens = { "spoken" } },
+                lines = {
+                    "Proud to haul under {spoken} - cleanest ledger and best stock on these roads.",
+                },
+            },
+            {
+                id = "ftrad_suspicious",
+                when = { feeling = "suspicious", requiresTokens = { "spoken" } },
+                lines = {
+                    "We run with {spoken} - why, you keeping tabs on our routes?",
+                },
+            },
+            {
                 id = "ftrad_lead_pos",
-                when = { stance = "positive", requiresTokens = { "spoken" } },
+                when = { feelingFamily = "positive", requiresTokens = { "spoken" } },
                 lines = {
                     "With {spoken}. We keep supplies moving between folks who still play fair.",
                     "I haul for {spoken} - steady outfit, honest swaps.",
@@ -25,7 +39,7 @@ Dialogue.Define({
             },
             {
                 id = "ftrad_lead_neg",
-                when = { stance = "negative", requiresTokens = { "spoken" } },
+                when = { feelingFamily = "aversive", requiresTokens = { "spoken" } },
                 lines = {
                     "{spoken}. You're here to trade, not ask our history.",
                     "With {spoken}. Keep it business.",

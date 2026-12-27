@@ -164,6 +164,28 @@ end
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 pcall(require, "DTCommon/Dialogue/Social/trader_trade_ops")
+pcall(require, "DTCommon/Dialogue/Social/trader_trade_exchange")
+pcall(require, "DTCommon/Dialogue/Social/trader_social_demeanor")
+
+local function selectFromDialogueDirect(poolID, role, mode, relationship, seed, signalInfo, extra)
+    if Dialogue and type(Dialogue.HasPool) == "function" and Dialogue.HasPool(poolID) then
+        local dCtx, tokens = buildTraderDialogueContext(role, mode, relationship, seed, signalInfo, nil, extra)
+        if type(extra) == "table" then
+            for k, v in pairs(extra) do
+                if k ~= "tokens" and k ~= "bond" and k ~= "listener" and k ~= "factionName" then
+                    dCtx[k] = v
+                end
+            end
+            if type(extra.tokens) == "table" then
+                tokens = tokens or {}
+                for tk, tv in pairs(extra.tokens) do tokens[tk] = tv end
+            end
+        end
+        local text = Dialogue.Select(poolID, dCtx, tokens, seed)
+        if type(text) == "string" and text ~= "" then return text end
+    end
+    return nil
+end
 
 function Lines.OpeningReply(role, mode, relationship, seed, signalInfo, traits, extra)
     local dCtx = buildTraderDialogueContext(role, mode, relationship, seed, signalInfo, traits, extra)
@@ -259,6 +281,299 @@ function Lines.HandoffChoiceLabel(targetName, nameKnown, roleKnown, roleID)
         return "Talk to the guard"
     end
     return "Talk to them"
+end
+
+local function cleanDisplayText(raw)
+    if type(raw) ~= "string" or raw == "" then return nil end
+    local text = raw
+    if string.find(text, "_", 1, true) then
+        text = string.gsub(text, "^Bag_", "")
+        text = string.gsub(text, "_", " ")
+        text = string.gsub(text, "(%l)(%u)", "%1 %2")
+        text = string.gsub(text, "%s+", " ")
+        text = string.gsub(text, "^%s+", "")
+        text = string.gsub(text, "%s+$", "")
+    end
+    return text ~= "" and text or nil
+end
+
+local function friendlyItemLabel(row)
+    if type(row) ~= "table" then return "goods" end
+    local ft = tostring(row.fullType or "")
+    local gw = rawget(DTCommon, "MarketSenseGateway")
+    if ft ~= "" and gw then
+        if type(gw.GetItemMeta) == "function" then
+            local okM, meta = pcall(gw.GetItemMeta, ft)
+            if okM and type(meta) == "table" and type(meta.displayName) == "string"
+                and meta.displayName ~= "" and meta.displayName ~= ft
+            then
+                return cleanDisplayText(meta.displayName) or meta.displayName
+            end
+        end
+        if type(gw.GetDisplayName) == "function" then
+            local ok, dn = pcall(gw.GetDisplayName, ft)
+            if ok and type(dn) == "string" and dn ~= "" and dn ~= ft then
+                return cleanDisplayText(dn) or dn
+            end
+        end
+    end
+    if type(row.displayName) == "string" and row.displayName ~= "" and row.displayName ~= ft then
+        return cleanDisplayText(row.displayName) or row.displayName
+    end
+    local short = string.match(ft, "%.([^%.]+)$") or ft
+    return cleanDisplayText(short) or short or "goods"
+end
+
+local function summarizeBasketRows(rows)
+    if type(rows) ~= "table" or #rows == 0 then return nil end
+    local parts = {}
+    local cap = math.min(#rows, 2)
+    for i = 1, cap do
+        local r = rows[i]
+        local qty = math.max(1, math.floor(tonumber(r.quantity) or 1))
+        local name = friendlyItemLabel(r)
+        parts[#parts + 1] = qty > 1 and (tostring(qty) .. "x " .. name) or name
+    end
+    local text = table.concat(parts, " and ")
+    if #rows > 2 then
+        text = text .. " and " .. tostring(#rows - 2) .. " more"
+    end
+    return text
+end
+
+local function suggestBuyerSpecialist(fullType, excludeArchID)
+    local ft = tostring(fullType or "")
+    if ft == "" then return nil end
+    local archReg = rawget(DTCommon, "TraderArchetypes")
+    local app = rawget(DTCommon, "TraderAppetite")
+    if not archReg or type(archReg.List) ~= "function"
+        or not app or type(app.Evaluate) ~= "function"
+    then
+        return nil
+    end
+    local emptyStore = { count = function() return 0 end }
+    local list = archReg.List() or {}
+    local fallbackLabel = nil
+    for i = 1, #list do
+        local a = list[i]
+        if a and a.excludeFromMerchantPool ~= true and a.id ~= excludeArchID then
+            local rec = { id = "suggest:" .. tostring(a.id), sp = a.id, ca = { quirk = "none" } }
+            local ok, v = pcall(app.Evaluate, rec, emptyStore, ft, nil, {}, { strictness = "realistic" })
+            if ok and type(v) == "table" and v.accepted == true then
+                if v.tier == "PREFERRED" and a.id ~= "general" and a.id ~= "scavenger" then
+                    return tostring(a.label or a.id)
+                elseif not fallbackLabel and v.tier == "ACCEPTED" and a.id ~= "general" then
+                    fallbackLabel = tostring(a.label or a.id)
+                end
+            end
+        end
+    end
+    return fallbackLabel
+end
+
+-- Build a two-sided spoken trade exchange (playerLine + npcLine + optional
+-- contextual follow-up options) for ANY trade attempt (accepted or refused).
+-- Shared by live in-game TradePresentation and tools/trading_sandbox.
+function Lines.FormatTradeBeat(request, result, relationship, context)
+    request = type(request) == "table" and request or {}
+    result = type(result) == "table" and result or {}
+    context = type(context) == "table" and context or {}
+    local seed = tostring(result.requestID or request.requestID or context.traderID or "trade")
+    local buyRows = type(request.buyRows) == "table" and request.buyRows or {}
+    local sellRows = type(request.sellRows) == "table" and request.sellRows or {}
+    local buySummary = summarizeBasketRows(buyRows) or "those supplies"
+    local sellSummary = summarizeBasketRows(sellRows) or "these supplies"
+    local buyTotal = math.max(0, math.floor(tonumber(request.buyTotal) or 0))
+    local sellTotal = math.max(0, math.floor(tonumber(request.sellTotal) or 0))
+    local net = tonumber(result.totalValue)
+    if net == nil then net = buyTotal - sellTotal end
+    net = math.floor(net)
+    local netAbs = math.abs(net)
+    local giftAmt = math.max(0, math.floor(tonumber(result.giftedShortfall or request.giftedShortfall) or 0))
+    local playerMoney = math.max(0, math.floor(tonumber(context.playerMoney or request.playerMoney) or 0))
+    local traderCash = math.max(0, math.floor(tonumber(context.traderCash or request.traderCash) or 0))
+    local shortfall = math.max(1, net - playerMoney)
+
+    local tokens = {
+        ["trade.buy_summary"] = buySummary,
+        ["trade.sell_summary"] = sellSummary,
+        ["trade.net_abs"] = tostring(netAbs),
+        ["trade.gift_amount"] = tostring(giftAmt),
+        ["trade.shortfall"] = tostring(shortfall),
+        ["trade.trader_cash"] = tostring(traderCash),
+    }
+
+    -- 1. Walk-away beat (0 buy and 0 sell)
+    if #buyRows == 0 and #sellRows == 0 and result.walkAway == true then
+        local pLine = selectFromDialogueDirect("dt.trader.trade_exchange", "trader", "in_person", relationship, seed .. ":pw", nil, {
+            topic = "player_walk_away", tokens = tokens,
+        }) or "Nothing I need right now."
+        local nLine = selectFromDialogueDirect("dt.trader.trade_exchange", "trader", "in_person", relationship, seed .. ":nw", nil, {
+            topic = "trader_walk_away", tokens = tokens,
+        }) or "Fair enough - catch me on the next run if that changes."
+        return { playerLine = pLine, npcLine = nLine, topic = "walk_away", pool = "dt.trader.trade_exchange" }
+    end
+
+    -- 2. Player spoken pitch
+    local pTopic = "player_buy"
+    if giftAmt > 0 and #sellRows > 0 then
+        pTopic = "player_gift_shortfall"
+    elseif #buyRows > 0 and #sellRows > 0 then
+        if net == 0 then
+            pTopic = "player_barter_even"
+        elseif net > 0 then
+            pTopic = "player_barter_pay"
+        else
+            pTopic = "player_barter_receive"
+        end
+    elseif #sellRows > 0 then
+        pTopic = "player_sell"
+    end
+    local playerLine = selectFromDialogueDirect("dt.trader.trade_exchange", "trader", "in_person", relationship, seed .. ":p", nil, {
+        topic = pTopic, tokens = tokens,
+    })
+    if not playerLine then
+        if #buyRows > 0 and #sellRows > 0 then
+            playerLine = "How about " .. sellSummary .. " for " .. buySummary .. "?"
+        elseif #sellRows > 0 then
+            playerLine = "Got " .. sellSummary .. " if you're buying."
+        else
+            playerLine = "I'll take " .. buySummary .. " - here's $" .. tostring(netAbs) .. "."
+        end
+    end
+
+    -- 3. Accepted deal -> trader spoken response (prioritizing physical upgrades & gifts!)
+    if result.accepted == true then
+        local nTopic = "trader_buy_ok"
+        local prog = type(result.progression) == "table" and result.progression or {}
+        if giftAmt > 0 then
+            nTopic = "trader_gift_shortfall"
+        elseif type(prog.crewRecruited) == "table" and prog.crewRecruited.recruited == true then
+            nTopic = "trader_crew_recruited"
+        elseif type(prog.equippedBags) == "table" and #prog.equippedBags > 0 then
+            nTopic = "trader_bag_equipped"
+        else
+            local hasCooler, hasSupply = false, false
+            for _, u in ipairs(type(prog.unlockedUpgrades) == "table" and prog.unlockedUpgrades or {}) do
+                if u == "coldStorage" then hasCooler = true end
+                if u == "supplyLine" then hasSupply = true end
+            end
+            if hasCooler then
+                nTopic = "trader_cooler"
+            elseif hasSupply then
+                nTopic = "trader_supply_line"
+            elseif #buyRows > 0 and #sellRows > 0 then
+                nTopic = (net == 0) and "trader_barter_even" or "trader_barter_mixed"
+            elseif #sellRows > 0 then
+                nTopic = (request.hadPreferredSell == true) and "trader_sell_preferred" or "trader_sell_ok"
+            end
+        end
+        local npcLine = (giftAmt > 0 and type(result.giftThankYouLine) == "string" and result.giftThankYouLine ~= "" and result.giftThankYouLine)
+            or selectFromDialogueDirect("dt.trader.trade_exchange", "trader", "in_person", relationship, seed .. ":n", nil, {
+                topic = nTopic, tokens = tokens,
+            })
+            or "Deal's done. Anything else while my pack's open?"
+        return {
+            playerLine = playerLine,
+            npcLine = npcLine,
+            topic = nTopic,
+            pool = "dt.trader.trade_exchange",
+        }
+    end
+
+    -- 4. Refused deal -> natural spoken refusal + contextual follow-up hints
+    local reason = tostring(result.reason or "")
+    local refTopic = reason
+    local followUps = {}
+    if reason == "insufficient_money" or reason == "insufficient_currency"
+        or reason == "player_insufficient_funds" or reason == "insufficient_funds"
+    then
+        refTopic = "insufficient_funds"
+    elseif reason == "inventory_full" or reason == "over_capacity"
+        or reason == "player_capacity_exceeded"
+    then
+        refTopic = "player_capacity_exceeded"
+    elseif reason == "insufficient_stock" or reason == "stock_version_mismatch"
+        or reason == "quote_revision_mismatch" or reason == "market_revision_mismatch"
+    then
+        refTopic = "stock_shifted"
+    elseif reason == "trader_hostile_cutoff" then
+        refTopic = "trader_hostile_cutoff"
+        followUps[#followUps + 1] = {
+            id = "apologize_to_trader",
+            label = "Look, I'm sorry - let's start fresh.",
+        }
+    elseif reason == "trader_budget_exhausted" or reason == "trader_insufficient_funds" then
+        refTopic = "trader_insufficient_funds"
+        if tonumber(result.availableBudget) ~= nil then
+            tokens["trade.trader_cash"] = tostring(math.max(0, math.floor(tonumber(result.availableBudget))))
+        end
+        local sf = math.max(1, math.floor(tonumber(result.shortfall) or math.max(0, netAbs - traderCash)))
+        followUps[#followUps + 1] = {
+            id = "gift_shortfall_deal",
+            label = "Keep the $" .. tostring(sf) .. " difference - call it a favor",
+        }
+    elseif reason == "appetite_refused" or reason == "appetite_novelty_refused" then
+        local firstSell = sellRows[1] and sellRows[1].fullType or nil
+        local suggested = suggestBuyerSpecialist(firstSell, context.archetypeID)
+        if suggested then
+            tokens["trade.suggested_specialist"] = suggested
+            refTopic = "appetite_refused_suggest"
+        end
+    end
+
+    local npcLine = selectFromDialogueDirect("dt.trader.trade_refusal", "trader", "in_person", relationship, seed .. ":r", nil, {
+        topic = refTopic, tokens = tokens,
+    }) or "Can't close that deal as it stands - let's adjust the offer and try again."
+
+    return {
+        playerLine = playerLine,
+        npcLine = npcLine,
+        topic = refTopic,
+        pool = "dt.trader.trade_refusal",
+        reason = reason,
+        followUps = followUps,
+    }
+end
+
+local function attachFeelingOverrides(overrides, result)
+    overrides = type(overrides) == "table" and overrides or {}
+    if type(result) ~= "table" then return overrides end
+    local src = result.feeling and result or (type(result.demeanor) == "table" and result.demeanor or nil)
+    if type(src) == "table" then
+        if src.feeling then overrides.feeling = src.feeling end
+        if src.feelingFamily then overrides.feelingFamily = src.feelingFamily end
+        if src.feelingIntensity then overrides.feelingIntensity = src.feelingIntensity end
+        if src.secondaryFeeling then overrides.secondaryFeeling = src.secondaryFeeling end
+        if src.voiceRegister then overrides.voiceRegister = src.voiceRegister end
+        if src.socialStyle then overrides.socialStyle = src.socialStyle end
+    end
+    if result.fedUp == true then overrides.fed_up = true end
+    return overrides
+end
+
+function Lines.FormatSocialReaction(actResult, relationship, seed)
+    actResult = type(actResult) == "table" and actResult or {}
+    if type(actResult.responseText) == "string" and actResult.responseText ~= "" then
+        return actResult.responseText
+    end
+    local topic = tostring(actResult.outcome or actResult.actType or "default")
+    local poolID = (type(actResult.poolID) == "string" and actResult.poolID ~= "")
+        and actResult.poolID or "dt.trader.demeanor_social"
+    local overrides = attachFeelingOverrides({ topic = topic }, actResult)
+    local line = selectFromDialogueDirect(poolID, "trader", "in_person", relationship, tostring(seed or topic), nil, overrides)
+    if (not line or line == "") and poolID ~= "dt.trader.demeanor_social" then
+        line = selectFromDialogueDirect("dt.trader.demeanor_social", "trader", "in_person", relationship, tostring(seed or topic), nil, overrides)
+    end
+    return line or "Watch how you talk out here."
+end
+
+function Lines.FormatGiftReaction(giftResult, relationship, seed)
+    giftResult = type(giftResult) == "table" and giftResult or {}
+    local topic = tostring(giftResult.outcome or "gift_useful")
+    local overrides = attachFeelingOverrides({ topic = topic }, giftResult)
+    local line = selectFromDialogueDirect("dt.trader.gift_reaction", "trader", "in_person", relationship, tostring(seed or topic), nil, overrides)
+    return line or "Appreciate the gesture - rare to see that out here."
 end
 
 function Lines.PostTradeReaction(relationship, stats, seed)
