@@ -77,3 +77,11 @@ option DTCommon.TraderBuyStrictness
     translation = DTCommon.TraderBuyStrictness,
     valueTranslation = DTCommon.TraderBuyStrictness,
 }
+
+option DTCommon.EnforceRendezvousWillingness
+{
+    type = boolean,
+    default = true,
+    page = DTCommon,
+    translation = DTCommon.EnforceRendezvousWillingness,
+}

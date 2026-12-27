@@ -325,6 +325,19 @@ Presentations.Register("DTCommon", {
                     window.tradeStats._spokeLastBeat = true
                 end
             end
+            local rv = type(context.result.rendezvous) == "table" and context.result.rendezvous or nil
+            if rv and (rv.status == "generous" or rv.status == "fulfilled" or rv.status == "partial")
+                and type(DialogueLines.RendezvousProgress) == "function"
+            then
+                local rvLine = DialogueLines.RendezvousProgress(rv, rel, tostring(context.traderID) .. ":" .. tostring(rv.status))
+                if type(rvLine) == "string" and rvLine ~= "" then
+                    if type(session.queueMessage) == "function" then
+                        session:queueMessage("npc", { text = rvLine, fallback = rvLine })
+                    elseif type(session.append) == "function" then
+                        session:append("npc", { text = rvLine, fallback = rvLine })
+                    end
+                end
+            end
         end
         return api.OnTradeResult(context.result)
     end,

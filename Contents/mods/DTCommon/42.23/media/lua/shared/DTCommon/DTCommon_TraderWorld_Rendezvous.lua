@@ -123,6 +123,10 @@ function World.CancelRendezvous(traderID, spec)
     policy.route = nil
     policy.destinationSettlementID = nil
     I.savePolicy(record, policy)
+    local prov = I.activeProvider(record)
+    if prov and type(prov.releaseRendezvous) == "function" then
+        pcall(prov.releaseRendezvous, traderID, record, status)
+    end
     World.MarkProjectionDirty()
     World.EmitJourneyEvent("cancelled_rendezvous", {
         traderID = traderID,
@@ -131,15 +135,18 @@ function World.CancelRendezvous(traderID, spec)
     return { traderID = traderID, status = status }, status
 end
 
-function World.RouteToPosition(traderID, position, spec)
-    if not I.authority() then return nil, "server_authority_required" end
-    spec = type(spec) == "table" and spec or {}
-    if type(position) ~= "table"
-        or tonumber(position.x) == nil
-        or tonumber(position.y) == nil
-    then
-        return nil, "destination_position_required"
+local function shouldEnforceWillingness(spec)
+    if type(spec) == "table" and type(spec.enforceWillingness) == "boolean" then
+        return spec.enforceWillingness
     end
+    local cfg = DTCommon and DTCommon.Config or nil
+    if cfg and type(cfg.ShouldEnforceRendezvousWillingness) == "function" then
+        return cfg.ShouldEnforceRendezvousWillingness() == true
+    end
+    return true
+end
+
+local function evaluateRendezvousContext(traderID, position, spec)
     local service = I.Service
     local policyMod = I.Policy
     local record = service and service.GetRecord and service.GetRecord(traderID) or nil
@@ -148,7 +155,6 @@ function World.RouteToPosition(traderID, position, spec)
     if not provider or type(provider.startMovement) ~= "function" then
         return nil, "provider_movement_unavailable"
     end
-
     local now = I.worldAge(spec.now)
     local destPos = {
         x = tonumber(position.x),
@@ -161,30 +167,33 @@ function World.RouteToPosition(traderID, position, spec)
     if type(curPos) == "table" and tonumber(curPos.x) and tonumber(curPos.y) then
         local spatial = PsychopatzCore and PsychopatzCore.SpatialRelation or nil
         if spatial and type(spatial.Between) == "function" then
-            local rel = spatial.Between({ x = tonumber(curPos.x), y = tonumber(curPos.y) }, destPos)
-            dist = (rel and tonumber(rel.horizontalDistance)) or 0
+            local relSp = spatial.Between({ x = tonumber(curPos.x), y = tonumber(curPos.y) }, destPos)
+            dist = (relSp and tonumber(relSp.horizontalDistance)) or 0
         else
             local dx = destPos.x - tonumber(curPos.x)
             local dy = destPos.y - tonumber(curPos.y)
             dist = math.sqrt(dx * dx + dy * dy)
         end
     end
-
+    local rel = nil
+    if spec.player and policyMod and type(policyMod.QuerySocialProjection) == "function" then
+        local okP, proj = pcall(policyMod.QuerySocialProjection, record, spec.player)
+        if okP and type(proj) == "table" then rel = proj end
+    elseif type(spec.relationship) == "table" then
+        rel = spec.relationship
+    end
     local rv = I.actorRendezvous()
     local pKey, pName = playerIdentityInfo(spec.player)
     local actorID = tostring(policy.actorID or traderID)
+    local enforceWillingness = shouldEnforceWillingness(spec)
     if rv and type(rv.EvaluateSummon) == "function" and spec.force ~= true then
-        local rel = nil
-        if spec.player and policyMod and type(policyMod.QuerySocialProjection) == "function" then
-            local okP, proj = pcall(policyMod.QuerySocialProjection, record, spec.player)
-            if okP and type(proj) == "table" then rel = proj end
-        end
         local eval = rv.EvaluateSummon({
             actorID = actorID,
             playerKey = pKey,
             nowHours = now,
             distance = dist,
             relationship = rel,
+            enforceWillingness = enforceWillingness,
             isEnRoute = policy.lifecycleState == "traveling"
                 or tostring(record.s or "") == tostring(DTCommon.STATUS_AWAY or "AWAY"),
             hasTimeWasterRumor = hasTimeWasterRumor(record),
@@ -194,6 +203,91 @@ function World.RouteToPosition(traderID, position, spec)
             return nil, tostring(eval.reason or "summon_refused")
         end
     end
+    local speed = tonumber(provider.DEFAULT_SPEED) or 60
+    local etaHours = dist > 0 and (dist / math.max(1, speed)) or 0
+    local rep = (rv and type(rv.GetReputation) == "function")
+        and rv.GetReputation(actorID, pKey) or nil
+    local Terms = DTCommon and DTCommon.RendezvousTerms or nil
+    local bond = (type(rel) == "table" and tonumber(rel.bond or rel.approval)) or 0
+    local terms = (Terms and type(Terms.Evaluate) == "function")
+        and Terms.Evaluate(record, dist, {
+            bond = bond,
+            playerKey = pKey,
+            timeWasterCount = rep and rep.timeWasterCount or 0,
+        }) or nil
+    local minQuota = (spec.quotedMinQuota ~= nil and tonumber(spec.quotedMinQuota))
+        or (terms and tonumber(terms.minQuota))
+        or computeMinRendezvousValue(record, dist, rel, pKey)
+    return {
+        record = record,
+        provider = provider,
+        providerID = providerID,
+        policy = policy,
+        now = now,
+        destPos = destPos,
+        dist = dist,
+        etaHours = math.floor(etaHours * 10 + 0.5) / 10,
+        rel = rel,
+        rv = rv,
+        pKey = pKey,
+        pName = pName,
+        actorID = actorID,
+        terms = terms,
+        minQuota = math.max(0, math.floor(tonumber(minQuota) or 0)),
+        timeWasterCount = rep and tonumber(rep.timeWasterCount) or 0,
+    }
+end
+
+function World.QuoteRouteToPosition(traderID, position, spec)
+    if not I.authority() then return nil, "server_authority_required" end
+    spec = type(spec) == "table" and spec or {}
+    if type(position) ~= "table"
+        or tonumber(position.x) == nil
+        or tonumber(position.y) == nil
+    then
+        return nil, "destination_position_required"
+    end
+    local ctx, reason = evaluateRendezvousContext(traderID, position, spec)
+    if not ctx then return nil, reason end
+    local terms = ctx.terms or {}
+    return {
+        traderID = traderID,
+        accepted = true,
+        distance = math.floor(ctx.dist + 0.5),
+        etaHours = ctx.etaHours,
+        minQuota = ctx.minQuota,
+        isFriend = terms.isFriend == true or ctx.minQuota <= 0,
+        personality = terms.personality or "pragmatic",
+        timeWasterCount = ctx.timeWasterCount or 0,
+        isNight = terms.isNight == true,
+        isStorm = terms.isStorm == true,
+    }
+end
+
+function World.RouteToPosition(traderID, position, spec)
+    if not I.authority() then return nil, "server_authority_required" end
+    spec = type(spec) == "table" and spec or {}
+    if type(position) ~= "table"
+        or tonumber(position.x) == nil
+        or tonumber(position.y) == nil
+    then
+        return nil, "destination_position_required"
+    end
+    local ctx, evalReason = evaluateRendezvousContext(traderID, position, spec)
+    if not ctx then return nil, evalReason end
+
+    local record = ctx.record
+    local provider = ctx.provider
+    local providerID = ctx.providerID
+    local policy = ctx.policy
+    local now = ctx.now
+    local destPos = ctx.destPos
+    local dist = ctx.dist
+    local rv = ctx.rv
+    local pKey = ctx.pKey
+    local pName = ctx.pName
+    local actorID = ctx.actorID
+    local minQuota = ctx.minQuota
 
     local journeyID = spec.journeyID
         or ("rendezvous:" .. tostring(traderID) .. ":" .. tostring(math.floor(now * 100)))
@@ -217,15 +311,15 @@ function World.RouteToPosition(traderID, position, spec)
     policy.journeyState = type(moved) == "table" and moved.status or "en_route"
     policy.destinationSettlementID = nil
     policy.cooldownUntil = 0
-    local speed = tonumber(provider.DEFAULT_SPEED) or 60
-    local etaHours = alreadyWaiting and 0 or (dist > 0 and (dist / math.max(1, speed)) or 0)
+    local etaHours = alreadyWaiting and 0 or ctx.etaHours
     policy.route = {
         active = true,
         waiting = alreadyWaiting,
         kind = "rendezvous",
         journeyID = policy.journeyID,
         destination = destPos,
-        etaHours = math.floor(etaHours * 10 + 0.5) / 10,
+        etaHours = etaHours,
+        minQuota = minQuota,
     }
     I.savePolicy(record, policy)
     if rv and type(rv.StartContract) == "function" then
@@ -239,7 +333,7 @@ function World.RouteToPosition(traderID, position, spec)
             destination = destPos,
             detourDistance = dist,
             nowHours = now,
-            minExpectedValue = computeMinRendezvousValue(record, dist, rel, pKey),
+            minExpectedValue = minQuota,
         })
         if alreadyWaiting and type(rv.MarkArrived) == "function" then
             rv.MarkArrived(actorID, now)
@@ -260,6 +354,7 @@ function World.RouteToPosition(traderID, position, spec)
         status = policy.journeyState,
         distance = math.floor(dist + 0.5),
         etaHours = policy.route.etaHours,
+        minQuota = minQuota,
     }
 end
 

@@ -166,7 +166,11 @@ function Policy.ResponseFor(traderID, ir, context)
             relationship = rel,
             resolveActor = Context.ResolveActorReference,
         })
-        return { text = ref.text, branch = "GUARD_REFERRAL" }
+        return {
+            text = ref.text,
+            branch = "GUARD_REFERRAL",
+            action = (mode == "radio") and "DT.radio_handoff_merchant" or nil,
+        }
     end
 
     -- 1. Primary path: O(1) dispatch through PsychopatzCore.ConvoEngine.TopicRegistry

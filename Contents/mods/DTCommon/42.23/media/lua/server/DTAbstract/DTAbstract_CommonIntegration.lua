@@ -34,10 +34,11 @@ local function coordinate(value, method)
 end
 
 local function validateAccess(player, record, mode)
-    if tostring(mode or "") == "radio" then
+    local m = tostring(mode or "")
+    if m == "radio" then
         return true
     end
-    if tostring(mode or "") ~= "nearby" then
+    if m ~= "nearby" and m ~= "in_person" and m ~= "physical" and m ~= "trade" then
         return false, "merchant_not_present"
     end
     if not player or type(Provider.getPosition) ~= "function" then

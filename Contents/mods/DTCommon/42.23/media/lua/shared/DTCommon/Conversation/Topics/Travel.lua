@@ -30,26 +30,31 @@ return function(TopicRegistry)
         },
         choice = { label = "Can you head my way?", order = 55 },
         modes = { "radio" },
-        onBlocked = function()
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = function(ctx, ir)
+            local role = string.lower(tostring(ctx and (ctx.traderRole or ctx.role) or ""))
+            local mode = tostring(ctx and (ctx.conversationMode or ctx.mode) or "")
+            if (role == "guard" or role == "caravan_guard") then
+                local guardTopic = TopicRegistry.Topics and TopicRegistry.Topics["dt.guard_referral"] or nil
+                if guardTopic and type(guardTopic.handler) == "function" then
+                    local ok, out = pcall(guardTopic.handler, ctx, ir)
+                    if ok and out ~= nil then
+                        if type(out) == "string" then
+                            return { text = out, branch = "GUARD_REFERRAL", action = (mode == "radio") and "DT.radio_handoff_merchant" or nil }
+                        end
+                        return out
+                    end
+                end
+            end
             return { text = "I'm already right here in front of you.", branch = "SUMMON_ALREADY_NEARBY" }
         end,
         handler = function(ctx)
             local tid = ctx.traderID
-            local client = DTCommon and DTCommon.Client or nil
-            if tid and client and type(client.RequestRouteToPlayer) == "function" then
-                if client.RequestRouteToPlayer(tid) then
-                    return {
-                        text = "Copy that - plotting a course to your coordinates now. Keep your radio on.",
-                        branch = "SUMMON_DISPATCHED",
-                    }
-                end
-            end
-            local player = getSpecificPlayer and getSpecificPlayer(0) or (getPlayer and getPlayer() or nil)
-            if tid and player and type(sendClientCommand) == "function" then
-                sendClientCommand(player, (DTCommon and DTCommon.MOD_ID) or "DTCommon", "RouteToPlayer", { traderID = tostring(tid) })
+            if tid and tostring(tid) ~= "" then
                 return {
-                    text = "Copy that - plotting a course to your coordinates now. Keep your radio on.",
-                    branch = "SUMMON_DISPATCHED",
+                    text = "Checking my map for your coordinates...",
+                    branch = "SUMMON_QUOTE_REQUESTED",
+                    action = "DT.rendezvous_quote",
                 }
             end
             return { text = "I can't get a lock on your position right now.", branch = "SUMMON_UNAVAILABLE" }
@@ -275,6 +280,11 @@ return function(TopicRegistry)
             "Where is the trader?",
             "Where is the merchant?",
             "Where can I find the trader?",
+            "Pass the mic",
+            "Put the merchant on",
+            "Put the trader on",
+            "Let me talk to the merchant",
+            "Let me talk to the trader",
         },
         roles = { "guard", "caravan_guard" },
         onBlocked = function(ctx)
@@ -288,8 +298,10 @@ return function(TopicRegistry)
         handler = function(ctx)
             local Referral = DTCommon and DTCommon.TraderReferral
             local Context = DTCommon and DTCommon.TraderConvoContext
+            local mode = tostring((type(ctx) == "table" and (ctx.conversationMode or ctx.mode)) or "")
+            local action = (mode == "radio") and "DT.radio_handoff_merchant" or nil
             if not Referral or not Context then
-                return { text = "Talk to our merchant.", branch = "GUARD_REFERRAL" }
+                return { text = "Talk to our merchant.", branch = "GUARD_REFERRAL", action = action }
             end
             local rec = Context.RecordFor(ctx.traderID)
             local ref = Referral.PerformGuardToMerchantReferral(ctx, rec, ctx.actorID, {
@@ -297,7 +309,7 @@ return function(TopicRegistry)
                 relationship = ctx.relationship,
                 resolveActor = Context.ResolveActorReference,
             })
-            return { text = ref and ref.text or "Talk to our merchant.", branch = "GUARD_REFERRAL" }
+            return { text = ref and ref.text or "Talk to our merchant.", branch = "GUARD_REFERRAL", action = action }
         end,
     })
 end

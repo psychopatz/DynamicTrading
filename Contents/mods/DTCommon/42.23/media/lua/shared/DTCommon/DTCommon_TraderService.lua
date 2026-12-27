@@ -417,13 +417,29 @@ function Service.ExecuteTradeBasket(player, request)
         buyRows, sellRows, buyTotal, sellTotal, netTotal, giftedShortfall
     )
     local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
+    local rvSummary = nil
     if rv and type(rv.RecordProgress) == "function" then
         local grossVolume = math.max(0, tonumber(buyTotal) or 0) + math.max(0, tonumber(sellTotal) or 0)
         local signals = PsychopatzCore and PsychopatzCore.EngineSignals or nil
         local nowHours = (signals and type(signals.GetWorldAgeHours) == "function")
             and (tonumber(signals.GetWorldAgeHours()) or 0) or 0
-        pcall(rv.RecordProgress, (record and record.ca and record.ca.actorID) or traderID,
-            grossVolume, nowHours, { traderID = traderID, player = player, grossVolume = grossVolume })
+        local okRv, _, rvStatus, rvMeta = pcall(
+            rv.RecordProgress,
+            (record and record.ca and record.ca.actorID) or traderID,
+            grossVolume,
+            nowHours,
+            { traderID = traderID, player = player, grossVolume = grossVolume }
+        )
+        if okRv and (rvStatus == "fulfilled" or rvStatus == "partial") then
+            rvSummary = {
+                status = (rvStatus == "fulfilled" and type(rvMeta) == "table" and rvMeta.generous == true)
+                    and "generous" or rvStatus,
+                generous = type(rvMeta) == "table" and rvMeta.generous == true or false,
+                fulfilled = type(rvMeta) == "table" and tonumber(rvMeta.fulfilledValue) or grossVolume,
+                required = type(rvMeta) == "table" and tonumber(rvMeta.minExpectedValue) or 0,
+                remaining = type(rvMeta) == "table" and tonumber(rvMeta.remaining) or 0,
+            }
+        end
     end
     local giftThankYouLine = nil
     if giftedShortfall > 0 then
@@ -459,6 +475,7 @@ function Service.ExecuteTradeBasket(player, request)
         quoteContextRevision = pricingContext.quoteContextRevision,
         settlementID = pricingContext.settlementID,
         progression = progResult,
+        rendezvous = rvSummary,
         snapshot = snapshot,
         reason = snapshotReason,
     }

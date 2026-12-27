@@ -9,6 +9,7 @@
     ],
     "conversation_radio_ui": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua"
     ],
@@ -132,6 +133,7 @@
     "CoreProfiles": [
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
     ],
     "CoreSocialInquiry": [
@@ -172,6 +174,7 @@
     ],
     "DTCommon_Client": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
     "DTCommon_CommerceGrade": [
@@ -181,11 +184,13 @@
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua"
     ],
     "DTCommon_Config": [
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
-      "tests/domains/market_economy/stock_generation_parity_test.lua"
+      "tests/domains/market_economy/stock_generation_parity_test.lua",
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua"
     ],
     "DTCommon_Constants": [
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
@@ -210,7 +215,8 @@
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua",
-      "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
+      "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua"
     ],
     "DTCommon_MarketCodec": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
@@ -224,12 +230,14 @@
     "DTCommon_MarketEventProducer": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
-      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua"
     ],
     "DTCommon_MarketEvents": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
-      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua"
     ],
     "DTCommon_MarketPricing": [
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
@@ -240,7 +248,8 @@
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
-      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua"
     ],
     "DTCommon_MarketSenseGateway": [
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
@@ -256,6 +265,9 @@
     ],
     "DTCommon_PlacePresentation": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+    ],
+    "DTCommon_RendezvousTerms": [
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
     ],
     "DTCommon_SemanticPack": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
@@ -273,7 +285,8 @@
     "DTCommon_SettlementMarket": [
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
-      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+      "tests/domains/market_economy/modular_registry_wiring_test.lua",
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua"
     ],
     "DTCommon_SocialInquiryAdapter": [
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua"
@@ -296,6 +309,7 @@
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua",
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
       "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
     ],
     "DTCommon_StorageIO": [
@@ -325,6 +339,7 @@
     ],
     "DTCommon_TraderConversation": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
     ],
     "DTCommon_TraderConvoChoices": [
@@ -335,7 +350,8 @@
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
     ],
     "DTCommon_TraderConvoPolicy": [
-      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
     ],
     "DTCommon_TraderConvoStockQA": [
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua"
@@ -344,9 +360,14 @@
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua"
     ],
+    "DTCommon_TraderDemeanor": [
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua"
+    ],
     "DTCommon_TraderDialogueLines": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
-      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua"
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua"
     ],
     "DTCommon_TraderFactionProfile": [
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
@@ -438,7 +459,8 @@
       "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua"
     ],
     "Dialogue": [
-      "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua"
+      "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua"
     ],
     "DialogueQualityAudit": [
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua"
@@ -485,9 +507,11 @@
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua"
     ],
     "ItemGlut": [
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
     ],
     "ItemShortage": [
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
     ],
     "MarketEventRegistry": [
@@ -497,6 +521,7 @@
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua",
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
       "tests/domains/traders_roster/trader_roster_service_core_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
@@ -556,7 +581,11 @@
     ],
     "Pack": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "Parser": [
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
     ],
     "ProjectHoomans": [
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua"
@@ -585,6 +614,7 @@
     ],
     "PsychopatzActorKnowledgeClient": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
     ],
@@ -605,11 +635,13 @@
       "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
     ],
     "PsychopatzActors": [
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
       "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
       "tests/domains/traders_roster/trader_roster_service_core_test.lua",
@@ -625,8 +657,14 @@
     "PsychopatzConversationChannel": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
     ],
+    "PsychopatzConversationHost": [
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
+    ],
     "PsychopatzFactionBanners": [
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "PsychopatzFeeling": [
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua"
     ],
     "PsychopatzGossip": [
       "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua"
@@ -700,6 +738,7 @@
     ],
     "PsychopatzSurvivorWorldClient": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
     ],
     "PsychopatzSurvivorWorldFactionProfiles": [
@@ -790,6 +829,7 @@
     "kernel": [
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua",
@@ -864,6 +904,9 @@
     ],
     "trader_insult_ext": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+    ],
+    "trader_operations": [
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua"
     ],
     "trader_trade_ops": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
@@ -1533,6 +1576,13 @@
         "end": 1907
       }
     ],
+    "physical_bag_equip_and_wealth_driven_crew_recruitment": [
+      {
+        "file": "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
+        "start": 271,
+        "end": 324
+      }
+    ],
     "place_id_raw_leak_guard_and_resolution": [
       {
         "file": "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
@@ -1594,6 +1644,13 @@
         "file": "tests/domains/market_economy/economy_soak_90d_test.lua",
         "start": 202,
         "end": 265
+      }
+    ],
+    "radio_guard_handoff_survives_dirty_refresh_and_passes_mic_in_place": [
+      {
+        "file": "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
+        "start": 155,
+        "end": 225
       }
     ],
     "radio_guard_pickup_and_handoff": [
@@ -1720,6 +1777,13 @@
         "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
         "start": 3420,
         "end": 3590
+      }
+    ],
+    "settlement_organic_growth_maturity_and_always_on_gossip_and_diegetic_dialogue": [
+      {
+        "file": "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
+        "start": 326,
+        "end": 487
       }
     ],
     "settlement_visit_contract": [
@@ -1995,6 +2059,13 @@
         "end": 4063
       }
     ],
+    "two_step_radio_summon_quote_accept_and_decline_loopback": [
+      {
+        "file": "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
+        "start": 227,
+        "end": 313
+      }
+    ],
     "typo_and_paraphrase_fuzz_matrix": [
       {
         "file": "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
@@ -2028,6 +2099,13 @@
         "file": "tests/domains/market_economy/gameloop_presentation_test.lua",
         "start": 83,
         "end": 105
+      }
+    ],
+    "willingness_sandbox_toggle_and_arrival_progress_dialogue": [
+      {
+        "file": "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
+        "start": 315,
+        "end": 349
       }
     ],
     "world_event_projection": [

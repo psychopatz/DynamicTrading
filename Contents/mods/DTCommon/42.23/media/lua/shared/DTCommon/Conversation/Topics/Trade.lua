@@ -7,8 +7,10 @@ local OWNER = "DynamicTrading"
 local function guardReferral(ctx)
     local Referral = DTCommon and DTCommon.TraderReferral
     local Context = DTCommon and DTCommon.TraderConvoContext
+    local mode = tostring((type(ctx) == "table" and (ctx.conversationMode or ctx.mode)) or "")
+    local action = (mode == "radio") and "DT.radio_handoff_merchant" or nil
     if not Referral or not Context then
-        return { text = "Talk to our merchant if you want to trade.", branch = "GUARD_REFERRAL" }
+        return { text = "Talk to our merchant if you want to trade.", branch = "GUARD_REFERRAL", action = action }
     end
     local rec = Context.RecordFor(ctx.traderID)
     local ref = Referral.PerformGuardToMerchantReferral(ctx, rec, ctx.actorID, {
@@ -16,7 +18,7 @@ local function guardReferral(ctx)
         relationship = ctx.relationship,
         resolveActor = Context.ResolveActorReference,
     })
-    return { text = ref and ref.text or "Talk to our merchant.", branch = "GUARD_REFERRAL" }
+    return { text = ref and ref.text or "Talk to our merchant.", branch = "GUARD_REFERRAL", action = action }
 end
 
 local function handleHaggle(ctx, ir)
@@ -155,6 +157,9 @@ return function(TopicRegistry)
             "You selling anything?",
             "Selling anything",
             "Looking to buy something",
+            "I'm looking to buy something",
+            "I want to buy something",
+            "Want to buy something",
             "What do you sell?",
             "Do you sell",
             "Do you have",

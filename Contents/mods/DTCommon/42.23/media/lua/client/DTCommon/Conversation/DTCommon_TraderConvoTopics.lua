@@ -518,38 +518,64 @@ function Topics.WhereaboutsResponse(traderID, record, ctx)
     return Topics.DestinationResponse(rec)
 end
 
-function Topics.RequestRouteToPlayer(traderID, opts)
-    local dispatched = false
+function Topics.DispatchRendezvousQuote(traderID)
+    local client = DTCommon and DTCommon.Client or nil
+    if client and type(client.RequestRendezvousQuote) == "function" then
+        return client.RequestRendezvousQuote(traderID) == true
+    end
+    local player = getSpecificPlayer and getSpecificPlayer(0) or (getPlayer and getPlayer() or nil)
+    if player and type(sendClientCommand) == "function" then
+        sendClientCommand(player, DTCommon.MOD_ID or "DTCommon", "QuoteRendezvous", {
+            traderID = tostring(traderID or ""),
+        })
+        return true
+    end
+    return false
+end
+
+function Topics.RequestRendezvousQuote(traderID)
+    if not Topics.DispatchRendezvousQuote(traderID) then
+        return "I can't get a fix on your coordinates right now."
+    end
+    return "Checking my map for your coordinates..."
+end
+
+function Topics.DispatchRouteToPlayer(traderID)
     local client = DTCommon and DTCommon.Client or nil
     if client and type(client.RequestRouteToPlayer) == "function" then
-        dispatched = client.RequestRouteToPlayer(traderID) == true
-    else
-        local player = getSpecificPlayer and getSpecificPlayer(0) or (getPlayer and getPlayer() or nil)
-        if player and type(sendClientCommand) == "function" then
-            sendClientCommand(player, DTCommon.MOD_ID or "DTCommon", "RouteToPlayer", {
-                traderID = tostring(traderID or ""),
-            })
-            dispatched = true
-        end
+        return client.RequestRouteToPlayer(traderID) == true
     end
-    if not dispatched then
+    local player = getSpecificPlayer and getSpecificPlayer(0) or (getPlayer and getPlayer() or nil)
+    if player and type(sendClientCommand) == "function" then
+        sendClientCommand(player, DTCommon.MOD_ID or "DTCommon", "RouteToPlayer", {
+            traderID = tostring(traderID or ""),
+        })
+        return true
+    end
+    return false
+end
+
+function Topics.RequestRouteToPlayer(traderID, opts)
+    if not Topics.DispatchRouteToPlayer(traderID) then
         return "I can't get a fix on your coordinates right now."
     end
     -- Authoritative acceptance/refusal and Core map tracking happen in
     -- DTCommon.Client.HandleRouteToPlayerResult once the server responds.
-    return "Checking my map for your coordinates..."
+    return nil
 end
 
 function Topics.CancelRendezvous(traderID)
     local rec = Context.RecordFor(traderID)
     local actorID = rec and rec.ca and rec.ca.actorID or nil
     local swClient = coreWorldClient()
-    if actorID and swClient and type(swClient.GetTracked) == "function"
-        and type(swClient.SetTracked) == "function"
-    then
-        local tracked = swClient.GetTracked()
-        if tracked and tostring(tracked.actorID or "") == tostring(actorID) then
-            swClient.SetTracked(nil)
+    if actorID and swClient then
+        if type(swClient.RemoveTracked) == "function" then
+            swClient.RemoveTracked(actorID, { onlyPinnedBy = "auto_rendezvous" })
+        elseif type(swClient.GetTracked) == "function" and type(swClient.SetTracked) == "function" then
+            local tracked = swClient.GetTracked()
+            if tracked and tostring(tracked.actorID or "") == tostring(actorID) then
+                swClient.SetTracked(nil)
+            end
         end
     end
     local client = DTCommon and DTCommon.Client or nil

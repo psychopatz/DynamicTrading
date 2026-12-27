@@ -151,7 +151,8 @@ local function validateAccess(player, record, mode, actorID, options)
     end
 
     if not allowRadio and tonumber(record and record.a) == 1
-        and (effectiveMode == "" or effectiveMode == "trade" or effectiveMode == "radio")
+        and (effectiveMode == "" or effectiveMode == "trade" or effectiveMode == "radio"
+            or effectiveMode == "in_person" or effectiveMode == "physical")
     then
         effectiveMode = "nearby"
     end

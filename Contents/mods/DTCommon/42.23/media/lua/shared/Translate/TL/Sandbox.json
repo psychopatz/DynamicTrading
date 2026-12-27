@@ -18,5 +18,7 @@
     "Sandbox_DTCommon.TraderBuyStrictness_tooltip": "Kontrolado kung gaano kapihikan ang mangangalakal sa pagbili ng item mula sa player.",
     "Sandbox_DTCommon.TraderBuyStrictness_option1": "Makatotohanan",
     "Sandbox_DTCommon.TraderBuyStrictness_option2": "Maluwag",
-    "Sandbox_DTCommon.TraderBuyStrictness_option3": "Bukas"
+    "Sandbox_DTCommon.TraderBuyStrictness_option3": "Bukas",
+    "Sandbox_DTCommon.EnforceRendezvousWillingness": "Pagtanggi at Relasyon sa Pagpatawag ng Mangangalakal",
+    "Sandbox_DTCommon.EnforceRendezvousWillingness_tooltip": "Kapag naka-on (default), tinitingnan ng mangangalakal ang relasyon, layo, at nakaraang nasayang na lakad bago pumayag na pumunta sa iyo, at tatanggi kung negatibo ang relasyon. I-off upang pumayag ang kahit sinong libreng mangangalakal."
 }

@@ -289,8 +289,16 @@ local function roleAllowsTrade(role)
     return role == "trader" or role == "merchant"
 end
 
-local function commercialLabel(traderID, record, ca, journey)
-    local label = tostring(record and record.n or traderID)
+local function commercialLabel(traderID, record, ca, journey, actorID, isLeader)
+    local label = Presentation.ResolvePublicName(traderID, actorID, record, {
+        fallback = isLeader ~= false and "Unknown Trader" or "Stranger",
+        includeRole = true,
+        provider = ca and ca.provider or nil,
+    })
+    local route = ca and ca.route or nil
+    if type(route) == "table" and route.waiting == true then
+        return label .. " [WAITING]"
+    end
     local active = journey and (
         journey.state == "en_route"
             or journey.state == "planned"
@@ -352,9 +360,25 @@ function Presentation.ListTraderViews(force, now)
                 local role = actor.role or ca.role or "trader"
                 local isLeader = tostring(boundActorID)
                     == tostring(row.actorID or ca.actorID or "")
-                local name = isLeader
-                    and (record.n or actor.label or row.traderID)
-                    or (actor.label or boundActorID)
+                local publicBaseName = Presentation.ResolvePublicName(row.traderID, boundActorID, record, {
+                    fallback = isLeader and "Unknown Trader" or "Stranger",
+                    includeRole = false,
+                    provider = row.provider or ca.provider,
+                })
+                local publicLabel = isLeader
+                    and commercialLabel(
+                        row.traderID,
+                        record,
+                        ca,
+                        actor.journey,
+                        boundActorID,
+                        true
+                    )
+                    or Presentation.ResolvePublicName(row.traderID, boundActorID, record, {
+                        fallback = "Stranger",
+                        includeRole = true,
+                        provider = row.provider or ca.provider,
+                    })
                 output[#output + 1] = {
                     traderID = tostring(row.traderID),
                     actorID = tostring(boundActorID),
@@ -362,15 +386,8 @@ function Presentation.ListTraderViews(force, now)
                     provider = row.provider or ca.provider,
                     providerState = row.providerState or ca.providerState
                         or actor.providerState,
-                    name = tostring(name),
-                    label = isLeader
-                        and commercialLabel(
-                            row.traderID,
-                            record,
-                            ca,
-                            actor.journey
-                        )
-                        or tostring(name),
+                    name = tostring(publicBaseName),
+                    label = tostring(publicLabel),
                     record = record,
                     commercial = ca,
                     actor = actor,
@@ -503,6 +520,78 @@ then
     ActorMap.RegisterDecorator("DynamicTrading:Trader", {
         priority = 100,
         decorate = decorateTrader,
+    })
+end
+
+local function traderStatusLabel(record)
+    if type(record) ~= "table" then return "READY" end
+    local ca = type(record.ca) == "table" and record.ca or nil
+    local route = ca and ca.route or nil
+    if type(route) == "table" then
+        if route.waiting == true then return "WAITING" end
+        if route.active == true or route.target ~= nil or route.destination ~= nil then
+            return "EN ROUTE"
+        end
+    end
+    local life = tostring(ca and ca.lifecycleState or "")
+    if life == "waiting" then return "WAITING" end
+    if life == "traveling" then return "EN ROUTE" end
+    if tostring(record.s or "") == tostring(DTCommon.STATUS_AWAY or "AWAY") then
+        return "AWAY"
+    end
+    return "READY"
+end
+
+local function discoveredTraderFrequencyKhz(traderID)
+    local radio = DTCommon and DTCommon.RadioOS or nil
+    if not radio or type(radio.GetFrequencyKhz) ~= "function" then return nil end
+    local freqKhz = radio.GetFrequencyKhz(traderID)
+    if not tonumber(freqKhz) or tonumber(freqKhz) <= 0 then return nil end
+    local discovered = false
+    local player = (type(getSpecificPlayer) == "function" and getSpecificPlayer(0))
+        or (type(getPlayer) == "function" and getPlayer()) or nil
+    local radioOS = PsychopatzCore and PsychopatzCore.RadioOS or nil
+    local signals = radioOS and radioOS.Signals or nil
+    if signals and type(signals.IsIdentified) == "function" and player then
+        local ok, yes = pcall(signals.IsIdentified, player, { id = "dt:trader:" .. tostring(traderID) })
+        if ok and yes == true then discovered = true end
+    end
+    if not discovered then
+        local disc = DTAbstract and DTAbstract.NearbyDiscovery or nil
+        if disc and type(disc.IsDiscovered) == "function" then
+            local ok, yes = pcall(disc.IsDiscovered, traderID)
+            if ok and yes == true then discovered = true end
+        end
+    end
+    return discovered and tonumber(freqKhz) or nil
+end
+
+local trackingOK, MapTracking = pcall(require, "PsychopatzCore/World/PsychopatzMapTracking")
+if trackingOK and type(MapTracking) == "table"
+    and type(MapTracking.RegisterMetadataProvider) == "function"
+then
+    MapTracking.RegisterMetadataProvider("DynamicTrading:Trader", {
+        priority = 100,
+        resolve = function(pin)
+            if type(pin) ~= "table" or pin.kind ~= "actor" then return nil end
+            local actorID = tostring(pin.actorID or pin.id or "")
+            if actorID == "" then return nil end
+            Presentation.ListTraderViews(false)
+            local view = Presentation.ViewCache.byActor and Presentation.ViewCache.byActor[actorID] or nil
+            if not view then return nil end
+            local label = Presentation.ResolvePublicName(view.traderID, actorID, view.record, {
+                fallback = view.isLeader and "Unknown Trader" or "Stranger",
+                includeRole = true,
+                provider = view.provider,
+            })
+            return {
+                category = "trader",
+                label = label,
+                status = traderStatusLabel(view.record),
+                frequencyKhz = discoveredTraderFrequencyKhz(view.traderID),
+                color = TRADER_COLOR,
+            }
+        end,
     })
 end
 

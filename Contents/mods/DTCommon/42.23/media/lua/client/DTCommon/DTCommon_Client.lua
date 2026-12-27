@@ -84,7 +84,9 @@ function Client.OpenTrader(traderID, options)
         provider = options.provider,
     }
     local snapshot = Client.Snapshots[traderID]
-    if snapshot and accessMode ~= "nearby" then
+    if type(snapshot) == "table" and type(snapshot.items) == "table"
+        and accessMode ~= "nearby" and accessMode ~= "in_person"
+    then
         -- A registered presentation may open immediately from the cached
         -- snapshot. Otherwise request one fresh authority snapshot.
         local opened = Client.OpenSnapshot(traderID, snapshot)
@@ -170,6 +172,18 @@ function Client.SubmitTradeBasket(traderID, buyRows, sellRows, opts)
     return true
 end
 
+function Client.RequestRendezvousQuote(traderID)
+    local current = player()
+    traderID = tostring(traderID or "")
+    if traderID == "" or not current or type(sendClientCommand) ~= "function" then
+        return false, "quote_request_unavailable"
+    end
+    sendClientCommand(current, DTCommon.MOD_ID or "DTCommon", "QuoteRendezvous", {
+        traderID = traderID,
+    })
+    return true
+end
+
 function Client.RequestRouteToPlayer(traderID)
     local current = player()
     traderID = tostring(traderID or "")
@@ -204,12 +218,98 @@ local REFUSAL_LINES = {
     already_en_route = "Already heading your way - sit tight and check your map.",
 }
 
+local function activeConversationHost()
+    local conv = PsychopatzCore and PsychopatzCore.Conversation or nil
+    local host = conv and type(conv.GetActiveHost) == "function"
+        and conv.GetActiveHost() or nil
+    if not host then
+        local inline = conv and conv.Inline and conv.Inline.active or nil
+        host = (inline and inline.host) or (conv and conv.instance) or nil
+    end
+    return host
+end
+
+function Client.HandleRendezvousQuoteResult(args)
+    args = type(args) == "table" and args or {}
+    local traderID = tostring(args.traderID or "")
+    local accepted = args.accepted == true
+    local host = activeConversationHost()
+    local ctx = host and host.spec and host.spec.context or nil
+    local rel = type(ctx) == "table" and ctx.relationship or nil
+    local Lines = DTCommon and DTCommon.TraderDialogueLines or nil
+    local text
+    if accepted then
+        local quoteData = {
+            traderID = traderID,
+            distance = tonumber(args.distance) or 0,
+            etaHours = tonumber(args.etaHours) or 0,
+            minQuota = tonumber(args.minQuota) or 0,
+            isFriend = args.isFriend == true,
+            personality = args.personality,
+            timeWasterCount = tonumber(args.timeWasterCount) or 0,
+            isNight = args.isNight == true,
+            isStorm = args.isStorm == true,
+        }
+        if type(ctx) == "table" then
+            ctx.pendingRendezvousQuote = quoteData
+        end
+        text = (Lines and type(Lines.RendezvousQuote) == "function")
+            and Lines.RendezvousQuote(quoteData, rel, traderID .. ":quote")
+            or string.format("I can swing your way (~%dm) - make it at least $%d in trade or barter. Deal?",
+                math.floor(quoteData.distance + 0.5), math.floor(quoteData.minQuota))
+    else
+        if type(ctx) == "table" then
+            ctx.pendingRendezvousQuote = nil
+        end
+        local reason = tostring(args.reason or "route_failed")
+        text = (Lines and type(Lines.RendezvousRefuse) == "function")
+            and Lines.RendezvousRefuse(reason, rel, traderID .. ":refuse:" .. reason)
+            or REFUSAL_LINES[reason]
+            or ("Can't head your way right now (" .. reason:gsub("_", " ") .. ").")
+    end
+    if host and host.session then
+        local session = host.session
+        if accepted then
+            session.pendingNext = "rendezvous_confirm"
+            session.pendingSuppressNextPrompt = true
+        else
+            session.pendingNext = "landing"
+            session.pendingSuppressNextPrompt = true
+        end
+        if type(session.queueMessage) == "function" then
+            session:queueMessage("npc", { text = text, fallback = text })
+        elseif type(session.append) == "function" then
+            session:append("npc", text)
+            if type(session.enterNode) == "function" then
+                session:enterNode(accepted and "rendezvous_confirm" or "landing", true)
+            end
+        end
+    end
+    return accepted, text
+end
+
 function Client.HandleRouteToPlayerResult(args)
     args = type(args) == "table" and args or {}
     local traderID = tostring(args.traderID or "")
     local accepted = args.accepted == true
+    local host = activeConversationHost()
+    local ctx = host and host.spec and host.spec.context or nil
+    local rel = type(ctx) == "table" and ctx.relationship or nil
+    if type(ctx) == "table" then
+        ctx.pendingRendezvousQuote = nil
+    end
+    local Lines = DTCommon and DTCommon.TraderDialogueLines or nil
     local text
     if args.cancelled == true then
+        if accepted then
+            local service = DTCommon and DTCommon.TraderService or nil
+            local rec = service and type(service.GetRecord) == "function" and service.GetRecord(traderID) or nil
+            local actorID = rec and rec.ca and rec.ca.actorID or nil
+            local swClient = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
+            if actorID and swClient and type(swClient.RemoveTracked) == "function" then
+                swClient.RemoveTracked(actorID, { onlyPinnedBy = "auto_rendezvous" })
+            end
+        end
         text = accepted
             and "Copy that - calling off the detour. Catch you down the road."
             or "Too late to call it off now."
@@ -220,42 +320,42 @@ function Client.HandleRouteToPlayerResult(args)
         local rec = service and type(service.GetRecord) == "function" and service.GetRecord(traderID) or nil
         local actorID = rec and rec.ca and rec.ca.actorID or nil
         local swClient = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
-        if actorID and swClient and type(swClient.SetTracked) == "function" then
-            swClient.SetTracked(actorID)
+        if actorID and swClient then
+            if type(swClient.AddTracked) == "function" then
+                swClient.AddTracked(actorID, { pinnedBy = "auto_rendezvous", category = "trader" })
+            elseif type(swClient.SetTracked) == "function" then
+                swClient.SetTracked(actorID)
+            end
         end
-        local Terms = DTCommon and DTCommon.RendezvousTerms or nil
-        local terms = (Terms and type(Terms.Evaluate) == "function")
-            and Terms.Evaluate(rec, dist, {}) or nil
-        local etaStr = eta < 0.25 and "a few minutes" or string.format("~%.1fh", eta)
-        if terms and terms.note then
-            text = string.format(
-                "%s (~%dm, ETA %s).",
-                tostring(terms.note), math.floor(dist + 0.5), etaStr
-            )
-        else
-            text = string.format(
-                "Copy - heading your way (~%dm, ETA %s). Make it worth the trip.",
-                math.floor(dist + 0.5), etaStr
-            )
+        local minQuota = tonumber(args.minQuota)
+        if minQuota == nil then
+            local Terms = DTCommon and DTCommon.RendezvousTerms or nil
+            local terms = (Terms and type(Terms.Evaluate) == "function")
+                and Terms.Evaluate(rec, dist, { bond = rel and rel.bond or 0 }) or nil
+            minQuota = terms and tonumber(terms.minQuota) or 0
         end
+        text = (Lines and type(Lines.RendezvousAccept) == "function")
+            and Lines.RendezvousAccept({
+                distance = dist,
+                etaHours = eta,
+                minQuota = minQuota,
+            }, rel, traderID .. ":accept")
+            or string.format("Copy - heading your way (~%dm).", math.floor(dist + 0.5))
         log("INFO", "route_to_player_result trader=" .. traderID
             .. " accepted=true dist=" .. tostring(dist)
             .. " eta=" .. tostring(eta))
     else
         local reason = tostring(args.reason or "route_failed")
-        text = REFUSAL_LINES[reason]
+        text = (Lines and type(Lines.RendezvousRefuse) == "function")
+            and Lines.RendezvousRefuse(reason, rel, traderID .. ":refuse:" .. reason)
+            or REFUSAL_LINES[reason]
             or ("Can't head your way right now (" .. reason:gsub("_", " ") .. ").")
         log("WARN", "route_to_player_result trader=" .. traderID
             .. " accepted=false reason=" .. reason)
     end
-    local conv = PsychopatzCore and PsychopatzCore.Conversation or nil
-    local host = conv and type(conv.GetActiveHost) == "function"
-        and conv.GetActiveHost() or nil
-    if not host then
-        local inline = conv and conv.Inline and conv.Inline.active or nil
-        host = (inline and inline.host) or (conv and conv.instance) or nil
-    end
     if host and host.session then
+        host.session.pendingNext = "landing"
+        host.session.pendingSuppressNextPrompt = true
         if type(host.session.queueMessage) == "function" then
             host.session:queueMessage("npc", { text = text, fallback = text })
         elseif type(host.session.append) == "function" then
@@ -283,10 +383,30 @@ local function onServerCommand(module, command, args)
     end
     if command == "TraderSnapshot" then
         Client.InFlightSnapshotAt[traderID] = nil
-        Client.Snapshots[traderID] = args
+        local validSnapshot = type(args.items) == "table"
         log("INFO", "snapshot_received trader=" .. traderID
-            .. " items=" .. tostring(#(args.items or {}))
+            .. " items=" .. tostring(validSnapshot and #args.items or 0)
             .. " reason=" .. tostring(args.reason))
+        if not validSnapshot then
+            Client.PendingOpen[traderID] = nil
+            local convo = PsychopatzCore and PsychopatzCore.Conversation or nil
+            if convo and type(convo.Resume) == "function" and convo.instance and convo.instance.suspended then
+                convo.Resume()
+            end
+            local host = activeConversationHost()
+            if host and host.session then
+                local reasonText = (tostring(args.reason or "") == "access_denied" or tostring(args.reason or "") == "merchant_not_present")
+                    and "Step a little closer if you want to look through my packs."
+                    or ("Can't open trade right now (" .. tostring(args.reason or "unavailable"):gsub("_", " ") .. ").")
+                if type(host.session.queueMessage) == "function" then
+                    host.session:queueMessage("npc", { text = reasonText, fallback = reasonText })
+                elseif type(host.session.append) == "function" then
+                    host.session:append("npc", reasonText)
+                end
+            end
+            return
+        end
+        Client.Snapshots[traderID] = args
         if Client.PendingOpen[traderID] then
             local opened = Presentations.UpdateSnapshot({
                 traderID = traderID,
@@ -320,6 +440,8 @@ local function onServerCommand(module, command, args)
             snapshot = args.snapshot,
             client = Client,
         })
+    elseif command == "RendezvousQuoteResult" then
+        Client.HandleRendezvousQuoteResult(args)
     elseif command == "RouteToPlayerResult" then
         Client.HandleRouteToPlayerResult(args)
     end

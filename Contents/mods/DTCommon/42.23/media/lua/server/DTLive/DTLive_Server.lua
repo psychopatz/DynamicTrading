@@ -81,6 +81,7 @@ function DTLive.ValidateTraderAccess(player, record, mode, requestedNPCID)
     ok, affiliation = pcall(factions.GetNPCAffiliation, npcID)
     if not ok then affiliation = nil end
     local conversationMode = accessMode == "physical"
+        or accessMode == "in_person"
         or accessMode == "nearby"
         or accessMode == "radio"
         or accessMode == "map"

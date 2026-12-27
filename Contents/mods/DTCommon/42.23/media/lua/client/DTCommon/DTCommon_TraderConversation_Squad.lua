@@ -269,6 +269,7 @@ function M.AttachSquadStage(params)
         talkOpts.allowRadioPickup = false
         talkOpts.radioGuardPickup = false
         talkOpts.animateOpening = true
+        talkOpts.suppressStartPrompt = (targetID == actorID)
         talkOpts.roster = roster
         talkOpts.returnToSquad = {
             traderID = traderID,

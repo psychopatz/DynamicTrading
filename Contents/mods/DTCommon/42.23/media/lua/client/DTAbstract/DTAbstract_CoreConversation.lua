@@ -395,6 +395,13 @@ end
 
 local function onServerCommand(module, command, args)
     if module ~= "DTAbstract" then return end
+    if command == "RendezvousQuoteResult" then
+        local commonClient = DTCommon and DTCommon.Client or nil
+        if commonClient and type(commonClient.HandleRendezvousQuoteResult) == "function" then
+            commonClient.HandleRendezvousQuoteResult(args)
+        end
+        return
+    end
     if command == "RouteToPlayerResult" then
         onRouteToPlayerResult(args)
         return

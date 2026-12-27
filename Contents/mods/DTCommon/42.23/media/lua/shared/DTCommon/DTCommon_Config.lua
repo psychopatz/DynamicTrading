@@ -15,6 +15,7 @@ Config.DEFAULTS = {
     BaseBudgetMin = 600,
     BaseBudgetMax = 2400,
     TraderBuyStrictness = 1, -- 1 = Realistic, 2 = Lenient, 3 = Open
+    EnforceRendezvousWillingness = true,
 }
 
 Config.STRICTNESS_LABELS = {
@@ -79,6 +80,10 @@ end
 
 function Config.GetModdedItemMixPercent()
     return readInt("ModdedItemMixPercent", 0, 80, Config.DEFAULTS.ModdedItemMixPercent)
+end
+
+function Config.ShouldEnforceRendezvousWillingness()
+    return readBool("EnforceRendezvousWillingness", Config.DEFAULTS.EnforceRendezvousWillingness)
 end
 
 -- Player-driven market gossip (gluts/shortages) is always-on core behavior.

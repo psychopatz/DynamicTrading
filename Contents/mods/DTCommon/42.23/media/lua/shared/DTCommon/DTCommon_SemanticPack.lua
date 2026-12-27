@@ -42,7 +42,7 @@ local function registerPack()
                 id = "DT.trade_action",
                 sourceKind = "dynamic_trading",
                 capabilityRequired = TRADE_CAPABILITY,
-                order = 20,
+                order = 5,
                 collect = function(ctx)
                     ctx = type(ctx) == "table" and ctx or {}
                     local role = ctx.traderRole or "trader"
@@ -56,7 +56,7 @@ local function registerPack()
                             semanticOwner = TRADER_NAMESPACE,
                             textKey = "UI_DT_Trade",
                             fallbackText = "I'd like to see what you're selling.",
-                            order = 20,
+                            order = 5,
                         },
                     }
                 end,

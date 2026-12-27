@@ -18,5 +18,7 @@
     "Sandbox_DTCommon.TraderBuyStrictness_tooltip": "Controls how selectively traders buy items from players (Realistic = archetype & hygiene rules, Lenient = off-trade accepted reluctantly, Open = any non-spoiled item).",
     "Sandbox_DTCommon.TraderBuyStrictness_option1": "Realistic",
     "Sandbox_DTCommon.TraderBuyStrictness_option2": "Lenient",
-    "Sandbox_DTCommon.TraderBuyStrictness_option3": "Open"
+    "Sandbox_DTCommon.TraderBuyStrictness_option3": "Open",
+    "Sandbox_DTCommon.EnforceRendezvousWillingness": "Trader Summon Willingness & Refusal",
+    "Sandbox_DTCommon.EnforceRendezvousWillingness_tooltip": "When enabled (default), traders evaluate your relationship, route distance, and past wasted trips before agreeing to detour to your location, and negative approval declines outright. Disable to let any available trader accept radio summons."
 }

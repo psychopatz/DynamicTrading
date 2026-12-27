@@ -199,6 +199,98 @@ local function buildSingleTradeBasket(args)
     return request
 end
 
+local QUOTE_CACHE_TTL_MS = 300000
+DTCommon.Server = DTCommon.Server or {}
+DTCommon.Server._pendingRendezvousQuotes = DTCommon.Server._pendingRendezvousQuotes or {}
+
+local function quoteCacheKey(player, traderID)
+    local pKey = "local"
+    if player and type(player.getUsername) == "function" then
+        local ok, name = pcall(player.getUsername, player)
+        if ok and name and tostring(name) ~= "" then pKey = tostring(name) end
+    end
+    return pKey .. "|" .. tostring(traderID or "")
+end
+
+local function nowMs()
+    if type(getTimeInMillis) == "function" then return tonumber(getTimeInMillis()) or 0 end
+    if type(getTimestampMs) == "function" then return tonumber(getTimestampMs()) or 0 end
+    return 0
+end
+
+local function handleQuoteRendezvous(player, args)
+    local traderID = tostring(args.traderID or "")
+    log("INFO", "quote_rendezvous_requested trader=" .. traderID)
+    local accepted, reason = false, "trader_access_service_unavailable"
+    if Service and type(Service.ValidateTalkAccess) == "function" then
+        accepted, reason = Service.ValidateTalkAccess(player, traderID, "radio")
+    end
+    if not accepted then
+        send(player, "RendezvousQuoteResult", {
+            accepted = false,
+            traderID = traderID,
+            reason = reason or "radio_access_denied",
+        })
+        return false, reason or "radio_access_denied"
+    end
+    local px = player and type(player.getX) == "function" and tonumber(player:getX()) or nil
+    local py = player and type(player.getY) == "function" and tonumber(player:getY()) or nil
+    local pz = player and type(player.getZ) == "function" and tonumber(player:getZ()) or 0
+    if not px or not py then
+        send(player, "RendezvousQuoteResult", {
+            accepted = false,
+            traderID = traderID,
+            reason = "player_position_unavailable",
+        })
+        return false, "player_position_unavailable"
+    end
+    if not TraderWorld or type(TraderWorld.QuoteRouteToPosition) ~= "function" then
+        send(player, "RendezvousQuoteResult", {
+            accepted = false,
+            traderID = traderID,
+            reason = "trader_world_unavailable",
+        })
+        return false, "trader_world_unavailable"
+    end
+    local quote, quoteReason = TraderWorld.QuoteRouteToPosition(traderID, {
+        x = px,
+        y = py,
+        z = pz,
+    }, {
+        player = player,
+    })
+    if not quote then
+        log("WARN", "quote_rendezvous_refused trader=" .. traderID
+            .. " reason=" .. tostring(quoteReason or "summon_refused"))
+        send(player, "RendezvousQuoteResult", {
+            accepted = false,
+            traderID = traderID,
+            reason = quoteReason or "summon_refused",
+        })
+        return false, quoteReason or "summon_refused"
+    end
+    local cache = DTCommon.Server._pendingRendezvousQuotes
+    cache[quoteCacheKey(player, traderID)] = {
+        minQuota = quote.minQuota,
+        distance = quote.distance,
+        etaHours = quote.etaHours,
+        quotedAtMs = nowMs(),
+    }
+    send(player, "RendezvousQuoteResult", {
+        accepted = true,
+        traderID = traderID,
+        distance = quote.distance,
+        etaHours = quote.etaHours,
+        minQuota = quote.minQuota,
+        isFriend = quote.isFriend == true,
+        personality = quote.personality,
+        timeWasterCount = quote.timeWasterCount or 0,
+        isNight = quote.isNight == true,
+        isStorm = quote.isStorm == true,
+    })
+    return true, quote
+end
+
 local function handleRouteToPlayer(player, args)
     local traderID = tostring(args.traderID or "")
     log("INFO", "route_to_player_requested trader=" .. traderID)
@@ -236,12 +328,23 @@ local function handleRouteToPlayer(player, args)
         })
         return false, "trader_world_unavailable"
     end
+    local qKey = quoteCacheKey(player, traderID)
+    local cachedQuote = DTCommon.Server._pendingRendezvousQuotes[qKey]
+    local quotedMinQuota = nil
+    if type(cachedQuote) == "table" then
+        local elapsed = nowMs() - (tonumber(cachedQuote.quotedAtMs) or 0)
+        if elapsed >= 0 and elapsed <= QUOTE_CACHE_TTL_MS then
+            quotedMinQuota = tonumber(cachedQuote.minQuota)
+        end
+        DTCommon.Server._pendingRendezvousQuotes[qKey] = nil
+    end
     local routed, routeReason = TraderWorld.RouteToPosition(traderID, {
         x = px,
         y = py,
         z = pz,
     }, {
         player = player,
+        quotedMinQuota = quotedMinQuota,
     })
     if not routed then
         log("WARN", "route_to_player_failed trader=" .. traderID
@@ -270,6 +373,7 @@ local function handleRouteToPlayer(player, args)
         distance = routed.distance,
         etaHours = routed.etaHours,
         journeyID = routed.journeyID,
+        minQuota = routed.minQuota,
     })
     return true, routed
 end
@@ -296,6 +400,7 @@ local function handleCancelRendezvous(player, args)
 end
 
 DTCommon.Server = DTCommon.Server or {}
+DTCommon.Server.HandleQuoteRendezvous = handleQuoteRendezvous
 DTCommon.Server.HandleRouteToPlayer = handleRouteToPlayer
 DTCommon.Server.HandleCancelRendezvous = handleCancelRendezvous
 
@@ -345,6 +450,8 @@ local function onClientCommand(module, command, player, args)
     args = type(args) == "table" and args or {}
     if command == "DebugSpawnTrader" then
         queueDebugSpawn(player, args)
+    elseif command == "QuoteRendezvous" then
+        handleQuoteRendezvous(player, args)
     elseif command == "RouteToPlayer" then
         handleRouteToPlayer(player, args)
     elseif command == "CancelRendezvous" then

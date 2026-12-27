@@ -15,7 +15,7 @@ local DialogueLines = require "DTCommon/DTCommon_TraderDialogueLines"
 local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
 
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
-require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
+local Topics = require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
 require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
 local Choices = require "DTCommon/Conversation/DTCommon_TraderConvoChoices"
 local Policy = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy"
@@ -125,6 +125,40 @@ function Conversation.BuildSpec(traderID, actorID, options)
 
     local playerSelfLabel = resolvePlayerSelfLabel(options.player or (type(getPlayer) == "function" and getPlayer() or nil))
     local switchToMemberFn = nil
+    local function handoffToLeader(targetHost)
+        if leaderID == "" or leaderID == actorID then return false end
+        local handoffOpts = Context.CopyOptions(options)
+        handoffOpts.radioGuardPickup = false
+        handoffOpts.allowRadioPickup = false
+        handoffOpts.role = "merchant"
+        handoffOpts.suppressPauseSwitch = true
+        handoffOpts.forcePickupGreeting = true
+        handoffOpts.roster = roster
+        local nextSpec = Conversation.BuildSpec(traderID, leaderID, handoffOpts)
+        local host = targetHost
+        if not host then
+            local core = PsychopatzCore and PsychopatzCore.Conversation or nil
+            host = core and type(core.GetActiveHost) == "function"
+                and (core.GetActiveHost(actorID) or core.GetActiveHost()) or nil
+            if not host and core and core.Inline and core.Inline.active then
+                host = core.Inline.active.host
+            end
+        end
+        if nextSpec and host and type(host.refreshSpec) == "function" then
+            return host:refreshSpec(nextSpec) == true
+        end
+        if nextSpec and host and host.host and type(host.host.refreshSpec) == "function" then
+            return host.host:refreshSpec(nextSpec) == true
+        end
+        return Conversation.Open(traderID, leaderID, handoffOpts) ~= nil
+    end
+    if channel.isRemote and leaderID ~= "" and leaderID ~= actorID then
+        switchToMemberFn = function(memberOrHost)
+            local host = (type(memberOrHost) == "table" and (type(memberOrHost.refreshSpec) == "function" or memberOrHost.host))
+                and memberOrHost or nil
+            return handoffToLeader(host)
+        end
+    end
     local actorIsFemale = (portrait and portrait.isFemale ~= nil) and (portrait.isFemale == true)
         or (projection and projection.isFemale ~= nil and projection.isFemale == true)
         or (projection and type(projection.appearance) == "table" and projection.appearance.isFemale == true)
@@ -153,6 +187,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
         factionKnown = knowledge.factionKnown == true, roleKnown = knowledge.roleKnown == true,
         knownRoleID = knowledge.knownRoleID, knownRoleLabel = knowledge.knownRoleLabel,
         knowledgeRevision = knowledge.revision, knowledge = knowledge,
+        pendingRendezvousQuote = options._pendingRendezvousQuote,
     }
     Channel.ToDSLContext(channel, conversationContext)
 
@@ -168,6 +203,21 @@ function Conversation.BuildSpec(traderID, actorID, options)
 
     local actorTraits = (projection and projection.traits)
         or (record and (record.traits or (ca and ca.traits))) or nil
+    local isWaitingRendezvous = (not channel.isRemote)
+        and role ~= "guard" and role ~= "caravan_guard"
+        and type(ca.route) == "table"
+        and (ca.route.waiting == true
+            or (tostring(ca.route.kind or ca.journeyKind or "") == "rendezvous"
+                and ca.route.active == true))
+    local defaultGreeting = isWaitingRendezvous
+        and type(DialogueLines.RendezvousArrival) == "function"
+        and DialogueLines.RendezvousArrival(ca.route.minQuota, relationship, actorID)
+        or DialogueLines.OpeningReply(role, effectiveMode, relationship, actorID, signalInfo, actorTraits, {
+            bond = relationship and relationship.bond,
+            factionName = faction and faction.factionName,
+            listener = { name = playerSelfLabel },
+            isFirstMeet = knowledge and knowledge.nameKnown ~= true,
+        })
     local landing = Landing.Build({
         context = conversationContext,
         channel = channel,
@@ -175,11 +225,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
         landingID = "landing",
         greetingCategory = "greeting",
         useSemanticGreetingBlock = false,
-        greetingFallback = DialogueLines.OpeningReply(role, effectiveMode, relationship, actorID, signalInfo, actorTraits, {
-            bond = relationship and relationship.bond,
-            factionName = faction and faction.factionName,
-            listener = { name = playerSelfLabel },
-        }),
+        greetingFallback = defaultGreeting,
         seed = actorID,
         actionFilter = function(action)
             return action.sourceKind == "dynamic_trading" or string.find(tostring(action.id or ""), "^DT%.") ~= nil
@@ -196,6 +242,46 @@ function Conversation.BuildSpec(traderID, actorID, options)
     landing.nodes.identity_exchange = {
         npc = Choices.IdentityExchangePrompt(conversationContext),
         choices = Choices.BuildIdentityExchange(conversationContext, knowledge, canonicalName, canonicalParts, options),
+    }
+    landing.nodes.rendezvous_confirm = {
+        npc = nil,
+        choices = function(liveCtx)
+            local q = type(liveCtx) == "table" and liveCtx.pendingRendezvousQuote or conversationContext.pendingRendezvousQuote
+            local quota = type(q) == "table" and math.max(0, math.floor(tonumber(q.minQuota) or 0)) or 0
+            local acceptLabel = quota > 0
+                and ("Deal - head my way ($" .. tostring(quota) .. " min trade).")
+                or "Sounds good - head my way."
+            local declineLabel = quota > 0
+                and "Too steep - never mind."
+                or "Never mind, stay on your route."
+            return {
+                {
+                    id = "rendezvous_accept",
+                    text = acceptLabel,
+                    utterance = "Deal - go ahead and head my way.",
+                    variant = "warning",
+                    next = "landing",
+                    suppressNextPrompt = true,
+                    order = 10,
+                    afterResponse = function()
+                        return Topics.DispatchRouteToPlayer(traderID) == true
+                    end,
+                },
+                {
+                    id = "rendezvous_decline",
+                    text = declineLabel,
+                    utterance = "Never mind - stay on your route.",
+                    next = "landing",
+                    suppressNextPrompt = true,
+                    order = 20,
+                    response = function(ctxNow)
+                        if type(ctxNow) == "table" then ctxNow.pendingRendezvousQuote = nil end
+                        conversationContext.pendingRendezvousQuote = nil
+                        return DialogueLines.RendezvousDecline(relationship, actorID)
+                    end,
+                },
+            }
+        end,
     }
 
     if channel.isRemote and channel.nearbyLive == true then
@@ -245,26 +331,6 @@ function Conversation.BuildSpec(traderID, actorID, options)
             provider = semanticOptions.provider, relationship = relationship, resolveActor = Context.ResolveActorReference,
         })
         landing.nodes.landing.npc = DialogueLines.ApplySignalFlavor(pickup.text, signalInfo, actorID)
-        local prevChoices = landing.nodes.landing.choices
-        landing.nodes.landing.choices = function(liveCtx, session)
-            local list = type(prevChoices) == "function" and prevChoices(liveCtx, session) or (prevChoices or {})
-            local out = {
-                {
-                    id = "radio_guard_handoff",
-                    text = DialogueLines.HandoffChoiceLabel(pickup.referredName, pickup.referredNameKnown == true, true, "merchant"),
-                    log = false, suppressNextPrompt = true, order = 5,
-                    action = function()
-                        local handoffOpts = Context.CopyOptions(options)
-                        handoffOpts.radioGuardPickup = false
-                        handoffOpts.allowRadioPickup = false
-                        handoffOpts.role = "merchant"
-                        return Conversation.Open(traderID, leaderID, handoffOpts)
-                    end,
-                },
-            }
-            for i = 1, #list do out[#out + 1] = list[i] end
-            return out
-        end
     elseif channel.isRemote and signalInfo and type(landing.nodes.landing.npc) == "string" then
         landing.nodes.landing.npc = DialogueLines.ApplySignalFlavor(landing.nodes.landing.npc, signalInfo, actorID)
     end
@@ -302,7 +368,9 @@ function Conversation.BuildSpec(traderID, actorID, options)
         namespace = DTCommon.TRADER_NAMESPACE or "DT.trader",
         npcID = actorID, sourceActorID = sourceActorID, npcName = name, publicName = publicLabel,
         choicePartVisible = (options.sceneMode ~= "squad"),
-        suppressStartPrompt = options.returningFromMember == true,
+        suppressStartPrompt = (options.returningFromMember == true or options.suppressStartPrompt == true),
+        suppressPauseSwitch = options.suppressPauseSwitch == true,
+        forcePickupGreeting = options.forcePickupGreeting == true,
         suppressFarewellOnClose = type(options.returnToSquad) == "table",
         onClosed = type(options.returnToSquad) == "table" and function()
             local back = options.returnToSquad
@@ -337,6 +405,37 @@ function Conversation.BuildSpec(traderID, actorID, options)
             onResult = function(_, _, result)
                 local liveID, _, liveProj, liveRecord = resolveLiveMemberInputs()
                 return Policy.HandleSemanticResult(traderID, liveID, liveProj, liveRecord, result)
+            end,
+            onPresented = function(view, _, result)
+                local wantsHandoff = false
+                local wantsQuote = false
+                for _, part in ipairs(type(result) == "table" and result.parts or {}) do
+                    local dec = part and part.decision or nil
+                    if dec and dec.action == "DT.radio_handoff_merchant" then
+                        wantsHandoff = true
+                    elseif dec and dec.action == "DT.rendezvous_quote" then
+                        wantsQuote = true
+                    end
+                end
+                local session = view and view.session or nil
+                local targetHost = (view and view.host) or view
+                if wantsHandoff and channel.isRemote and leaderID ~= "" and leaderID ~= actorID then
+                    if session and type(session.queueAfterResponse) == "function" then
+                        session:queueAfterResponse(function()
+                            return handoffToLeader(targetHost)
+                        end)
+                    else
+                        handoffToLeader(targetHost)
+                    end
+                elseif wantsQuote and channel.isRemote then
+                    if session and type(session.queueAfterResponse) == "function" then
+                        session:queueAfterResponse(function()
+                            return Topics.DispatchRendezvousQuote(traderID) == true
+                        end)
+                    else
+                        Topics.DispatchRendezvousQuote(traderID)
+                    end
+                end
             end,
         },
         extensionParts = {
@@ -394,6 +493,8 @@ function Conversation.BuildSpec(traderID, actorID, options)
         refreshOpts.radioGuardPickup = false
         refreshOpts.allowRadioPickup = false
         refreshOpts.role = (leaderID ~= "" and currentID == leaderID) and "merchant" or "guard"
+        refreshOpts._pendingRendezvousQuote = target and target.session and target.session.context
+            and target.session.context.pendingRendezvousQuote or nil
         return Conversation.BuildSpec(traderID, currentID, refreshOpts)
     end
 

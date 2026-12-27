@@ -384,32 +384,50 @@ if _rvMod and type(_rvMod.SubscribeOutcomes) == "function" and not World._rvOutc
         if outcomeKind ~= "wasted" and outcomeKind ~= "fulfilled" then return end
         pol.lifecycleState, pol.journeyState, pol.journeyKind, pol.route = "idle", outcomeKind, nil, nil
         savePolicy(rec, pol)
+        local prov = activeProvider(rec)
+        if prov and type(prov.releaseRendezvous) == "function" then
+            pcall(prov.releaseRendezvous, tid, rec, outcomeKind)
+        end
         World.MarkProjectionDirty()
         local auth = PsychopatzCore and PsychopatzCore.Actors and PsychopatzCore.Actors.SocialAuthority or nil
         local actorID = pol.actorID or contract.actorID
         local at = contract.resolvedAtHours or worldAge()
         if outcomeKind == "wasted" then
+            local isPartial = type(details) == "table" and details.partial == true
             if auth and type(auth.RecordAuthorizedEvent) == "function" and actorID then
+                local appDelta = isPartial and -4
+                    or ((details and details.reason == "no_show") and -10 or -8)
+                local respDelta = isPartial and -2 or -5
                 pcall(auth.RecordAuthorizedEvent, actorID, PsychopatzCore, {
                     targetKey = contract.playerKey, eventID = "dt:rv_wasted:" .. tostring(contract.contractID),
-                    type = "trade.price_grievance", approvalDelta = (details and details.reason == "no_show") and -10 or -8,
-                    respectDelta = -5, familiarityDelta = 1, authority = "server", authorized = true,
-                    createdAt = at, worldAgeHours = at, tags = { trade = true, time_waster = true, dynamic_trading = true },
+                    type = "trade.price_grievance", approvalDelta = appDelta,
+                    respectDelta = respDelta, familiarityDelta = 1, authority = "server", authorized = true,
+                    createdAt = at, worldAgeHours = at,
+                    tags = isPartial
+                        and { trade = true, rendezvous_shortfall = true, dynamic_trading = true }
+                        or { trade = true, time_waster = true, dynamic_trading = true },
                 })
             end
-            local dtGossip = rawget(DTCommon, "Gossip")
-            if not dtGossip then
-                local okG, modG = pcall(require, "DTCommon/DTCommon_GossipDefinitions")
-                if okG and type(modG) == "table" then dtGossip = modG end
-            end
-            if dtGossip and type(dtGossip.EmitPlayerReputation) == "function" then
-                pcall(dtGossip.EmitPlayerReputation, "player_time_waster", contract.playerName or "a drifter",
-                    pol.currentSettlementID or pol.lastSettlementID or pol.homeSettlementID, at)
+            if not isPartial then
+                local dtGossip = rawget(DTCommon, "Gossip")
+                if not dtGossip then
+                    local okG, modG = pcall(require, "DTCommon/DTCommon_GossipDefinitions")
+                    if okG and type(modG) == "table" then dtGossip = modG end
+                end
+                if dtGossip and type(dtGossip.EmitPlayerReputation) == "function" then
+                    pcall(dtGossip.EmitPlayerReputation, "player_time_waster", contract.playerName or "a drifter",
+                        pol.currentSettlementID or pol.lastSettlementID or pol.homeSettlementID, at)
+                end
             end
         elseif auth and type(auth.RecordAuthorizedEvent) == "function" and actorID then
+            local isGenerous = (type(details) == "table" and details.generous == true)
+                or contract.generous == true
             pcall(auth.RecordAuthorizedEvent, actorID, PsychopatzCore, {
                 targetKey = contract.playerKey, eventID = "dt:rv_fulfilled:" .. tostring(contract.contractID),
-                type = "commercial_trade", approvalDelta = 2, respectDelta = 1, familiarityDelta = 1,
+                type = "commercial_trade",
+                approvalDelta = isGenerous and 6 or 3,
+                respectDelta = isGenerous and 4 or 2,
+                familiarityDelta = isGenerous and 2 or 1,
                 authority = "server", authorized = true, createdAt = at, worldAgeHours = at,
                 tags = { trade = true, rendezvous_fulfilled = true, dynamic_trading = true },
             })

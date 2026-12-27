@@ -229,7 +229,12 @@ return function(TopicRegistry)
                         relationship = ctx.relationship,
                         resolveActor = Context.ResolveActorReference,
                     })
-                    return { text = ref and ref.text or "Talk to our merchant.", branch = "GUARD_REFERRAL" }
+                    local mode = tostring((type(ctx) == "table" and (ctx.conversationMode or ctx.mode)) or "")
+                    return {
+                        text = ref and ref.text or "Talk to our merchant.",
+                        branch = "GUARD_REFERRAL",
+                        action = (mode == "radio") and "DT.radio_handoff_merchant" or nil,
+                    }
                 end
             end
             local knowledge = type(ctx.knowledge) == "table" and ctx.knowledge or nil

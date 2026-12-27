@@ -348,6 +348,56 @@ function Provider.pollMovement(_, record, request)
     }
 end
 
+function Provider.releaseRendezvous(_, record, outcomeKind)
+    local faction = factionFor(record)
+    if not faction then return false end
+    local constants = PNC and PNC.FactionConstants or nil
+    local factions = PNC and PNC.Factions or nil
+    if faction.mobile and factions then
+        local roaming = (constants and constants.MOBILE_ACTIVITY_STREET_ROAMING) or "street_roaming"
+        if type(factions.SetMobileGroup) == "function" then
+            local nextMobile = PNC.Core and type(PNC.Core.DeepCopy) == "function"
+                and PNC.Core.DeepCopy(faction.mobile) or faction.mobile
+            nextMobile.activity = roaming
+            nextMobile.travel = nil
+            nextMobile.destination = nil
+            nextMobile.destinationKind = nil
+            nextMobile.journeyID = nil
+            nextMobile.ambient = nil
+            pcall(factions.SetMobileGroup, faction.id, nextMobile, "dt_rendezvous_released")
+        elseif type(factions.UpdateMobileGroup) == "function" then
+            pcall(factions.UpdateMobileGroup, faction.id, {
+                activity = roaming,
+                travel = nil,
+                ambient = nil,
+            }, "dt_rendezvous_released")
+        end
+    end
+    local groups = PNC and PNC.AbstractGroups or nil
+    local group = groups and type(groups.FindByFactionID) == "function"
+        and groups.FindByFactionID(faction.id) or nil
+    if group then
+        local isRendezvousTarget = type(group.targetLocation) == "table"
+            and string.lower(tostring(group.targetLocation.type or "")) == "rendezvous"
+        if group.state == "WAITING" or isRendezvousTarget then
+            if group.journey then
+                local okBridge, CoreGroupTravel = pcall(require, "PNC/Core/Director/PNC_CoreGroupTraversalBridge")
+                if okBridge and CoreGroupTravel and type(CoreGroupTravel.Cancel) == "function" then
+                    pcall(CoreGroupTravel.Cancel, group, "rendezvous_" .. tostring(outcomeKind or "released"))
+                end
+            end
+            group.targetLocation = nil
+            local at = worldAge()
+            if type(groups.SetState) == "function" then
+                pcall(groups.SetState, group, "IDLE", at, at)
+            else
+                group.state = "IDLE"
+            end
+        end
+    end
+    return true
+end
+
 if Providers then
     Providers.Register(Provider.ID, {
         kind = "physical",
@@ -361,6 +411,7 @@ if Providers then
         scoreDestination = Provider.scoreDestination,
         startMovement = Provider.startMovement,
         pollMovement = Provider.pollMovement,
+        releaseRendezvous = Provider.releaseRendezvous,
         getPosition = function(traderID, _, now)
             local runtime = DTLive.ProviderRuntime
             if runtime and type(runtime.GetPosition) == "function" then

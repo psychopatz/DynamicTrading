@@ -189,9 +189,13 @@ function Choices.BuildActionChoice(action, params)
     local conversationContext = params.context
 
     if action.id == (DTCommon.TRADE_ACTION_ID or "DT.trade") then
+        local baseTradeText = DialogueLines.TradeChoice(role, mode, relationship, actorID)
         return {
             id = action.id,
-            text = DialogueLines.TradeChoice(role, mode, relationship, actorID),
+            text = "[Trade] " .. tostring(baseTradeText or "Let's trade."),
+            utterance = baseTradeText,
+            variant = "warning",
+            order = 5,
             when = { capability = "physicalTrade" },
             log = false,
             suppressNextPrompt = true,
@@ -201,9 +205,7 @@ function Choices.BuildActionChoice(action, params)
                 if core and type(core.CloseInline) == "function" then
                     core.CloseInline("trade_opened")
                 end
-                if core and type(core.Suspend) == "function"
-                    and core.instance and core.instance.squadStage
-                then
+                if core and type(core.Suspend) == "function" and core.instance then
                     core.Suspend({ keepHistory = true })
                 end
                 local client = DTCommon and DTCommon.Client
@@ -237,6 +239,13 @@ function Choices.BuildActionChoice(action, params)
                 )
                 return ref.text
             end,
+            afterResponse = (mode == "radio") and function()
+                local fn = params.getSwitchMemberFn and params.getSwitchMemberFn() or nil
+                if type(fn) == "function" then
+                    return fn() == true
+                end
+                return false
+            end or nil,
         }
     end
     if action.id == (DTCommon.RUMORS_ACTION_ID or "DT.rumors") then
@@ -303,11 +312,13 @@ function Choices.BuildLandingChoices(liveCtx, params)
     local isGuardSpeaker = (role == "guard" or role == "caravan_guard")
     if isGuardSpeaker and leaderID ~= "" and leaderID ~= actorID and type(switchFn) == "function" then
         local leaderKnowledge = TraderReferral.GetKnowledge(leaderID)
-        if leaderKnowledge and leaderKnowledge.roleKnown == true then
+        if mode == "radio" or (leaderKnowledge and leaderKnowledge.roleKnown == true) then
+            local knownLeaderName = leaderKnowledge and leaderKnowledge.knownName or nil
+            local knownLeaderFlag = leaderKnowledge and leaderKnowledge.nameKnown == true
             choices[#choices + 1] = {
                 id = "referral_handoff_merchant",
-                text = DialogueLines.HandoffChoiceLabel(leaderKnowledge.knownName,
-                    leaderKnowledge.nameKnown == true, true, "merchant"),
+                text = DialogueLines.HandoffChoiceLabel(knownLeaderName,
+                    knownLeaderFlag, true, "merchant"),
                 log = false,
                 suppressNextPrompt = true,
                 action = function()
@@ -317,7 +328,7 @@ function Choices.BuildLandingChoices(liveCtx, params)
                     end
                     return false
                 end,
-                order = 28,
+                order = (mode == "radio") and 5 or 28,
             }
         end
     elseif not isGuardSpeaker and #roster > 1 then
@@ -438,7 +449,7 @@ function Choices.BuildLandingChoices(liveCtx, params)
                             return true
                         end
                     elseif actID == "summon_caravan" then
-                        Topics.RequestRouteToPlayer(traderID)
+                        Topics.RequestRendezvousQuote(traderID)
                         return true
                     end
                     return false
@@ -488,36 +499,23 @@ function Choices.BuildLandingChoices(liveCtx, params)
                 end,
                 order = 14,
             }
-            local Terms = DTCommon and DTCommon.RendezvousTerms or nil
-            local terms = nil
-            if Terms and type(Terms.Evaluate) == "function" then
-                local tx, ty = Topics.ResolveTraderCoords(traderID, liveRec)
-                local player = getSpecificPlayer and getSpecificPlayer(0) or (getPlayer and getPlayer() or nil)
-                local px = player and type(player.getX) == "function" and tonumber(player:getX()) or nil
-                local py = player and type(player.getY) == "function" and tonumber(player:getY()) or nil
-                local distTiles = (tx and ty and px and py)
-                    and math.sqrt((tx - px) * (tx - px) + (ty - py) * (ty - py)) or 450
-                terms = Terms.Evaluate(liveRec, distTiles, {
-                    bond = relationship and relationship.bond or 0,
-                })
-            end
-            local summonQuota = terms and (tonumber(terms.minQuota or terms.fee) or 0) or 0
+            local summonAvailable = (not enRoute) and (not waitingRv)
             local summonLabel = waitingRv and "Waiting at your coordinates"
                 or (enRoute and "Heading your way (en route)"
-                    or (summonQuota > 0
-                        and ("Can you head my way? (min $" .. tostring(summonQuota) .. " trade)")
-                        or "Can you head my way to trade?"))
+                    or "Can you head my way to trade?")
             choices[#choices + 1] = {
                 id = "summon_trader",
                 text = summonLabel,
                 utterance = "Can you head my way to trade?",
-                enabled = (not enRoute) and (not waitingRv),
+                variant = summonAvailable and "warning" or nil,
+                enabled = summonAvailable,
                 tooltip = waitingRv and "Already arrived at your rendezvous point - go meet them to trade."
                     or (enRoute and "Already travelling to your coordinates - check your World Map for their route." or nil),
-                response = function()
-                    return Topics.RequestRouteToPlayer(traderID, {
-                        bond = relationship and relationship.bond or 0,
-                    })
+                next = "landing",
+                suppressNextPrompt = true,
+                response = "Checking my map for your coordinates...",
+                afterResponse = function()
+                    return Topics.DispatchRendezvousQuote(traderID) == true
                 end,
                 order = 15,
             }
@@ -542,9 +540,9 @@ function Choices.BuildLandingChoices(liveCtx, params)
         if mode ~= "radio" and haggleSvc and type(haggleSvc.Attempt) == "function" then
             local traderTraits = (liveRec and (liveRec.traits or (liveRec.ca and liveRec.ca.traits))) or nil
             local haggleOptions = {
-                { id = "dt.haggle.fair", text = "[Haggle] Any chance you can knock 8% off?", discount = 0.08, order = 67 },
-                { id = "dt.haggle.bold", text = "[Haggle] Give me 20% off and we've got a deal.", discount = 0.20, order = 68 },
-                { id = "dt.haggle.greedy", text = "[Haggle] Cut 35% off that price.", discount = 0.35, order = 69 },
+                { id = "dt.haggle.fair", text = "[Haggle] Any chance you can knock 8 percent off?", discount = 0.08, order = 67 },
+                { id = "dt.haggle.bold", text = "[Haggle] Give me 20 percent off and we've got a deal.", discount = 0.20, order = 68 },
+                { id = "dt.haggle.greedy", text = "[Haggle] Cut 35 percent off that price.", discount = 0.35, order = 69 },
             }
             for hi = 1, #haggleOptions do
                 local opt = haggleOptions[hi]

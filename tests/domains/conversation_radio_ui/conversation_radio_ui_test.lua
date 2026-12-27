@@ -1182,7 +1182,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             { "How's the market looking?", "MARKET_RUMORS_RECEIVED" },
             { "Some weather we're having.", "WEATHER_RECEIVED" },
             { "Who else is with you?", "MERCHANT_REFERRAL" },
-            { "Can you head my way?", "SUMMON_DISPATCHED" },
+            { "Can you head my way?", "SUMMON_QUOTE_REQUESTED" },
             { "Where did you come from?", "ORIGIN_RECEIVED" },
             { "Where are you heading?", "DESTINATION_RECEIVED" },
             { "What faction are you with?", "IDENTITY_FACET_RECEIVED" },
@@ -1200,7 +1200,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         for _, row in ipairs(merchantCases) do
             local utt, expectedBranch = row[1], row[2]
             local ir = Parser.Parse(utt, { capabilities = { ["DT.trade"] = true } })
-            local mode = (expectedBranch == "SUMMON_DISPATCHED") and "radio" or "in_person"
+            local mode = (expectedBranch == "SUMMON_QUOTE_REQUESTED") and "radio" or "in_person"
             local out = Policy.ResponseFor("t1", ir, {
                 actorID = "n_merch", traderID = "t1", traderRole = "merchant",
                 conversationMode = mode, relationship = { approval = 0 }, knowledge = { nameKnown = false },

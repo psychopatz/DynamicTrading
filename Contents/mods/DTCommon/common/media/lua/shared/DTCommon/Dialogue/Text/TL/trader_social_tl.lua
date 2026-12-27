@@ -232,4 +232,145 @@ Dialogue.RegisterOverlay("TL", {
     dt_idp_suspicious = {
         "Hinay-hinay lang - sabihin mo muna kung sino kasama mo bago ka magtanong ng pangalan.",
     },
+    dt_rv_quote_waived = {
+        "Dahil kilala naman natin isa't isa, dadaan ako sa pwesto mo - mga {dist}m mula sa daan ko, ETA {eta}. Walang minimum na bilihin. Papuntahin mo na ba ako?",
+    },
+    dt_rv_quote_strike = {
+        "Sinayang mo biyahe ko noon. Mga {dist}m pa ako, ETA {eta} - kung lalakad ako diyan, siguraduhin mong hindi bababa sa ${quota} ang kalakalan o palitan natin. Deal ba?",
+    },
+    dt_rv_quote_cautious_night = {
+        "Madilim ang daan ngayon - mga {dist}m ang layo ko, ETA {eta}. Siguraduhing ligtas ang lugar at kahit ${quota} man lang sa kalakalan o palitan. Ayos ba?",
+    },
+    dt_rv_quote_cautious_storm = {
+        "Masama ang panahon para lumihis - mga {dist}m ang layo, ETA {eta}. Kahit ${quota} sa kalakalan o palitan at bilisan natin. Papupuntahin mo ba ako?",
+    },
+    dt_rv_quote_route_bound = {
+        "Maantala ang ruta ko kung lilihis ako - mga {dist}m, ETA {eta}. Kaya mo bang mag-${quota} man lang sa kalakalan o palitan?",
+    },
+    dt_rv_quote_friendly = {
+        "Masaya akong dumaan diyan - mga {dist}m ang layo, ETA {eta}. Basta kahit ${quota} sa bili, benta, o palitan para sulit ang lakad. Deal?",
+    },
+    dt_rv_quote_default = {
+        "Puwede akong dumaan diyan - mga {dist}m mula sa ruta ko, ETA {eta}. Basta kahit ${quota} sa kalakalan o palitan para sulit ang lakad. Gusto mo bang pumunta ako?",
+    },
+    dt_rv_refuse_hostile = {
+        "Hindi mangyayari. Lumayo ka at huwag ka na tumawag sa linya ko.",
+    },
+    dt_rv_refuse_negative = {
+        "Hindi maganda ang samahan natin para lumihis ako ng ruta para sa'yo. Mag-ayos muna tayo kapag nagkita tayo sa bayan.",
+    },
+    dt_rv_refuse_cooldown = {
+        "Sinayang mo lakad ng grupo ko noong nakaraan. Hanapin mo kami sa daan kung talagang makikipagkalakalan ka.",
+    },
+    dt_rv_refuse_distrust = {
+        "Usap-usapan sa daan na sinasayang mo oras ng mga mangangalakal. Hindi ako lilihis ng ruta para sa'yo.",
+    },
+    dt_rv_refuse_too_far = {
+        "Masyado kang malayo sa ruta namin ngayon. Tumawag ka ulit kapag mas malapit na kami.",
+    },
+    dt_rv_refuse_busy = {
+        "May pinupuntahan akong ibang kliyente ngayon - tawag ka ulit pagkatapos nito.",
+    },
+    dt_rv_refuse_already = {
+        "Papunta na ako diyan - maghintay ka lang at tingnan ang mapa mo.",
+    },
+    dt_rv_refuse_low_trust = {
+        "Hindi pa kita lubos na kilala para lumihis ng kalsada papunta sa bakuran mo. Magkita muna tayo sa bayan.",
+    },
+    dt_rv_refuse_default = {
+        "Hindi ako makakadaan diyan ngayon - magkita na lang tayo sa daan.",
+    },
+    dt_rv_accept_waived = {
+        "Copy - papunta na ako sa pwesto mo ngayon (~{dist}m, ETA {eta}). Ihanda mo lang radyo mo.",
+    },
+    dt_rv_accept_quota = {
+        "Deal - papunta na ako sa pwesto mo (~{dist}m, ETA {eta}). Tandaan ang napagkasunduang ${quota} sa kalakalan o palitan pagdating ko.",
+    },
+    dt_rv_accept_default = {
+        "Copy - papunta na ako diyan ngayon. Bantayan mo ang mapa.",
+    },
+    dt_rv_decline_warm = {
+        "Walang problema - magkita na lang tayo sa daan kapag handa ka na.",
+    },
+    dt_rv_decline_aversive = {
+        "Mas mabuti pa - tipid sa lakad.",
+    },
+    dt_rv_decline_default = {
+        "Ayos lang - tutuloy na lang ako sa ruta ko. Tawag ka lang kung magbago isip mo.",
+    },
+    dt_rv_arrival_waived = {
+        "Nakarating na ako sa pwesto mo. Buksan natin ang bag at tingnan kung ano kailangan mo.",
+    },
+    dt_rv_arrival_quota = {
+        "Nandito na ako. Abutin natin kahit ${quota} sa kalakalan o palitan gaya ng usapan para sulit ang lakad.",
+    },
+    dt_rv_arrival_default = {
+        "Nandito na ako - makipagkalakalan na tayo habang tahimik pa ang daan.",
+    },
+    dt_rv_prog_generous = {
+        "${fulfilled} sa isang lakad? Sulit na sulit ang biyahe - hindi ko makakalimutan ang ganyang trato.",
+    },
+    dt_rv_prog_fulfilled = {
+        "Maayos na usapan - sapat na ang ${fulfilled} para sa biyahe ko. Salamat sa patas na kalakalan.",
+    },
+    dt_rv_prog_partial = {
+        "Magandang simula - kulang pa ng mga ${remaining} sa napagkasunduang halaga ng kalakalan.",
+    },
+    dt_rv_prog_shortfall = {
+        "Nakipagpalit ka nga nang kaunti, pero hindi umabot sa ${quota} na pinagkasunduan natin. Sa susunod gawin mong sulit ang lakad.",
+    },
+    dt_rv_prog_wasted = {
+        "Pinapunta mo ako dito para sa wala? Huwag ka na umasang sasagot pa ako sa susunod.",
+    },
+    dt_rv_prog_default = {
+        "Salamat sa kalakalan - ingat ka sa daan.",
+    },
+    dt_rv_quote_kin = {
+        "Para sa'yo, {listener.vocative}? Dadaan ako diyan - mga {dist}m ang layo, ETA {eta}, walang minimum. Sabihin mo lang.",
+    },
+    dt_rv_quote_warm = {
+        "Laging masaya makipagkalakalan sa'yo - mga {dist}m ang layo, ETA {eta}. Kahit ${quota} sa kalakalan o palitan at dadaan ako.",
+    },
+    dt_rv_quote_aversive = {
+        "Mga {dist}m ang layo ko, ETA {eta}. Kung lalakad ako diyan, hindi bababa sa ${quota} ang galaw natin. Oo o hindi?",
+    },
+    dt_rv_refuse_kin = {
+        "Pasensya na, {listener.vocative} - hindi talaga ako makakaliwas sa ruta ngayon. Magkita tayo kapag mas malapit na ako.",
+    },
+    dt_rv_refuse_warm = {
+        "Gusto ko sanang dumaan ngayon, kaibigan, pero abala ako sa lakad na ito. Subukan mo ulit mamaya.",
+    },
+    dt_rv_refuse_aversive = {
+        "Hindi. Hindi ako magpapakapagod pumunta para sa'yo.",
+    },
+    dt_rv_accept_kin = {
+        "Papunta na ako, {listener.vocative} (~{dist}m, ETA {eta}). Maghintay ka lang.",
+    },
+    dt_rv_accept_warm = {
+        "Ayos - papunta na ako ngayon (~{dist}m, ETA {eta}). Targetin natin ang kahit ${quota} sa kalakalan o palitan pagdating ko.",
+    },
+    dt_rv_accept_aversive = {
+        "Sige - lalakad na ako (~{dist}m, ETA {eta}). Ihanda mo ang kahit ${quota} na palitan at huwag mo sayangin oras ko.",
+    },
+    dt_rv_decline_kin = {
+        "Walang problema, {listener.vocative} - tawag ka lang kapag may kailangan ka.",
+    },
+    dt_rv_arrival_kin = {
+        "Nakarating nang ligtas, {listener.vocative}. Buksan natin ang bag at tingnan kung ano kailangan mo.",
+    },
+    dt_rv_arrival_warm = {
+        "Ayos makita ka nang personal - abutin natin ang kahit ${quota} sa kalakalan o palitan para sulit ang biyahe.",
+    },
+    dt_rv_arrival_aversive = {
+        "Naglakad ako nang malayo, kaya bilisan natin - kahit ${quota} sa kalakalan o palitan gaya ng usapan.",
+    },
+    dt_rv_prog_kin = {
+        "${fulfilled} sa isang lakad, {listener.vocative}? Maaasahan ka talaga - tawag ka lang kahit kailan.",
+    },
+    dt_rv_prog_fulfilled_warm = {
+        "Laging maayos makipagkalakalan sa'yo - sobra pa ang ${fulfilled} para sa biyahe ko.",
+    },
+    dt_rv_prog_aversive = {
+        "Quits na tayo sa ngayon. Huwag mo akong bigyan ng dahilan magsisi sa susunod.",
+    },
 })

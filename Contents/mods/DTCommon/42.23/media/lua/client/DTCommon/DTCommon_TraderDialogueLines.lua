@@ -113,6 +113,7 @@ local function buildTraderDialogueContext(role, mode, relationship, seed, signal
             relationship = rel,
             bond = extra.bond or rel.bond,
             listener = extra.listener,
+            isFirstMeet = extra.isFirstMeet,
             stance = (rel.bond and SocialBonds.IsActive(rel.bond)) and nil or stance,
             channel = (tostring(mode or "") == "radio") and "radio" or "in_person",
             signalQuality = signalInfo and signalInfo.quality or nil,
@@ -128,6 +129,7 @@ local function buildTraderDialogueContext(role, mode, relationship, seed, signal
         channelMedium = (tostring(mode or "") == "radio") and "radio" or "in_person",
         signalQuality = signalInfo and signalInfo.quality or nil,
         stance = stance,
+        isFirstMeet = extra.isFirstMeet,
         trust = tonumber(rel.trust) or 0,
         approval = tonumber(rel.approval) or 0,
         respect = tonumber(rel.respect) or 0,
@@ -606,6 +608,139 @@ function Lines.RadioGuardPickup(relationship, merchantName, revealName, seed)
     })
     if fromDlg then return fromDlg end
     return "I'm watching the perimeter right now. Hold on, I'll get the merchant."
+end
+
+local function formatEtaText(etaHours)
+    local eta = tonumber(etaHours) or 0
+    if eta < 0.25 then return "a few minutes" end
+    return string.format("~%.1fh", eta)
+end
+
+function Lines.RendezvousQuote(quote, relationship, seed)
+    quote = type(quote) == "table" and quote or {}
+    local dist = math.max(0, math.floor((tonumber(quote.distance) or 0) + 0.5))
+    local etaStr = formatEtaText(quote.etaHours)
+    local quota = math.max(0, math.floor(tonumber(quote.minQuota) or 0))
+    local waived = quote.isFriend == true or quota <= 0
+    local strikes = tonumber(quote.timeWasterCount) or 0
+    local personality = tostring(quote.personality or "pragmatic")
+    local topic = "rv_quote_default"
+    if waived then
+        topic = "rv_quote_waived"
+    elseif strikes > 0 then
+        topic = "rv_quote_strike"
+    elseif personality == "cautious" and quote.isNight == true then
+        topic = "rv_quote_cautious_night"
+    elseif personality == "cautious" and quote.isStorm == true then
+        topic = "rv_quote_cautious_storm"
+    elseif personality == "route_bound" then
+        topic = "rv_quote_route_bound"
+    elseif personality == "friendly" then
+        topic = "rv_quote_friendly"
+    end
+    local fromDlg = selectFromDialogue("dt.trader.rendezvous_quote", "trader", "radio", relationship, seed or "rv_quote", nil, {
+        topic = topic,
+        tokens = {
+            dist = tostring(dist),
+            eta = etaStr,
+            quota = tostring(quota),
+        },
+    })
+    if fromDlg then return fromDlg end
+    if waived then
+        return string.format("Since we know each other, I can swing by (~%dm, ETA %s) - no minimum trade needed. Want me to head over?", dist, etaStr)
+    end
+    return string.format("I can swing your way - about %dm out, ETA %s. Just make it at least $%d in trade or barter so it's worth the detour. Want me to head over?", dist, etaStr, quota)
+end
+
+local RV_REFUSE_TOPICS = {
+    hostile = "rv_refuse_hostile",
+    negative_approval = "rv_refuse_negative",
+    time_waster_cooldown = "rv_refuse_cooldown",
+    time_waster_distrust = "rv_refuse_distrust",
+    too_far = "rv_refuse_too_far",
+    busy_other_player = "rv_refuse_busy",
+    already_en_route = "rv_refuse_already",
+    low_trust = "rv_refuse_low_trust",
+}
+
+function Lines.RendezvousRefuse(reason, relationship, seed)
+    local r = tostring(reason or "route_failed")
+    local topic = RV_REFUSE_TOPICS[r] or "rv_refuse_default"
+    local fromDlg = selectFromDialogue("dt.trader.rendezvous_refuse", "trader", "radio", relationship, seed or ("rv_refuse:" .. r), nil, {
+        topic = topic,
+    })
+    if fromDlg then return fromDlg end
+    return "Can't swing your way right now - catch us on the road."
+end
+
+function Lines.RendezvousAccept(info, relationship, seed)
+    info = type(info) == "table" and info or {}
+    local dist = math.max(0, math.floor((tonumber(info.distance) or 0) + 0.5))
+    local etaStr = formatEtaText(info.etaHours)
+    local quota = math.max(0, math.floor(tonumber(info.minQuota) or 0))
+    local waived = quota <= 0
+    local fromDlg = selectFromDialogue("dt.trader.rendezvous_accept", "trader", "radio", relationship, seed or "rv_accept", nil, {
+        topic = waived and "rv_accept_waived" or "rv_accept_quota",
+        tokens = {
+            dist = tostring(dist),
+            eta = etaStr,
+            quota = tostring(quota),
+        },
+    })
+    if fromDlg then return fromDlg end
+    if waived then
+        return string.format("Copy that - heading your way now (~%dm, ETA %s).", dist, etaStr)
+    end
+    return string.format("Deal - heading your way (~%dm, ETA %s). Have at least $%d in trade or barter ready when I get there.", dist, etaStr, quota)
+end
+
+function Lines.RendezvousDecline(relationship, seed)
+    local fromDlg = selectFromDialogue("dt.trader.rendezvous_decline", "trader", "radio", relationship, seed or "rv_decline")
+    if fromDlg then return fromDlg end
+    return "Fair enough - I'll stay on my route. Hail me if you change your mind."
+end
+
+function Lines.RendezvousArrival(minQuota, relationship, seed)
+    local quota = math.max(0, math.floor(tonumber(minQuota) or 0))
+    local waived = quota <= 0
+    local fromDlg = selectFromDialogue("dt.trader.rendezvous_arrival", "trader", "in_person", relationship, seed or "rv_arrival", nil, {
+        topic = waived and "rv_arrival_waived" or "rv_arrival_quota",
+        tokens = {
+            quota = tostring(quota),
+        },
+    })
+    if fromDlg then return fromDlg end
+    if waived then
+        return "Made it to your spot right on time. Let's open the packs and see what you need."
+    end
+    return string.format("Made it to your spot. Let's move at least $%d in trade or barter like we agreed so the walk pays off.", quota)
+end
+
+local RV_PROG_TOPICS = {
+    generous = "rv_prog_generous",
+    fulfilled = "rv_prog_fulfilled",
+    partial = "rv_prog_partial",
+    shortfall = "rv_prog_shortfall",
+    wasted = "rv_prog_wasted",
+}
+
+function Lines.RendezvousProgress(summary, relationship, seed)
+    summary = type(summary) == "table" and summary or {}
+    local status = tostring(summary.status or "fulfilled")
+    local fulfilled = math.max(0, math.floor(tonumber(summary.fulfilled) or 0))
+    local required = math.max(0, math.floor(tonumber(summary.required) or 0))
+    local remaining = math.max(0, math.floor(tonumber(summary.remaining) or math.max(0, required - fulfilled)))
+    local fromDlg = selectFromDialogue("dt.trader.rendezvous_progress", "trader", "in_person", relationship, seed or ("rv_prog:" .. status), nil, {
+        topic = RV_PROG_TOPICS[status] or "rv_prog_default",
+        tokens = {
+            fulfilled = tostring(fulfilled),
+            quota = tostring(required),
+            remaining = tostring(remaining),
+        },
+    })
+    if fromDlg then return fromDlg end
+    return "Appreciate the business - safe travels out here."
 end
 
 function Lines.FormatRadioCallsign(freqKhz)
