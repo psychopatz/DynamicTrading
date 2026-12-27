@@ -76,6 +76,7 @@ function World.MarkRendezvousArrived(traderID, now, opts)
     if not record then return nil, "trader_not_found" end
     local policy = I.policyFor(record)
     now = I.worldAge(now)
+    opts = type(opts) == "table" and opts or {}
     policy.lifecycleState = "waiting"
     policy.journeyState = "waiting"
     policy.journeyKind = "rendezvous"
@@ -89,18 +90,117 @@ function World.MarkRendezvousArrived(traderID, now, opts)
     policy.route.active = true
     policy.route.waiting = true
     policy.route.arrivedAt = now
+
+    local rv = I.actorRendezvous()
+    local contract, _, interceptInfo
+    if rv and type(rv.MarkArrived) == "function" then
+        contract, _, interceptInfo = rv.MarkArrived(policy.actorID or traderID, now, opts)
+    end
+    if type(interceptInfo) == "table" and interceptInfo.qualified == true then
+        policy.route.intercepted = true
+        policy.route.distanceSaved = interceptInfo.savedDistance
+        policy.route.originalMinQuota = interceptInfo.originalQuota
+        policy.route.minQuota = interceptInfo.newQuota
+        policy.route.quotaReduced = interceptInfo.reduced == true
+        if type(opts.interceptPos) == "table"
+            and tonumber(opts.interceptPos.x) ~= nil
+            and tonumber(opts.interceptPos.y) ~= nil
+        then
+            policy.route.destination = {
+                x = tonumber(opts.interceptPos.x),
+                y = tonumber(opts.interceptPos.y),
+                z = tonumber(opts.interceptPos.z) or 0,
+            }
+        end
+    elseif contract and contract.minExpectedValue ~= nil then
+        policy.route.minQuota = math.max(0, math.floor(tonumber(contract.minExpectedValue) or 0))
+    end
+
     I.savePolicy(record, policy)
     World.MarkProjectionDirty()
-    local rv = I.actorRendezvous()
-    if rv and type(rv.MarkArrived) == "function" then
-        rv.MarkArrived(policy.actorID or traderID, now, opts)
-    end
     World.EmitJourneyEvent("arrived_rendezvous", {
         traderID = traderID,
         journeyID = policy.journeyID,
         waiting = true,
+        intercepted = policy.route.intercepted == true,
+        distanceSaved = policy.route.distanceSaved or 0,
     })
-    return true, "rendezvous_waiting"
+    return true, policy.route.intercepted == true and "rendezvous_intercepted" or "rendezvous_waiting", interceptInfo
+end
+
+-- Unified mid-route rendezvous interception (shared by DTAbstract and DTLive).
+-- Triggered ONLY when the summoning player explicitly initiates face-to-face
+-- talk with an en-route summoned caravan. Halts the old journey cleanly at the
+-- current road position (zero ghost backtracking) and applies anti-cheese
+-- proportional quota relief when significant distance was saved.
+function World.InterceptRendezvous(traderID, player, opts)
+    if not I.authority() then return false, "server_authority_required" end
+    opts = type(opts) == "table" and opts or {}
+    local service = I.Service
+    local record = service and service.GetRecord and service.GetRecord(traderID) or nil
+    if not record then return false, "trader_not_found" end
+    local policy = I.policyFor(record)
+    local route = type(policy) == "table" and policy.route or nil
+    if type(route) ~= "table"
+        or tostring(route.kind or policy.journeyKind or "") ~= "rendezvous"
+        or route.active ~= true
+        or route.waiting == true
+    then
+        return false, "not_en_route_rendezvous"
+    end
+
+    local actorID = tostring(policy.actorID or traderID)
+    local rv = I.actorRendezvous()
+    local pKey = playerIdentityInfo(player)
+    if rv and type(rv.IsSummoner) == "function"
+        and rv.FindContractByTarget and rv.FindContractByTarget(actorID) ~= nil
+        and not rv.IsSummoner(actorID, pKey)
+    then
+        return false, "not_summoner"
+    end
+
+    local now = I.worldAge(opts.now)
+    local provider = I.activeProvider(record)
+    local curPos = opts.position
+    if not curPos and provider and type(provider.getPosition) == "function" then
+        local okPos, pos = pcall(provider.getPosition, traderID, record, now)
+        if okPos and type(pos) == "table" and tonumber(pos.x) ~= nil and tonumber(pos.y) ~= nil then
+            curPos = { x = tonumber(pos.x), y = tonumber(pos.y), z = tonumber(pos.z) or 0 }
+        end
+    end
+    if not curPos and player and type(player.getX) == "function" and type(player.getY) == "function" then
+        curPos = {
+            x = tonumber(player:getX()) or 0,
+            y = tonumber(player:getY()) or 0,
+            z = type(player.getZ) == "function" and (tonumber(player:getZ()) or 0) or 0,
+        }
+    end
+
+    local remainingDist = 0
+    local dest = type(route.destination) == "table" and route.destination or nil
+    if curPos and dest and tonumber(dest.x) ~= nil and tonumber(dest.y) ~= nil then
+        local dx = tonumber(dest.x) - tonumber(curPos.x)
+        local dy = tonumber(dest.y) - tonumber(curPos.y)
+        remainingDist = math.sqrt(dx * dx + dy * dy)
+    end
+
+    -- Halt the provider's active journey right at the road spot so closing chat
+    -- never resumes marching toward the player's original empty base.
+    if provider and type(provider.haltRendezvousHere) == "function" then
+        pcall(provider.haltRendezvousHere, traderID, record, curPos, now)
+    end
+
+    local ok, status, interceptInfo = World.MarkRendezvousArrived(traderID, now, {
+        met = true,
+        intercepted = true,
+        interceptPos = curPos,
+        remainingDistance = remainingDist,
+    })
+    local rt = DTCommon and DTCommon.TraderWorldRuntime or nil
+    if rt and type(rt.PublishProjectionIfDirty) == "function" then
+        pcall(rt.PublishProjectionIfDirty, true)
+    end
+    return ok == true, status, interceptInfo
 end
 
 function World.CancelRendezvous(traderID, spec)
@@ -144,6 +244,116 @@ local function shouldEnforceWillingness(spec)
         return cfg.ShouldEnforceRendezvousWillingness() == true
     end
     return true
+end
+
+local function resolveTraderWantedItem(record)
+    local ca = type(record) == "table" and record.ca or nil
+    local sid = ca and (ca.currentSettlementID or ca.homeSettlementID or ca.lastSettlementID) or nil
+    local wanted = rawget(DTCommon, "WantedOrders")
+    if sid and sid ~= "" and wanted and type(wanted.GenerateForSettlement) == "function" then
+        local ok, orders = pcall(wanted.GenerateForSettlement, sid, { limit = 1 })
+        if ok and type(orders) == "table" and type(orders[1]) == "table" then
+            return orders[1].selector, orders[1].label
+        end
+    end
+    return nil, nil
+end
+
+local function resolveRefusalIntel(traderID, record, provider, policy, curPos, destPos, dist, reason, rel, pKey, now)
+    local Callout = PsychopatzCore and PsychopatzCore.LocationCallout or nil
+    if not Callout then
+        local okC, loaded = pcall(require, "PsychopatzCore/Spatial/PsychopatzLocationCallout")
+        if okC and type(loaded) == "table" then Callout = loaded end
+    end
+    local currentLoc = nil
+    if Callout and type(Callout.Describe) == "function" and type(curPos) == "table"
+        and tonumber(curPos.x) and tonumber(curPos.y)
+    then
+        local okD, desc = pcall(Callout.Describe, curPos, destPos, { precise = false })
+        if okD and type(desc) == "string" and desc ~= "" then currentLoc = desc end
+    end
+    local places = DTCommon and DTCommon.PlacePresentation or nil
+    local destID = policy and (policy.destinationSettlementID or policy.currentSettlementID or policy.homeSettlementID) or nil
+    local destName = (destID and places and type(places.Resolve) == "function")
+        and places.Resolve(destID) or nil
+    if type(destName) == "string" and destName == "" then destName = nil end
+
+    local rv = I.actorRendezvous()
+    local actorID = tostring((policy and policy.actorID) or traderID)
+    local canBid = false
+    local startingBid = 0
+    local currentHighestBid = 0
+    local isOutbid = (reason == "busy_other_player")
+    local nonBiddable = (reason == "hostile" or reason == "actor_unavailable"
+        or reason == "already_en_route" or reason == "time_waster_cooldown"
+        or reason == "fee_reneged_distrust")
+    if not nonBiddable and rv and type(rv.ComputePersuasionFee) == "function" then
+        local okCredit = true
+        if type(rv.CanAcceptVerbalPromise) == "function" then
+            okCredit = rv.CanAcceptVerbalPromise(actorID, pKey, now) == true
+        end
+        if okCredit then
+            if isOutbid then
+                local existing = type(rv.FindContractByTarget) == "function"
+                    and rv.FindContractByTarget(actorID) or nil
+                if type(existing) == "table" and existing.state == "en_route" then
+                    currentHighestBid = math.max(
+                        tonumber(existing.promisedFee) or 0,
+                        tonumber(existing.minExpectedValue) or 0,
+                        tonumber(existing.pendingOutbid and existing.pendingOutbid.bidAmount) or 0,
+                        40
+                    )
+                    canBid = true
+                end
+            else
+                canBid = true
+            end
+            if canBid then
+                local scale = 1.0
+                local gw = DTCommon and DTCommon.MarketSenseGateway or nil
+                if gw and type(gw.GetPriceScaleFactor) == "function" then
+                    local okS, s = pcall(gw.GetPriceScaleFactor)
+                    if okS and tonumber(s) and tonumber(s) > 0 then scale = tonumber(s) end
+                end
+                local traitMult = 1.0
+                local tradeTraits = rawget(DTCommon, "TradeTraits")
+                if tradeTraits and type(tradeTraits.GetCommerceModifiers) == "function" then
+                    local tm = tradeTraits.GetCommerceModifiers(record and (record.traits or (record.ca and record.ca.traits)))
+                    if type(tm) == "table" and tonumber(tm.sellPriceMult) then
+                        traitMult = math.max(0.80, math.min(1.30, tonumber(tm.sellPriceMult)))
+                    end
+                end
+                startingBid = rv.ComputePersuasionFee(dist, {
+                    refusalReason = reason,
+                    currentHighestBid = isOutbid and currentHighestBid or 0,
+                    priceScale = scale,
+                    traitMult = traitMult,
+                })
+            end
+        end
+    end
+    local wantedSel, wantedLbl = nil, nil
+    if canBid and not isOutbid then
+        wantedSel, wantedLbl = resolveTraderWantedItem(record)
+    end
+    return {
+        traderID = traderID,
+        actorID = actorID,
+        reason = reason,
+        distance = math.floor(tonumber(dist) or 0),
+        coords = type(curPos) == "table" and {
+            x = tonumber(curPos.x), y = tonumber(curPos.y), z = tonumber(curPos.z) or 0,
+        } or nil,
+        currentLocation = currentLoc,
+        destinationName = destName,
+        canBid = canBid,
+        isOutbid = isOutbid,
+        startingBid = startingBid,
+        currentHighestBid = currentHighestBid,
+        wantedItemSelector = wantedSel,
+        wantedItemLabel = wantedLbl,
+        intelExpiresAtHours = now + (rv and tonumber(rv.INTEL_PIN_HOURS) or 5.0),
+    }
 end
 
 local function evaluateRendezvousContext(traderID, position, spec)
@@ -200,7 +410,11 @@ local function evaluateRendezvousContext(traderID, position, spec)
             retired = tostring(record.s or "") == tostring(DTCommon.STATUS_RETIRED or "RETIRED"),
         })
         if eval and eval.accepted ~= true then
-            return nil, tostring(eval.reason or "summon_refused")
+            local refReason = tostring(eval.reason or "summon_refused")
+            local intel = resolveRefusalIntel(
+                traderID, record, provider, policy, curPos, destPos, dist, refReason, rel, pKey, now
+            )
+            return nil, refReason, intel
         end
     end
     local speed = tonumber(provider.DEFAULT_SPEED) or 60
@@ -247,8 +461,8 @@ function World.QuoteRouteToPosition(traderID, position, spec)
     then
         return nil, "destination_position_required"
     end
-    local ctx, reason = evaluateRendezvousContext(traderID, position, spec)
-    if not ctx then return nil, reason end
+    local ctx, reason, intel = evaluateRendezvousContext(traderID, position, spec)
+    if not ctx then return nil, reason, intel end
     local terms = ctx.terms or {}
     return {
         traderID = traderID,
@@ -284,10 +498,13 @@ function World.RouteToPosition(traderID, position, spec)
     local destPos = ctx.destPos
     local dist = ctx.dist
     local rv = ctx.rv
-    local pKey = ctx.pKey
-    local pName = ctx.pName
+    local pKey = spec.playerKey or ctx.pKey
+    local pName = spec.playerName or ctx.pName
     local actorID = ctx.actorID
-    local minQuota = ctx.minQuota
+    local promisedFee = math.max(0, math.floor(tonumber(spec.promisedFee) or 0))
+    local promisedItemSel = spec.promisedItemSelector and tostring(spec.promisedItemSelector) or nil
+    local promisedItemLbl = spec.promisedItemLabel and tostring(spec.promisedItemLabel) or nil
+    local minQuota = (promisedFee > 0 or promisedItemSel ~= nil) and 0 or ctx.minQuota
 
     local journeyID = spec.journeyID
         or ("rendezvous:" .. tostring(traderID) .. ":" .. tostring(math.floor(now * 100)))
@@ -320,9 +537,14 @@ function World.RouteToPosition(traderID, position, spec)
         destination = destPos,
         etaHours = etaHours,
         minQuota = minQuota,
+        promisedFee = promisedFee,
+        originalPromisedFee = promisedFee,
+        promisedItemSelector = promisedItemSel,
+        promisedItemLabel = promisedItemLbl,
+        feePaid = (promisedFee <= 0 and promisedItemSel == nil),
     }
     I.savePolicy(record, policy)
-    if rv and type(rv.StartContract) == "function" then
+    if rv and type(rv.StartContract) == "function" and spec.preserveContract ~= true then
         rv.StartContract({
             contractID = policy.journeyID,
             actorID = actorID,
@@ -334,6 +556,10 @@ function World.RouteToPosition(traderID, position, spec)
             detourDistance = dist,
             nowHours = now,
             minExpectedValue = minQuota,
+            promisedFee = promisedFee,
+            promisedItemSelector = promisedItemSel,
+            promisedItemLabel = promisedItemLbl,
+            force = spec.force == true,
         })
         if alreadyWaiting and type(rv.MarkArrived) == "function" then
             rv.MarkArrived(actorID, now)
@@ -355,7 +581,178 @@ function World.RouteToPosition(traderID, position, spec)
         distance = math.floor(dist + 0.5),
         etaHours = policy.route.etaHours,
         minQuota = minQuota,
+        promisedFee = promisedFee,
+        promisedItemLabel = promisedItemLbl,
     }
+end
+
+-- Grounded Cash-on-Arrival / Wanted-Item Persuasion & MP Highest-Bidder Dispatch.
+function World.SubmitRendezvousBid(traderID, position, spec)
+    if not I.authority() then return nil, "server_authority_required" end
+    spec = type(spec) == "table" and spec or {}
+    local service = I.Service
+    local record = service and service.GetRecord and service.GetRecord(traderID) or nil
+    if not record then return nil, "trader_not_found" end
+    local provider, _, policy = I.activeProvider(record)
+    if not provider then return nil, "provider_unavailable" end
+    local rv = I.actorRendezvous()
+    if not rv or type(rv.PlaceBid) ~= "function" then
+        return nil, "rendezvous_bid_unavailable"
+    end
+
+    local now = I.worldAge(spec.now)
+    local actorID = tostring(policy.actorID or traderID)
+    local pKey, pName = playerIdentityInfo(spec.player)
+    local curPos = type(provider.getPosition) == "function"
+        and provider.getPosition(traderID, record, now) or nil
+    local remainingDist = nil
+    local existing = type(rv.FindContractByTarget) == "function" and rv.FindContractByTarget(actorID) or nil
+    if curPos and existing and type(existing.destination) == "table"
+        and tonumber(curPos.x) and tonumber(existing.destination.x)
+    then
+        local dx = tonumber(existing.destination.x) - tonumber(curPos.x)
+        local dy = tonumber(existing.destination.y) - tonumber(curPos.y)
+        remainingDist = math.sqrt(dx * dx + dy * dy)
+    end
+    local detourDist = 0
+    if curPos and type(position) == "table" and tonumber(curPos.x) and tonumber(position.x) then
+        local dx = tonumber(position.x) - tonumber(curPos.x)
+        local dy = tonumber(position.y) - tonumber(curPos.y)
+        detourDist = math.sqrt(dx * dx + dy * dy)
+    end
+
+    local placed, statusOrErr, extra = rv.PlaceBid(actorID, {
+        playerKey = pKey,
+        playerName = pName,
+        bidAmount = tonumber(spec.bidAmount) or 0,
+        minAsk = tonumber(spec.minAsk) or 0,
+        playerCash = spec.playerCash,
+        promisedItemSelector = spec.promisedItemSelector,
+        promisedItemLabel = spec.promisedItemLabel,
+        destination = position,
+        detourDistance = detourDist,
+        remainingDistance = remainingDist,
+        isMultiplayer = spec.isMultiplayer == true,
+        ownerOnline = spec.ownerOnline ~= false,
+        nowHours = now,
+        nowSec = tonumber(spec.nowSec) or 0,
+    })
+    if not placed then
+        return nil, statusOrErr, extra
+    end
+
+    if placed.status == "outbid_pending" then
+        return placed, "outbid_pending"
+    end
+    if placed.status == "counter_won" then
+        if type(policy.route) == "table" then
+            policy.route.promisedFee = placed.bidAmount
+            policy.route.originalPromisedFee = placed.bidAmount
+            policy.route.feePaid = false
+            I.savePolicy(record, policy)
+        end
+        return placed, "counter_won"
+    end
+
+    local routed, routeErr = World.RouteToPosition(traderID, position, {
+        player = spec.player,
+        playerKey = pKey,
+        playerName = pName,
+        now = now,
+        force = true,
+        preserveContract = placed.rerouted == true,
+        promisedFee = placed.bidAmount,
+        promisedItemSelector = placed.promisedItemSelector,
+        promisedItemLabel = placed.promisedItemLabel,
+    })
+    if not routed then return nil, routeErr end
+    routed.status = "accepted"
+    routed.rerouted = placed.rerouted == true
+    routed.previousOwnerKey = placed.previousOwnerKey
+    return routed, "accepted"
+end
+
+function World.ResolvePendingRendezvousOutbid(traderID, nowSec, opts)
+    if not I.authority() then return nil, "server_authority_required" end
+    local service = I.Service
+    local record = service and service.GetRecord and service.GetRecord(traderID) or nil
+    if not record then return nil, "trader_not_found" end
+    local policy = I.policyFor(record)
+    local rv = I.actorRendezvous()
+    if not rv or type(rv.ResolvePendingOutbid) ~= "function" then return nil, "unavailable" end
+    local contract, st = rv.ResolvePendingOutbid(policy.actorID or traderID, nowSec, opts)
+    if not contract then return nil, st end
+    if type(contract.destination) == "table" then
+        World.RouteToPosition(traderID, contract.destination, {
+            playerKey = contract.playerKey,
+            playerName = contract.playerName,
+            force = true,
+            preserveContract = true,
+            promisedFee = contract.promisedFee,
+        })
+    end
+    return contract, "promoted"
+end
+
+-- Physical face-to-face settlement of a promised Cash-on-Arrival detour fee.
+-- Deducts real Base.Money from the player's inventory into record.b on arrival.
+function World.SettleRendezvousFee(traderID, player, opts)
+    if not I.authority() then return false, "server_authority_required" end
+    opts = type(opts) == "table" and opts or {}
+    local service = I.Service
+    local record = service and service.GetRecord and service.GetRecord(traderID) or nil
+    if not record then return false, "trader_not_found" end
+    local policy = I.policyFor(record)
+    local actorID = tostring(policy.actorID or traderID)
+    local rv = I.actorRendezvous()
+    local now = I.worldAge(opts.now)
+
+    if opts.reneged == true then
+        if rv and type(rv.ResolveFeeReneged) == "function" then
+            rv.ResolveFeeReneged(actorID, now)
+        end
+        return false, "fee_reneged"
+    end
+
+    local contract = rv and type(rv.FindContractByTarget) == "function" and rv.FindContractByTarget(actorID) or nil
+    local fee = math.max(0, math.floor(tonumber(
+        (contract and contract.promisedFee)
+        or (policy.route and policy.route.promisedFee) or 0
+    )))
+    if fee > 0 and opts.skipPhysicalTransfer ~= true then
+        local invMod = PsychopatzCore and PsychopatzCore.Inventory or nil
+        local svcInt = service and service.Internal or nil
+        if player and type(player.getInventory) == "function" and invMod and type(invMod.wrapPhysicalInventory) == "function"
+            and svcInt and type(svcInt.currencyCount) == "function" and type(svcInt.removeCurrency) == "function"
+        then
+            local physical = invMod.wrapPhysicalInventory(player:getInventory(), { recursive = true, syncOnMutation = true })
+            if not physical or svcInt.currencyCount(physical) < fee then
+                if rv and type(rv.ResolveFeeReneged) == "function" then
+                    rv.ResolveFeeReneged(actorID, now)
+                end
+                return false, "insufficient_cash_reneged", { required = fee }
+            end
+            local removed, remErr = svcInt.removeCurrency(physical, fee)
+            if not removed then
+                return false, remErr or "currency_transfer_failed"
+            end
+        end
+        record.b = math.max(0, math.floor(tonumber(record.b) or 0) + fee)
+    end
+    if type(policy.route) == "table" then
+        policy.route.feePaid = true
+        policy.route.promisedFee = 0
+        I.savePolicy(record, policy)
+    end
+    if rv and type(rv.SettlePromisedFee) == "function" then
+        rv.SettlePromisedFee(actorID, now, { paidFee = fee })
+    end
+    if I.Storage and type(I.Storage.Touch) == "function" then
+        I.Storage.Touch()
+        if type(I.Storage.Transmit) == "function" then I.Storage.Transmit() end
+    end
+    World.MarkProjectionDirty()
+    return true, "fee_settled", { paidFee = fee }
 end
 
 return World

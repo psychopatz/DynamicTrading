@@ -240,6 +240,15 @@ function Service.Snapshot(traderID, player, accessOptions)
             snapshot.rendezvousQuota = prog
         end
     end
+    local haggleSvc = rawget(DTCommon, "Haggle")
+    if not haggleSvc then
+        local okH, loadedH = pcall(require, "DTCommon/DTCommon_HaggleService")
+        if okH and type(loadedH) == "table" then haggleSvc = loadedH end
+    end
+    if haggleSvc and type(haggleSvc.GetStateSummary) == "function" then
+        local traits = record.traits or (record.ca and record.ca.traits) or nil
+        snapshot.haggle = haggleSvc.GetStateSummary(traderID, player, traits, snapshot.social)
+    end
     local tEnd = nowMs()
     Service.LastSnapshotTiming = {
         totalMs = math.max(0, tEnd - t0),
@@ -307,7 +316,20 @@ function Service.ExecuteTradeBasket(player, request)
     if not buySelections then return failure(traderID, "BASKET", reason) end
     sellSelections, sellTotal, reason = Internal.prepareSellRows(physical, player, sellRows, pricingContext)
     if not sellSelections then return failure(traderID, "BASKET", reason) end
+    local haggleSvc = rawget(DTCommon, "Haggle")
+    local appliedHaggleDiscount = 0
+    local haggleSavings = 0
     local netTotal = buyTotal - sellTotal
+    if haggleSvc and type(haggleSvc.GetActiveDiscount) == "function"
+        and type(haggleSvc.ComputeDealAdjustment) == "function"
+    then
+        appliedHaggleDiscount = haggleSvc.GetActiveDiscount(traderID, player)
+        if appliedHaggleDiscount > 0 then
+            netTotal, haggleSavings = haggleSvc.ComputeDealAdjustment(
+                buyTotal, sellTotal, appliedHaggleDiscount
+            )
+        end
+    end
     if netTotal > 0 and Internal.currencyCount(physical) < netTotal then
         return failure(traderID, "BASKET", "insufficient_money")
     end
@@ -455,9 +477,14 @@ function Service.ExecuteTradeBasket(player, request)
             )
         end
     end
+    if appliedHaggleDiscount > 0 and haggleSvc and type(haggleSvc.ConsumeActiveDiscount) == "function" then
+        haggleSvc.ConsumeActiveDiscount(traderID, player)
+    end
     local snapshot, snapshotReason = Service.Snapshot(traderID, player)
     return {
         accepted = true,
+        haggleDiscount = appliedHaggleDiscount > 0 and appliedHaggleDiscount or nil,
+        haggleSavings = haggleSavings > 0 and haggleSavings or nil,
         traderID = traderID,
         operation = "BASKET",
         requestID = requestID,

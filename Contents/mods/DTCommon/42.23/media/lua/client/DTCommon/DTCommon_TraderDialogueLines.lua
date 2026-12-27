@@ -664,14 +664,54 @@ local RV_REFUSE_TOPICS = {
     low_trust = "rv_refuse_low_trust",
 }
 
-function Lines.RendezvousRefuse(reason, relationship, seed)
+function Lines.RendezvousRefuse(reason, relationship, seed, intel)
     local r = tostring(reason or "route_failed")
     local topic = RV_REFUSE_TOPICS[r] or "rv_refuse_default"
-    local fromDlg = selectFromDialogue("dt.trader.rendezvous_refuse", "trader", "radio", relationship, seed or ("rv_refuse:" .. r), nil, {
+    local base = selectFromDialogue("dt.trader.rendezvous_refuse", "trader", "radio", relationship, seed or ("rv_refuse:" .. r), nil, {
         topic = topic,
+    }) or "Can't swing your way right now - catch us on the road."
+    if type(intel) ~= "table" then return base end
+    local extra = {}
+    local loc = type(intel.currentLocation) == "string" and intel.currentLocation ~= "" and intel.currentLocation or nil
+    local dest = type(intel.destinationName) == "string" and intel.destinationName ~= "" and intel.destinationName or nil
+    if loc and dest then
+        extra[#extra + 1] = string.format("I'm %s headed toward %s - you can catch us on the road.", loc, dest)
+    elseif dest then
+        extra[#extra + 1] = string.format("Headed toward %s right now if you want to catch us on the road.", dest)
+    elseif loc then
+        extra[#extra + 1] = string.format("I'm %s right now if you want to catch up.", loc)
+    end
+    if intel.canBid == true and (tonumber(intel.startingBid) or 0) > 0 then
+        local bid = math.floor(tonumber(intel.startingBid))
+        if intel.isOutbid == true then
+            extra[#extra + 1] = string.format("Or put up at least $%d cash on arrival to outbid my current buyer.", bid)
+        elseif type(intel.wantedItemLabel) == "string" and intel.wantedItemLabel ~= "" then
+            extra[#extra + 1] = string.format("Or promise $%d cash on arrival (or %s waiting for me) and I'll swing over.",
+                bid, intel.wantedItemLabel)
+        else
+            extra[#extra + 1] = string.format("Or promise $%d cash in hand when I pull up to make the detour worth my while.", bid)
+        end
+    end
+    if #extra > 0 then
+        return base .. " " .. table.concat(extra, " ")
+    end
+    return base
+end
+
+function Lines.RendezvousBidAccepted(fee, dist, relationship, seed)
+    local f = math.max(0, math.floor(tonumber(fee) or 0))
+    local line = selectFromDialogue("dt.trader.rendezvous_bid_accepted", "trader", "radio", relationship, seed or "rv_bid_acc", nil, {
+        tokens = { fee = tostring(f) },
     })
-    if fromDlg then return fromDlg end
-    return "Can't swing your way right now - catch us on the road."
+    return line or string.format("Money talks. Have $%d cash ready when I pull up - heading your way now.", f)
+end
+
+function Lines.RendezvousBidHaggle(outcome, fee, relationship, seed)
+    local f = math.max(0, math.floor(tonumber(fee) or 0))
+    local line = selectFromDialogue("dt.trader.rendezvous_bid_haggle", "trader", "radio", relationship, seed or "rv_bid_hag", nil, {
+        tokens = { fee = tostring(f) },
+    })
+    return line or string.format("Alright, I can come down to $%d cash when I pull up. Deal or not?", f)
 end
 
 function Lines.RendezvousAccept(info, relationship, seed)
@@ -717,6 +757,31 @@ function Lines.RendezvousArrival(minQuota, relationship, seed)
     return string.format("Made it to your spot. Let's move at least $%d in trade or barter like we agreed so the walk pays off.", quota)
 end
 
+function Lines.RendezvousIntercept(route, relationship, seed)
+    route = type(route) == "table" and route or {}
+    local quota = math.max(0, math.floor(tonumber(route.minQuota) or 0))
+    local origQuota = math.max(0, math.floor(tonumber(route.originalMinQuota) or quota))
+    local savedDist = math.max(1, math.floor((tonumber(route.distanceSaved) or 0) + 0.5))
+    local waived = quota <= 0
+    local reduced = (not waived) and (route.quotaReduced == true or quota < origQuota)
+    local topic = waived and "rv_intercept_waived"
+        or (reduced and "rv_intercept_reduced" or "rv_intercept_quota")
+    local fromDlg = selectFromDialogue("dt.trader.rendezvous_intercept", "trader", "in_person", relationship, seed or "rv_intercept", nil, {
+        topic = topic,
+        tokens = {
+            quota = tostring(quota),
+            saved_dist = tostring(savedDist),
+        },
+    })
+    if fromDlg then return fromDlg end
+    if waived then
+        return string.format("Good call meeting me out here - saved me about %dm of hauling. Let's trade right here.", savedDist)
+    elseif reduced then
+        return string.format("Didn't expect you to come meet me halfway - saved me about %dm. Let's call it $%d minimum instead and open the packs right here.", savedDist, quota)
+    end
+    return string.format("Saved me the last %dm of the haul. Let's move at least $%d in trade or barter right here.", savedDist, quota)
+end
+
 local RV_PROG_TOPICS = {
     generous = "rv_prog_generous",
     fulfilled = "rv_prog_fulfilled",
@@ -741,6 +806,60 @@ function Lines.RendezvousProgress(summary, relationship, seed)
     })
     if fromDlg then return fromDlg end
     return "Appreciate the business - safe travels out here."
+end
+
+local HAGGLE_OUTCOME_POOLS = {
+    empty_counter = "dt.trader.haggle_empty_counter",
+    radio_blocked = "dt.trader.haggle_radio_blocked",
+    accepted = "dt.trader.haggle_accepted",
+    counter = "dt.trader.haggle_counter",
+    counter_accepted = "dt.trader.haggle_counter_accepted",
+    rejected = "dt.trader.haggle_rejected",
+    walked_away = "dt.trader.haggle_walkaway",
+    locked = "dt.trader.haggle_locked",
+}
+
+function Lines.FormatHaggleReply(result, relationship, seed)
+    pcall(require, "DTCommon/Dialogue/Social/trader_haggle")
+    result = type(result) == "table" and result or {}
+    local outcome = tostring(result.outcome or "rejected")
+    local poolID = HAGGLE_OUTCOME_POOLS[outcome] or "dt.trader.haggle_rejected"
+    local pct = math.floor(((tonumber(result.appliedDiscount or result.discount) or 0) * 100) + 0.5)
+    local cpct = math.floor(((tonumber(result.counterDiscount) or 0) * 100) + 0.5)
+    local tokens = {
+        pct = tostring(math.max(1, pct)),
+        counter_pct = tostring(math.max(1, cpct)),
+    }
+    if type(result.wantedItemName) == "string" and result.wantedItemName ~= "" then
+        tokens.wanted_item = result.wantedItemName
+    end
+    local reasonTag = tostring(result.reasonTag or "default")
+    local topic = reasonTag
+    if outcome == "rejected" and result.lastWarning == true then
+        topic = (reasonTag == "greedy") and "greedy_warning" or "last_warning"
+    end
+    local extra = {
+        topic = topic,
+        tokens = tokens,
+    }
+    local line = selectFromDialogue(poolID, "trader", "in_person", relationship,
+        tostring(seed or ("haggle:" .. outcome)), nil, extra)
+    if line and line ~= "" then return line end
+    if type(result.replyText) == "string" and result.replyText ~= "" then
+        return result.replyText
+    end
+    if outcome == "empty_counter" then
+        return "Put something on the table first, then we'll talk numbers."
+    elseif outcome == "radio_blocked" then
+        return "Wait till we're face to face before trying to talk me down."
+    elseif outcome == "accepted" or outcome == "counter_accepted" then
+        return string.format("Alright, %d percent better on this deal.", math.max(1, pct))
+    elseif outcome == "counter" then
+        return string.format("Too steep. Meet me at %d percent and we've got a deal.", math.max(1, cpct))
+    elseif outcome == "walked_away" or outcome == "locked" then
+        return "Prices are final for today - take it or leave it."
+    end
+    return "Can't budge on that. Try a fairer ask or throw in something I'm looking for."
 end
 
 function Lines.FormatRadioCallsign(freqKhz)

@@ -200,18 +200,8 @@ local function authorizeConversation(player, args)
         and type(Provider.HoldForConversation) == "function"
     then
         Provider.HoldForConversation(traderID, record, player)
-        local ca = type(record) == "table" and record.ca or nil
-        local route = type(ca) == "table" and ca.route or nil
-        if type(route) == "table"
-            and tostring(route.kind or ca.journeyKind or "") == "rendezvous"
-            and route.waiting ~= true
-            and TraderWorld and type(TraderWorld.MarkRendezvousArrived) == "function"
-        then
-            pcall(TraderWorld.MarkRendezvousArrived, traderID, nil, { met = true })
-            local rt = DTCommon and DTCommon.TraderWorldRuntime or nil
-            if rt and type(rt.PublishProjectionIfDirty) == "function" then
-                pcall(rt.PublishProjectionIfDirty, true)
-            end
+        if TraderWorld and type(TraderWorld.InterceptRendezvous) == "function" then
+            pcall(TraderWorld.InterceptRendezvous, traderID, player)
         end
     end
     send(player, "ConversationAccessResult", {

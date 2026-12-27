@@ -7,6 +7,73 @@ local OWNER = "DynamicTrading"
 return function(TopicRegistry)
     local P = TopicRegistry.PRIORITY or { TOPIC = 90, DOMAIN = 100 }
     TopicRegistry.Register({
+        id = "dt.rendezvous_bid",
+        owner = OWNER,
+        intent = "REQUEST",
+        topic = "rendezvous_bid",
+        factClass = "rendezvous_bid",
+        priority = P.TOPIC + 9,
+        modes = { "radio" },
+        roles = { "merchant", "trader", "merchant_trader" },
+        keywords = { "bid", "outbid", "persuade", "pay", "bucks", "dollars" },
+        utterances = {
+            "I'll pay $100 to come here",
+            "I'll pay $150 to come here",
+            "Match the bid",
+            "Raise the bid",
+            "Outbid them",
+            "I've got supplies you want",
+        },
+        prefixUtterances = {
+            "I'll pay",
+            "Offer",
+            "Bid",
+            "Outbid",
+            "How about",
+        },
+        handler = function(ctx, ir)
+            local dtClient = DTCommon and DTCommon.Client or nil
+            local tid = tostring(ctx and ctx.traderID or "")
+            local intel = (type(ctx) == "table" and ctx.pendingRendezvousBid)
+                or (dtClient and dtClient.RefusalIntel and dtClient.RefusalIntel[tid]) or nil
+            if not intel or intel.canBid ~= true then
+                return { text = "We haven't talked detour numbers yet - ask if I can head your way first.", branch = "RENDEZVOUS_BID_NO_QUOTE" }
+            end
+            local raw = string.lower(tostring(ir and ir.rawText or ""))
+            local amt = tonumber(string.match(raw, "%$%s*(%d+)"))
+                or tonumber(string.match(raw, "(%d+)%s*bucks"))
+                or tonumber(string.match(raw, "(%d+)%s*dollars"))
+                or tonumber(string.match(raw, "pay%s+(%d+)"))
+                or tonumber(string.match(raw, "bid%s+(%d+)"))
+                or tonumber(string.match(raw, "offer%s+(%d+)"))
+                or tonumber(string.match(raw, "about%s+(%d+)"))
+            local curAsk = math.max(25, math.floor(tonumber(intel.currentAsk or intel.startingBid) or 80))
+            if (string.find(raw, "supplies", 1, true) or string.find(raw, "wanted", 1, true))
+                and intel.wantedItemSelector and dtClient and type(dtClient.SubmitRendezvousBid) == "function"
+            then
+                dtClient.SubmitRendezvousBid(tid, {
+                    useWantedItem = true,
+                    wantedItemSelector = intel.wantedItemSelector,
+                    wantedItemLabel = intel.wantedItemLabel,
+                })
+                return { text = nil, branch = "RENDEZVOUS_BID_DISPATCHED" }
+            end
+            if amt and amt < curAsk and intel.isOutbid ~= true
+                and dtClient and type(dtClient.HaggleRendezvousBid) == "function"
+            then
+                dtClient.HaggleRendezvousBid(tid, amt)
+                return { text = nil, branch = "RENDEZVOUS_BID_HAGGLE_DISPATCHED" }
+            end
+            local submitAmt = amt or curAsk
+            if dtClient and type(dtClient.SubmitRendezvousBid) == "function" then
+                dtClient.SubmitRendezvousBid(tid, { bidAmount = submitAmt })
+                return { text = nil, branch = "RENDEZVOUS_BID_DISPATCHED" }
+            end
+            return { text = "Radio link broke up before I caught your offer.", branch = "RENDEZVOUS_BID_UNAVAILABLE" }
+        end,
+    })
+
+    TopicRegistry.Register({
         id = "dt.summon",
         owner = OWNER,
         intent = "REQUEST",
@@ -80,6 +147,11 @@ return function(TopicRegistry)
             "Any trouble on the road?",
         },
         choice = { id = "guard_watch_status", label = "How's the road looking?", order = 50 },
+        choiceRepeat = {
+            scope = "pair",
+            oncePerDay = true,
+            autoRepeatReply = true,
+        },
         roles = { "guard", "caravan_guard" },
         onBlocked = function(ctx)
             local Topics = DTCommon and DTCommon.TraderConvoTopics

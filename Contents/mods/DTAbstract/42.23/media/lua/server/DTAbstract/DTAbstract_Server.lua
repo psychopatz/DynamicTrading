@@ -199,6 +199,10 @@ local function authorizeConversation(player, args)
         and type(Provider.HoldForConversation) == "function"
     then
         Provider.HoldForConversation(traderID, record, player)
+        local tw = DTCommon and DTCommon.TraderWorld or nil
+        if tw and type(tw.InterceptRendezvous) == "function" then
+            pcall(tw.InterceptRendezvous, traderID, player)
+        end
     end
     send(player, "ConversationAccessResult", {
         accepted = accepted == true,

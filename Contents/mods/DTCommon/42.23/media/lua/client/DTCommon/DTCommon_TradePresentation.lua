@@ -130,7 +130,7 @@ local function tradeWindowAPI()
     local core = PsychopatzCore
     local ui = core and core.UI
     if ui and ui.TradeWindow then return ui.TradeWindow end
-    local ok, mod = pcall(require, "PsychopatzCore/UI/Inventory/PsychopatzTradeWindow")
+    local ok, mod = pcall(require, "PsychopatzCore/UI/Trading/PsychopatzTradeWindow")
     if ok and type(mod) == "table" then return mod end
     return nil
 end
@@ -205,10 +205,86 @@ Presentations.Register("DTCommon", {
             return Helpers.DecorateRow(side, row, endpoint, snapshot)
         end
 
+        local convo = PsychopatzCore and PsychopatzCore.Conversation or nil
+        local convoView = convo and convo.instance or nil
+        local convoHost = (convoView and convoView.host)
+            or (convo and type(convo.GetActiveHost) == "function"
+                and (convo.GetActiveHost(pending.actorID or npcID) or convo.GetActiveHost()))
+            or nil
+        local portraitSpec = convoView and convoView.spec and convoView.spec.portrait or nil
+        local character = convoView and convoView.spec and convoView.spec.character or nil
+        if not portraitSpec then
+            local swClient = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
+            local actorRef = pending.actorID or npcID
+            if swClient and actorRef and type(swClient.GetActor) == "function"
+                and type(swClient.GetPortraitSpec) == "function"
+            then
+                local okA, proj = pcall(swClient.GetActor, actorRef)
+                if okA and type(proj) == "table" then
+                    local okP, spec = pcall(swClient.GetPortraitSpec, proj)
+                    if okP and type(spec) == "table" then portraitSpec = spec end
+                end
+            end
+        end
+
+        local haggleHandler = {
+            submitOffer = function(win, offer)
+                local host = win and win.conversationHost or convoHost
+                local session = host and host.session or nil
+                local pct = math.floor((tonumber(offer and offer.requestedDiscount) or 0.10) * 100 + 0.5)
+                local playerLine
+                if (tonumber(offer and offer.netTotal) or 0) > 0 then
+                    playerLine = string.format("How about %d percent off on this deal?", pct)
+                elseif (tonumber(offer and offer.netTotal) or 0) < 0 then
+                    playerLine = string.format("Can you bump my payout by %d percent on this lot?", pct)
+                else
+                    playerLine = string.format("Throw in a little extra (%d percent) and we call it even?", pct)
+                end
+                if session and type(session.append) == "function" then
+                    session:append("player", { text = playerLine, fallback = playerLine })
+                end
+                local haggleSvc = rawget(DTCommon, "Haggle")
+                if not haggleSvc then
+                    local okH, loadedH = pcall(require, "DTCommon/DTCommon_HaggleService")
+                    if okH and type(loadedH) == "table" then haggleSvc = loadedH end
+                end
+                local lev = (haggleSvc and type(haggleSvc.CollectBasketLeverage) == "function")
+                    and haggleSvc.CollectBasketLeverage(win) or {}
+                local payload = {
+                    requestedDiscount = offer and offer.requestedDiscount or 0.10,
+                    buyTotal = offer and offer.buyTotal or 0,
+                    sellTotal = offer and offer.sellTotal or 0,
+                    netTotal = offer and offer.netTotal or 0,
+                    grossTotal = offer and offer.grossTotal or 0,
+                    wantedSellCount = lev.wantedSellCount or 0,
+                    specialtySellCount = lev.specialtySellCount or 0,
+                    wantedItemName = lev.wantedItemName,
+                    marketPressure = lev.marketPressure,
+                }
+                return client.SubmitHaggleOffer(traderID, payload)
+            end,
+            acceptCounter = function(win, counterPct)
+                local host = win and win.conversationHost or convoHost
+                local session = host and host.session or nil
+                local pct = math.floor((tonumber(counterPct) or 0) * 100 + 0.5)
+                local playerLine = string.format("Fair enough - I'll take %d percent.", pct)
+                if session and type(session.append) == "function" then
+                    session:append("player", { text = playerLine, fallback = playerLine })
+                end
+                return client.AcceptHaggleCounter(traderID)
+            end,
+        }
+
         local window = api.Open(traderID, snapshot, {
             npcID = npcID,
             titleName = titleName,
             titleResolver = resolvePublicTitle,
+            archetypeLabel = snapshot and snapshot.archetypeLabel or nil,
+            portraitSpec = portraitSpec,
+            character = character,
+            conversationHost = convoHost,
+            haggle = haggleHandler,
+            haggleState = snapshot and snapshot.haggle or nil,
             quoteRowTotal = quoteRowTotal,
             decorateRow = decorateRow,
             requestSnapshot = function()
@@ -250,10 +326,14 @@ Presentations.Register("DTCommon", {
                                 session:append("player", { text = beat.playerLine, fallback = beat.playerLine })
                             end
                             if beat and beat.npcLine then
+                                local meta = {
+                                    portraitAnimation = "shrug",
+                                    performance = { branch = "TRADE_WALKAWAY" },
+                                }
                                 if type(session.queueMessage) == "function" then
-                                    session:queueMessage("npc", { text = beat.npcLine, fallback = beat.npcLine })
+                                    session:queueMessage("npc", { text = beat.npcLine, fallback = beat.npcLine }, meta)
                                 elseif type(session.append) == "function" then
-                                    session:append("npc", { text = beat.npcLine, fallback = beat.npcLine })
+                                    session:append("npc", { text = beat.npcLine, fallback = beat.npcLine }, meta)
                                 end
                             end
                         elseif not (type(tradeStats) == "table" and tradeStats._spokeLastBeat == true) then
@@ -265,10 +345,15 @@ Presentations.Register("DTCommon", {
                                     tostring(traderID) .. ":" .. tostring(trades)
                                 )
                             if line and line ~= "" then
+                                local gifted = type(tradeStats) == "table" and (tonumber(tradeStats.giftedShortfall) or 0) > 0
+                                local meta = {
+                                    portraitAnimation = gifted and "thankyou" or "thumbsup",
+                                    performance = { branch = gifted and "TRADE_GIFT" or "TRADE_DEAL" },
+                                }
                                 if type(session.queueMessage) == "function" then
-                                    session:queueMessage("npc", { text = line, fallback = line })
+                                    session:queueMessage("npc", { text = line, fallback = line }, meta)
                                 elseif type(session.append) == "function" then
-                                    session:append("npc", { text = line, fallback = line })
+                                    session:append("npc", { text = line, fallback = line }, meta)
                                 end
                             end
                         end
@@ -315,10 +400,18 @@ Presentations.Register("DTCommon", {
                     session:append("player", { text = beat.playerLine, fallback = beat.playerLine })
                 end
                 if beat.npcLine then
+                    local okDeal = context.result.accepted == true
+                    local gifted = (tonumber(context.result.giftedShortfall) or 0) > 0
+                    local meta = {
+                        portraitAnimation = okDeal and (gifted and "thankyou" or "thumbsup") or "thumbsdown",
+                        performance = {
+                            branch = okDeal and (gifted and "TRADE_GIFT" or "TRADE_DEAL") or "TRADE_REJECT",
+                        },
+                    }
                     if type(session.queueMessage) == "function" then
-                        session:queueMessage("npc", { text = beat.npcLine, fallback = beat.npcLine })
+                        session:queueMessage("npc", { text = beat.npcLine, fallback = beat.npcLine }, meta)
                     elseif type(session.append) == "function" then
-                        session:append("npc", { text = beat.npcLine, fallback = beat.npcLine })
+                        session:append("npc", { text = beat.npcLine, fallback = beat.npcLine }, meta)
                     end
                 end
                 if type(window.tradeStats) == "table" then

@@ -720,42 +720,6 @@ function StockQA.ExplainPrice(traderID, rawText, context)
     return "Prices on " .. targetLabel .. " are holding pretty close to normal right now - nothing unusual moving the market."
 end
 
--- Grounded, anti-arbitrage-safe haggle check driven by Core social standing & upgrades.
-function StockQA.EvaluateHaggle(traderID, itemMeta, relationship, context)
-    local rec = Context.RecordFor(traderID)
-    local rel = type(relationship) == "table" and relationship or {}
-    local approval = tonumber(rel.approval) or 0
-    local familiarity = tonumber(rel.familiarity) or 0
-    local progMod = rawget(DTCommon, "TraderProgression")
-    local prog = rec and progMod and type(progMod.Get) == "function" and progMod.Get(rec) or nil
-    local helpedUpgrade = prog ~= nil and (
-        (prog.wornBags and #prog.wornBags > 0)
-        or (prog.upgrades and (prog.upgrades.coldStorage == true or prog.upgrades.supplyLine == true))
-        or (tonumber(prog.ordersFilled) or 0) >= 2
-    )
-    local score = approval + math.floor(familiarity * 0.5) + (helpedUpgrade and 10 or 0)
-
-    if approval < -5 then
-        return "You're lucky I'm dealing with you at all. Price stays where it is.", { accepted = false, discount = 0 }
-    end
-    if score >= 10 then
-        local disc = score >= 25 and 0.10 or 0.06
-        local itemName = itemMeta and itemMeta.displayName or "that"
-        local pct = math.floor(disc * 100 + 0.5)
-        if helpedUpgrade then
-            return string.format(
-                "Since you've helped me build this rig up, I'll knock %d%% off %s for you - don't tell the others.",
-                pct, itemName
-            ), { accepted = true, discount = disc }
-        end
-        return string.format(
-            "You've been steady business - tell you what, I'll take %d%% off %s this once.",
-            pct, itemName
-        ), { accepted = true, discount = disc }
-    end
-    return "Prices aren't a charity out here - build some steady trade with me first, then we can talk discounts.", { accepted = false, discount = 0 }
-end
-
 -- Plug trader stock into Core's reusable NPC inventory autocomplete provider.
 do
     local ac = PsychopatzCore and PsychopatzCore.ConvoEngine

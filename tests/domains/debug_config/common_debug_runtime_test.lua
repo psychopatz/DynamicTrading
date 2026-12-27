@@ -918,7 +918,7 @@ T.suite("debug_config.common_debug_runtime", function()
             { "ProjectHoomans", "client" },
         })
 
-        local CoreTradeEndpoint = require "PsychopatzCore/UI/Inventory/PsychopatzTradeEndpoint"
+        local CoreTradeEndpoint = require "PsychopatzCore/UI/Trading/PsychopatzTradeEndpoint"
 
         local endpoint = CoreTradeEndpoint.New("trader_kestrel", {
             snapshot = {

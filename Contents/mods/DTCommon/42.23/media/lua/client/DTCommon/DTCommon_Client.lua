@@ -208,16 +208,6 @@ function Client.CancelRendezvous(traderID)
     return true
 end
 
-local REFUSAL_LINES = {
-    time_waster_cooldown = "Last time you dragged my crew out there for nothing. Find us in town if you actually want to trade.",
-    time_waster_distrust = "Word on the road says you waste traders' time. I'm not pulling off our route for you.",
-    hostile = "Not a chance. Keep your distance.",
-    low_trust = "Don't know you well enough to walk off the highway into your yard. Catch us in town.",
-    too_far = "You're way too far off our road right now. Hail us again when we're closer.",
-    busy_other_player = "Already on a run for another buyer right now - hail me again once I wrap this up.",
-    already_en_route = "Already heading your way - sit tight and check your map.",
-}
-
 local function activeConversationHost()
     local conv = PsychopatzCore and PsychopatzCore.Conversation or nil
     local host = conv and type(conv.GetActiveHost) == "function"
@@ -228,6 +218,144 @@ local function activeConversationHost()
     end
     return host
 end
+
+function Client.SubmitHaggleOffer(traderID, spec)
+    local current = player()
+    traderID = tostring(traderID or "")
+    spec = type(spec) == "table" and spec or {}
+    if traderID == "" or not current or type(sendClientCommand) ~= "function" then
+        return false, "haggle_unavailable"
+    end
+    local access = Client.AccessContext[traderID] or {}
+    sendClientCommand(current, DTCommon.MOD_ID or "DTCommon", "HaggleDealOffer", {
+        traderID = traderID,
+        requestedDiscount = tonumber(spec.requestedDiscount) or 0.10,
+        buyTotal = tonumber(spec.buyTotal) or 0,
+        sellTotal = tonumber(spec.sellTotal) or 0,
+        netTotal = tonumber(spec.netTotal) or 0,
+        grossTotal = tonumber(spec.grossTotal) or 0,
+        wantedSellCount = tonumber(spec.wantedSellCount) or 0,
+        specialtySellCount = tonumber(spec.specialtySellCount) or 0,
+        wantedItemName = spec.wantedItemName,
+        marketPressure = spec.marketPressure,
+        mode = access.accessMode or access.mode or "nearby",
+        actorID = access.actorID or access.npcID,
+    })
+    return true
+end
+
+function Client.AcceptHaggleCounter(traderID)
+    local current = player()
+    traderID = tostring(traderID or "")
+    if traderID == "" or not current or type(sendClientCommand) ~= "function" then
+        return false, "haggle_unavailable"
+    end
+    sendClientCommand(current, DTCommon.MOD_ID or "DTCommon", "HaggleAcceptCounter", {
+        traderID = traderID,
+    })
+    return true
+end
+
+function Client.HandleHaggleDealResult(args)
+    args = type(args) == "table" and args or {}
+    local host = activeConversationHost()
+    local ctx = host and host.spec and host.spec.context or nil
+    local rel = type(ctx) == "table" and ctx.relationship or nil
+    local Lines = DTCommon and DTCommon.TraderDialogueLines or nil
+    local seed = tostring(args.traderID or "haggle") .. ":" .. tostring(args.outcome or "") .. ":" .. tostring(args.patience or 0)
+    local reply = (Lines and type(Lines.FormatHaggleReply) == "function")
+        and Lines.FormatHaggleReply(args, rel, seed)
+        or tostring(args.replyText or "")
+    if host and host.session and reply ~= "" then
+        local meta = {
+            portraitAnimation = args.portraitAnimation,
+            performance = { branch = args.branch or "HAGGLE" },
+        }
+        if type(host.session.queueMessage) == "function" then
+            host.session:queueMessage("npc", { text = reply, fallback = reply }, meta)
+        elseif type(host.session.append) == "function" then
+            host.session:append("npc", { text = reply, fallback = reply }, meta)
+        end
+    end
+    local tradeWinAPI = PsychopatzCore and PsychopatzCore.UI and PsychopatzCore.UI.TradeWindow or nil
+    if tradeWinAPI and type(tradeWinAPI.OnHaggleResult) == "function" then
+        args.replyText = reply
+        tradeWinAPI.OnHaggleResult(args)
+    end
+    return true
+end
+
+Client.RefusalIntel = Client.RefusalIntel or {}
+
+function Client.SubmitRendezvousBid(traderID, spec)
+    local current = player()
+    traderID = tostring(traderID or "")
+    spec = type(spec) == "table" and spec or {}
+    if traderID == "" or not current or type(sendClientCommand) ~= "function" then
+        return false, "bid_request_unavailable"
+    end
+    sendClientCommand(current, DTCommon.MOD_ID or "DTCommon", "SubmitRendezvousBid", {
+        traderID = traderID,
+        bidAmount = tonumber(spec.bidAmount) or 0,
+        useWantedItem = spec.useWantedItem == true,
+        wantedItemSelector = spec.wantedItemSelector,
+        wantedItemLabel = spec.wantedItemLabel,
+    })
+    return true
+end
+
+function Client.HaggleRendezvousBid(traderID, offerAmount, requestedDiscount)
+    local current = player()
+    traderID = tostring(traderID or "")
+    if traderID == "" or not current or type(sendClientCommand) ~= "function" then
+        return false, "bid_haggle_unavailable"
+    end
+    sendClientCommand(current, DTCommon.MOD_ID or "DTCommon", "HaggleRendezvousBid", {
+        traderID = traderID,
+        offerAmount = tonumber(offerAmount),
+        requestedDiscount = tonumber(requestedDiscount) or 0.15,
+    })
+    return true
+end
+
+function Client.DeclineRendezvousOutbid(traderID)
+    local current = player()
+    traderID = tostring(traderID or "")
+    if traderID == "" or not current or type(sendClientCommand) ~= "function" then
+        return false, "decline_unavailable"
+    end
+    sendClientCommand(current, DTCommon.MOD_ID or "DTCommon", "DeclineRendezvousOutbid", {
+        traderID = traderID,
+    })
+    return true
+end
+
+function Client.SettleRendezvousFee(traderID, opts)
+    local current = player()
+    traderID = tostring(traderID or "")
+    opts = type(opts) == "table" and opts or {}
+    if traderID == "" or not current or type(sendClientCommand) ~= "function" then
+        return false, "settle_unavailable"
+    end
+    local access = Client.AccessContext[traderID] or {}
+    sendClientCommand(current, DTCommon.MOD_ID or "DTCommon", "SettleRendezvousFee", {
+        traderID = traderID,
+        reneged = opts.reneged == true,
+        mode = opts.mode or access.accessMode or access.mode or "nearby",
+        actorID = opts.actorID or access.actorID or access.npcID,
+    })
+    return true
+end
+
+local REFUSAL_LINES = {
+    time_waster_cooldown = "Last time you dragged my crew out there for nothing. Find us in town if you actually want to trade.",
+    time_waster_distrust = "Word on the road says you waste traders' time. I'm not pulling off our route for you.",
+    hostile = "Not a chance. Keep your distance.",
+    low_trust = "Don't know you well enough to walk off the highway into your yard. Catch us in town.",
+    too_far = "You're way too far off our road right now. Hail us again when we're closer.",
+    busy_other_player = "Already on a run for another buyer right now - hail me again once I wrap this up.",
+    already_en_route = "Already heading your way - sit tight and check your map.",
+}
 
 function Client.HandleRendezvousQuoteResult(args)
     args = type(args) == "table" and args or {}
@@ -262,8 +390,51 @@ function Client.HandleRendezvousQuoteResult(args)
             ctx.pendingRendezvousQuote = nil
         end
         local reason = tostring(args.reason or "route_failed")
+        local intel = {
+            traderID = traderID,
+            actorID = args.actorID,
+            reason = reason,
+            distance = tonumber(args.distance) or 0,
+            coords = type(args.coords) == "table" and args.coords or nil,
+            currentLocation = args.currentLocation,
+            destinationName = args.destinationName,
+            canBid = args.canBid == true,
+            isOutbid = args.isOutbid == true,
+            startingBid = tonumber(args.startingBid) or 0,
+            currentAsk = tonumber(args.startingBid) or 0,
+            currentHighestBid = tonumber(args.currentHighestBid) or 0,
+            wantedItemSelector = args.wantedItemSelector,
+            wantedItemLabel = args.wantedItemLabel,
+            intelExpiresAtHours = tonumber(args.intelExpiresAtHours),
+        }
+        Client.RefusalIntel[traderID] = intel
+        if type(ctx) == "table" then
+            ctx.pendingRendezvousBid = intel.canBid and intel or nil
+        end
+        -- Hide the normal "Can you head my way to trade?" button via RepeatHistory
+        local rh = PsychopatzCore and PsychopatzCore.Conversation
+            and PsychopatzCore.Conversation.RepeatHistory or nil
+        if rh and type(rh.Commit) == "function" then
+            rh.Commit("dt:rv_refused", { scope = "pair", cooldownHours = 12 }, ctx or { actorID = args.actorID or traderID }, reason)
+        end
+        -- Pin bounded last-reported intercept intel on Core MapTracking (auto-expires after 5h)
+        local trackID = tostring(args.actorID or "")
+        local mapTrack = PsychopatzCore and PsychopatzCore.MapTracking or nil
+        if trackID ~= "" and mapTrack and type(mapTrack.Pin) == "function" and type(intel.coords) == "table" then
+            pcall(mapTrack.Pin, trackID, {
+                kind = "actor",
+                actorID = trackID,
+                category = "trader",
+                pinnedBy = "intel_intercept",
+                x = intel.coords.x,
+                y = intel.coords.y,
+                z = intel.coords.z or 0,
+                subtitle = intel.destinationName and ("Headed to " .. tostring(intel.destinationName)) or "Last reported",
+                expiresAtHours = intel.intelExpiresAtHours,
+            })
+        end
         text = (Lines and type(Lines.RendezvousRefuse) == "function")
-            and Lines.RendezvousRefuse(reason, rel, traderID .. ":refuse:" .. reason)
+            and Lines.RendezvousRefuse(reason, rel, traderID .. ":refuse:" .. reason, intel)
             or REFUSAL_LINES[reason]
             or ("Can't head your way right now (" .. reason:gsub("_", " ") .. ").")
     end
@@ -276,10 +447,14 @@ function Client.HandleRendezvousQuoteResult(args)
             session.pendingNext = "landing"
             session.pendingSuppressNextPrompt = true
         end
+        local meta = {
+            portraitAnimation = accepted and "comehere" or "no",
+            performance = { branch = accepted and "RENDEZVOUS_QUOTE" or "RENDEZVOUS_REFUSE" },
+        }
         if type(session.queueMessage) == "function" then
-            session:queueMessage("npc", { text = text, fallback = text })
+            session:queueMessage("npc", { text = text, fallback = text }, meta)
         elseif type(session.append) == "function" then
-            session:append("npc", text)
+            session:append("npc", text, meta)
             if type(session.enterNode) == "function" then
                 session:enterNode(accepted and "rendezvous_confirm" or "landing", true)
             end
@@ -356,16 +531,183 @@ function Client.HandleRouteToPlayerResult(args)
     if host and host.session then
         host.session.pendingNext = "landing"
         host.session.pendingSuppressNextPrompt = true
+        local isCancelled = args.cancelled == true
+        local meta = {
+            portraitAnimation = isCancelled and "shrug" or (accepted and "thumbsup" or "no"),
+            performance = {
+                branch = isCancelled and "RENDEZVOUS_CANCEL"
+                    or (accepted and "RENDEZVOUS_ACCEPT" or "RENDEZVOUS_REFUSE"),
+            },
+        }
         if type(host.session.queueMessage) == "function" then
-            host.session:queueMessage("npc", { text = text, fallback = text })
+            host.session:queueMessage("npc", { text = text, fallback = text }, meta)
         elseif type(host.session.append) == "function" then
-            host.session:append("npc", text)
+            host.session:append("npc", text, meta)
         end
         if type(host.markDirty) == "function" then
             host:markDirty()
         end
     end
     return accepted, text
+end
+
+function Client.HandleRendezvousBidResult(args)
+    args = type(args) == "table" and args or {}
+    local traderID = tostring(args.traderID or "")
+    local host = activeConversationHost()
+    local ctx = host and host.spec and host.spec.context or nil
+    local rel = type(ctx) == "table" and ctx.relationship or nil
+    local Lines = DTCommon and DTCommon.TraderDialogueLines or nil
+    local intel = Client.RefusalIntel[traderID]
+    local text = ""
+    local nextNode = "landing"
+    local anim = "shrug"
+
+    if args.haggle == true then
+        local newAsk = tonumber(args.currentAsk) or (intel and intel.currentAsk) or 0
+        if intel and newAsk > 0 then intel.currentAsk = newAsk end
+        if type(ctx) == "table" and type(ctx.pendingRendezvousBid) == "table" and newAsk > 0 then
+            ctx.pendingRendezvousBid.currentAsk = newAsk
+        end
+        if args.accepted == true then
+            text = (Lines and type(Lines.RendezvousBidHaggle) == "function")
+                and Lines.RendezvousBidHaggle(args.outcome, newAsk, rel, traderID .. ":bidhaggle")
+                or string.format("Alright, I'll take $%d cash when I pull up. Deal or not?", math.floor(newAsk))
+            anim = args.outcome == "accepted" and "thumbsup" or "shrug"
+        else
+            text = (args.reason == "cannot_haggle_active_auction")
+                and string.format("Another buyer is already on the line - $%d minimum, no haggling.", math.floor(newAsk))
+                or string.format("Not going lower than $%d for this haul. Take it or catch us on the road.", math.floor(newAsk))
+            anim = "no"
+        end
+        nextNode = "rendezvous_bid"
+    elseif args.accepted == true then
+        if args.pending == true then
+            text = string.format("Copy - putting your $%d offer on the wire. Giving the other buyer %ds to counter, then I'm turning your way.",
+                math.floor(tonumber(args.bidAmount) or 0), math.floor(tonumber(args.windowSeconds) or 25))
+            anim = "comehere"
+            nextNode = "landing"
+        else
+            Client.RefusalIntel[traderID] = nil
+            if type(ctx) == "table" then ctx.pendingRendezvousBid = nil end
+            local service = DTCommon and DTCommon.TraderService or nil
+            local rec = service and type(service.GetRecord) == "function" and service.GetRecord(traderID) or nil
+            local actorID = rec and rec.ca and rec.ca.actorID or nil
+            local swClient = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
+            if actorID and swClient and type(swClient.AddTracked) == "function" then
+                swClient.AddTracked(actorID, { pinnedBy = "auto_rendezvous", category = "trader" })
+            end
+            local fee = math.floor(tonumber(args.promisedFee) or 0)
+            local itemLbl = args.promisedItemLabel
+            if itemLbl and tostring(itemLbl) ~= "" then
+                text = string.format("Deal - have that %s ready when I pull up. Heading your way now.", tostring(itemLbl))
+            else
+                text = (Lines and type(Lines.RendezvousBidAccepted) == "function")
+                    and Lines.RendezvousBidAccepted(fee, tonumber(args.distance) or 0, rel, traderID .. ":bidacc")
+                    or string.format("Money talks. Have $%d cash ready when I pull up - heading your way now.", fee)
+            end
+            anim = "thumbsup"
+            nextNode = "landing"
+        end
+    else
+        local r = tostring(args.reason or "bid_rejected")
+        if r == "insufficient_cash_on_hand" then
+            text = "Don't promise money you aren't holding. Come back when you've actually got the cash on you."
+        elseif r == "route_locked_near_destination" then
+            text = "Too late - I'm practically at their gate already. Catch me on my next stop."
+        elseif r == "outbid_limit_reached" then
+            text = "Not turning this caravan around again - route's locked."
+        elseif r == "fee_reneged_distrust" then
+            text = "Word on the road says your promises bounce. Catch us in town."
+        elseif r == "bid_too_low" and tonumber(args.minNextBid) then
+            text = string.format("Going to take at least $%d to pull me off this run.", math.floor(tonumber(args.minNextBid)))
+            nextNode = "rendezvous_bid"
+        elseif r == "bid_cooldown" then
+            text = "Hold your horses - give me a second between bids."
+            nextNode = "rendezvous_bid"
+        else
+            text = "No deal on that offer. Catch us on the road."
+        end
+        anim = "no"
+    end
+
+    if host and host.session and text ~= "" then
+        host.session.pendingNext = nextNode
+        host.session.pendingSuppressNextPrompt = true
+        local meta = { portraitAnimation = anim, performance = { branch = args.accepted and "RENDEZVOUS_ACCEPT" or "RENDEZVOUS_REFUSE" } }
+        if type(host.session.queueMessage) == "function" then
+            host.session:queueMessage("npc", { text = text, fallback = text }, meta)
+        elseif type(host.session.append) == "function" then
+            host.session:append("npc", text, meta)
+        end
+        if type(host.markDirty) == "function" then host:markDirty() end
+    end
+    return args.accepted == true, text
+end
+
+function Client.HandleRendezvousOutbidAlert(args)
+    args = type(args) == "table" and args or {}
+    local traderID = tostring(args.traderID or "")
+    local tName = tostring(args.traderName or "Trader")
+    local rivalBid = math.floor(tonumber(args.challengerBid) or 0)
+    local minCounter = math.floor(tonumber(args.minCounterBid) or (rivalBid + 20))
+    local winSec = math.floor(tonumber(args.windowSeconds) or 25)
+    local msg = string.format("[Radio - %s] Someone just promised $%d to pull me their way. Bid $%d+ in %ds or I'm turning around!",
+        tName, rivalBid, minCounter, winSec)
+    Client.RefusalIntel[traderID] = {
+        traderID = traderID,
+        canBid = true,
+        isOutbid = true,
+        isCounterOutbid = true,
+        startingBid = minCounter,
+        currentAsk = minCounter,
+        currentHighestBid = rivalBid,
+    }
+    local p = player()
+    if p and type(p.Say) == "function" then
+        pcall(p.Say, p, msg)
+    end
+    local host = activeConversationHost()
+    if host and host.session and host.spec and host.spec.context
+        and tostring(host.spec.context.traderID or "") == traderID
+    then
+        host.spec.context.pendingRendezvousBid = Client.RefusalIntel[traderID]
+        host.session.pendingNext = "rendezvous_bid"
+        host.session.pendingSuppressNextPrompt = true
+        if type(host.session.queueMessage) == "function" then
+            host.session:queueMessage("npc", { text = msg, fallback = msg }, { portraitAnimation = "shrug" })
+        end
+    end
+    return true, msg
+end
+
+function Client.HandleRendezvousFeeResult(args)
+    args = type(args) == "table" and args or {}
+    local traderID = tostring(args.traderID or "")
+    local host = activeConversationHost()
+    local text
+    local anim = "thumbsup"
+    if args.accepted == true then
+        local fee = math.floor(tonumber(args.paidFee) or 0)
+        text = string.format("Counted $%d right here - appreciate a buyer who keeps their word. Packs are open.", fee)
+    elseif args.reneged == true then
+        text = "You dragged me all the way out here and don't have what you promised? Packs stay shut - word's getting around about you."
+        anim = "thumbsdown"
+    else
+        text = "Couldn't square up the travel fee right now."
+        anim = "no"
+    end
+    if host and host.session then
+        host.session.pendingNext = "landing"
+        host.session.pendingSuppressNextPrompt = true
+        if type(host.session.queueMessage) == "function" then
+            host.session:queueMessage("npc", { text = text, fallback = text }, { portraitAnimation = anim })
+        elseif type(host.session.append) == "function" then
+            host.session:append("npc", text, { portraitAnimation = anim })
+        end
+        if type(host.markDirty) == "function" then host:markDirty() end
+    end
+    return args.accepted == true, text
 end
 
 local function onServerCommand(module, command, args)
@@ -444,6 +786,14 @@ local function onServerCommand(module, command, args)
         Client.HandleRendezvousQuoteResult(args)
     elseif command == "RouteToPlayerResult" then
         Client.HandleRouteToPlayerResult(args)
+    elseif command == "HaggleDealResult" then
+        Client.HandleHaggleDealResult(args)
+    elseif command == "RendezvousBidResult" then
+        Client.HandleRendezvousBidResult(args)
+    elseif command == "RendezvousOutbidAlert" then
+        Client.HandleRendezvousOutbidAlert(args)
+    elseif command == "RendezvousFeeResult" then
+        Client.HandleRendezvousFeeResult(args)
     end
 end
 

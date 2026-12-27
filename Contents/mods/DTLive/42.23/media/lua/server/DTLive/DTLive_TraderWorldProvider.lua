@@ -348,6 +348,61 @@ function Provider.pollMovement(_, record, request)
     }
 end
 
+function Provider.haltRendezvousHere(traderID, record, pos, now)
+    local faction = factionFor(record)
+    if not faction then return false end
+    local factions = PNC and PNC.Factions or nil
+    if faction.mobile and factions then
+        if type(factions.SetMobileGroup) == "function" then
+            local nextMobile = PNC.Core and type(PNC.Core.DeepCopy) == "function"
+                and PNC.Core.DeepCopy(faction.mobile) or faction.mobile
+            nextMobile.travel = nil
+            nextMobile.destination = type(pos) == "table" and pos or nil
+            nextMobile.destinationKind = "RENDEZVOUS"
+            pcall(factions.SetMobileGroup, faction.id, nextMobile, "dt_rendezvous_intercepted")
+        elseif type(factions.UpdateMobileGroup) == "function" then
+            pcall(factions.UpdateMobileGroup, faction.id, {
+                travel = nil,
+                destination = type(pos) == "table" and pos or nil,
+            }, "dt_rendezvous_intercepted")
+        end
+    end
+    local groups = PNC and PNC.AbstractGroups or nil
+    local group = groups and type(groups.FindByFactionID) == "function"
+        and groups.FindByFactionID(faction.id) or nil
+    local at = worldAge(now)
+    if group then
+        if group.journey then
+            local okBridge, CoreGroupTravel = pcall(require, "PNC/Core/Director/PNC_CoreGroupTraversalBridge")
+            if okBridge and CoreGroupTravel and type(CoreGroupTravel.Cancel) == "function" then
+                pcall(CoreGroupTravel.Cancel, group, "rendezvous_intercepted")
+            end
+        end
+        if type(pos) == "table" and tonumber(pos.x) ~= nil and tonumber(pos.y) ~= nil then
+            group.location = {
+                id = "intercept:" .. tostring(traderID or faction.id),
+                type = "rendezvous",
+                x = tonumber(pos.x),
+                y = tonumber(pos.y),
+                z = tonumber(pos.z) or 0,
+            }
+        end
+        group.targetLocation = nil
+        if type(groups.SetState) == "function" then
+            pcall(groups.SetState, group, "WAITING", at, at)
+        else
+            group.state = "WAITING"
+        end
+        local orders = PNC and PNC.OrderSystem or nil
+        if orders and type(orders.ClearOrder) == "function" and type(group.memberIds) == "table" then
+            for i = 1, #group.memberIds do
+                pcall(orders.ClearOrder, group.memberIds[i], "rendezvous_intercepted")
+            end
+        end
+    end
+    return true
+end
+
 function Provider.releaseRendezvous(_, record, outcomeKind)
     local faction = factionFor(record)
     if not faction then return false end
@@ -411,6 +466,7 @@ if Providers then
         scoreDestination = Provider.scoreDestination,
         startMovement = Provider.startMovement,
         pollMovement = Provider.pollMovement,
+        haltRendezvousHere = Provider.haltRendezvousHere,
         releaseRendezvous = Provider.releaseRendezvous,
         getPosition = function(traderID, _, now)
             local runtime = DTLive.ProviderRuntime

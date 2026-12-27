@@ -304,6 +304,72 @@ Dialogue.Define({
             },
         },
 
+        ["dt.trader.rendezvous_intercept"] = {
+            {
+                id = "dt_rv_intercept_kin",
+                when = { bondClass = { "family", "lover" }, isEstranged = false, requiresTokens = { "saved_dist" } },
+                lines = {
+                    "Look who walked out to meet me - saved me about {saved_dist}m of hauling, {listener.vocative}. Let's open the packs right here.",
+                    "Didn't expect you halfway down the road, {listener.vocative} - saves me {saved_dist}m of boot leather. Let's trade right here.",
+                },
+            },
+            {
+                id = "dt_rv_intercept_waived",
+                when = { topic = "rv_intercept_waived", requiresTokens = { "saved_dist" } },
+                lines = {
+                    "Good call meeting me out here - saved me about {saved_dist}m of hauling. Let's trade right here while the road's quiet.",
+                    "Appreciate you walking out to meet me - saves me {saved_dist}m off my boots. Open the packs whenever you're ready.",
+                },
+            },
+            {
+                id = "dt_rv_intercept_reduced_warm",
+                when = { topic = "rv_intercept_reduced", feelingFamily = "positive", requiresTokens = { "saved_dist", "quota" } },
+                lines = {
+                    "Didn't expect you to come meet me halfway! Saved me about {saved_dist}m of hauling - let's call it ${quota} minimum instead and open the packs right here.",
+                    "You just saved my crew {saved_dist}m on foot, friend. Fair's fair - let's drop the minimum to ${quota} and trade right here.",
+                },
+            },
+            {
+                id = "dt_rv_intercept_reduced_aversive",
+                when = { topic = "rv_intercept_reduced", feelingFamily = "aversive", requiresTokens = { "saved_dist", "quota" } },
+                lines = {
+                    "You're the one from the radio? Good - saves my boots {saved_dist}m. Move at least ${quota} right here and I'll get back on my route.",
+                    "At least you walked out to save me {saved_dist}m of the haul. Let's call it ${quota} minimum right here and keep it quick.",
+                },
+            },
+            {
+                id = "dt_rv_intercept_reduced",
+                when = { topic = "rv_intercept_reduced", requiresTokens = { "saved_dist", "quota" } },
+                lines = {
+                    "Didn't expect you to meet me on the road - saved me about {saved_dist}m of hauling. Let's trim the minimum down to ${quota} and trade right here.",
+                    "Good thinking cutting the walk short by {saved_dist}m. I'll knock our minimum down to ${quota} - let's open the packs right here.",
+                },
+            },
+            {
+                id = "dt_rv_intercept_quota_warm",
+                when = { feelingFamily = "positive", requiresTokens = { "saved_dist", "quota" } },
+                lines = {
+                    "Glad you caught me on the road - saves me about {saved_dist}m. Move at least ${quota} in trade or barter right here and we're square.",
+                },
+            },
+            {
+                id = "dt_rv_intercept_quota_aversive",
+                when = { feelingFamily = "aversive", requiresTokens = { "saved_dist", "quota" } },
+                lines = {
+                    "Saves me walking the last {saved_dist}m. Let's do at least ${quota} in business right here so I can get moving again.",
+                },
+            },
+            {
+                id = "dt_rv_intercept_default",
+                tier = "fallback",
+                when = { requiresTokens = { "saved_dist", "quota" } },
+                lines = {
+                    "Good call meeting me on the road - saved me about {saved_dist}m. Let's handle our ${quota} in trade or barter right here.",
+                    "Saved me the last {saved_dist}m of the haul. Let's open the packs right here and move at least ${quota} in business.",
+                },
+            },
+        },
+
         ["dt.trader.rendezvous_progress"] = {
             {
                 id = "dt_rv_prog_kin",
@@ -369,6 +435,78 @@ Dialogue.Define({
                 tier = "fallback",
                 lines = {
                     "Appreciate the business - safe travels out here.",
+                },
+            },
+        },
+
+        ["dt.trader.rendezvous_bid_accepted"] = {
+            {
+                id = "dt_rv_bid_acc_kin",
+                when = { bondClass = { "family", "lover" }, isEstranged = false, requiresTokens = { "fee" } },
+                lines = {
+                    "Alright, {listener.vocative} - have ${fee} cash ready when I pull up. Heading your way now.",
+                    "Fair enough, {listener.vocative}. Keep ${fee} on hand for the haul and I'll swing right over.",
+                },
+            },
+            {
+                id = "dt_rv_bid_acc_warm",
+                when = { feelingFamily = "positive", requiresTokens = { "fee" } },
+                lines = {
+                    "You've got a deal - have ${fee} cash ready when I get there, and I'll turn the caravan your way.",
+                    "That covers the haul nicely. Keep ${fee} on hand when I pull up - on my way.",
+                },
+            },
+            {
+                id = "dt_rv_bid_acc_aversive",
+                when = { feelingFamily = "aversive", requiresTokens = { "fee" } },
+                lines = {
+                    "Money talks. Have ${fee} cash in hand when I arrive - don't try any funny business.",
+                    "Fine - turning your way for ${fee}. Better actually have the bills on you when I get there.",
+                },
+            },
+            {
+                id = "dt_rv_bid_acc_default",
+                tier = "fallback",
+                when = { requiresTokens = { "fee" } },
+                lines = {
+                    "Money talks. Have ${fee} cash ready when I pull up - heading your way now.",
+                    "Deal - plotting a course to your spot now. Have ${fee} cash in hand when I arrive.",
+                },
+            },
+        },
+
+        ["dt.trader.rendezvous_bid_haggle"] = {
+            {
+                id = "dt_rv_bid_hag_kin",
+                when = { bondClass = { "family", "lover" }, isEstranged = false, requiresTokens = { "fee" } },
+                lines = {
+                    "For you, {listener.vocative}, I'll come down to ${fee} cash on arrival. Deal?",
+                    "Alright, {listener.vocative} - ${fee} when I pull up, not a dollar less.",
+                },
+            },
+            {
+                id = "dt_rv_bid_hag_warm",
+                when = { feelingFamily = "positive", requiresTokens = { "fee" } },
+                lines = {
+                    "Fair enough, friend - I can trim the travel fee down to ${fee} cash on arrival. Deal?",
+                    "Tell you what, make it ${fee} when I get there and I'll head over.",
+                },
+            },
+            {
+                id = "dt_rv_bid_hag_aversive",
+                when = { feelingFamily = "aversive", requiresTokens = { "fee" } },
+                lines = {
+                    "I'll bend to ${fee} and not a cent lower. Take it or catch us on the road.",
+                    "${fee} cash on arrival - final number.",
+                },
+            },
+            {
+                id = "dt_rv_bid_hag_default",
+                tier = "fallback",
+                when = { requiresTokens = { "fee" } },
+                lines = {
+                    "Alright, I can come down to ${fee} cash when I pull up. Deal or not?",
+                    "Meet me at ${fee} cash on arrival and I'll turn the caravan your way.",
                 },
             },
         },

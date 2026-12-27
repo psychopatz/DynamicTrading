@@ -13,6 +13,16 @@ local function guardReferral(ctx)
         return { text = "Talk to our merchant if you want to trade.", branch = "GUARD_REFERRAL", action = action }
     end
     local rec = Context.RecordFor(ctx.traderID)
+    -- Self-referral guard: a bound merchant must NEVER tell the player "I'm just a guard, talk to <self>."
+    if rec and type(Context.IsBoundMerchantActor) == "function"
+        and Context.IsBoundMerchantActor(rec, ctx.actorID)
+    then
+        local Topics = DTCommon and DTCommon.TraderConvoTopics
+        local stockText = Topics and type(Topics.SummarizeTraderStock) == "function"
+            and Topics.SummarizeTraderStock(ctx.traderID, nil, ctx)
+            or "I handle the trading myself - let me know what you're looking for."
+        return { text = stockText, branch = "STOCK_QUERY_RECEIVED" }
+    end
     local ref = Referral.PerformGuardToMerchantReferral(ctx, rec, ctx.actorID, {
         provider = ctx.provider,
         relationship = ctx.relationship,
@@ -21,12 +31,37 @@ local function guardReferral(ctx)
     return { text = ref and ref.text or "Talk to our merchant.", branch = "GUARD_REFERRAL", action = action }
 end
 
+local function formatHaggleText(result, rel, seed)
+    local Lines = DTCommon and DTCommon.TraderDialogueLines or nil
+    if Lines and type(Lines.FormatHaggleReply) == "function" then
+        return Lines.FormatHaggleReply(result, rel, seed)
+    end
+    local outcome = tostring(result and result.outcome or "rejected")
+    if outcome == "empty_counter" then
+        return "Put something on the table first, then we'll talk numbers."
+    elseif outcome == "radio_blocked" then
+        return "Wait till we're face to face before trying to talk me down."
+    elseif outcome == "accepted" or outcome == "counter_accepted" then
+        local pct = math.max(1, math.floor((tonumber(result.discount or result.appliedDiscount) or 0.08) * 100 + 0.5))
+        return string.format("Alright, %d%% better on this deal.", pct)
+    elseif outcome == "counter" then
+        local cpct = math.max(1, math.floor((tonumber(result.counterDiscount) or 0.05) * 100 + 0.5))
+        return string.format("Too steep. Meet me at %d%% and we've got a deal.", cpct)
+    elseif outcome == "walked_away" or outcome == "locked" then
+        return "Enough. Prices are final for today."
+    end
+    return "Can't budge on that. Try a fairer ask or throw in something I'm looking for."
+end
+
 local function handleHaggle(ctx, ir)
     local mode = tostring(ctx.conversationMode or ctx.mode or "radio")
+    local rel = type(ctx.relationship) == "table" and ctx.relationship or nil
+    local seed = tostring(ctx.traderID or ctx.actorID or "haggle")
     if mode == "radio" then
         return {
-            text = "Let's talk prices when we meet face to face, not over the airwaves.",
+            text = formatHaggleText({ outcome = "radio_blocked" }, rel, seed .. ":radio"),
             branch = "HAGGLE_RADIO_BLOCKED",
+            portraitAnimation = "shrug",
         }
     end
     local haggleSvc = rawget(DTCommon, "Haggle")
@@ -35,56 +70,93 @@ local function handleHaggle(ctx, ir)
         if okH and type(loadedH) == "table" then haggleSvc = loadedH end
     end
     if not haggleSvc or type(haggleSvc.Attempt) ~= "function" then
-        return { text = "Prices are firm right now.", branch = "HAGGLE_UNAVAILABLE" }
+        return { text = "Prices are firm right now.", branch = "HAGGLE_UNAVAILABLE", portraitAnimation = "no" }
     end
-    local lowerRaw = string.lower(tostring(ir and ir.rawText or ""))
-    local discount = 0.08
-    if string.find(lowerRaw, "35", 1, true)
-        or string.find(lowerRaw, "steep", 1, true)
-        or string.find(lowerRaw, "demand", 1, true)
-        or string.find(lowerRaw, "huge", 1, true)
-    then
-        discount = 0.35
-    elseif string.find(lowerRaw, "20", 1, true)
-        or string.find(lowerRaw, "better deal", 1, true)
-        or string.find(lowerRaw, "lower", 1, true)
-        or string.find(lowerRaw, "cheaper", 1, true)
-        or string.find(lowerRaw, "bargain", 1, true)
-    then
-        discount = 0.20
+
+    -- Unified path: when TradeWindow is open for this trader, route straight
+    -- through the single server-authoritative HaggleDealOffer / AcceptCounter command.
+    local rawText = tostring(ir and ir.rawText or "")
+    local tradeWin = PsychopatzCore and PsychopatzCore.UI and PsychopatzCore.UI.TradeWindow
+        and PsychopatzCore.UI.TradeWindow.instance or nil
+    local matchesWindow = tradeWin and tradeWin.transferEndpoint
+        and tostring(tradeWin.transferEndpoint.id or "") == tostring(ctx.traderID or "")
+    local dtClient = DTCommon and DTCommon.Client or nil
+
+    if matchesWindow then
+        local totals = type(tradeWin.getTradeTotals) == "function" and tradeWin:getTradeTotals() or nil
+        local hasItems = totals and ((tonumber(totals.buyQuantity) or 0) + (tonumber(totals.sellQuantity) or 0)) > 0
+        if not hasItems then
+            -- Never burn patience when the counter is empty!
+            return {
+                text = formatHaggleText({ outcome = "empty_counter" }, rel, seed .. ":empty"),
+                branch = "HAGGLE_EMPTY_COUNTER",
+                portraitAnimation = "shrug",
+            }
+        end
+        local hs = type(tradeWin.haggleState) == "table" and tradeWin.haggleState or {}
+        local hasCounter = (tonumber(hs.counterDiscount) or 0) > 0
+        local parsed = type(haggleSvc.ParseChatOffer) == "function"
+            and haggleSvc.ParseChatOffer(rawText, totals, hasCounter)
+            or { kind = "offer", discount = 0.08 }
+
+        if dtClient and parsed.kind == "accept_counter" and type(dtClient.AcceptHaggleCounter) == "function" then
+            if dtClient.AcceptHaggleCounter(ctx.traderID) == true then
+                return { text = nil, branch = "HAGGLE_COUNTER_DISPATCHED" }
+            end
+        elseif dtClient and type(dtClient.SubmitHaggleOffer) == "function" then
+            local lev = type(haggleSvc.CollectBasketLeverage) == "function"
+                and haggleSvc.CollectBasketLeverage(tradeWin) or {}
+            local okSent = dtClient.SubmitHaggleOffer(ctx.traderID, {
+                requestedDiscount = parsed.discount or 0.08,
+                buyTotal = totals.buyTotal,
+                sellTotal = totals.sellTotal,
+                netTotal = totals.netTotal,
+                grossTotal = totals.grossTotal,
+                wantedSellCount = lev.wantedSellCount,
+                specialtySellCount = lev.specialtySellCount,
+                wantedItemName = lev.wantedItemName,
+                marketPressure = lev.marketPressure,
+            })
+            if okSent == true then
+                return { text = nil, branch = "HAGGLE_DISPATCHED" }
+            end
+        end
     end
+
+    -- Non-window / headless conversation fallback (never leaks raw system counters)
+    local parsed = type(haggleSvc.ParseChatOffer) == "function"
+        and haggleSvc.ParseChatOffer(rawText, nil, false)
+        or { kind = "offer", discount = 0.08 }
     local Context = DTCommon and DTCommon.TraderConvoContext
     local rec = Context and Context.RecordFor(ctx.traderID) or nil
     local traderTraits = (rec and (rec.traits or (rec.ca and rec.ca.traits))) or nil
     local res = haggleSvc.Attempt({
         traderID = ctx.traderID,
         playerKey = "player:local",
-        requestedDiscount = discount,
+        requestedDiscount = parsed.discount or 0.08,
         traderTraits = traderTraits,
-        relationship = ctx.relationship,
+        relationship = rel,
         settlementID = rec and rec.ca and rec.ca.currentSettlementID or nil,
     })
-    if not res then return { text = "Not interested right now.", branch = "HAGGLE_REJECTED" } end
-    if res.outcome == "accepted" then
-        return {
-            text = string.format("Deal - I'll knock %d%% off. (Patience %d/%d)",
-                math.floor(res.discount * 100), res.patience, res.maxPatience),
-            branch = "HAGGLE_ACCEPTED",
-        }
-    elseif res.outcome == "counter" then
-        return {
-            text = string.format("Too steep. Best I can do is %d%% off. (Patience %d/%d)",
-                math.floor(res.counterDiscount * 100), res.patience, res.maxPatience),
-            branch = "HAGGLE_COUNTER",
-        }
-    elseif res.outcome == "walked_away" then
-        return { text = "Enough. We're done haggling for now.", branch = "HAGGLE_WALKED_AWAY" }
-    elseif res.outcome == "locked" then
-        return { text = "I already told you - price is final today.", branch = "HAGGLE_LOCKED" }
+    if not res then
+        return { text = formatHaggleText({ outcome = "rejected" }, rel, seed), branch = "HAGGLE_REJECTED", portraitAnimation = "no" }
     end
+    local branchMap = {
+        accepted = "HAGGLE_ACCEPTED",
+        counter = "HAGGLE_COUNTER",
+        walked_away = "HAGGLE_WALKAWAY",
+        locked = "HAGGLE_LOCKED",
+    }
+    local animMap = {
+        accepted = "thumbsup",
+        counter = "shrug",
+        walked_away = "thumbsdown",
+        locked = "no",
+    }
     return {
-        text = string.format("No chance. (Patience %d/%d)", res.patience, res.maxPatience),
-        branch = "HAGGLE_REJECTED",
+        text = formatHaggleText(res, rel, seed .. ":" .. tostring(res.outcome)),
+        branch = branchMap[res.outcome] or "HAGGLE_REJECTED",
+        portraitAnimation = animMap[res.outcome] or "no",
     }
 end
 
@@ -272,7 +344,7 @@ return function(TopicRegistry)
         topic = "haggle",
         factClass = "haggle",
         priority = P.OVERRIDE,
-        keywords = { "discount", "haggle", "bargain", "deal", "cheaper" },
+        keywords = { "discount", "haggle", "bargain", "deal", "cheaper", "bucks", "dollars" },
         utterances = {
             "Give me a discount",
             "Can I get a discount",
@@ -292,6 +364,18 @@ return function(TopicRegistry)
             "Cut me a deal",
             "Bargain",
             "Negotiate",
+            "How about $80",
+            "Can you knock 10% off",
+            "Make it cheaper",
+            "Sounds fair",
+            "Deal",
+        },
+        prefixUtterances = {
+            "How about",
+            "Make it",
+            "Can you knock",
+            "Knock",
+            "I'll pay",
         },
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",

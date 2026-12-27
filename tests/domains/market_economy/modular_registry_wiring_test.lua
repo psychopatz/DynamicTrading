@@ -263,7 +263,7 @@ T.suite("market_economy.modular_registry_wiring", function()
         package.preload["PsychopatzCore/UI/Inventory/PsychopatzInventoryModel"] = function()
             return { BuildTradeStockRows = function(items) return items or {} end }
         end
-        local Endpoint = require("PsychopatzCore/UI/Inventory/PsychopatzTradeEndpoint")
+        local Endpoint = require("PsychopatzCore/UI/Trading/PsychopatzTradeEndpoint")
         local ep = Endpoint.New("t1", {
             snapshot = { pricingContext = ctx },
             quoteRowTotal = function(side, row, qty)
@@ -401,7 +401,7 @@ T.suite("market_economy.modular_registry_wiring", function()
         package.preload["PsychopatzCore/UI/Inventory/PsychopatzInventoryModel"] = function()
             return { BuildTradeStockRows = function(items) return items or {} end }
         end
-        local Endpoint = require("PsychopatzCore/UI/Inventory/PsychopatzTradeEndpoint")
+        local Endpoint = require("PsychopatzCore/UI/Trading/PsychopatzTradeEndpoint")
         local wireSnapshot = { items = snapItems, sellRows = snapSellRows } -- NO pricingContext (matches real SP/MP wire)
         local ep = Endpoint.New("live_trader", {
             snapshot = wireSnapshot,

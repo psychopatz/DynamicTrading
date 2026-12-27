@@ -250,6 +250,76 @@ function M.Attach(Provider, I)
         return true, "released"
     end
 
+    function Provider.haltRendezvousHere(traderID, record, pos, now)
+        local ca = record and record.ca or nil
+        local actorID = ca and ca.actorID or nil
+        if not actorID then return false, "core_actor_missing" end
+
+        local worldHour = I.worldAge(now)
+        local runtime = I.Runtime
+        local world = runtime and runtime.GetRegistry and runtime.GetRegistry() or nil
+        if world then
+            local group = runtime.FindGroupForActor(actorID)
+            if group then
+                if group.journey then
+                    if group.journey.state == "en_route" or group.journey.state == "planned" then
+                        pcall(I.Travel.Registry.Advance, world, group.id, worldHour)
+                        group = runtime.FindGroupForActor(actorID) or group
+                    end
+                    if group.journey then
+                        pcall(I.Travel.Registry.Cancel, world, group.id, "rendezvous_intercepted")
+                        group = runtime.FindGroupForActor(actorID) or group
+                    end
+                end
+                if type(pos) == "table" and tonumber(pos.x) ~= nil and tonumber(pos.y) ~= nil then
+                    group.location = {
+                        id = group.location and group.location.id or ("intercept:" .. tostring(traderID)),
+                        kind = "RENDEZVOUS",
+                        x = tonumber(pos.x),
+                        y = tonumber(pos.y),
+                        z = tonumber(pos.z) or 0,
+                    }
+                    if type(world.UpsertGroup) == "function" then
+                        world:UpsertGroup(group)
+                    end
+                end
+                if type(runtime.MarkDirty) == "function" then
+                    runtime.MarkDirty("dtabstract_rendezvous_intercepted")
+                end
+            end
+        end
+        local hold = Provider._conversationHolds and Provider._conversationHolds[tostring(traderID or "")] or nil
+        if type(hold) == "table" then
+            hold.previousJourneyState = nil
+        end
+        return true
+    end
+
+    function Provider.releaseRendezvous(traderID, record, outcomeKind)
+        local ca = record and record.ca or nil
+        local actorID = ca and ca.actorID or nil
+        if not actorID then return false end
+        local runtime = I.Runtime
+        local world = runtime and runtime.GetRegistry and runtime.GetRegistry() or nil
+        if world then
+            local group = runtime.FindGroupForActor(actorID)
+            if group and group.journey
+                and group.journey.state ~= "arrived"
+                and group.journey.state ~= "cancelled"
+            then
+                pcall(I.Travel.Registry.Cancel, world, group.id, "rendezvous_" .. tostring(outcomeKind or "released"))
+                if type(runtime.MarkDirty) == "function" then
+                    runtime.MarkDirty("dtabstract_rendezvous_released")
+                end
+            end
+        end
+        local hold = Provider._conversationHolds and Provider._conversationHolds[tostring(traderID or "")] or nil
+        if type(hold) == "table" then
+            hold.previousJourneyState = nil
+        end
+        return true
+    end
+
     function Provider.reconcileRecord(traderID, record)
         local ca = record and record.ca or nil
         if not ca then return false, "trader_policy_missing" end

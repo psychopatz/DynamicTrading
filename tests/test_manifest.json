@@ -94,6 +94,7 @@
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
     "00_DTCommon_Init": [
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
       "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
@@ -209,6 +210,9 @@
     "DTCommon_FluidService": [
       "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
+    ],
+    "DTCommon_HaggleService": [
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
     ],
     "DTCommon_ItemFlow": [
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
@@ -377,6 +381,7 @@
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
     "DTCommon_TraderPresentation": [
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
     ],
     "DTCommon_TraderPresets": [
@@ -584,9 +589,6 @@
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
-    "Parser": [
-      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
-    ],
     "ProjectHoomans": [
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua"
     ],
@@ -685,6 +687,9 @@
     ],
     "PsychopatzMapHost": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+    ],
+    "PsychopatzMapTracking": [
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
     ],
     "PsychopatzRadioOSActorBridge": [
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
@@ -1450,6 +1455,13 @@
         "end": 2244
       }
     ],
+    "map_tracking_strict_knowledge_gating_and_multi_trader_pins": [
+      {
+        "file": "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
+        "start": 416,
+        "end": 560
+      }
+    ],
     "mapping": [
       {
         "file": "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
@@ -1649,8 +1661,8 @@
     "radio_guard_handoff_survives_dirty_refresh_and_passes_mic_in_place": [
       {
         "file": "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
-        "start": 155,
-        "end": 225
+        "start": 196,
+        "end": 266
       }
     ],
     "radio_guard_pickup_and_handoff": [
@@ -2062,8 +2074,8 @@
     "two_step_radio_summon_quote_accept_and_decline_loopback": [
       {
         "file": "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
-        "start": 227,
-        "end": 313
+        "start": 268,
+        "end": 354
       }
     ],
     "typo_and_paraphrase_fuzz_matrix": [
@@ -2104,8 +2116,8 @@
     "willingness_sandbox_toggle_and_arrival_progress_dialogue": [
       {
         "file": "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
-        "start": 315,
-        "end": 349
+        "start": 356,
+        "end": 414
       }
     ],
     "world_event_projection": [

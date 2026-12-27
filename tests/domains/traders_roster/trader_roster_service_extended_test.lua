@@ -679,7 +679,8 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         T.equal(spec.context.factionName, nil, "unknown trader does not leak factionName")
         T.equal(spec.context.factionID, nil, "unknown trader does not leak factionID")
 
-        local function findChoice(list, id)
+        local function findChoice(list, id, ctx)
+            if type(list) == "function" then list = list(ctx) end
             for _, c in ipairs(list or {}) do
                 if c.id == id then return c end
             end

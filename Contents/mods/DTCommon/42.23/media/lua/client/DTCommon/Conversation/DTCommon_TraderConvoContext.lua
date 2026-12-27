@@ -253,9 +253,35 @@ function Context.RosterFor(record, activeActorID, supplied)
     return roster, index
 end
 
-function Context.RoleFor(projection, options)
-    local role = options and options.role or projection and projection.role or "trader"
+function Context.IsBoundMerchantActor(record, actorID)
+    if type(record) ~= "table" or not actorID or tostring(actorID) == "" then return false end
+    local want = tostring(actorID)
+    local ca = type(record.ca) == "table" and record.ca or {}
+    if tostring(ca.actorID or "") == want or tostring(record.p or "") == want then
+        return true
+    end
+    -- Only treat record.l as the merchant when record.ca.worldRole ~= "resident"
+    -- (on a settlement, the settlement leader and resident trader are distinct seats).
+    if tostring(ca.worldRole or "") ~= "resident" and tostring(record.l or "") == want then
+        return true
+    end
+    return false
+end
+
+function Context.RoleFor(projection, options, record, actorID)
+    local role = options and options.role or projection and projection.role or ""
     role = string.lower(tostring(role))
+    if role == "caravan_trader" or role == "settlement_trader" or role == "merchant_trader" then
+        return "trader"
+    end
+    -- Preserve settlement leader vs. trader separation: only normalize an
+    -- un-stamped legacy "leader"/"member"/"" fallback on the exact bound
+    -- merchant actor of a DTCommon trader record.
+    if (role == "" or role == "leader" or role == "member")
+        and Context.IsBoundMerchantActor(record, actorID or (projection and projection.actorID))
+    then
+        return "trader"
+    end
     return role ~= "" and role or "trader"
 end
 

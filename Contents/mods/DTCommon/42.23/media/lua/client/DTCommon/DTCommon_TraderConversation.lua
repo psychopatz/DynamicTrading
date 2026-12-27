@@ -94,7 +94,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
     local canonicalName = Context.DisplayName(projection, record, options.displayName)
     local identity = knowledge.identity or (knowledge.nameKnown ~= false and Context.IdentityParts(projection, record, canonicalName) or nil)
     local leaderID = tostring(ca.actorID or record and record.l or "")
-    local role = Context.RoleFor(projection, options)
+    local role = Context.RoleFor(projection, options, record, actorID)
     if leaderID ~= "" and actorID ~= leaderID and (role == "trader" or role == "member" or role == "") then
         role = "guard"
     end
@@ -191,15 +191,27 @@ function Conversation.BuildSpec(traderID, actorID, options)
     }
     Channel.ToDSLContext(channel, conversationContext)
 
-    local aboutYouChoices = Choices.BuildAboutYouSubmenu(conversationContext, knowledge, canonicalName, canonicalParts, canonicalFaction, options)
     local choiceParams = {
         traderID = traderID, actorID = actorID, role = role, mode = effectiveMode,
         relationship = relationship, provider = semanticOptions.provider, record = record,
         leaderID = leaderID, roster = roster, context = conversationContext, knowledge = knowledge,
         canonicalName = canonicalName, canonicalParts = canonicalParts, canonicalFaction = canonicalFaction,
-        hasAboutYouFacets = #aboutYouChoices > 1,
+        aboutYouOptions = options,
         getSwitchMemberFn = function() return switchToMemberFn end,
     }
+
+    -- Compute top deduplicated memory/world hook once at open (0 OnTick, 0 save bytes)
+    local hooksMod = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.ConvoHooks or nil
+    if hooksMod and type(hooksMod.Select) == "function" then
+        local okH, foundHooks = pcall(hooksMod.Select, projection or record, conversationContext, {
+            playerKey = "player:local",
+            maxHooks = 1,
+        })
+        if okH and type(foundHooks) == "table" and foundHooks[1] then
+            conversationContext.activeConvoHook = foundHooks[1]
+        end
+    end
 
     local actorTraits = (projection and projection.traits)
         or (record and (record.traits or (ca and ca.traits))) or nil
@@ -209,15 +221,45 @@ function Conversation.BuildSpec(traderID, actorID, options)
         and (ca.route.waiting == true
             or (tostring(ca.route.kind or ca.journeyKind or "") == "rendezvous"
                 and ca.route.active == true))
-    local defaultGreeting = isWaitingRendezvous
-        and type(DialogueLines.RendezvousArrival) == "function"
-        and DialogueLines.RendezvousArrival(ca.route.minQuota, relationship, actorID)
-        or DialogueLines.OpeningReply(role, effectiveMode, relationship, actorID, signalInfo, actorTraits, {
-            bond = relationship and relationship.bond,
-            factionName = faction and faction.factionName,
-            listener = { name = playerSelfLabel },
-            isFirstMeet = knowledge and knowledge.nameKnown ~= true,
-        })
+    local isInterceptedRendezvous = isWaitingRendezvous
+        and type(ca.route) == "table"
+        and ca.route.intercepted == true
+    local needsFeeSettlement = isWaitingRendezvous
+        and type(ca.route) == "table"
+        and ca.route.feePaid ~= true
+        and ((tonumber(ca.route.promisedFee) or 0) > 0 or ca.route.promisedItemSelector ~= nil)
+    local defaultGreeting
+    if needsFeeSettlement then
+        local feeDue = math.max(0, math.floor(tonumber(ca.route.promisedFee) or 0))
+        if ca.route.promisedItemLabel and tostring(ca.route.promisedItemLabel) ~= "" then
+            defaultGreeting = string.format("Made the haul like we agreed. Got that %s ready before I open my packs?", tostring(ca.route.promisedItemLabel))
+        elseif isInterceptedRendezvous then
+            defaultGreeting = string.format("Appreciate you meeting me on the road - cut your travel fee down to $%d cash. Hand it over and I'll open my packs.", feeDue)
+        else
+            defaultGreeting = string.format("Here as promised. Hand over the $%d cash we agreed on and I'll open my packs.", feeDue)
+        end
+    elseif isInterceptedRendezvous and type(DialogueLines.RendezvousIntercept) == "function" then
+        defaultGreeting = DialogueLines.RendezvousIntercept(ca.route, relationship, actorID)
+    elseif isWaitingRendezvous and type(DialogueLines.RendezvousArrival) == "function" then
+        defaultGreeting = DialogueLines.RendezvousArrival(ca.route.minQuota, relationship, actorID)
+    else
+        local sessMod = PsychopatzCore and PsychopatzCore.Conversation
+            and PsychopatzCore.Conversation.Session or nil
+        local timeGapLine = (knowledge and knowledge.nameKnown == true
+            and sessMod and type(sessMod.GetTimeGapGreeting) == "function")
+            and sessMod.GetTimeGapGreeting(conversationContext.characterUUID or "local", actorID, relationship, conversationContext)
+            or nil
+        if timeGapLine and timeGapLine ~= "" then
+            defaultGreeting = timeGapLine
+        else
+            defaultGreeting = DialogueLines.OpeningReply(role, effectiveMode, relationship, actorID, signalInfo, actorTraits, {
+                bond = relationship and relationship.bond,
+                factionName = faction and faction.factionName,
+                listener = { name = playerSelfLabel },
+                isFirstMeet = knowledge and knowledge.nameKnown ~= true,
+            })
+        end
+    end
     local landing = Landing.Build({
         context = conversationContext,
         channel = channel,
@@ -238,9 +280,24 @@ function Conversation.BuildSpec(traderID, actorID, options)
         end,
     })
 
-    landing.nodes.about_you = { npc = Choices.AboutYouPrompt(conversationContext), choices = aboutYouChoices }
+    local landingAnim = isInterceptedRendezvous and "thumbsup"
+        or (isWaitingRendezvous and "comehere"
+            or ((role == "guard" or role == "caravan_guard") and "salute" or "wavehi"))
+    if landing and landing.nodes and landing.nodes.landing then
+        landing.nodes.landing.portraitAnimation = landingAnim
+    end
+    landing.nodes.about_you = {
+        npc = Choices.AboutYouPrompt(conversationContext),
+        portraitAnimation = "shrug",
+        choices = function(liveCtx)
+            return Choices.BuildAboutYouSubmenu(liveCtx or conversationContext,
+                (type(liveCtx) == "table" and liveCtx.knowledge) or knowledge,
+                canonicalName, canonicalParts, canonicalFaction, options)
+        end,
+    }
     landing.nodes.identity_exchange = {
         npc = Choices.IdentityExchangePrompt(conversationContext),
+        portraitAnimation = "wavehi",
         choices = Choices.BuildIdentityExchange(conversationContext, knowledge, canonicalName, canonicalParts, options),
     }
     landing.nodes.rendezvous_confirm = {
@@ -283,6 +340,147 @@ function Conversation.BuildSpec(traderID, actorID, options)
             }
         end,
     }
+    landing.nodes.rendezvous_bid = {
+        npc = nil,
+        choices = function(liveCtx)
+            local dtClient = DTCommon and DTCommon.Client or nil
+            local bidInfo = (type(liveCtx) == "table" and liveCtx.pendingRendezvousBid)
+                or conversationContext.pendingRendezvousBid
+                or (dtClient and dtClient.RefusalIntel and dtClient.RefusalIntel[traderID])
+                or {}
+            local ask = math.max(25, math.floor(tonumber(bidInfo.currentAsk or bidInfo.startingBid) or 80))
+            local haggleTarget = math.max(25, math.floor((ask * 0.85) / 5 + 0.5) * 5)
+            local out = {
+                {
+                    id = "rv_bid_accept",
+                    text = string.format("Promise $%d cash on arrival", ask),
+                    utterance = string.format("Deal - I'll have $%d cash ready when you pull up.", ask),
+                    variant = "warning",
+                    next = "landing",
+                    suppressNextPrompt = true,
+                    order = 10,
+                    afterResponse = function()
+                        return dtClient and type(dtClient.SubmitRendezvousBid) == "function"
+                            and dtClient.SubmitRendezvousBid(traderID, { bidAmount = ask }) == true
+                    end,
+                },
+            }
+            if bidInfo.isOutbid ~= true and haggleTarget < ask then
+                out[#out + 1] = {
+                    id = "rv_bid_haggle",
+                    text = string.format("Haggle: how about $%d?", haggleTarget),
+                    utterance = string.format("Too steep - how about $%d cash when you get here?", haggleTarget),
+                    next = "rendezvous_bid",
+                    suppressNextPrompt = true,
+                    order = 15,
+                    afterResponse = function()
+                        return dtClient and type(dtClient.HaggleRendezvousBid) == "function"
+                            and dtClient.HaggleRendezvousBid(traderID, haggleTarget, 0.15) == true
+                    end,
+                }
+            end
+            if type(bidInfo.wantedItemLabel) == "string" and bidInfo.wantedItemLabel ~= "" and bidInfo.isOutbid ~= true then
+                out[#out + 1] = {
+                    id = "rv_bid_wanted",
+                    text = string.format("Promise %s instead", bidInfo.wantedItemLabel),
+                    utterance = string.format("Forget the cash - I've got %s waiting for you if you swing by.", bidInfo.wantedItemLabel),
+                    next = "landing",
+                    suppressNextPrompt = true,
+                    order = 20,
+                    afterResponse = function()
+                        return dtClient and type(dtClient.SubmitRendezvousBid) == "function"
+                            and dtClient.SubmitRendezvousBid(traderID, {
+                                useWantedItem = true,
+                                wantedItemSelector = bidInfo.wantedItemSelector,
+                                wantedItemLabel = bidInfo.wantedItemLabel,
+                            }) == true
+                    end,
+                }
+            end
+            if bidInfo.isOutbid == true then
+                local stepUp = ask + math.max(20, math.floor((ask * 0.15) / 5 + 0.5) * 5)
+                out[#out + 1] = {
+                    id = "rv_bid_raise",
+                    text = string.format("Bid higher ($%d)", stepUp),
+                    utterance = string.format("I'll raise it to $%d cash on arrival.", stepUp),
+                    next = "landing",
+                    suppressNextPrompt = true,
+                    order = 22,
+                    afterResponse = function()
+                        return dtClient and type(dtClient.SubmitRendezvousBid) == "function"
+                            and dtClient.SubmitRendezvousBid(traderID, { bidAmount = stepUp }) == true
+                    end,
+                }
+            end
+            out[#out + 1] = {
+                id = "rv_bid_cancel",
+                kind = "ui_utility",
+                isBackout = true,
+                text = bidInfo.isCounterOutbid == true and "Let the other buyer take them" or "Never mind - I'll catch you on the road",
+                utterance = "Never mind - I'll catch you on the road.",
+                next = "landing",
+                suppressNextPrompt = true,
+                order = 99,
+                afterResponse = bidInfo.isCounterOutbid == true and function()
+                    if dtClient and type(dtClient.DeclineRendezvousOutbid) == "function" then
+                        dtClient.DeclineRendezvousOutbid(traderID)
+                    end
+                    return false
+                end or nil,
+            }
+            return out
+        end,
+    }
+    landing.nodes.rendezvous_fee_settle = {
+        npc = nil,
+        choices = function()
+            local dtClient = DTCommon and DTCommon.Client or nil
+            local liveRec = Context.RecordFor(traderID) or record
+            local r = liveRec and liveRec.ca and liveRec.ca.route or {}
+            local feeDue = math.max(0, math.floor(tonumber(r.promisedFee) or 0))
+            return {
+                {
+                    id = "rv_fee_pay",
+                    text = feeDue > 0 and string.format("Hand over $%d cash", feeDue) or "Confirm promised goods",
+                    utterance = feeDue > 0 and string.format("Here's your $%d as promised.", feeDue) or "Got what I promised right here.",
+                    variant = "warning",
+                    next = "landing",
+                    suppressNextPrompt = true,
+                    order = 10,
+                    afterResponse = function()
+                        return dtClient and type(dtClient.SettleRendezvousFee) == "function"
+                            and dtClient.SettleRendezvousFee(traderID, { mode = effectiveMode, actorID = actorID }) == true
+                    end,
+                },
+                {
+                    id = "rv_fee_renege",
+                    text = "I don't have it on me...",
+                    utterance = "Look, I don't actually have the money on me.",
+                    variant = "danger",
+                    next = "landing",
+                    suppressNextPrompt = true,
+                    order = 20,
+                    afterResponse = function()
+                        return dtClient and type(dtClient.SettleRendezvousFee) == "function"
+                            and dtClient.SettleRendezvousFee(traderID, { reneged = true, mode = effectiveMode, actorID = actorID }) == true
+                    end,
+                },
+            }
+        end,
+    }
+    if needsFeeSettlement and landing.nodes.landing then
+        local origLandingChoices = landing.nodes.landing.choices
+        landing.nodes.landing.choices = function(liveCtx, session)
+            local liveRec = Context.RecordFor(traderID) or record
+            local r = liveRec and liveRec.ca and liveRec.ca.route or nil
+            local unpaid = type(r) == "table" and r.waiting == true and r.feePaid ~= true
+                and ((tonumber(r.promisedFee) or 0) > 0 or r.promisedItemSelector ~= nil)
+            if unpaid then
+                return landing.nodes.rendezvous_fee_settle.choices(liveCtx, session)
+            end
+            return type(origLandingChoices) == "function" and origLandingChoices(liveCtx, session) or (origLandingChoices or {})
+        end
+    end
 
     if channel.isRemote and channel.nearbyLive == true then
         landing.nodes.landing.npc = "I can literally see you holding that radio right over there. Walk over if you want to talk business."
@@ -354,7 +552,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
             liveKnow,
             { fallback = "Stranger" }
         )
-        local liveRole = Context.RoleFor(liveProj, options)
+        local liveRole = Context.RoleFor(liveProj, options, liveRecord, liveID)
         if leaderID ~= "" and liveID ~= leaderID and (liveRole == "trader" or liveRole == "member" or liveRole == "") then
             liveRole = "guard"
         end

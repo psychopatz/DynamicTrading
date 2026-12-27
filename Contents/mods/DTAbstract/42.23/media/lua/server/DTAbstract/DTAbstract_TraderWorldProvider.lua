@@ -274,6 +274,8 @@ if Providers then
         scoreDestination = Provider.scoreDestination,
         startMovement = Provider.startMovement,
         pollMovement = Provider.pollMovement,
+        haltRendezvousHere = Provider.haltRendezvousHere,
+        releaseRendezvous = Provider.releaseRendezvous,
         isConversationHeld = Provider.IsConversationHeld,
         reconcileRecord = Provider.reconcileRecord,
         getPosition = Provider.getPosition,

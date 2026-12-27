@@ -231,6 +231,11 @@ function Factory.Create(spec)
                 lastReason = presetReason
             else
                 plan.memberSpecs = memberPlan.memberSpecs
+                plan.memberRoles = {}
+                for mi = 1, #(memberPlan.memberSpecs or {}) do
+                    plan.memberRoles[mi] = (mi == 1) and "trader"
+                        or tostring(memberPlan.memberSpecs[mi].role or "guard")
+                end
                 if not registry:GetGroup(plan.groupID)
                     and actorsUnused(plan, actorRegistry)
                 then

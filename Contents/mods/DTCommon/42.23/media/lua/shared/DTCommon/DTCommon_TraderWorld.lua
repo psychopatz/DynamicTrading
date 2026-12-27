@@ -282,6 +282,20 @@ function World.Tick(force, now, options)
     if rv and type(rv.EvaluateAllExpiries) == "function" then
         rv.EvaluateAllExpiries(now)
     end
+    if rv and type(rv._contracts) == "table" and type(World.ResolvePendingRendezvousOutbid) == "function" then
+        local nowSec = (type(getTimestamp) == "function" and tonumber(getTimestamp()))
+            or (type(getTimeInMillis) == "function" and (tonumber(getTimeInMillis()) or 0) / 1000) or 0
+        if nowSec > 0 then
+            for _, c in pairs(rv._contracts) do
+                if type(c) == "table" and c.domain == "dynamic_trading"
+                    and type(c.pendingOutbid) == "table"
+                    and nowSec >= (tonumber(c.pendingOutbid.expiresAtSec) or 0)
+                then
+                    pcall(World.ResolvePendingRendezvousOutbid, c.targetID, nowSec)
+                end
+            end
+        end
+    end
     summary.reconciliation = World.ReconcileProviders()
     local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
     if sw and sw.ResourceUpkeep
@@ -395,9 +409,10 @@ if _rvMod and type(_rvMod.SubscribeOutcomes) == "function" and not World._rvOutc
         if outcomeKind == "wasted" then
             local isPartial = type(details) == "table" and details.partial == true
             if auth and type(auth.RecordAuthorizedEvent) == "function" and actorID then
-                local appDelta = isPartial and -4
-                    or ((details and details.reason == "no_show") and -10 or -8)
-                local respDelta = isPartial and -2 or -5
+                local appDelta = (type(details) == "table" and tonumber(details.approvalDelta))
+                    or (isPartial and -4 or ((details and details.reason == "no_show") and -10 or -8))
+                local respDelta = (type(details) == "table" and tonumber(details.respectDelta))
+                    or (isPartial and -2 or -5)
                 pcall(auth.RecordAuthorizedEvent, actorID, PsychopatzCore, {
                     targetKey = contract.playerKey, eventID = "dt:rv_wasted:" .. tostring(contract.contractID),
                     type = "trade.price_grievance", approvalDelta = appDelta,
@@ -422,12 +437,16 @@ if _rvMod and type(_rvMod.SubscribeOutcomes) == "function" and not World._rvOutc
         elseif auth and type(auth.RecordAuthorizedEvent) == "function" and actorID then
             local isGenerous = (type(details) == "table" and details.generous == true)
                 or contract.generous == true
+            local appDelta = (type(details) == "table" and tonumber(details.approvalDelta))
+                or (isGenerous and 6 or 3)
+            local respDelta = (type(details) == "table" and tonumber(details.respectDelta))
+                or (isGenerous and 4 or 2)
             pcall(auth.RecordAuthorizedEvent, actorID, PsychopatzCore, {
                 targetKey = contract.playerKey, eventID = "dt:rv_fulfilled:" .. tostring(contract.contractID),
                 type = "commercial_trade",
-                approvalDelta = isGenerous and 6 or 3,
-                respectDelta = isGenerous and 4 or 2,
-                familiarityDelta = isGenerous and 2 or 1,
+                approvalDelta = appDelta,
+                respectDelta = respDelta,
+                familiarityDelta = (type(details) == "table" and details.feeSettled == true) and 2 or (isGenerous and 2 or 1),
                 authority = "server", authorized = true, createdAt = at, worldAgeHours = at,
                 tags = { trade = true, rendezvous_fulfilled = true, dynamic_trading = true },
             })

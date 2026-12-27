@@ -801,7 +801,9 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "Some weather we're having.",
             "Core trader conversation uses the shared small-talk catalog")
         local function aboutChoiceByID(id)
-            for _, choice in ipairs(spec.nodes.about_you and spec.nodes.about_you.choices or {}) do
+            local raw = spec.nodes.about_you and spec.nodes.about_you.choices
+            local list = type(raw) == "function" and raw(spec.context) or (raw or {})
+            for _, choice in ipairs(list) do
                 if choice.id == id then return choice end
             end
             return nil

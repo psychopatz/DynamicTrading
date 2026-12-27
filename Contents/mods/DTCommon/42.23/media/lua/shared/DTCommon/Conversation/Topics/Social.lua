@@ -54,6 +54,11 @@ return function(TopicRegistry)
             "Windy",
         },
         choice = { id = "core.small_talk.weather", label = "Some weather we're having.", order = 60 },
+        choiceRepeat = {
+            scope = "pair",
+            oncePerDay = true,
+            autoRepeatReply = true,
+        },
         handler = function()
             local Topics = DTCommon and DTCommon.TraderConvoTopics
             return Topics and Topics.WeatherResponse() or "Clear skies for once."
@@ -75,6 +80,7 @@ return function(TopicRegistry)
             id = "dt.identity_occupation",
             subject = "IDENTITY_OCCUPATION",
             topic = "occupation",
+            knowledgeFacet = "occupation",
             priority = 96,
             utterances = {
                 "What do you do?",

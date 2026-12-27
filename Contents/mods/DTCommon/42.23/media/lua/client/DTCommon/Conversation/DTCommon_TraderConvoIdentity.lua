@@ -72,16 +72,34 @@ function Identity.RepeatAskReply(context, facetKey, value)
                 }).reply
             end
             return "I told you before, I'm with " .. value .. "."
+        elseif facetKey == "occupation" then
+            pcall(require, "PsychopatzCore/Dialogue/Social/repeat_topic")
+            local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
+            if dlg and type(dlg.HasPool) == "function" and dlg.HasPool("core.social.occupation_repeat") then
+                local rel = type(context) == "table" and type(context.relationship) == "table" and context.relationship or {}
+                local app = tonumber(rel.approval) or 0
+                local ff = (app <= -15 and "aversive") or (app >= 20 and "positive") or "neutral"
+                local line = dlg.Select("core.social.occupation_repeat", {
+                    actorID = context and context.actorID or "trader",
+                    feelingFamily = ff,
+                    bondClass = type(rel.bond) == "table" and rel.bond.class or nil,
+                    isEstranged = type(rel.bond) == "table" and rel.bond.estranged == true or false,
+                }, { role_label = value })
+                if type(line) == "string" and line ~= "" then return line end
+            end
+            return "Like I said earlier, I'm a " .. value .. "."
         elseif facetKey == "surname" then return "Already told you - my surname is " .. value .. "." end
         return "I already said most people call me " .. value .. "."
     elseif count == 2 then
         if facetKey == "identity" then return "Seriously? It's " .. value .. ". You already asked me that."
         elseif facetKey == "faction" then return "You've asked me twice now - " .. value .. ". Are you even listening?"
+        elseif facetKey == "occupation" then return "Still a " .. value .. ". You already asked what I do."
         elseif facetKey == "surname" then return "Again? It's " .. value .. ". Try to keep up." end
         return "Still " .. value .. ". You just asked me that."
     end
     if facetKey == "identity" then return "You don't even remember my name, do you? It's " .. value .. ". Stop asking."
     elseif facetKey == "faction" then return "How many times are you going to ask? " .. value .. ". Drop it already."
+    elseif facetKey == "occupation" then return "I'm a " .. value .. " - same as five minutes ago. Drop it already."
     elseif facetKey == "surname" then return "Do you remember anything I tell you? It's " .. value .. ". I'm not saying it again." end
     return "Forget it - if you can't remember " .. value .. " by now, stop asking."
 end
@@ -287,6 +305,11 @@ function Identity.DiscloseFacet(context, knowledge, subject, canonicalName, cano
             Identity.PublishKnowledgeSnapshot(context, knowledge)
             return "Most people call me " .. knowledge.knownNickname .. "."
         end
+        local rh = PsychopatzCore and PsychopatzCore.Conversation
+            and PsychopatzCore.Conversation.RepeatHistory or nil
+        if rh and type(rh.Commit) == "function" then
+            rh.Commit("dt:facet_none:nickname", { scope = "pair", maxUses = 1 }, context, "no_nickname")
+        end
         return "I don't really use a nickname."
     elseif subject == "IDENTITY_SURNAME" then
         if knowledge.surnameKnown == true and knowledge.knownSurname then
@@ -357,13 +380,19 @@ function Identity.DiscloseFacet(context, knowledge, subject, canonicalName, cano
             end
             return "I'm with " .. knowledge.factionName .. "."
         end
+        local rh = PsychopatzCore and PsychopatzCore.Conversation
+            and PsychopatzCore.Conversation.RepeatHistory or nil
+        if rh and type(rh.Commit) == "function" then
+            rh.Commit("dt:facet_none:faction", { scope = "pair", maxUses = 1 }, context, "no_faction")
+        end
         return "I don't belong to any group I can name."
     elseif subject == "IDENTITY_OCCUPATION" then
         local roleID = context and context.traderRole or "merchant"
-        if knowledge.roleKnown ~= true or not knowledge.knownRoleLabel then
-            TraderReferral.DiscloseOwnRole(context, knowledge, roleID)
-            Identity.PublishKnowledgeSnapshot(context, knowledge)
+        if knowledge.roleKnown == true and knowledge.knownRoleLabel and knowledge.knownRoleLabel ~= "" then
+            return Identity.RepeatAskReply(context, "occupation", knowledge.knownRoleLabel)
         end
+        TraderReferral.DiscloseOwnRole(context, knowledge, roleID)
+        Identity.PublishKnowledgeSnapshot(context, knowledge)
         return DialogueLines.OccupationReply(
             roleID, context and context.relationship, context and context.actorID,
             context and context.mode, context and context.signalInfo

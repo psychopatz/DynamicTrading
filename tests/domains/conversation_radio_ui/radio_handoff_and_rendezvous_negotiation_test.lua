@@ -489,6 +489,173 @@ T.suite("conversation_radio_ui.radio_handoff_and_rendezvous_negotiation", functi
         T.equal(okInPerson, true, "ValidateTradeAccess normalizes in_person -> nearby for abstract traders: " .. tostring(reasonInPerson))
         T.equal(seenModes[1], "nearby", "DTCommon normalizes in_person to nearby before adapter check")
 
+        -- 5. Server-authoritative Deal-First Haggle math & anti-arbitrage safety
+        local Haggle = require "DTCommon/DTCommon_HaggleService"
+        Haggle.ResetSession("trader_princess", "player:test")
+        local adjBuy, saveBuy = Haggle.ComputeDealAdjustment(200, 0, 0.15)
+        T.equal(adjBuy, 170, "ComputeDealAdjustment applies 15% buy discount ($200 -> $170)")
+        T.equal(saveBuy, 30, "ComputeDealAdjustment reports $30 savings")
+        local adjSell, bonusSell = Haggle.ComputeDealAdjustment(0, 100, 0.10)
+        T.equal(adjSell, -110, "ComputeDealAdjustment applies 10% sell payout bump ($100 -> $110)")
+        T.equal(bonusSell, 10, "ComputeDealAdjustment reports $10 bonus")
+        local adjArb, bonusArb = Haggle.ComputeDealAdjustment(100, 120, 0.25)
+        T.equal(bonusArb, 0, "mixed buy/sell payout caps bonus to 0 when sell >= buy*0.92")
+        T.equal(adjArb, -20, "mixed buy/sell preserves anti-arbitrage net")
+        -- ConsumeActiveDiscount clears activeDiscount after commit while preserving patience
+        local sess = Haggle.GetSession("trader_princess", "player:test", nil, { approval = 40, respect = 40 })
+        sess.activeDiscount = 0.12
+        sess.patience = 2
+        local consumed = Haggle.ConsumeActiveDiscount("trader_princess", "player:test")
+        T.equal(consumed, 0.12, "ConsumeActiveDiscount returns locked discount")
+        T.equal(Haggle.GetActiveDiscount("trader_princess", "player:test"), 0, "active discount cleared after trade commit")
+        T.equal(Haggle.GetStateSummary("trader_princess", "player:test").patience, 2, "patience persists across trades in visit")
+
+        -- 5b. Leverage-based Day-1 haggling, natural chat offer parser, and immersive dialogue (zero Patience X/Y)
+        Haggle.ResetSession("trader_princess", "player:day1")
+        local day1Wanted = Haggle.Attempt({
+            traderID = "trader_princess",
+            playerKey = "player:day1",
+            requestedDiscount = 0.08,
+            relationship = { approval = 0, respect = 0 },
+            wantedSellCount = 1,
+            wantedItemName = "Antibiotics",
+            buyTotal = 120,
+            sellTotal = 60,
+        })
+        T.equal(day1Wanted.outcome, "accepted", "Day-1 stranger bringing Wanted goods lands Fair 8% haggle")
+        T.equal(day1Wanted.reasonTag, "wanted", "reasonTag captures wanted leverage")
+        local pPct = Haggle.ParseChatOffer("can you knock 12% off?", { netTotal = 100 }, false)
+        T.equal(pPct.kind, "offer", "parses % offer")
+        T.equal(pPct.discount, 0.12, "parses exact 12% discount")
+        local pDollar = Haggle.ParseChatOffer("how about $80?", { netTotal = 100 }, false)
+        T.equal(pDollar.kind, "offer", "parses dollar offer")
+        T.equal(math.floor(pDollar.discount * 100 + 0.5), 20, "converts $80 on $100 net into 20% ask")
+        local pCounter = Haggle.ParseChatOffer("sounds fair", { netTotal = 100 }, true)
+        T.equal(pCounter.kind, "accept_counter", "accepts active counter-offer via chat")
+
+        local haggleReply = env.Lines.FormatHaggleReply(day1Wanted, { approval = 0 }, "h:wanted")
+        T.truthy(type(haggleReply) == "string" and #haggleReply > 10, "FormatHaggleReply returns grounded speech")
+        T.falsy(string.find(haggleReply, "Patience", 1, true) ~= nil, "haggle dialogue never leaks raw '(Patience X/Y)': " .. haggleReply)
+        local emptyReply = env.Lines.FormatHaggleReply({ outcome = "empty_counter" }, { approval = 0 }, "h:empty")
+        T.truthy(type(emptyReply) == "string" and #emptyReply > 10, "empty_counter reply asks player to queue items first")
+        local demeanorLbl = Haggle.DescribeDemeanor({ patience = 1, maxPatience = 3, lockedOut = false, activeDiscount = 0 })
+        T.equal(demeanorLbl, "Guarded", "patience=1 maps to diegetic Guarded demeanor")
+
+        -- 6. DT conversation landing nodes expose explicit portraitAnimation cues
+        --    and mid-route intercepted rendezvous uses dedicated RendezvousIntercept greeting!
+        local origPortraitSpec = CoreClient.GetPortraitSpec
+        CoreClient.GetPortraitSpec = function() return { isFemale = true } end
+        env.record.ca.route = {
+            active = true, waiting = true, kind = "rendezvous",
+            intercepted = true, distanceSaved = 240,
+            originalMinQuota = 60, minQuota = 30, quotaReduced = true,
+        }
+        local interceptSpec = env.Conversation.BuildSpec("trader_princess", "npc_princess", {
+            mode = "in_person",
+            role = "merchant",
+            allowRadioPickup = false,
+            roster = env.record.m,
+        })
+        env.record.ca.route = nil
+        local animSpec = env.Conversation.BuildSpec("trader_princess", "npc_princess", {
+            mode = "in_person",
+            role = "merchant",
+            allowRadioPickup = false,
+            roster = env.record.m,
+        })
+        CoreClient.GetPortraitSpec = origPortraitSpec
+        local intGreeting = tostring(interceptSpec and interceptSpec.nodes and interceptSpec.nodes.landing.npc or "")
+        T.truthy(string.find(intGreeting, "240", 1, true) ~= nil and string.find(intGreeting, "30", 1, true) ~= nil,
+            "intercepted rendezvous greeting cites 240m saved and reduced $30 quota: " .. intGreeting)
+        T.equal(interceptSpec.nodes.landing.portraitAnimation, "thumbsup",
+            "intercepted rendezvous uses thumbsup portrait gesture")
+        T.truthy(animSpec and animSpec.nodes and animSpec.nodes.landing.portraitAnimation ~= nil,
+            "landing node exposes portraitAnimation")
+        T.equal(animSpec.nodes.about_you.portraitAnimation, "shrug",
+            "about_you node exposes shrug animation")
+        T.equal(type(animSpec.nodes.about_you.choices), "function",
+            "about_you choices are lazy/live so disclosed facets vanish immediately")
+
+        -- 7. Live About You decluttering: known role removes "What do you do?",
+        --    and manually re-asking occupation yields grounded repeat reply.
+        local RepeatHistory = require "PsychopatzCore/Conversation/PsychopatzConversationRepeatHistory"
+        local DTChoices = require "DTCommon/Conversation/DTCommon_TraderConvoChoices"
+        local DTIdentity = require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
+        RepeatHistory.Reset()
+        local liveKnow = {
+            nameKnown = true, knownName = "Anna",
+            factionKnown = true, factionName = "Echo Creek Residents",
+            surnameKnown = true, knownSurname = "Hayes",
+            nicknameKnown = false, roleKnown = false,
+        }
+        local liveCtx = {
+            actorID = "npc_anna", traderID = "trader_princess", traderRole = "merchant",
+            characterUUID = "p_declutter", worldAgeHours = 24,
+            knowledge = liveKnow, roleKnown = false,
+        }
+        local subBefore = DTChoices.BuildAboutYouSubmenu(liveCtx, liveKnow, "Anna Hayes", { forename = "Anna", surname = "Hayes" }, { factionName = "Echo Creek Residents" }, {})
+        local hasJobBefore = false
+        for _, ch in ipairs(subBefore) do
+            if ch.id == "core.question.identity_occupation" then hasJobBefore = true end
+        end
+        T.equal(hasJobBefore, true, "What do you do? visible while roleKnown == false")
+        local origReqTopic = CoreClient.RequestActorKnowledgeTopic
+        CoreClient.RequestActorKnowledgeTopic = nil
+        local firstOcc = DTIdentity.DiscloseFacet(liveCtx, liveKnow, "IDENTITY_OCCUPATION", "Anna Hayes", { forename = "Anna" }, {})
+        T.truthy(type(firstOcc) == "string" and #firstOcc > 5, "first occupation disclosure returns role answer")
+        T.equal(liveKnow.roleKnown, true, "occupation disclosure marks roleKnown = true")
+        liveCtx.roleKnown = true
+        local repeatOcc = DTIdentity.DiscloseFacet(liveCtx, liveKnow, "IDENTITY_OCCUPATION", "Anna Hayes", { forename = "Anna" }, {})
+        T.truthy(type(repeatOcc) == "string" and repeatOcc ~= firstOcc, "re-asking occupation returns grounded repeat reply: " .. tostring(repeatOcc))
+        local noNick = DTIdentity.DiscloseFacet(liveCtx, liveKnow, "IDENTITY_NICKNAME", "Anna Hayes", { forename = "Anna" }, {})
+        CoreClient.RequestActorKnowledgeTopic = origReqTopic
+        T.truthy(string.find(tostring(noNick), "nickname", 1, true) ~= nil, "no-nickname disclosure replies cleanly")
+        T.equal(DTChoices.HasAboutYouFacets(liveCtx, liveKnow, "Anna Hayes", { forename = "Anna", surname = "Hayes" }, { factionName = "Echo Creek Residents" }, {}), false,
+            "once occupation known and no-nickname asked, About You has 0 remaining facets")
+
+        -- 8. Strict trader != settlement leader separation & refusal intel + persuasion button swap
+        local DTContext = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
+        local settlementLeaderRec = { ca = { actorID = "npc_trader_seat", worldRole = "resident" }, l = "npc_settlement_leader" }
+        T.equal(DTContext.RoleFor({ actorID = "npc_settlement_leader", role = "leader" }, nil, settlementLeaderRec, "npc_settlement_leader"),
+            "leader", "settlement leader stays 'leader' and is NEVER promoted to trader")
+        T.equal(DTContext.RoleFor({ actorID = "npc_trader_seat", role = "leader" }, nil, settlementLeaderRec, "npc_trader_seat"),
+            "trader", "bound merchant seat normalizes legacy 'leader' fallback to 'trader'")
+
+        -- Refusal intel formats location, destination, and cash-on-arrival starting bid cleanly
+        local refWithIntel = env.Lines.RendezvousRefuse("low_trust", { approval = 0 }, "t:intel", {
+            currentLocation = "just east of Muldraugh",
+            destinationName = "Rosewood Outpost",
+            canBid = true,
+            startingBid = 120,
+            wantedItemLabel = "Antibiotics",
+        })
+        T.truthy(string.find(refWithIntel, "Muldraugh", 1, true) ~= nil
+            and string.find(refWithIntel, "Rosewood Outpost", 1, true) ~= nil
+            and string.find(refWithIntel, "$120", 1, true) ~= nil
+            and string.find(refWithIntel, "Antibiotics", 1, true) ~= nil,
+            "refusal discloses location, destination, $120 cash ask, and wanted item: " .. tostring(refWithIntel))
+
+        -- Refusal hides "Can you head my way to trade?" via RepeatHistory and swaps to Persuade button
+        RepeatHistory.Commit("dt:rv_refused", { scope = "pair", cooldownHours = 12 }, { actorID = "npc_princess", characterUUID = "local" }, "low_trust")
+        DTCommon.Client.RefusalIntel = DTCommon.Client.RefusalIntel or {}
+        DTCommon.Client.RefusalIntel["trader_princess"] = { canBid = true, startingBid = 120, currentAsk = 120, isOutbid = false }
+        local radioSpec = env.Conversation.BuildSpec("trader_princess", "npc_princess", {
+            mode = "radio", role = "merchant", allowRadioPickup = false, roster = env.record.m,
+        })
+        local radioChoices = type(radioSpec.nodes.landing.choices) == "function"
+            and radioSpec.nodes.landing.choices(radioSpec.context) or radioSpec.nodes.landing.choices
+        local sawSummon, sawPersuade = false, false
+        for _, ch in ipairs(radioChoices or {}) do
+            if ch.id == "summon_trader" then sawSummon = true end
+            if ch.id == "persuade_rendezvous_bid" then sawPersuade = true end
+        end
+        T.equal(sawSummon, false, "denied summon button is hidden after refusal")
+        T.equal(sawPersuade, true, "persuade with cash button replaces denied summon")
+        local bidChoices = radioSpec.nodes.rendezvous_bid.choices(radioSpec.context)
+        T.truthy(#bidChoices >= 3, "rendezvous_bid inline node exposes Promise, Haggle, and Cancel pills")
+        DTCommon.Client.RefusalIntel["trader_princess"] = nil
+        RepeatHistory.Reset()
+
         MapTracking.ResetForTests()
     end)
 end)

@@ -332,6 +332,7 @@ function Policy.BuildPolicy(traderID, defaultContext)
                 action = response.action,
                 response = {
                     text = response.text,
+                    portraitAnimation = response.portraitAnimation,
                     performance = perfMeta,
                 },
                 diagnostics = {
@@ -366,7 +367,7 @@ function Policy.ContextFor(traderID, actorID, name, projection, record, options,
         identity = Context.IdentityParts(projection, record, name)
     end
     local ca = record and record.ca or {}
-    local role = Context.RoleFor(projection, options)
+    local role = Context.RoleFor(projection, options, record, actorID)
     local capabilities = {}
     if Context.CanTrade(projection, role) then
         capabilities[DTCommon.TRADE_CAPABILITY or "DT.trade"] = true

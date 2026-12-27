@@ -3,6 +3,35 @@
 
 local OWNER = "DynamicTrading"
 
+local function marketRevisionKey(ctx)
+    local mSvc = rawget(DTCommon, "SettlementMarket")
+    if not mSvc then return nil end
+    local sid = type(ctx) == "table" and (ctx.settlementID or ctx.currentSettlementID) or nil
+    if sid and type(mSvc.Get) == "function" then
+        local m = mSvc.Get(sid)
+        if type(m) == "table" and m.revision ~= nil then
+            return tostring(sid) .. ":" .. tostring(m.revision)
+        end
+    end
+    local ms = rawget(_G, "MarketSense")
+    if ms and type(ms.GetPricingRevision) == "function" then
+        local ok, rev = pcall(ms.GetPricingRevision)
+        if ok and rev ~= nil then return "ms:" .. tostring(rev) end
+    end
+    return nil
+end
+
+local function latestGossipKey()
+    local gossip = PsychopatzCore and PsychopatzCore.Gossip or nil
+    if gossip and type(gossip.GetRecent) == "function" then
+        local recent = gossip.GetRecent({ limit = 1 })
+        if type(recent) == "table" and recent[1] then
+            return tostring(recent[1].id or recent[1].createdAt or "")
+        end
+    end
+    return nil
+end
+
 return function(TopicRegistry)
     local P = TopicRegistry.PRIORITY or { TOPIC = 90 }
     TopicRegistry.Register({
@@ -27,6 +56,12 @@ return function(TopicRegistry)
             "Shortage",
         },
         choice = { id = "core.small_talk.market_rumors", label = "How's the market looking?", order = 65 },
+        choiceRepeat = {
+            scope = "pair",
+            cooldownHours = 24,
+            invalidateKey = marketRevisionKey,
+            autoRepeatReply = true,
+        },
         handler = function(ctx)
             local Topics = DTCommon and DTCommon.TraderConvoTopics
             return Topics and Topics.MarketRumorResponse(ctx.traderID, ctx)
@@ -56,6 +91,12 @@ return function(TopicRegistry)
             "Commercial news",
             "What's the news",
         },
+        choiceRepeat = {
+            scope = "pair",
+            oncePerDay = true,
+            invalidateKey = latestGossipKey,
+            autoRepeatReply = true,
+        },
         handler = function(ctx)
             local Topics = DTCommon and DTCommon.TraderConvoTopics
             return Topics and Topics.NewsResponse(ctx.traderID)
@@ -78,6 +119,11 @@ return function(TopicRegistry)
             "Tell me a story",
             "Caravan stories",
             "Travel story",
+        },
+        choiceRepeat = {
+            scope = "pair",
+            cooldownDays = 3,
+            autoRepeatReply = true,
         },
         handler = function(ctx)
             local rel = type(ctx.relationship) == "table" and ctx.relationship or {}

@@ -55,38 +55,86 @@ function Choices.IdentityExchangePrompt(context)
     return "Who's asking? Tell me your name first."
 end
 
+local function getRepeatHistory()
+    local conv = PsychopatzCore and PsychopatzCore.Conversation or nil
+    if conv and type(conv.RepeatHistory) == "table" then return conv.RepeatHistory end
+    local ok, mod = pcall(require, "PsychopatzCore/Conversation/PsychopatzConversationRepeatHistory")
+    return (ok and type(mod) == "table") and mod or nil
+end
+
+local function marketRevisionInvalidateKey(ctx)
+    local mSvc = rawget(DTCommon, "SettlementMarket")
+    if not mSvc then return nil end
+    local sid = type(ctx) == "table" and (ctx.settlementID or ctx.currentSettlementID) or nil
+    if sid and type(mSvc.Get) == "function" then
+        local m = mSvc.Get(sid)
+        if type(m) == "table" and m.revision ~= nil then
+            return tostring(sid) .. ":" .. tostring(m.revision)
+        end
+    end
+    return nil
+end
+
+local function latestGossipInvalidateKey()
+    local gossip = PsychopatzCore and PsychopatzCore.Gossip or nil
+    if gossip and type(gossip.GetRecent) == "function" then
+        local recent = gossip.GetRecent({ limit = 1 })
+        if type(recent) == "table" and recent[1] then
+            return tostring(recent[1].id or recent[1].createdAt or "")
+        end
+    end
+    return nil
+end
+
+local FACET_NONE_SUBJECT = {
+    IDENTITY_NICKNAME = "dt:facet_none:nickname",
+    IDENTITY_FACTION = "dt:facet_none:faction",
+}
+
 function Choices.BuildAboutYouSubmenu(context, knowledge, canonicalName, canonicalParts, canonicalFaction, options)
     options = type(options) == "table" and options or {}
+    local liveCtx = type(context) == "table" and context or {}
+    local know = (type(liveCtx.knowledge) == "table" and liveCtx.knowledge) or knowledge or {}
+    local rh = getRepeatHistory()
     local choices = {}
-    local definitions = SemanticFoundation.GetStaticSuggestions(context)
+    local definitions = SemanticFoundation.GetStaticSuggestions(liveCtx)
     for _, definition in ipairs(definitions or {}) do
         local subject = tostring(definition.subject or "")
         local order = ABOUT_YOU_SUBMENU_ORDER[subject]
         if order then
-            choices[#choices + 1] = {
-                id = "core." .. tostring(definition.id),
-                text = definition.utteranceFallback or definition.labelFallback or definition.id,
-                next = "about_you",
-                suppressNextPrompt = true,
-                response = function()
-                    return Identity.DiscloseFacet(context, context.knowledge or knowledge, subject,
-                        canonicalName, canonicalParts, canonicalFaction)
-                end,
-                order = order,
-            }
+            local noneSubj = FACET_NONE_SUBJECT[subject]
+            local hiddenByNone = noneSubj and rh and type(rh.Check) == "function"
+                and (not rh.Check(noneSubj, { scope = "pair", maxUses = 1 }, liveCtx))
+            if not hiddenByNone then
+                choices[#choices + 1] = {
+                    id = "core." .. tostring(definition.id),
+                    text = definition.utteranceFallback or definition.labelFallback or definition.id,
+                    next = "about_you",
+                    suppressNextPrompt = true,
+                    response = function()
+                        return Identity.DiscloseFacet(liveCtx, liveCtx.knowledge or know, subject,
+                            canonicalName, canonicalParts, canonicalFaction)
+                    end,
+                    order = order,
+                }
+            end
         end
     end
-    choices[#choices + 1] = {
-        id = "core.question.identity_occupation",
-        text = "What do you do?",
-        next = "about_you",
-        suppressNextPrompt = true,
-        response = function()
-            return Identity.DiscloseFacet(context, context.knowledge or knowledge, "IDENTITY_OCCUPATION",
-                canonicalName, canonicalParts, canonicalFaction)
-        end,
-        order = ABOUT_YOU_SUBMENU_ORDER.IDENTITY_OCCUPATION,
-    }
+    local roleKnown = (liveCtx.roleKnown == true) or (know.roleKnown == true)
+        or (type(know.knownRoleLabel) == "string" and know.knownRoleLabel ~= "")
+    if not roleKnown then
+        choices[#choices + 1] = {
+            id = "core.question.identity_occupation",
+            text = "What do you do?",
+            next = "about_you",
+            suppressNextPrompt = true,
+            response = function()
+                return Identity.DiscloseFacet(liveCtx, liveCtx.knowledge or know, "IDENTITY_OCCUPATION",
+                    canonicalName, canonicalParts, canonicalFaction)
+            end,
+            order = ABOUT_YOU_SUBMENU_ORDER.IDENTITY_OCCUPATION,
+        }
+    end
     if options.hideBackout ~= true and options.allowBackout ~= false then
         choices[#choices + 1] = {
             id = "about_you_back",
@@ -100,6 +148,16 @@ function Choices.BuildAboutYouSubmenu(context, knowledge, canonicalName, canonic
         }
     end
     return choices
+end
+
+function Choices.HasAboutYouFacets(context, knowledge, canonicalName, canonicalParts, canonicalFaction, options)
+    local list = Choices.BuildAboutYouSubmenu(context, knowledge, canonicalName, canonicalParts, canonicalFaction, options)
+    for i = 1, #list do
+        if list[i] and list[i].isBackout ~= true then
+            return true
+        end
+    end
+    return false
 end
 
 function Choices.BuildIdentityExchange(context, knowledge, canonicalName, canonicalParts, options)
@@ -206,7 +264,7 @@ function Choices.BuildActionChoice(action, params)
                     core.CloseInline("trade_opened")
                 end
                 if core and type(core.Suspend) == "function" and core.instance then
-                    core.Suspend({ keepHistory = true })
+                    core.Suspend({ keepHistory = false })
                 end
                 local client = DTCommon and DTCommon.Client
                 if client and type(client.OpenTrader) == "function" then
@@ -249,10 +307,20 @@ function Choices.BuildActionChoice(action, params)
         }
     end
     if action.id == (DTCommon.RUMORS_ACTION_ID or "DT.rumors") then
+        local rh = getRepeatHistory()
+        local pol = { scope = "pair", oncePerDay = true, invalidateKey = latestGossipInvalidateKey }
+        if rh and type(rh.Check) == "function" and not rh.Check("topic:dt.rumors", pol, conversationContext) then
+            return nil
+        end
         return {
             id = action.id,
             text = "Any road news?",
-            response = function() return Topics.NewsResponse(traderID) end,
+            response = function()
+                if rh and type(rh.Commit) == "function" then
+                    rh.Commit("topic:dt.rumors", pol, conversationContext, "RUMORS_RECEIVED")
+                end
+                return Topics.NewsResponse(traderID)
+            end,
         }
     end
     return {
@@ -286,13 +354,32 @@ function Choices.BuildLandingChoices(liveCtx, params)
             next = "identity_exchange",
             order = 15,
         }
-    elseif params.hasAboutYouFacets then
+    elseif Choices.HasAboutYouFacets(ctx, know, params.canonicalName, params.canonicalParts, params.canonicalFaction, params.aboutYouOptions) then
         choices[#choices + 1] = {
             id = "about_you",
             text = "Tell me about yourself.",
             next = "about_you",
             order = 15,
         }
+    end
+
+    -- Living memory / world-fact hook follow-up chip (deduplicated via RepeatHistory)
+    if type(ctx.activeConvoHook) == "table" then
+        local hooksMod = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.ConvoHooks or nil
+        if hooksMod and type(hooksMod.BuildFollowUpChoice) == "function" then
+            local chip = hooksMod.BuildFollowUpChoice({ ctx.activeConvoHook })
+            if type(chip) == "table" then
+                chip.next = "landing"
+                chip.suppressNextPrompt = true
+                chip.order = 12
+                chip.response = function()
+                    local res = hooksMod.TryDispatch(ctx, { rawText = chip.utterance or chip.text })
+                    return type(res) == "table" and res.text or nil
+                end
+                choices[#choices + 1] = chip
+            end
+        end
     end
 
     if not nameKnown and not roleKnown then
@@ -456,28 +543,50 @@ function Choices.BuildLandingChoices(liveCtx, params)
                 end,
             })
         end
-        choices[#choices + 1] = {
-            id = "dt.story.market_talk",
-            text = "How's the market looking out on the roads?",
-            utterance = "How's the market looking out on the roads?",
-            log = false,
-            suppressNextPrompt = true,
-            action = function(_, source, sessionObj)
-                openTraderStory("dt.trader.market_negotiation", sessionObj or source)
-            end,
-            order = 46,
+        local rh = getRepeatHistory()
+        local marketStoryPol = {
+            scope = "pair",
+            cooldownHours = 48,
+            subjectID = "story:dt.trader.market_negotiation",
+            invalidateKey = marketRevisionInvalidateKey,
         }
-        choices[#choices + 1] = {
-            id = "dt.story.road_checkin",
-            text = "How are you holding up out there?",
-            utterance = "How are you holding up out there?",
-            log = false,
-            suppressNextPrompt = true,
-            action = function(_, source, sessionObj)
-                openTraderStory("core.social.bond_checkin", sessionObj or source)
-            end,
-            order = 47,
+        local checkinStoryPol = {
+            scope = "pair",
+            cooldownDays = 3,
+            subjectID = "story:core.social.bond_checkin",
         }
+        if not rh or rh.Check(marketStoryPol.subjectID, marketStoryPol, ctx) then
+            choices[#choices + 1] = {
+                id = "dt.story.market_talk",
+                text = "How's the market looking out on the roads?",
+                utterance = "How's the market looking out on the roads?",
+                log = false,
+                suppressNextPrompt = true,
+                action = function(_, source, sessionObj)
+                    if rh and type(rh.Commit) == "function" then
+                        rh.Commit(marketStoryPol.subjectID, marketStoryPol, ctx, "opened")
+                    end
+                    openTraderStory("dt.trader.market_negotiation", sessionObj or source)
+                end,
+                order = 46,
+            }
+        end
+        if not rh or rh.Check(checkinStoryPol.subjectID, checkinStoryPol, ctx) then
+            choices[#choices + 1] = {
+                id = "dt.story.road_checkin",
+                text = "How are you holding up out there?",
+                utterance = "How are you holding up out there?",
+                log = false,
+                suppressNextPrompt = true,
+                action = function(_, source, sessionObj)
+                    if rh and type(rh.Commit) == "function" then
+                        rh.Commit(checkinStoryPol.subjectID, checkinStoryPol, ctx, "opened")
+                    end
+                    openTraderStory("core.social.bond_checkin", sessionObj or source)
+                end,
+                order = 47,
+            }
+        end
     end
 
     if not isGuardSpeaker then
@@ -499,27 +608,52 @@ function Choices.BuildLandingChoices(liveCtx, params)
                 end,
                 order = 14,
             }
-            local summonAvailable = (not enRoute) and (not waitingRv)
-            local summonLabel = waitingRv and "Waiting at your coordinates"
-                or (enRoute and "Heading your way (en route)"
-                    or "Can you head my way to trade?")
-            choices[#choices + 1] = {
-                id = "summon_trader",
-                text = summonLabel,
-                utterance = "Can you head my way to trade?",
-                variant = summonAvailable and "warning" or nil,
-                enabled = summonAvailable,
-                tooltip = waitingRv and "Already arrived at your rendezvous point - go meet them to trade."
-                    or (enRoute and "Already travelling to your coordinates - check your World Map for their route." or nil),
-                next = "landing",
-                suppressNextPrompt = true,
-                response = "Checking my map for your coordinates...",
-                afterResponse = function()
-                    return Topics.DispatchRendezvousQuote(traderID) == true
-                end,
-                order = 15,
-            }
-            if enRoute then
+            local dtClient = DTCommon and DTCommon.Client or nil
+            local intel = (type(ctx.pendingRendezvousBid) == "table" and ctx.pendingRendezvousBid)
+                or (dtClient and type(dtClient.RefusalIntel) == "table" and dtClient.RefusalIntel[traderID])
+                or nil
+            local rhRv = getRepeatHistory()
+            local summonRefusedRecently = rhRv and type(rhRv.Check) == "function"
+                and (not rhRv.Check("dt:rv_refused", { scope = "pair", cooldownHours = 12 }, ctx))
+            local summonAvailable = (not enRoute) and (not waitingRv) and (not summonRefusedRecently)
+            if intel and intel.canBid == true and (not waitingRv) and ((not enRoute) or intel.isOutbid == true) then
+                local askAmt = math.max(25, math.floor(tonumber(intel.currentAsk or intel.startingBid) or 60))
+                local bidLabel = intel.isCounterOutbid == true
+                    and string.format("Counter-bid ($%d+)", askAmt)
+                    or (intel.isOutbid == true
+                        and string.format("Outbid rival buyer ($%d+)", askAmt)
+                        or string.format("Persuade with cash ($%d)", askAmt))
+                choices[#choices + 1] = {
+                    id = "persuade_rendezvous_bid",
+                    text = bidLabel,
+                    utterance = "What'll it take to get you over here?",
+                    variant = "warning",
+                    next = "rendezvous_bid",
+                    suppressNextPrompt = true,
+                    order = 15,
+                }
+            elseif not summonRefusedRecently or enRoute or waitingRv then
+                local summonLabel = waitingRv and "Waiting at your coordinates"
+                    or (enRoute and "Heading your way (en route)"
+                        or "Can you head my way to trade?")
+                choices[#choices + 1] = {
+                    id = "summon_trader",
+                    text = summonLabel,
+                    utterance = "Can you head my way to trade?",
+                    variant = summonAvailable and "warning" or nil,
+                    enabled = summonAvailable,
+                    tooltip = waitingRv and "Already arrived at your rendezvous point - go meet them to trade."
+                        or (enRoute and "Already travelling to your coordinates - check your World Map for their route." or nil),
+                    next = "landing",
+                    suppressNextPrompt = true,
+                    response = "Checking my map for your coordinates...",
+                    afterResponse = function()
+                        return Topics.DispatchRendezvousQuote(traderID) == true
+                    end,
+                    order = 15,
+                }
+            end
+            if enRoute and not waitingRv then
                 choices[#choices + 1] = {
                     id = "cancel_rendezvous",
                     text = "Call it off - don't head my way after all.",
@@ -527,55 +661,6 @@ function Choices.BuildLandingChoices(liveCtx, params)
                     tooltip = "Politely cancel the detour before they arrive (avoids wasting their time).",
                     response = function() return Topics.CancelRendezvous(traderID) end,
                     order = 16,
-                }
-            end
-        end
-        -- Gamified haggle choices: hovering highlights live green acceptance
-        -- zones on Core's unified 2D Relationship Graph.
-        local haggleSvc = rawget(DTCommon, "Haggle")
-        if not haggleSvc then
-            local okH, loadedH = pcall(require, "DTCommon/DTCommon_HaggleService")
-            if okH and type(loadedH) == "table" then haggleSvc = loadedH end
-        end
-        if mode ~= "radio" and haggleSvc and type(haggleSvc.Attempt) == "function" then
-            local traderTraits = (liveRec and (liveRec.traits or (liveRec.ca and liveRec.ca.traits))) or nil
-            local haggleOptions = {
-                { id = "dt.haggle.fair", text = "[Haggle] Any chance you can knock 8 percent off?", discount = 0.08, order = 67 },
-                { id = "dt.haggle.bold", text = "[Haggle] Give me 20 percent off and we've got a deal.", discount = 0.20, order = 68 },
-                { id = "dt.haggle.greedy", text = "[Haggle] Cut 35 percent off that price.", discount = 0.35, order = 69 },
-            }
-            for hi = 1, #haggleOptions do
-                local opt = haggleOptions[hi]
-                local reqID, reqCtx = haggleSvc.BuildGraphContext(opt.discount, traderTraits, nil, nil)
-                choices[#choices + 1] = {
-                    id = opt.id,
-                    text = opt.text,
-                    requirement = reqID,
-                    requirementContext = reqCtx,
-                    response = function()
-                        local res = haggleSvc.Attempt({
-                            traderID = traderID,
-                            playerKey = "player:local",
-                            requestedDiscount = opt.discount,
-                            traderTraits = traderTraits,
-                            relationship = relationship,
-                            settlementID = liveRec and liveRec.ca and liveRec.ca.currentSettlementID or nil,
-                        })
-                        if not res then return "Not interested right now." end
-                        if res.outcome == "accepted" then
-                            return string.format("Deal - I'll knock %d%% off. (Patience %d/%d)",
-                                math.floor(res.discount * 100), res.patience, res.maxPatience)
-                        elseif res.outcome == "counter" then
-                            return string.format("Too steep. Best I can do is %d%% off. (Patience %d/%d)",
-                                math.floor(res.counterDiscount * 100), res.patience, res.maxPatience)
-                        elseif res.outcome == "walked_away" then
-                            return "Enough. We're done haggling for now."
-                        elseif res.outcome == "locked" then
-                            return "I already told you - price is final today."
-                        end
-                        return string.format("No chance. (Patience %d/%d)", res.patience, res.maxPatience)
-                    end,
-                    order = opt.order,
                 }
             end
         end

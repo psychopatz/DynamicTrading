@@ -246,6 +246,13 @@ local function handleConversationAccess(player, args)
         reason = "conversation_mode_invalid"
     end
 
+    if accepted == true and (mode == "physical" or mode == "nearby" or mode == "in_person") then
+        local tw = DTCommon and DTCommon.TraderWorld or nil
+        if tw and type(tw.InterceptRendezvous) == "function" then
+            pcall(tw.InterceptRendezvous, traderID, player)
+        end
+    end
+
     send(player, "ConversationAccessResult", {
         accepted = accepted == true,
         requestID = requestID,
