@@ -744,9 +744,20 @@ local function onServerCommand(module, command, args)
             end
             local host = activeConversationHost()
             if host and host.session then
-                local reasonText = (tostring(args.reason or "") == "access_denied" or tostring(args.reason or "") == "merchant_not_present")
-                    and "Step a little closer if you want to look through my packs."
-                    or ("Can't open trade right now (" .. tostring(args.reason or "unavailable"):gsub("_", " ") .. ").")
+                local reasonCode = tostring(args.reason or "")
+                local reasonText
+                if reasonCode == "trader_hostile_cutoff" then
+                    local Lines = DTCommon and DTCommon.TraderDialogueLines or nil
+                    if Lines and type(Lines.TradeCutoffRefusal) == "function" then
+                        reasonText = Lines.TradeCutoffRefusal(traderID)
+                    else
+                        reasonText = "We're done trading until you make things right."
+                    end
+                elseif reasonCode == "access_denied" or reasonCode == "merchant_not_present" then
+                    reasonText = "Step a little closer if you want to look through my packs."
+                else
+                    reasonText = "Can't open trade right now (" .. (reasonCode ~= "" and reasonCode or "unavailable"):gsub("_", " ") .. ")."
+                end
                 if type(host.session.queueMessage) == "function" then
                     host.session:queueMessage("npc", { text = reasonText, fallback = reasonText })
                 elseif type(host.session.append) == "function" then

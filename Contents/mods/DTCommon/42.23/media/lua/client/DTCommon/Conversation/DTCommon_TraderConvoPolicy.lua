@@ -11,6 +11,8 @@ local TopicRegistry = require "PsychopatzCore/ConvoEngine/TopicRegistry"
 local SocialNLU = require "PsychopatzCore/ConvoEngine/NLU/Social/PsychopatzSocialNLU"
 local SocialActRegistry = require "PsychopatzCore/ConvoEngine/Social/SocialActRegistry"
 local Channel = require "PsychopatzCore/Conversation/PsychopatzConversationChannel"
+local GiftOffer = require "PsychopatzCore/Actors/PsychopatzGiftOffer"
+local ItemMatcher = require "PsychopatzCore/Inventory/PsychopatzInventoryItemMatcher"
 local DialogueLines = require "DTCommon/DTCommon_TraderDialogueLines"
 local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
@@ -236,6 +238,67 @@ function Policy.ResponseFor(traderID, ir, context)
         end
         return { text = "Good to meet you, " .. introducedName .. ".", branch = "PLAYER_INTRODUCED" }
     end
+    -- 2. Unified spoken gift offers (single-recipient active speaker, strictly face-to-face)
+    local rawText = tostring((context and context.rawText) or (ir and ir.rawText) or "")
+    local compound = (rawText ~= "" and string.find(rawText, ",", 1, true) ~= nil)
+        and GiftOffer.ParseCompound(rawText, nil, context) or nil
+    local giftClass = (compound and compound.classification) or GiftOffer.Classify(ir)
+    if giftClass then
+        local channel = Channel.Resolve({ mode = mode, signalInfo = sigInfo })
+        local actorID = tostring(context and context.actorID or traderID or "")
+        if not Channel.HasCapability(channel, "physicalGift") then
+            return {
+                text = Channel.WrapDelivery(
+                    "Can't hand things through a radio - hold onto it until we meet up.",
+                    channel, actorID),
+                branch = "GIFT_RADIO_BLOCKED",
+            }
+        end
+        if giftClass.kind == "selection" then
+            return {
+                text = giftClass.isPeaceOffering
+                    and "Alright - show me what you're offering."
+                    or "What have you got?",
+                branch = "GIFT_PICKER",
+                nextNode = "gift_offer",
+            }
+        end
+        local player = (context and context.player)
+            or (type(getSpecificPlayer) == "function" and getSpecificPlayer(0) or nil)
+        local match = player and ItemMatcher.Match(player, giftClass.query) or { status = "not_found" }
+        if match.status == "matched" then
+            local socialClient = PsychopatzCore and PsychopatzCore.ActorSocialClient or nil
+            if socialClient and type(socialClient.SubmitGiftOffer) == "function" and actorID ~= "" then
+                local accepted = socialClient.SubmitGiftOffer(actorID, match.fullType, {
+                    itemID = match.itemID,
+                    quantity = giftClass.quantity,
+                    isPeaceOffering = giftClass.isPeaceOffering == true,
+                    apologyTopic = giftClass.apologyTopic,
+                    mode = mode,
+                    medium = channel.medium,
+                    signalQuality = channel.signalQuality,
+                    actorRole = context and context.traderRole,
+                    sourceActorID = context and context.sourceActorID,
+                })
+                if accepted == true then
+                    return { text = nil, branch = "GIFT_SUBMITTED" }
+                end
+            end
+            return { text = "Appreciate it.", branch = "GIFT_SUBMITTED" }
+        elseif match.status == "ambiguous" then
+            return {
+                text = "Which one did you mean? Pick it from your pack.",
+                branch = "GIFT_AMBIGUOUS",
+                nextNode = "gift_offer",
+            }
+        else
+            return {
+                text = "Doesn't look like you've got any " .. tostring(giftClass.query or "of that") .. " on you.",
+                branch = "GIFT_NOT_FOUND",
+            }
+        end
+    end
+
     local socialAct = SocialActRegistry and SocialActRegistry.ResolveFromIR
         and SocialActRegistry.ResolveFromIR(ir) or nil
     if socialAct then
@@ -245,6 +308,9 @@ function Policy.ResponseFor(traderID, ir, context)
         local actorID = tostring(context and context.actorID or traderID or "")
         local socialClient = PsychopatzCore and PsychopatzCore.ActorSocialClient or nil
         if socialClient and type(socialClient.SubmitSocialAct) == "function" and actorID ~= "" then
+            local apTopic = (type(ir and ir.extensions) == "table" and ir.extensions.apologyTopic)
+                or (type(ir and ir.slots) == "table" and ir.slots.apologyTopic and ir.slots.apologyTopic.value)
+                or nil
             local accepted = socialClient.SubmitSocialAct(actorID, socialAct.id, {
                 mode = mode,
                 medium = channel.medium,
@@ -252,6 +318,8 @@ function Policy.ResponseFor(traderID, ir, context)
                 actorRole = context and context.traderRole,
                 voiceRegister = (context and context.traderRole == "guard") and "tactical" or "mercantile",
                 sourceActorID = context and context.sourceActorID,
+                apologyTopic = apTopic,
+                rawText = rawText ~= "" and rawText or nil,
             })
             if accepted == true then
                 return { text = nil, branch = "SOCIAL_ACT_" .. socialAct.id }

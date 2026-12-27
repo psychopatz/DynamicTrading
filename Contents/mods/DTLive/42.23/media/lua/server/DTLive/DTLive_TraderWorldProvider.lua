@@ -471,14 +471,53 @@ function Provider.onSocialEscalation(traderID, record, player, outcome, now)
 
     local reg = PNC and PNC.Registry or nil
     if outcome == "aggro" and reg and type(reg.Get) == "function" then
+        local pKey = (PNC.PlayerCharacters and type(PNC.PlayerCharacters.GetEntityKey) == "function" and player)
+            and PNC.PlayerCharacters.GetEntityKey(player) or "player:local"
+        local atHours = worldAge(now)
+        local relSvc = PNC and PNC.Relationships or nil
         local escalated = 0
         for i = 1, #memberIDs do
             local npcRec = reg.Get(memberIDs[i])
             if type(npcRec) == "table" and npcRec.alive ~= false then
-                npcRec.hostility = type(npcRec.hostility) == "table" and npcRec.hostility or {}
-                npcRec.hostility.mode = "hostile_any_player"
-                npcRec.hostility.attackPlayers = true
-                npcRec.tacticalClass = "hostile"
+                -- Directed per-player personal hostility (STATE_ENEMY / personal_enemy_intent)
+                -- rather than global tacticalClass="hostile" / hostile_any_player, so unrelated
+                -- co-op players are never attacked and standing can cleanly reconcile.
+                if relSvc and type(relSvc.ApplyEventMutation) == "function" then
+                    pcall(relSvc.ApplyEventMutation, npcRec.id, pKey, {
+                        eventID = "dt:aggro:" .. tostring(npcRec.id) .. ":" .. tostring(math.floor(atHours * 1000)),
+                        worldAgeHours = atHours,
+                        interactionType = "social_aggro",
+                        memory = {
+                            id = "dt:aggro:" .. tostring(npcRec.id) .. ":" .. tostring(math.floor(atHours * 1000)),
+                            type = "social_threat",
+                            aboutKey = pKey,
+                            createdAt = atHours,
+                            lastEvaluatedAt = atHours,
+                            approvalEffect = -40,
+                            respectEffect = -25,
+                            moraleEffect = 0,
+                            strength = 1,
+                            decayPerDay = 0.05,
+                            sourceKey = pKey,
+                        },
+                        sourceSystem = "dt_social_aggro",
+                    })
+                else
+                    npcRec.social = type(npcRec.social) == "table" and npcRec.social or { relationships = {} }
+                    npcRec.social.relationships = type(npcRec.social.relationships) == "table"
+                        and npcRec.social.relationships or {}
+                    local edge = type(npcRec.social.relationships[pKey]) == "table"
+                        and npcRec.social.relationships[pKey] or { targetKey = pKey }
+                    edge.approval = math.min(tonumber(edge.approval) or 0, -40)
+                    edge.state = "enemy"
+                    npcRec.social.relationships[pKey] = edge
+                    if PNC.RelationshipConsequences
+                        and type(PNC.RelationshipConsequences.OnRelationshipChanged) == "function"
+                    then
+                        pcall(PNC.RelationshipConsequences.OnRelationshipChanged,
+                            npcRec, pKey, { state = "neutral" }, edge, { eventID = "dt:aggro" })
+                    end
+                end
                 npcRec.runtime = type(npcRec.runtime) == "table" and npcRec.runtime or {}
                 if player then
                     npcRec.runtime.target = {
@@ -497,11 +536,9 @@ function Provider.onSocialEscalation(traderID, record, player, outcome, now)
         if PNC.Factions and type(PNC.Factions.OnRelationshipChanged) == "function" and #memberIDs > 0 then
             local leaderRec = reg.Get(memberIDs[1])
             if leaderRec then
-                local pKey = (PNC.PlayerCharacters and type(PNC.PlayerCharacters.GetEntityKey) == "function" and player)
-                    and PNC.PlayerCharacters.GetEntityKey(player) or "player:local"
                 pcall(PNC.Factions.OnRelationshipChanged, leaderRec, pKey, {
                     state = "enemy",
-                    lastEvaluatedAt = worldAge(now),
+                    lastEvaluatedAt = atHours,
                 })
             end
         end

@@ -23,6 +23,33 @@ local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Identity = require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
 local Topics = require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
+local ActorLanding = require "PsychopatzCore/Conversation/PsychopatzActorConversationLanding"
+local SocialConsequences = require "PsychopatzCore/Actors/PsychopatzSocialConsequences"
+
+local function isTraderCutOff(record, relationship, actorID)
+    local cutoff = tonumber(SocialConsequences and SocialConsequences.CUTOFF) or -20
+    local socialClient = PsychopatzCore and PsychopatzCore.ActorSocialClient or nil
+    local live = (socialClient and type(socialClient.GetState) == "function" and actorID)
+        and socialClient.GetState(actorID) or nil
+    if type(live) == "table" then
+        if live.reconciled == true and live.fedUp ~= true
+            and (tonumber(live.approval) or 0) > cutoff
+        then
+            return false, live
+        end
+        if live.fedUp == true or (tonumber(live.approval) or 0) <= cutoff then
+            return true, live
+        end
+    end
+    if type(record) == "table" and type(record.ca) == "table" and record.ca.fedUp == true then
+        return true, live
+    end
+    local app = type(relationship) == "table" and tonumber(relationship.approval) or nil
+    if app ~= nil and app <= cutoff then
+        return true, live
+    end
+    return false, live
+end
 
 local ABOUT_YOU_SUBMENU_ORDER = {
     IDENTITY_NICKNAME = 10,
@@ -247,6 +274,19 @@ function Choices.BuildActionChoice(action, params)
     local conversationContext = params.context
 
     if action.id == (DTCommon.TRADE_ACTION_ID or "DT.trade") then
+        local cutOff = isTraderCutOff(record, relationship, actorID)
+        if cutOff then
+            return {
+                id = action.id,
+                text = "[Trade Refused] Packs are closed to you.",
+                disabled = true,
+                order = 5,
+                when = { capability = "physicalTrade" },
+                next = "landing",
+                suppressNextPrompt = true,
+                response = "We're done trading until you make things right.",
+            }
+        end
         local baseTradeText = DialogueLines.TradeChoice(role, mode, relationship, actorID)
         return {
             id = action.id,
@@ -346,6 +386,40 @@ function Choices.BuildLandingChoices(liveCtx, params)
     local provider = params.provider
     local switchFn = params.getSwitchMemberFn and params.getSwitchMemberFn() or nil
     local choices = {}
+
+    -- Live social remedy choices: face-to-face gift/peace offering + grievance-grounded apology
+    local cutOff, liveSocial = isTraderCutOff(record, relationship, actorID)
+    local liveApproval = (type(liveSocial) == "table" and tonumber(liveSocial.approval))
+        or (type(relationship) == "table" and tonumber(relationship.approval))
+        or 0
+    local giftChoice = ActorLanding.BuildGiftChoice({
+        approval = liveApproval,
+        fedUp = cutOff,
+        isPeaceOffering = cutOff,
+        order = cutOff and 7 or 65,
+    })
+    if giftChoice then
+        choices[#choices + 1] = giftChoice
+    end
+    local socialActor = (type(ctx.actor) == "table" and ctx.actor) or record
+    local socialState = (type(socialActor) == "table" and socialActor.social)
+        or (type(relationship) == "table" and { relationships = { ["player:local"] = relationship } })
+        or nil
+    local apologyChoice = ActorLanding.BuildApologyChoice({
+        actorID = actorID,
+        sourceActorID = ctx.sourceActorID,
+        actor = socialActor,
+        actorSocial = socialState,
+        targetKey = "player:local",
+        mode = mode,
+        medium = mode,
+        actorRole = role,
+        fedUp = cutOff,
+        order = cutOff and 8 or 25,
+    })
+    if apologyChoice then
+        choices[#choices + 1] = apologyChoice
+    end
 
     if not nameKnown then
         choices[#choices + 1] = {

@@ -159,6 +159,13 @@ function Service.Snapshot(traderID, player, accessOptions)
     local record = Service.GetRecord(traderID)
     if not record then return nil, "trader_not_found" end
     if player then
+        local demeanorMod = rawget(DTCommon, "TraderDemeanor")
+        if demeanorMod and type(demeanorMod.IsTradeLockedOut) == "function" then
+            local lockedOut = demeanorMod.IsTradeLockedOut(record, player)
+            if lockedOut == true then
+                return nil, "trader_hostile_cutoff"
+            end
+        end
         local mode = type(accessOptions) == "table" and accessOptions.mode or nil
         local actorID = type(accessOptions) == "table" and accessOptions.actorID or nil
         local accessOK, accessReason = Internal.validateAccess(
@@ -231,6 +238,26 @@ function Service.Snapshot(traderID, player, accessOptions)
     end
     if player and Policy and type(Policy.QuerySocialProjection) == "function" then
         snapshot.social = Policy.QuerySocialProjection(record, player)
+    end
+    local demeanorMod = rawget(DTCommon, "TraderDemeanor")
+    if player and demeanorMod and type(demeanorMod.Resolve) == "function" then
+        local okDem, dem = pcall(demeanorMod.Resolve, record, player)
+        if okDem and type(dem) == "table" then
+            local st = type(dem.standing) == "table" and dem.standing or {}
+            snapshot.demeanor = {
+                feeling = dem.feeling,
+                feelingFamily = dem.feelingFamily,
+                feelingIntensity = dem.feelingIntensity,
+                secondaryFeeling = dem.secondaryFeeling,
+                standing = st.id,
+                approval = st.approval,
+                respect = st.respect,
+                familiarity = st.familiarity,
+                fedUp = st.fedUp == true,
+                annoyed = (st.id == "irritated") or (dem.feeling == "annoyed") or (dem.feeling == "angry"),
+                hostilityCount = snapshot.social and tonumber(snapshot.social.hostilityCount) or 0,
+            }
+        end
     end
     local rvSnap = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
     if rvSnap and type(rvSnap.GetContractProgress) == "function" then

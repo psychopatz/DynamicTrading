@@ -221,7 +221,9 @@ function Demeanor.ResolveStanding(record, player)
     local nowH = worldAge()
     local refuseUntil = type(record) == "table" and record.ca and tonumber(record.ca.refuseTradeUntil) or nil
     local cooldownLocked = refuseUntil ~= nil and nowH > 0 and nowH < refuseUntil
-    local fedUp = (type(record) == "table" and record.ca and record.ca.fedUp == true) or cooldownLocked
+    local fedUp = (type(record) == "table" and record.ca and record.ca.fedUp == true)
+        or cooldownLocked
+        or approval <= Demeanor.CUTOFF_APPROVAL
 
     local id = "stranger"
     if fedUp then
@@ -420,10 +422,11 @@ local function onCoreSocialActApplied(event)
         local cdHours = aggro and Demeanor.AGGRO_COOLDOWN_HOURS or Demeanor.WALKAWAY_COOLDOWN_HOURS
         rec.ca.refuseTradeUntil = nowH + cdHours
         if aggro then rec.ca.aggroTriggeredAt = nowH end
-    elseif actID == "APOLOGIZE" then
-        local refuseUntil = tonumber(rec.ca.refuseTradeUntil) or 0
-        local cooledDown = (refuseUntil <= 0) or (nowH >= refuseUntil)
-        if approval > Demeanor.CUTOFF_APPROVAL and event.feeling ~= "suspicious" and cooledDown then
+    elseif actID == "APOLOGIZE" or actID == "GIFT" or actID == "COMPLIMENT" or actID == "THANK" or actID == "COMFORT" then
+        local apOut = tostring(event.apologyOutcome or "")
+        local blockedByApology = (actID == "APOLOGIZE")
+            and (apOut == "unforgivable" or apOut == "needs_gift_or_deed" or apOut == "generic_mismatch" or apOut == "no_grievance")
+        if (not blockedByApology) and (event.reconciled == true or approval > Demeanor.CUTOFF_APPROVAL) then
             rec.ca.fedUp = false
             rec.ca.refuseTradeUntil = nil
         end
@@ -682,33 +685,88 @@ function Demeanor.SetFeelingForTesting(record, player, feelingName, intensity)
     }
 end
 
+local function findGiftItemRecursive(player, itemID, fullType)
+    if not player or type(player.getInventory) ~= "function" then return nil, nil end
+    local rootInv = player:getInventory()
+    if not rootInv then return nil, nil end
+    local queue = { { c = rootInv, d = 0 } }
+    local visited = {}
+    local head = 1
+    local fallbackItem, fallbackCont = nil, nil
+    while head <= #queue do
+        local node = queue[head]
+        head = head + 1
+        local c = node.c
+        if c and not visited[c] then
+            visited[c] = true
+            local list = type(c.getItems) == "function" and c:getItems() or nil
+            local sz = list and type(list.size) == "function" and tonumber(list:size()) or 0
+            for i = 0, sz - 1 do
+                local cand = list:get(i)
+                if cand then
+                    local sub = type(cand.getInventory) == "function" and cand:getInventory() or nil
+                    if sub and node.d < 4 then
+                        queue[#queue + 1] = { c = sub, d = node.d + 1 }
+                    end
+                    local isEq = (type(cand.isEquipped) == "function" and cand:isEquipped() == true)
+                        or (type(player.isEquipped) == "function" and player:isEquipped(cand) == true)
+                    local isFav = type(cand.isFavorite) == "function" and cand:isFavorite() == true
+                    if not isEq and not isFav then
+                        local cid = type(cand.getID) == "function" and cand:getID() or nil
+                        local cft = type(cand.getFullType) == "function" and tostring(cand:getFullType()) or ""
+                        if itemID ~= nil and cid ~= nil and tostring(cid) == tostring(itemID) then
+                            return cand, c
+                        end
+                        if not fallbackItem and fullType ~= "" and cft == fullType then
+                            fallbackItem = cand
+                            fallbackCont = c
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return fallbackItem, fallbackCont
+end
+
+local GIFT_FALLBACK_REPLIES = {
+    gift_rotten_backfire = "Are you kidding me? Trying to hand me spoiled junk? Get out of here.",
+    gift_junk_backfire = "What am I supposed to do with garbage like that? Keep it.",
+    gift_peace_accepted = "Alright... I appreciate you stepping up. Let's put the bad blood behind us.",
+    gift_peace_insufficient = "That's a start, but it's going to take more than that to square things.",
+    gift_bag_upgrade = "Now that's a proper pack - I can haul a lot more stock with this. Thanks!",
+    gift_cooler_upgrade = "A cooler? That'll keep perishables fresh on the road. Much appreciated!",
+    gift_quirk = "Hey, how'd you know I was looking for one of these? Really appreciate it.",
+    gift_preferred = "Good eye - this is actually useful out here. Thanks!",
+    gift_useful = "Hey, appreciate the gesture. I'll put this to good use.",
+}
+
 -- Authoritative direct item gift: physically transfers item from player to
--- trader, evaluates quirk/upgrade/peace/rotten outcome, updates SocialAuthority
+-- trader (exact B42 itemID preferred), evaluates quirk/upgrade/peace/rotten
+-- outcome, updates SocialAuthority, clears fedUp/refuseTradeUntil on recovery,
 -- and records a canonical Core Feeling stimulus.
 function Demeanor.GiveGift(record, player, fullType, options)
     if type(record) ~= "table" or not player then return nil, "invalid_gift_args" end
-    local ft = tostring(fullType or "")
-    if ft == "" then return nil, "item_required" end
     options = type(options) == "table" and options or {}
+    local ft = tostring(fullType or "")
+    local targetItemID = options.itemID
+    if ft == "" and targetItemID == nil then return nil, "item_required" end
 
-    local inv = type(player.getInventory) == "function" and player:getInventory() or nil
-    local list = inv and type(inv.getItems) == "function" and inv:getItems() or nil
-    if not list or type(list.size) ~= "function" then return nil, "inventory_unavailable" end
-
-    local itemObj = nil
-    local sz = tonumber(list:size()) or 0
-    for i = 0, sz - 1 do
-        local cand = list:get(i)
-        if cand and type(cand.getFullType) == "function" and tostring(cand:getFullType()) == ft then
-            itemObj = cand
-            break
-        end
-    end
+    local itemObj, itemCont = findGiftItemRecursive(player, targetItemID, ft)
     if not itemObj then return nil, "item_not_in_bag" end
+    if ft == "" and type(itemObj.getFullType) == "function" then
+        ft = tostring(itemObj:getFullType() or "")
+    end
 
+    local cond = type(itemObj.getCondition) == "function" and tonumber(itemObj:getCondition()) or nil
+    local condMax = type(itemObj.getConditionMax) == "function" and tonumber(itemObj:getConditionMax()) or nil
     local isSpoiled = (type(itemObj.isRotten) == "function" and itemObj:isRotten() == true)
+        or (type(itemObj.isTaintedWater) == "function" and itemObj:isTaintedWater() == true)
         or (type(itemObj.isTainted) == "function" and itemObj:isTainted() == true)
+        or (type(itemObj.getPoisonPower) == "function" and (tonumber(itemObj:getPoisonPower()) or 0) > 0)
         or (type(itemObj.isPoison) == "function" and itemObj:isPoison() == true)
+        or (type(itemObj.isBroken) == "function" and itemObj:isBroken() == true)
+        or (cond ~= nil and condMax ~= nil and condMax > 0 and cond <= 0)
 
     local gw = rawget(DTCommon, "MarketSenseGateway")
     local meta = gw and type(gw.GetItemMeta) == "function" and gw.GetItemMeta(ft) or { fullType = ft }
@@ -770,14 +828,16 @@ function Demeanor.GiveGift(record, player, fullType, options)
             outcome = "gift_quirk"
             dApp, dRes, dFam = 18, 8, 4
             highValue = true
-        elseif before.lockedOut or before.id == "irritated" then
+        elseif before.lockedOut or before.id == "irritated" or options.isPeaceOffering == true then
             local price = tonumber(meta.price) or 0
             local forgiving = (dem.axes.forgiveness or 50) >= 50
-            if price >= 25 or (verdict and verdict.tier == "PREFERRED") or forgiving then
+            if price >= 25 or (verdict and verdict.tier == "PREFERRED") or forgiving or options.isPeaceOffering == true then
                 outcome = "gift_peace_accepted"
-                dApp, dRes, dFam = 18, 8, 2
+                dApp = math.max(18, (Demeanor.CUTOFF_APPROVAL + 5) - (before.approval or 0))
+                dRes, dFam = 8, 2
                 record.ca = record.ca or {}
                 record.ca.fedUp = false
+                record.ca.refuseTradeUntil = nil
                 highValue = true
             else
                 outcome = "gift_peace_insufficient"
@@ -790,11 +850,14 @@ function Demeanor.GiveGift(record, player, fullType, options)
         end
     end
 
-    if consumeItem then
-        if type(inv.DoRemoveItem) == "function" then
-            inv:DoRemoveItem(itemObj)
-        elseif type(inv.Remove) == "function" then
-            inv:Remove(itemObj)
+    if consumeItem and itemCont then
+        if type(itemCont.DoRemoveItem) == "function" then
+            itemCont:DoRemoveItem(itemObj)
+        elseif type(itemCont.Remove) == "function" then
+            itemCont:Remove(itemObj)
+        end
+        if type(sendRemoveItemFromContainer) == "function" then
+            pcall(sendRemoveItemFromContainer, itemCont, itemObj)
         end
         if not equippedBag and DTCommon.Storage and DTCommon.TraderStock then
             local store = DTCommon.Storage.LoadInventory(record)
@@ -813,6 +876,13 @@ function Demeanor.GiveGift(record, player, fullType, options)
     })
     local rippled = rippleToCaravanCrew(record, actorID, targetKey, "trade." .. outcome, dApp, dRes, dFam)
     local after = Demeanor.ResolveStanding(record, player)
+    if consumeItem and not repulsive and after.approval > Demeanor.CUTOFF_APPROVAL then
+        record.ca = record.ca or {}
+        record.ca.fedUp = false
+        record.ca.refuseTradeUntil = nil
+        after = Demeanor.ResolveStanding(record, player)
+    end
+    local reconciled = consumeItem and (not repulsive) and before.lockedOut == true and after.lockedOut ~= true
 
     local fMod = getFeelingMod()
     if fMod then
@@ -831,11 +901,27 @@ function Demeanor.GiveGift(record, player, fullType, options)
     end
     local resolvedAfter = Demeanor.Resolve(record, player)
 
+    local responseText = nil
+    local Dialogue = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
+    if Dialogue and type(Dialogue.HasPool) == "function" and Dialogue.HasPool("dt.trader.gift_reaction") then
+        responseText = Dialogue.Select("dt.trader.gift_reaction", {
+            actorID = actorID,
+            topic = outcome,
+            feeling = resolvedAfter.feeling,
+            feelingFamily = resolvedAfter.feelingFamily,
+            reconciled = reconciled,
+        })
+    end
+    responseText = responseText or GIFT_FALLBACK_REPLIES[outcome] or GIFT_FALLBACK_REPLIES.gift_useful
+
     return {
         ok = true,
         accepted = consumeItem,
         fullType = ft,
+        itemID = type(itemObj.getID) == "function" and itemObj:getID() or targetItemID,
         outcome = outcome,
+        reconciled = reconciled,
+        responseText = responseText,
         feeling = resolvedAfter.feeling,
         feelingFamily = resolvedAfter.feelingFamily,
         feelingIntensity = resolvedAfter.feelingIntensity,
@@ -850,5 +936,51 @@ function Demeanor.GiveGift(record, player, fullType, options)
         crewRippled = rippled,
     }
 end
+
+-- Plug Demeanor.GiveGift into Core's ActorSocialServer gift handler registry
+-- (priority = 100, above ProjectHoomans priority = 80).
+local function ensureCoreGiftHandlerRegistered()
+    local Srv = getSocialServer()
+    if Srv and type(Srv.RegisterGiftHandler) == "function" then
+        Srv.RegisterGiftHandler("dynamictrading.trader_gift", {
+            priority = 100,
+            matches = function(actorID)
+                return findTraderRecordByActorID(actorID) ~= nil
+            end,
+            execute = function(actorID, player, args)
+                local rec = findTraderRecordByActorID(actorID)
+                if not rec then return nil end
+                local res, err = Demeanor.GiveGift(rec, player, args.itemType, {
+                    itemID = args.itemID,
+                    isPeaceOffering = args.isPeaceOffering == true,
+                    apologyTopic = args.apologyTopic,
+                })
+                if not res then
+                    return false, tostring(err or "gift_failed")
+                end
+                local after = type(res.after) == "table" and res.after or {}
+                return res.accepted == true, {
+                    accepted = res.accepted == true,
+                    status = res.accepted and "applied" or "backfire",
+                    disposition = res.outcome,
+                    itemType = res.fullType,
+                    itemID = res.itemID,
+                    approval = after.approval,
+                    respect = after.respect,
+                    familiarity = after.familiarity,
+                    state = after.lockedOut and "enemy" or "neutral",
+                    fedUp = after.lockedOut == true,
+                    annoyed = after.id == "irritated",
+                    reconciled = res.reconciled == true,
+                    feeling = res.feeling,
+                    feelingFamily = res.feelingFamily,
+                    feelingIntensity = res.feelingIntensity,
+                    responseText = res.responseText,
+                }
+            end,
+        })
+    end
+end
+ensureCoreGiftHandlerRegistered()
 
 return Demeanor

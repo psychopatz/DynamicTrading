@@ -300,6 +300,14 @@ function Conversation.BuildSpec(traderID, actorID, options)
         portraitAnimation = "wavehi",
         choices = Choices.BuildIdentityExchange(conversationContext, knowledge, canonicalName, canonicalParts, options),
     }
+    landing.nodes.gift_offer = Landing.BuildGiftOfferNode({
+        actorID = actorID,
+        sourceActorID = sourceActorID,
+        landingID = "landing",
+        channel = channel,
+        actorRole = role,
+        fedUp = type(record) == "table" and type(record.ca) == "table" and record.ca.fedUp == true,
+    })
     landing.nodes.rendezvous_confirm = {
         npc = nil,
         choices = function(liveCtx)
