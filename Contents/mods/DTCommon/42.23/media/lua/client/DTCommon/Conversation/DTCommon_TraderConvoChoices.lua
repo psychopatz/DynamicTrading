@@ -663,6 +663,32 @@ function Choices.BuildLandingChoices(liveCtx, params)
                     order = 16,
                 }
             end
+        else
+            -- In-person frequency exchange (relationship-gated, hides automatically once earned)
+            local radioOS = PsychopatzCore and PsychopatzCore.RadioOS or nil
+            local Signals = radioOS and radioOS.Signals or nil
+            local p = (type(getSpecificPlayer) == "function" and getSpecificPlayer(0))
+                or (type(getPlayer) == "function" and getPlayer()) or nil
+            local sigID = "dt:trader:" .. tostring(traderID or "")
+            local alreadyEarned = Signals and type(Signals.IsContactEarned) == "function"
+                and Signals.IsContactEarned(p, sigID) == true
+            if not alreadyEarned then
+                choices[#choices + 1] = {
+                    id = "ask_radio_frequency",
+                    text = "Can I get your radio frequency?",
+                    utterance = "Can I get your radio frequency so I can reach you on the road?",
+                    next = "landing",
+                    suppressNextPrompt = true,
+                    response = function()
+                        return Topics.ExchangeRadioFrequency(traderID, liveRec, {
+                            actorID = actorID,
+                            knowledge = know,
+                            relationship = relationship,
+                        })
+                    end,
+                    order = 19,
+                }
+            end
         end
     end
 

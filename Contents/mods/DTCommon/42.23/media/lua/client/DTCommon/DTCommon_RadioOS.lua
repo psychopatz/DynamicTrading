@@ -251,13 +251,41 @@ local function liveDistanceSq(player, x, y, liveBody)
     return dx * dx + dy * dy, tonumber(px), tonumber(py)
 end
 
-local function listUnifiedTraders(context)
+local function canExchangeTraderContact(record, actorID, player)
+    local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
+    if not rv or type(rv.EvaluateContactExchange) ~= "function" then
+        return true, "accepted"
+    end
+    local policy = DTCommon and DTCommon.CoreActorPolicy or nil
+    local rel = (policy and type(policy.QuerySocialProjection) == "function" and record and player)
+        and policy.QuerySocialProjection(record, player) or {}
+    local commercial = type(rel) == "table" and type(rel.commercial) == "table" and rel.commercial or {}
+    local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
+    local know = (akClient and type(akClient.Get) == "function" and actorID) and akClient.Get(actorID) or nil
+    local extraBonus = 0
+    local traits = record and (record.traits or (record.ca and record.ca.traits)) or nil
+    if type(traits) == "table" then
+        if traits["dt_suspicious"] == true then extraBonus = extraBonus - 6 end
+        if traits["dt_generous"] == true then extraBonus = extraBonus + 5 end
+    end
+    local eval = rv.EvaluateContactExchange({
+        relationship = rel,
+        completedTrades = tonumber(commercial.totalTrades) or 0,
+        nameKnown = type(know) == "table" and know.nameKnown == true,
+        extraBonus = extraBonus,
+    })
+    return eval and eval.accepted == true, eval and eval.reason or "low_trust"
+end
+
+local function listUnifiedTraders(context, opts)
     local service = DTCommon and DTCommon.TraderService or nil
     if not service or type(service.ForEach) ~= "function" then return {} end
     if CoreClient and type(CoreClient.RequestActorsIfDue) == "function" then
         pcall(CoreClient.RequestActorsIfDue, 5000)
     end
 
+    local purpose = type(opts) == "table" and tostring(opts.purpose or "") or ""
+    local Signals = OS and OS.Signals or nil
     local readyStatus = tostring(DTCommon.STATUS_READY or "READY")
     local retiredStatus = tostring(DTCommon.STATUS_RETIRED or "RETIRED")
     local pres = DTCommon and DTCommon.TraderPresentation or nil
@@ -280,6 +308,21 @@ local function listUnifiedTraders(context)
             or nil
         if not actorID or actorID == "" then return end
 
+        local routeTag = traderRouteStatus(key)
+        local sigID = "dt:trader:" .. key
+        -- Relationship & contact-directory gating: FM dial (`signals`) stays alive for
+        -- scanning, while the CONTACTS directory only lists earned/saved traders or active
+        -- rendezvous (prevents cold-calling strangers you never met or saved).
+        if purpose == "contacts" and player and Signals then
+            local freqKhz = DTCommon.RadioOS.GetFrequencyKhz(key)
+            local earned = type(Signals.IsContactEarned) == "function" and Signals.IsContactEarned(player, sigID) == true
+            local saved = type(Signals.HasSavedContact) == "function" and Signals.HasSavedContact(context, sigID, freqKhz) == true
+            local activeRv = (routeTag == "WAITING" or routeTag == "EN ROUTE")
+            if not (earned or saved or activeRv) then
+                return
+            end
+        end
+
         local npcID = tostring(record.p or record.l or actorID)
         local x, y, liveBody = resolveUnifiedTraderCoords(record)
         local dSq = liveDistanceSq(player, x, y, liveBody)
@@ -292,7 +335,6 @@ local function listUnifiedTraders(context)
             title = record.n
         end
 
-        local routeTag = traderRouteStatus(key)
         local actions = {
             {
                 id = TALK_ACTION_ID,
@@ -332,6 +374,23 @@ local function listUnifiedTraders(context)
                 npcID = npcID,
             },
             _liveBody = liveBody,
+            onSaveCheck = function(saveCtx)
+                local p = (saveCtx and saveCtx.player) or player
+                if Signals and type(Signals.IsContactEarned) == "function" and Signals.IsContactEarned(p, sigID) then
+                    return true
+                end
+                local okEx, exReason = canExchangeTraderContact(record, actorID, p)
+                if okEx then
+                    if Signals and type(Signals.MarkContactEarned) == "function" then
+                        Signals.MarkContactEarned(p, sigID)
+                    end
+                    return true
+                end
+                if exReason == "hostile" or exReason == "negative_approval" then
+                    return false, "HOSTILE - REFUSED"
+                end
+                return false, "EARN TRUST FIRST"
+            end,
             onLock = function()
                 local disc = DTAbstract and DTAbstract.NearbyDiscovery
                 if disc and type(disc.MarkDiscovered) == "function" then

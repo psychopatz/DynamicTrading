@@ -7,6 +7,35 @@ local OWNER = "DynamicTrading"
 return function(TopicRegistry)
     local P = TopicRegistry.PRIORITY or { TOPIC = 90, DOMAIN = 100 }
     TopicRegistry.Register({
+        id = "dt.ask_frequency",
+        owner = OWNER,
+        intent = "REQUEST",
+        topic = "radio_frequency",
+        factClass = "radio_frequency",
+        branch = "RADIO_FREQUENCY_EXCHANGE",
+        priority = P.TOPIC + 6,
+        roles = { "merchant", "trader", "merchant_trader" },
+        keywords = { "frequency", "channel", "radio", "contact", "callsign" },
+        utterances = {
+            "Can I get your radio frequency?",
+            "What's your radio frequency?",
+            "What channel are you on?",
+            "Give me your frequency",
+            "Can I save your contact?",
+            "Your radio channel",
+        },
+        handler = function(ctx)
+            local Topics = DTCommon and DTCommon.TraderConvoTopics
+            local Context = DTCommon and DTCommon.TraderConvoContext
+            local rec = Context and Context.RecordFor(ctx.traderID) or nil
+            if Topics and type(Topics.ExchangeRadioFrequency) == "function" then
+                return Topics.ExchangeRadioFrequency(ctx.traderID, rec, ctx)
+            end
+            return "Catch me on the highway band when you've got a working walkie."
+        end,
+    })
+
+    TopicRegistry.Register({
         id = "dt.rendezvous_bid",
         owner = OWNER,
         intent = "REQUEST",

@@ -765,6 +765,21 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
 
         local ActorMap = require
             "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldActorMap"
+        local MapTracking = require "PsychopatzCore/World/PsychopatzMapTracking"
+        MapTracking.ResetForTests()
+        -- Strict fog-of-war: distant untracked trader stays hidden until radio-tracked
+        T.equal(#ActorMap.BuildMarkers(), 0,
+            "untracked distant trader must stay hidden until tracked")
+        MapTracking.Pin({
+            id = actorEntry.actorID,
+            kind = "actor",
+            actorID = actorEntry.actorID,
+            category = "trader",
+            pinnedBy = "radio_locate",
+            x = actorEntry.position.x,
+            y = actorEntry.position.y,
+        })
+        ActorMap.InvalidateCache()
         local traders = ActorMap.BuildMarkers()
         T.equal(#traders, 1, "canonical trader actor marker missing")
         local trader = traders[1]
@@ -872,9 +887,14 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
         ]
         T.truthy(contextDef,
             "Core actor tracking context was not registered")
+        -- Manual right-click map tracking stays hidden in normal gameplay
+        T.falsy(contextDef.available(mockMap, 1063.3, 998),
+            "manual map tracking context must be gated behind debug presentation")
+        local origDbg = CoreClient.IsDebugPresentationEnabled
+        CoreClient.IsDebugPresentationEnabled = function() return true end
         T.truthy(
             contextDef.available(mockMap, 1063.3, 998),
-            "Core actor tracking context did not hit canonical marker"
+            "Core actor tracking context did not hit canonical marker in debug mode"
         )
         local options = {}
         local context = {
@@ -894,6 +914,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
             ),
             "Core actor tracking context did not add action"
         )
+        CoreClient.IsDebugPresentationEnabled = origDbg
         T.equal(#options, 1,
             "Core actor tracking should expose one shared tracking action")
         options[1].callback()
