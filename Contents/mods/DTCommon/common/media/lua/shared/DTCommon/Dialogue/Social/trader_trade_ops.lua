@@ -321,7 +321,7 @@ Dialogue.Define({
                 },
             },
             {
-                id = "dt_ref_default",
+                id = "dt_referral_default",
                 tier = "fallback",
                 lines = {
                     "I'm just keeping watch. Our merchant handles the deals.",
