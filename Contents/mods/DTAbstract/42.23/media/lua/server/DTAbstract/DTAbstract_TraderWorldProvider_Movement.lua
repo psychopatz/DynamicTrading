@@ -7,9 +7,20 @@ then
     return
 end
 
+local SWMovement = require "DTCommon/DTCommon_SurvivorWorldGroupMovement"
 local M = {}
 
 function M.Attach(Provider, I)
+    local function swOpts()
+        return {
+            runtime = I.Runtime,
+            travel = I.Travel,
+            actorRegistry = I.registry(),
+            directory = I.Directory,
+            worldAge = I.worldAge,
+        }
+    end
+
     function Provider.canTravelTo(_, _, settlement)
         local directory = I.Directory
         return settlement ~= nil
@@ -21,73 +32,7 @@ function M.Attach(Provider, I)
 
     function Provider.startMovement(traderID, record, request)
         if not I.authority() then return nil, "server_authority_required" end
-        local ca = record and record.ca or nil
-        local actorID = ca and ca.actorID or nil
-        if not actorID then return nil, "core_actor_missing" end
-
-        local runtime = I.Runtime
-        local directory = I.Directory
-        local travel = I.Travel
-        local world, reason = runtime.Ensure({ actorRegistry = I.registry() })
-        if not world then return nil, reason end
-        local group
-        group, reason = runtime.FindGroupForActor(actorID)
-        if not group then return nil, reason end
-
-        local destination = request and request.destination or nil
-        local destinationPosition = (request and request.destinationPosition)
-            or (destination and destination.position)
-            or (directory and directory.ResolvePosition
-                and request and request.destinationSettlementID
-                and directory.ResolvePosition(request.destinationSettlementID))
-        if not destinationPosition then
-            return nil, "destination_position_not_found"
-        end
-
-        local now = I.worldAge(request and request.now)
-        local origin = travel.Registry.ProjectPosition(world, group.id, now) or group.location
-        local target = {
-            id = request.destinationSettlementID or request.journeyID or "rendezvous",
-            kind = request.destinationKind or "SETTLEMENT",
-            x = destinationPosition.x,
-            y = destinationPosition.y,
-            z = destinationPosition.z or 0,
-        }
-        local routeSpec = {
-            journeyID = request and request.journeyID,
-            ownerMod = "DynamicTrading",
-            ownerRef = traderID,
-            mode = "abstract",
-            origin = origin,
-            originAnchorID = group.location and group.location.id,
-            destination = target,
-            targetLocation = target,
-            destinationAnchorID = request.destinationSettlementID,
-            speed = Provider.DEFAULT_SPEED,
-            startAt = now,
-        }
-        local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
-        if sw and sw.RoutePlanner and type(sw.RoutePlanner.PlanRoute) == "function" and origin then
-            local okPlan, plan = pcall(sw.RoutePlanner.PlanRoute, origin, target, {
-                archetype = "TRADER",
-                worldAgeHours = now,
-            })
-            if okPlan and type(plan) == "table" then
-                routeSpec.route = plan
-            end
-        end
-        local updated
-        updated, reason = travel.Registry.Start(world, group.id, routeSpec, now)
-        if not updated then return nil, reason end
-        local dirty, dirtyReason = runtime.MarkDirty("dtabstract_group_journey_started")
-        if dirty == false then return nil, dirtyReason end
-
-        return {
-            status = updated.journey and updated.journey.state or "en_route",
-            journeyID = updated.journey and updated.journey.journeyID or request.journeyID,
-            kind = target.kind,
-            groupID = updated.id,
-        }
+        return SWMovement.StartMovement(traderID, record, request, Provider.DEFAULT_SPEED, swOpts())
     end
 
     function Provider.pollMovement(traderID, record, request)
@@ -95,8 +40,8 @@ function M.Attach(Provider, I)
         local actorID = ca and ca.actorID or nil
         if not actorID then return nil, "core_actor_missing" end
 
+        local opts = swOpts()
         local runtime = I.Runtime
-        local travel = I.Travel
         local world = runtime.GetRegistry()
         if not world then return nil, "survivor_world_unavailable" end
         local group, reason = runtime.FindGroupForActor(actorID)
@@ -129,54 +74,20 @@ function M.Attach(Provider, I)
                 runtime.MarkDirty("dtabstract_conversation_hold_recovered")
             end
         end
-        if journey.state == "en_route"
-            or journey.state == "planned"
-            or journey.state == "waiting"
-        then
-            group, reason = travel.Registry.Advance(world, group.id, now)
-            if not group then return nil, reason end
-            local dirty, dirtyReason = runtime.MarkDirty("dtabstract_group_journey_advanced")
-            if dirty == false then return nil, dirtyReason end
-            journey = group.journey
-        end
-
-        if journey and journey.state == "arrived" then
-            local destSettlement = ca.destinationSettlementID
-                or request.destinationSettlementID
-            local destKind = journey.destination and journey.destination.kind
-                or (destSettlement and "SETTLEMENT" or "RENDEZVOUS")
-            return {
-                status = "arrived",
-                journeyID = journey.journeyID,
-                settlementID = destSettlement,
-                kind = destKind,
-                exchange = destSettlement ~= nil,
-                groupID = group.id,
-            }
-        end
-        return {
-            status = journey and journey.state or "idle",
-            journeyID = journey and journey.journeyID or nil,
-            groupID = group.id,
-        }
+        return SWMovement.PollMovement(traderID, record, request, opts)
     end
 
     function Provider.getPosition(_, record, now)
         local ca = record and record.ca or nil
         local actorID = ca and ca.actorID or nil
         if not actorID then return nil, "core_actor_missing" end
-
-        local runtime = I.Runtime
-        local world = runtime.GetRegistry()
-        local actorRegistry = I.registry()
-        local actor = actorRegistry and actorRegistry:Get(actorID) or nil
+        local opts = swOpts()
+        local world = I.Runtime.GetRegistry()
+        local actor = opts.actorRegistry and opts.actorRegistry:Get(actorID) or nil
         if not world or not actor then
             return nil, "actor_position_unavailable"
         end
-        local group, reason = runtime.FindGroupForActor(actorID)
-        if not group then return nil, reason end
-        return I.Travel.Registry.ProjectMemberPosition(
-            world, group.id, actorID, actor.world, I.worldAge(now))
+        return SWMovement.GetPosition(actorID, now, opts)
     end
 
     function Provider.rebaseMovement(_, record, options)
@@ -253,43 +164,8 @@ function M.Attach(Provider, I)
     end
 
     function Provider.haltRendezvousHere(traderID, record, pos, now)
-        local ca = record and record.ca or nil
-        local actorID = ca and ca.actorID or nil
-        if not actorID then return false, "core_actor_missing" end
-
-        local worldHour = I.worldAge(now)
-        local runtime = I.Runtime
-        local world = runtime and runtime.GetRegistry and runtime.GetRegistry() or nil
-        if world then
-            local group = runtime.FindGroupForActor(actorID)
-            if group then
-                if group.journey then
-                    if group.journey.state == "en_route" or group.journey.state == "planned" then
-                        pcall(I.Travel.Registry.Advance, world, group.id, worldHour)
-                        group = runtime.FindGroupForActor(actorID) or group
-                    end
-                    if group.journey then
-                        pcall(I.Travel.Registry.Cancel, world, group.id, "rendezvous_intercepted")
-                        group = runtime.FindGroupForActor(actorID) or group
-                    end
-                end
-                if type(pos) == "table" and tonumber(pos.x) ~= nil and tonumber(pos.y) ~= nil then
-                    group.location = {
-                        id = group.location and group.location.id or ("intercept:" .. tostring(traderID)),
-                        kind = "RENDEZVOUS",
-                        x = tonumber(pos.x),
-                        y = tonumber(pos.y),
-                        z = tonumber(pos.z) or 0,
-                    }
-                    if type(world.UpsertGroup) == "function" then
-                        world:UpsertGroup(group)
-                    end
-                end
-                if type(runtime.MarkDirty) == "function" then
-                    runtime.MarkDirty("dtabstract_rendezvous_intercepted")
-                end
-            end
-        end
+        local ok, err = SWMovement.HaltRendezvous(traderID, record, pos, now, swOpts())
+        if not ok and err == "core_actor_missing" then return false, err end
         -- Clear previousJourneyState on any active conversation hold so closing
         -- chat NEVER resumes marching toward the player's old destination!
         local hold = Provider._conversationHolds and Provider._conversationHolds[tostring(traderID or "")] or nil
@@ -303,20 +179,7 @@ function M.Attach(Provider, I)
         local ca = record and record.ca or nil
         local actorID = ca and ca.actorID or nil
         if not actorID then return false end
-        local runtime = I.Runtime
-        local world = runtime and runtime.GetRegistry and runtime.GetRegistry() or nil
-        if world then
-            local group = runtime.FindGroupForActor(actorID)
-            if group and group.journey
-                and group.journey.state ~= "arrived"
-                and group.journey.state ~= "cancelled"
-            then
-                pcall(I.Travel.Registry.Cancel, world, group.id, "rendezvous_" .. tostring(outcomeKind or "released"))
-                if type(runtime.MarkDirty) == "function" then
-                    runtime.MarkDirty("dtabstract_rendezvous_released")
-                end
-            end
-        end
+        SWMovement.ReleaseRendezvous(record, outcomeKind, swOpts())
         local hold = Provider._conversationHolds and Provider._conversationHolds[tostring(traderID or "")] or nil
         if type(hold) == "table" then
             hold.previousJourneyState = nil

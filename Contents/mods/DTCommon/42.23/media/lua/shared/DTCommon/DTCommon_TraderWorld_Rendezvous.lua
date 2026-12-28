@@ -461,6 +461,13 @@ local function evaluateRendezvousContext(traderID, position, spec)
     }
     local curPos = type(provider.getPosition) == "function"
         and provider.getPosition(traderID, record, now) or nil
+    if type(provider.getPosition) == "function"
+        and (type(curPos) ~= "table"
+            or tonumber(curPos.x) == nil
+            or tonumber(curPos.y) == nil)
+    then
+        return nil, "trader_position_unavailable"
+    end
     local dist = 0
     if type(curPos) == "table" and tonumber(curPos.x) and tonumber(curPos.y) then
         local spatial = PsychopatzCore and PsychopatzCore.SpatialRelation or nil
@@ -502,6 +509,24 @@ local function evaluateRendezvousContext(traderID, position, spec)
             local intel = resolveRefusalIntel(
                 traderID, record, provider, policy, curPos, destPos, dist, refReason, rel, pKey, now
             )
+            -- Reveal the live trader & group in Core Discovery (phase 2 = LOCATED)
+            -- so their live dot and route polyline appear on the World Map.
+            local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+            local disc = sw and sw.Discovery or nil
+            local swReg = sw and type(sw.GetRuntimeRegistry) == "function"
+                and sw.GetRuntimeRegistry() or nil
+            if swReg and disc and type(disc.SetPhase) == "function"
+                and actorID ~= "" and pKey and pKey ~= ""
+            then
+                pcall(disc.SetPhase, swReg, pKey, "actor", actorID, 2, "radio_rendezvous_intel", now)
+                local okSW, swMove = pcall(require, "DTCommon/DTCommon_SurvivorWorldGroupMovement")
+                if okSW and type(swMove) == "table" and type(swMove.FindGroup) == "function" then
+                    local grp = swMove.FindGroup(actorID)
+                    if type(grp) == "table" and grp.id then
+                        pcall(disc.SetPhase, swReg, pKey, "group", grp.id, 2, "radio_rendezvous_intel", now)
+                    end
+                end
+            end
             return nil, refReason, intel
         end
     end

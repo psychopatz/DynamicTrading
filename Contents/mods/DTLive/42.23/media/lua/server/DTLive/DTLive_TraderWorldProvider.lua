@@ -9,6 +9,7 @@ local Provider = DTLive.TraderWorldProvider
 local Providers = DTCommon and DTCommon.TraderProviders
     or require "DTCommon/DTCommon_TraderProviderRegistry"
 local Service = DTCommon and DTCommon.TraderService
+local SWMovement = require "DTCommon/DTCommon_SurvivorWorldGroupMovement"
 
 Provider.ID = "DTLive"
 Provider.MOBILITY_INTENT = "dynamic_trading_managed"
@@ -235,7 +236,11 @@ end
 function Provider.startMovement(traderID, record, request)
     if not authority() then return nil, "server_authority_required" end
     local faction = factionFor(record)
-    if not faction then return nil, "faction_not_found" end
+    if not faction then
+        -- Canonical SurvivorWorld caravans adopted via PopulationRegistry live
+        -- in Core's unified SurvivorWorld runtime rather than PNC.Factions.
+        return SWMovement.StartMovement(traderID, record, request, Provider.DEFAULT_SPEED or 55)
+    end
 
     -- Support player rendezvous (coordinate-only destination) identically to DTAbstract.
     if type(request) == "table"
@@ -311,10 +316,12 @@ function Provider.startMovement(traderID, record, request)
     }
 end
 
-function Provider.pollMovement(_, record, request)
+function Provider.pollMovement(traderID, record, request)
     local faction = factionFor(record)
     local mobile = faction and faction.mobile or nil
     if not mobile then
+        local swResult, swErr = SWMovement.PollMovement(traderID, record, request)
+        if swResult then return swResult end
         local ca = record and record.ca or nil
         if ca and tostring(ca.returnProviderID or "") ~= "" then
             return {
@@ -322,7 +329,7 @@ function Provider.pollMovement(_, record, request)
                 journeyID = request and request.journeyID,
             }
         end
-        return nil, "mobile_group_unavailable"
+        return nil, swErr or "mobile_group_unavailable"
     end
 
     if mobile.travel or mobile.pendingSettlementArrival then
@@ -350,7 +357,9 @@ end
 
 function Provider.haltRendezvousHere(traderID, record, pos, now)
     local faction = factionFor(record)
-    if not faction then return false end
+    if not faction then
+        return SWMovement.HaltRendezvous(traderID, record, pos, now)
+    end
     local factions = PNC and PNC.Factions or nil
     if faction.mobile and factions then
         if type(factions.SetMobileGroup) == "function" then
@@ -405,7 +414,9 @@ end
 
 function Provider.releaseRendezvous(_, record, outcomeKind)
     local faction = factionFor(record)
-    if not faction then return false end
+    if not faction then
+        return SWMovement.ReleaseRendezvous(record, outcomeKind)
+    end
     local constants = PNC and PNC.FactionConstants or nil
     local factions = PNC and PNC.Factions or nil
     if faction.mobile and factions then
@@ -557,6 +568,73 @@ function Provider.onSocialEscalation(traderID, record, player, outcome, now)
     return true, "walk_away"
 end
 
+function Provider.reconcileRecord(traderID, record)
+    if not authority() or type(record) ~= "table" then return true, "unchanged" end
+    local retiredStatus = tostring((DTCommon and DTCommon.STATUS_RETIRED) or "RETIRED")
+    local ca = type(record.ca) == "table" and record.ca or nil
+    if tostring(record.s or "") == retiredStatus
+        or (ca and tostring(ca.lifecycleState or "") == "retired")
+    then
+        return true, "unchanged"
+    end
+
+    local faction = factionFor(record)
+    if type(faction) == "table" and faction.status == "active" then
+        return true, "unchanged"
+    end
+
+    local actorID = tostring((ca and ca.actorID) or record.l or record.p or "")
+    if actorID ~= "" then
+        local swGroup = SWMovement.FindGroup(actorID)
+        if type(swGroup) == "table" then
+            return true, "unchanged"
+        end
+        local reg = PNC and PNC.Registry or nil
+        if reg and type(reg.Get) == "function" then
+            local npcRec = reg.Get(actorID)
+            if type(npcRec) == "table" and npcRec.alive ~= false then
+                return true, "unchanged"
+            end
+        end
+    end
+
+    -- Wait until SurvivorWorld or PNC.Factions is initialized before declaring
+    -- a trader orphaned so early startup ticks never retire valid records.
+    local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+    local swReady = sw and type(sw.GetRuntimeRegistry) == "function"
+        and sw.GetRuntimeRegistry() ~= nil
+    local pncReady = PNC and PNC.Factions and type(PNC.Factions.Get) == "function"
+    if not swReady and not pncReady then
+        return true, "unchanged"
+    end
+
+    local lifecycle = DTCommon and DTCommon.ActorLifecycle or nil
+    if actorID ~= "" and lifecycle and type(lifecycle.OnActorRetired) == "function" then
+        pcall(lifecycle.OnActorRetired, actorID, {
+            traderID = traderID,
+            reason = "orphan_reconciled",
+        })
+    end
+    record.s = retiredStatus
+    record.ca = type(record.ca) == "table" and record.ca or {}
+    record.ca.available = false
+    record.ca.availabilityReason = "actor_retired"
+    record.ca.lifecycleState = "retired"
+    record.ca.providerState = "released"
+    record.ca.journeyID = nil
+    record.ca.journeyState = nil
+    record.ca.route = nil
+    if DTCommon and DTCommon.TraderWorld
+        and type(DTCommon.TraderWorld.MarkProjectionDirty) == "function"
+    then
+        pcall(DTCommon.TraderWorld.MarkProjectionDirty)
+    end
+    print("[DT][WARN] retired_orphaned_trader trader=" .. tostring(traderID)
+        .. " actor=" .. tostring(actorID)
+        .. " faction=" .. tostring(record.g or ""))
+    return true, "changed"
+end
+
 if Providers then
     Providers.Register(Provider.ID, {
         kind = "physical",
@@ -565,6 +643,7 @@ if Providers then
         materializeTraderPriority = 300,
         isAvailable = Provider.isAvailable,
         ownsRecord = Provider.ownsRecord,
+        reconcileRecord = Provider.reconcileRecord,
         spawnTrader = Provider.spawnTrader,
         canTravelTo = Provider.canTravelTo,
         scoreDestination = Provider.scoreDestination,

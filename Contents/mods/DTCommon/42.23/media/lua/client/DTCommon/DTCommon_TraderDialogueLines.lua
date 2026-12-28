@@ -664,8 +664,31 @@ local RV_REFUSE_TOPICS = {
     low_trust = "rv_refuse_low_trust",
 }
 
+local RV_SIGNAL_REFUSE_REASONS = {
+    trader_position_unavailable = true,
+    actor_group_not_found = true,
+    faction_not_found = true,
+    core_actor_missing = true,
+    survivor_world_unavailable = true,
+    provider_movement_unavailable = true,
+    destination_position_not_found = true,
+    movement_start_failed = true,
+    route_failed = true,
+}
+
+local RV_DEAD_CHANNEL_REASONS = {
+    actor_retired = true,
+    trader_not_found = true,
+}
+
 function Lines.RendezvousRefuse(reason, relationship, seed, intel)
     local r = tostring(reason or "route_failed")
+    if RV_DEAD_CHANNEL_REASONS[r] == true then
+        return "*static* ...no signal on this frequency."
+    end
+    if RV_SIGNAL_REFUSE_REASONS[r] == true then
+        return "Static's too thick to lock a route right now - hail me again once we're back in range."
+    end
     local topic = RV_REFUSE_TOPICS[r] or "rv_refuse_default"
     local base = selectFromDialogue("dt.trader.rendezvous_refuse", "trader", "radio", relationship, seed or ("rv_refuse:" .. r), nil, {
         topic = topic,

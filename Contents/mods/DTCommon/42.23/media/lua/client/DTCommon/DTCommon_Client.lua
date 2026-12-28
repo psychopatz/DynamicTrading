@@ -389,6 +389,90 @@ local REFUSAL_LINES = {
     already_en_route = "Already heading your way - sit tight and check your map.",
 }
 
+local function resolveActorIDForTrader(traderID, explicitActorID)
+    local id = tostring(explicitActorID or "")
+    if id ~= "" then return id end
+    local service = DTCommon and DTCommon.TraderService or nil
+    local rec = service and type(service.GetRecord) == "function"
+        and service.GetRecord(tostring(traderID or "")) or nil
+    local ca = type(rec) == "table" and rec.ca or nil
+    id = tostring((ca and ca.actorID) or (type(rec) == "table" and (rec.l or rec.p)) or "")
+    return id ~= "" and id or nil
+end
+
+local UNROUTABLE_REFUSE_REASONS = {
+    trader_position_unavailable = true,
+    actor_group_not_found = true,
+    faction_not_found = true,
+    core_actor_missing = true,
+    survivor_world_unavailable = true,
+    provider_movement_unavailable = true,
+    destination_position_not_found = true,
+    movement_start_failed = true,
+    route_failed = true,
+    actor_retired = true,
+    trader_not_found = true,
+}
+
+local function hasResolvableMapTarget(actorID, opts)
+    local meta = type(opts) == "table" and type(opts.meta) == "table" and opts.meta or nil
+    local coords = meta and type(meta.coords) == "table" and meta.coords or nil
+    if coords and tonumber(coords.x) ~= nil and tonumber(coords.y) ~= nil then
+        return true
+    end
+    local swClient = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
+    if swClient and type(swClient.GetActor) == "function" then
+        local okA, entry = pcall(swClient.GetActor, actorID)
+        if okA and type(entry) == "table"
+            and tonumber(entry.x) ~= nil and tonumber(entry.y) ~= nil
+        then
+            return true
+        end
+    end
+    return false
+end
+
+local function trackTraderOnMap(traderID, explicitActorID, opts)
+    local actorID = resolveActorIDForTrader(traderID, explicitActorID)
+    if not actorID then return false end
+    opts = type(opts) == "table" and opts or {}
+    local swClient = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
+    if opts.requireResolvable == true and not hasResolvableMapTarget(actorID, opts) then
+        if swClient and type(swClient.RemoveTracked) == "function" then
+            pcall(swClient.RemoveTracked, actorID, { onlyPinnedBy = "intel_intercept" })
+        end
+        return false
+    end
+    if swClient then
+        if type(swClient.AddTracked) == "function" then
+            pcall(swClient.AddTracked, actorID, {
+                pinnedBy = opts.pinnedBy or "intel_intercept",
+                category = "trader",
+                subtitle = opts.subtitle,
+                meta = opts.meta,
+            })
+            return true
+        elseif type(swClient.SetTracked) == "function" then
+            pcall(swClient.SetTracked, actorID)
+            return true
+        end
+    end
+    local mapTrack = PsychopatzCore and PsychopatzCore.MapTracking or nil
+    if mapTrack and type(mapTrack.Pin) == "function" then
+        pcall(mapTrack.Pin, {
+            id = actorID,
+            kind = "actor",
+            actorID = actorID,
+            category = "trader",
+            pinnedBy = opts.pinnedBy or "intel_intercept",
+            subtitle = opts.subtitle,
+            meta = opts.meta,
+        })
+        return true
+    end
+    return false
+end
+
 function Client.HandleRendezvousQuoteResult(args)
     args = type(args) == "table" and args or {}
     local traderID = tostring(args.traderID or "")
@@ -443,26 +527,27 @@ function Client.HandleRendezvousQuoteResult(args)
         if type(ctx) == "table" then
             ctx.pendingRendezvousBid = intel.canBid and intel or nil
         end
+        local isTechnicalFailure = UNROUTABLE_REFUSE_REASONS[reason] == true
         -- Hide the normal "Can you head my way to trade?" button via RepeatHistory
-        local rh = PsychopatzCore and PsychopatzCore.Conversation
-            and PsychopatzCore.Conversation.RepeatHistory or nil
-        if rh and type(rh.Commit) == "function" then
-            rh.Commit("dt:rv_refused", { scope = "pair", cooldownHours = 12 }, ctx or { actorID = args.actorID or traderID }, reason)
-        end
-        -- Pin bounded last-reported intercept intel on Core MapTracking (auto-expires after 5h)
-        local trackID = tostring(args.actorID or "")
-        local mapTrack = PsychopatzCore and PsychopatzCore.MapTracking or nil
-        if trackID ~= "" and mapTrack and type(mapTrack.Pin) == "function" and type(intel.coords) == "table" then
-            pcall(mapTrack.Pin, trackID, {
-                kind = "actor",
-                actorID = trackID,
-                category = "trader",
+        -- only for real road refusals, not transient signal/route lock failures.
+        if not isTechnicalFailure then
+            local rh = PsychopatzCore and PsychopatzCore.Conversation
+                and PsychopatzCore.Conversation.RepeatHistory or nil
+            if rh and type(rh.Commit) == "function" then
+                rh.Commit("dt:rv_refused", { scope = "pair", cooldownHours = 12 }, ctx or { actorID = args.actorID or traderID }, reason)
+            end
+            -- Reveal the trader's current location and route path on the map via
+            -- SurvivorWorldClient.AddTracked so the player can intercept them on the road.
+            trackTraderOnMap(traderID, args.actorID, {
                 pinnedBy = "intel_intercept",
-                x = intel.coords.x,
-                y = intel.coords.y,
-                z = intel.coords.z or 0,
-                subtitle = intel.destinationName and ("Headed to " .. tostring(intel.destinationName)) or "Last reported",
-                expiresAtHours = intel.intelExpiresAtHours,
+                requireResolvable = true,
+                subtitle = intel.destinationName
+                    and ("Headed to " .. tostring(intel.destinationName))
+                    or "On the road",
+                meta = {
+                    expiresAtHours = intel.intelExpiresAtHours,
+                    coords = intel.coords,
+                },
             })
         end
         text = (Lines and type(Lines.RendezvousRefuse) == "function")
@@ -525,15 +610,10 @@ function Client.HandleRouteToPlayerResult(args)
         local eta = tonumber(args.etaHours) or 0
         local service = DTCommon and DTCommon.TraderService or nil
         local rec = service and type(service.GetRecord) == "function" and service.GetRecord(traderID) or nil
-        local actorID = rec and rec.ca and rec.ca.actorID or nil
-        local swClient = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
-        if actorID and swClient then
-            if type(swClient.AddTracked) == "function" then
-                swClient.AddTracked(actorID, { pinnedBy = "auto_rendezvous", category = "trader" })
-            elseif type(swClient.SetTracked) == "function" then
-                swClient.SetTracked(actorID)
-            end
-        end
+        trackTraderOnMap(traderID, args.actorID, {
+            pinnedBy = "auto_rendezvous",
+            subtitle = "Heading your way",
+        })
         local minQuota = tonumber(args.minQuota)
         if minQuota == nil then
             local Terms = DTCommon and DTCommon.RendezvousTerms or nil
@@ -553,6 +633,13 @@ function Client.HandleRouteToPlayerResult(args)
             .. " eta=" .. tostring(eta))
     else
         local reason = tostring(args.reason or "route_failed")
+        if UNROUTABLE_REFUSE_REASONS[reason] ~= true then
+            trackTraderOnMap(traderID, args.actorID, {
+                pinnedBy = "intel_intercept",
+                requireResolvable = true,
+                subtitle = "On the road",
+            })
+        end
         text = (Lines and type(Lines.RendezvousRefuse) == "function")
             and Lines.RendezvousRefuse(reason, rel, traderID .. ":refuse:" .. reason)
             or REFUSAL_LINES[reason]

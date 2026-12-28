@@ -49,10 +49,16 @@ function World.ListManaged(role)
         type(providers.ListReadOnly) == "function"
             and providers.ListReadOnly() or providers.List()
     ) or nil
+    local retiredStatus = tostring((DTCommon and DTCommon.STATUS_RETIRED) or "RETIRED")
     service.ForEach(function(traderID, record)
+        if type(record) ~= "table" or tostring(record.s or "") == retiredStatus then
+            return
+        end
         if inferManaged(traderID, record, providersList) then
             local policy = I.policyFor(record)
-            if policy and (not role or policy.worldRole == role) then
+            if policy and tostring(policy.lifecycleState or "") ~= "retired"
+                and (not role or policy.worldRole == role)
+            then
                 output[#output + 1] = {
                     traderID = traderID,
                     record = record,

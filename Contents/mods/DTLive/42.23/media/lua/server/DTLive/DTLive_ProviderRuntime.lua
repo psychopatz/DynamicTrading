@@ -570,6 +570,13 @@ function Runtime.GetPosition(traderID, now)
         local body = PNC.Registry.GetLiveZombie(actorID)
         if body then return bodyPosition(body) end
     end
+    local okSW, swMove = pcall(require, "DTCommon/DTCommon_SurvivorWorldGroupMovement")
+    if okSW and type(swMove) == "table" and type(swMove.GetPosition) == "function" then
+        local swPos = swMove.GetPosition(actorID, now)
+        if type(swPos) == "table" and tonumber(swPos.x) ~= nil and tonumber(swPos.y) ~= nil then
+            return swPos
+        end
+    end
     return actors().World.ProjectPosition(actor.world, now)
 end
 
