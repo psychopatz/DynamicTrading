@@ -7,6 +7,28 @@ DTCommon = DTCommon or {}
 local Presentations = DTCommon.TradePresentations
     or require "DTCommon/DTCommon_TradePresentationRegistry"
 local DialogueLines = require "DTCommon/DTCommon_TraderDialogueLines"
+local ConvoContext = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
+
+local function buildTradeMeta(branch, feelingSpec, ctx, fallbackAnim)
+    local pipe = PsychopatzCore and PsychopatzCore.Performance
+        and PsychopatzCore.Performance.Pipeline or nil
+    if pipe and type(pipe.BuildMessageMeta) == "function" then
+        return pipe.BuildMessageMeta({
+            branch = branch,
+            portraitAnimation = fallbackAnim,
+            feeling = feelingSpec and feelingSpec.feeling,
+            feelingIntensity = feelingSpec and feelingSpec.feelingIntensity,
+            feelingFamily = feelingSpec and feelingSpec.feelingFamily,
+        }, ctx)
+    end
+    return {
+        portraitAnimation = fallbackAnim,
+        performance = { branch = branch },
+        feeling = feelingSpec and feelingSpec.feeling,
+        feelingIntensity = feelingSpec and feelingSpec.feelingIntensity,
+        feelingFamily = feelingSpec and feelingSpec.feelingFamily,
+    }
+end
 
 DTCommon.TradePresentationHelpers = DTCommon.TradePresentationHelpers or {}
 local Helpers = DTCommon.TradePresentationHelpers
@@ -349,10 +371,16 @@ Presentations.Register("DTCommon", {
                                 )
                             if line and line ~= "" then
                                 local gifted = type(tradeStats) == "table" and (tonumber(tradeStats.giftedShortfall) or 0) > 0
-                                local meta = {
-                                    portraitAnimation = gifted and "thankyou" or "thumbsup",
-                                    performance = { branch = gifted and "TRADE_GIFT" or "TRADE_DEAL" },
-                                }
+                                local dealFeeling = gifted
+                                    and { feeling = "grateful", feelingIntensity = "moderate", feelingFamily = "positive" }
+                                    or { feeling = "happy", feelingIntensity = "moderate", feelingFamily = "positive" }
+                                ConvoContext.ApplyTraderFeeling(view, dealFeeling)
+                                local meta = buildTradeMeta(
+                                    gifted and "TRADE_GIFT" or "TRADE_DEAL",
+                                    dealFeeling,
+                                    ctx,
+                                    gifted and "thankyou" or "thumbsup"
+                                )
                                 if type(session.queueMessage) == "function" then
                                     session:queueMessage("npc", { text = line, fallback = line }, meta)
                                 elseif type(session.append) == "function" then
@@ -405,12 +433,18 @@ Presentations.Register("DTCommon", {
                 if beat.npcLine then
                     local okDeal = context.result.accepted == true
                     local gifted = (tonumber(context.result.giftedShortfall) or 0) > 0
-                    local meta = {
-                        portraitAnimation = okDeal and (gifted and "thankyou" or "thumbsup") or "thumbsdown",
-                        performance = {
-                            branch = okDeal and (gifted and "TRADE_GIFT" or "TRADE_DEAL") or "TRADE_REJECT",
-                        },
-                    }
+                    local dealFeeling = okDeal
+                        and (gifted
+                            and { feeling = "grateful", feelingIntensity = "moderate", feelingFamily = "positive" }
+                            or { feeling = "happy", feelingIntensity = "moderate", feelingFamily = "positive" })
+                        or { feeling = "annoyed", feelingIntensity = "moderate", feelingFamily = "aversive" }
+                    ConvoContext.ApplyTraderFeeling(view, dealFeeling)
+                    local meta = buildTradeMeta(
+                        okDeal and (gifted and "TRADE_GIFT" or "TRADE_DEAL") or "TRADE_REJECT",
+                        dealFeeling,
+                        ctx,
+                        okDeal and (gifted and "thankyou" or "thumbsup") or "thumbsdown"
+                    )
                     if type(session.queueMessage) == "function" then
                         session:queueMessage("npc", { text = beat.npcLine, fallback = beat.npcLine }, meta)
                     elseif type(session.append) == "function" then

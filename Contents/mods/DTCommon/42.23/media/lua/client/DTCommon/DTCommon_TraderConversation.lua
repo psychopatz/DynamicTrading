@@ -169,11 +169,17 @@ function Conversation.BuildSpec(traderID, actorID, options)
     local actorVoiceProfile = (projection and projection.voiceProfile)
         or (portrait and portrait.voiceProfile)
         or nil
+    local resolvedFeeling = Context.ResolveTraderFeeling(projection, record, relationship, {
+        actorID = actorID,
+    })
     local conversationContext = {
         actorID = actorID, sourceActorID = sourceActorID, traderID = traderID, npcID = actorID,
         npcName = name, playerSelfLabel = playerSelfLabel, provider = semanticOptions.provider, providerState = semanticOptions.providerState,
         isFemale = actorIsFemale, identitySeed = actorIdentitySeed, voiceProfile = actorVoiceProfile,
         voiceRegister = (role == "guard" or role == "caravan_guard") and "tactical" or "mercantile",
+        feeling = resolvedFeeling.feeling,
+        feelingIntensity = resolvedFeeling.feelingIntensity,
+        feelingFamily = resolvedFeeling.feelingFamily,
         factionID = faction.factionID, factionName = faction.factionName,
         factionArchetypeID = faction.factionArchetypeID, factionPresentation = faction.factionPresentation,
         communityID = faction.communityID, conversationMode = effectiveMode, mode = effectiveMode,

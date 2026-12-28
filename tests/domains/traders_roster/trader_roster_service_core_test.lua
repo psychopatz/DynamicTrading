@@ -817,13 +817,16 @@ T.suite("traders_roster.trader_roster_service_core", function()
         local surnameChoice = aboutChoiceByID("core.question.identity_surname")
         T.truthy(surnameChoice,
             "Core trader about_you submenu exposes the generated surname identity choice")
-        T.equal(choiceByID("destination").response(),
+        local function respText(v)
+            return type(v) == "table" and v.text or v
+        end
+        T.equal(respText(choiceByID("destination").response()),
             "I'm heading toward Rosewood Outpost.",
             "destination response uses human-facing place presentation")
-        T.equal(choiceByID("origin").response(),
+        T.equal(respText(choiceByID("origin").response()),
             "I came from March Ridge Depot.",
             "origin response uses human-facing place presentation")
-        T.contains(choiceByID("DT.rumors").response(), "BANDIT RAID",
+        T.contains(respText(choiceByID("DT.rumors").response()), "BANDIT RAID",
             "road news uses shared WorldKnowledge")
 
         local aliasSpec, aliasReason = Conversation.BuildSpec(

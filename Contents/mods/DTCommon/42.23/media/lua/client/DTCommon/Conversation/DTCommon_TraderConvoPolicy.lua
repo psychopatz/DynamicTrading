@@ -108,6 +108,25 @@ if SocialActRegistry and type(SocialActRegistry.RegisterConsequenceHook) == "fun
                     or ((ev.approval and ev.approval >= 25) and 0.92 or 1.0),
             }
         end
+        local actID = string.upper(tostring(ev.actID or ""))
+        local nextFeeling = nil
+        if ev.fedUp == true or actID == "INSULT" or actID == "THREATEN" or actID == "ANTAGONIZE" then
+            nextFeeling = { feeling = "angry", feelingIntensity = "strong", feelingFamily = "aversive" }
+        elseif actID == "GIFT_BACKFIRE" or ev.disposition == "backfire" then
+            nextFeeling = { feeling = "disgust", feelingIntensity = "strong", feelingFamily = "aversive" }
+        elseif actID == "GIFT" then
+            nextFeeling = { feeling = "grateful", feelingIntensity = "moderate", feelingFamily = "positive" }
+        elseif actID == "COMPLIMENT" or actID == "PRAISE" then
+            nextFeeling = { feeling = "happy", feelingIntensity = "moderate", feelingFamily = "positive" }
+        elseif ev.approval ~= nil then
+            nextFeeling = Context.ResolveTraderFeeling(nil, rec, {
+                approval = tonumber(ev.approval) or 0,
+                respect = tonumber(ev.respect) or 0,
+            }, { actorID = ev.actorID })
+        end
+        if nextFeeling and type(Context.ApplyTraderFeeling) == "function" then
+            Context.ApplyTraderFeeling(nil, nextFeeling)
+        end
         return { traderID = traderID, handled = true }
     end)
 end
@@ -380,15 +399,22 @@ function Policy.BuildPolicy(traderID, defaultContext)
             end
             local response = Policy.ResponseFor(traderID, ir, effectiveContext)
             local sigInfo = type(effectiveContext) == "table" and effectiveContext.signalInfo or nil
-            local perfMeta = {
-                branch = response.branch,
-                act = ir and (ir.speechAct or ir.intent),
-                channelMedium = effectiveContext and effectiveContext.conversationMode or "radio",
-                signalQuality = type(sigInfo) == "table" and tonumber(sigInfo.quality) or nil,
-                voiceRegister = effectiveContext and effectiveContext.voiceRegister
-                    or ((effectiveContext and (effectiveContext.traderRole == "guard" or effectiveContext.traderRole == "caravan_guard"))
-                        and "tactical" or "mercantile"),
-            }
+            local perfMeta = {}
+            if type(response.performance) == "table" then
+                for k, v in pairs(response.performance) do perfMeta[k] = v end
+            elseif type(response.performance) == "string" and response.performance ~= "" then
+                perfMeta.anim = response.performance
+            end
+            perfMeta.branch = perfMeta.branch or response.branch
+            perfMeta.act = perfMeta.act or (ir and (ir.speechAct or ir.intent))
+            perfMeta.channelMedium = perfMeta.channelMedium or (effectiveContext and effectiveContext.conversationMode) or "radio"
+            perfMeta.signalQuality = perfMeta.signalQuality or (type(sigInfo) == "table" and tonumber(sigInfo.quality) or nil)
+            perfMeta.voiceRegister = perfMeta.voiceRegister or (effectiveContext and effectiveContext.voiceRegister)
+                or ((effectiveContext and (effectiveContext.traderRole == "guard" or effectiveContext.traderRole == "caravan_guard"))
+                    and "tactical" or "mercantile")
+            local feeling = response.feeling or (effectiveContext and effectiveContext.feeling)
+            local feelingIntensity = response.feelingIntensity or (effectiveContext and effectiveContext.feelingIntensity)
+            local feelingFamily = response.feelingFamily or (effectiveContext and effectiveContext.feelingFamily)
             return {
                 schemaVersion = 1,
                 kind = "dynamictrading_trader_decision",
@@ -402,6 +428,9 @@ function Policy.BuildPolicy(traderID, defaultContext)
                     text = response.text,
                     portraitAnimation = response.portraitAnimation,
                     performance = perfMeta,
+                    feeling = feeling,
+                    feelingIntensity = feelingIntensity,
+                    feelingFamily = feelingFamily,
                 },
                 diagnostics = {
                     pattern = patternID(ir),
@@ -444,6 +473,9 @@ function Policy.ContextFor(traderID, actorID, name, projection, record, options,
     local personality = (projection and (projection.personality
         or (projection.social and projection.social.personality)))
         or (relationship and relationship.personality)
+    local resolvedFeeling = Context.ResolveTraderFeeling(projection, record, relationship, {
+        actorID = actorID,
+    })
     return {
         actorID = actorID,
         traderID = traderID,
@@ -453,6 +485,9 @@ function Policy.ContextFor(traderID, actorID, name, projection, record, options,
         providerState = options.providerState or projection and projection.providerState or ca.providerState,
         traderRole = role,
         capabilities = capabilities,
+        feeling = resolvedFeeling.feeling,
+        feelingIntensity = resolvedFeeling.feelingIntensity,
+        feelingFamily = resolvedFeeling.feelingFamily,
         factionID = faction.factionID,
         factionName = faction.factionName,
         factionArchetypeID = faction.factionArchetypeID,

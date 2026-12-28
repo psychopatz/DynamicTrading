@@ -12,7 +12,8 @@
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
-      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua"
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
+      "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua"
     ],
     "debug_config": [
       "tests/domains/debug_config/common_debug_runtime_test.lua"
@@ -363,7 +364,8 @@
     ],
     "DTCommon_TraderConvoContext": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
-      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
+      "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua"
     ],
     "DTCommon_TraderConvoIdentity": [
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
@@ -371,7 +373,8 @@
     "DTCommon_TraderConvoPolicy": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
-      "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua"
+      "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
+      "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua"
     ],
     "DTCommon_TraderConvoStockQA": [
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua"
@@ -717,6 +720,12 @@
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua"
     ],
+    "PsychopatzPerformanceAnimations": [
+      "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua"
+    ],
+    "PsychopatzPerformancePipeline": [
+      "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua"
+    ],
     "PsychopatzRadioIncomingCall": [
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
     ],
@@ -869,6 +878,7 @@
       "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
+      "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
       "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
@@ -1040,14 +1050,14 @@
       {
         "file": "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
         "start": 144,
-        "end": 748
+        "end": 750
       }
     ],
     "actor_lifecycle_gc_scale_soak": [
       {
         "file": "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
-        "start": 750,
-        "end": 995
+        "start": 752,
+        "end": 997
       }
     ],
     "all_13_categories_covered_and_junk_retired": [
@@ -1403,29 +1413,29 @@
     "hoomans_conversation_parity": [
       {
         "file": "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
-        "start": 997,
-        "end": 1093
+        "start": 999,
+        "end": 1095
       }
     ],
     "hoomans_player_colonist_isolation": [
       {
         "file": "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
-        "start": 1095,
-        "end": 1221
+        "start": 1097,
+        "end": 1223
       }
     ],
     "hoomans_shared_conversation_bridge": [
       {
         "file": "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
-        "start": 1223,
-        "end": 1324
+        "start": 1225,
+        "end": 1326
       }
     ],
     "hoomans_spawn_notification_policy": [
       {
         "file": "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
-        "start": 1326,
-        "end": 1416
+        "start": 1328,
+        "end": 1418
       }
     ],
     "input_box_target_switch_supports_squad_and_single_roster_not_radio": [
@@ -1662,8 +1672,8 @@
     "portable_social_trader_adoption": [
       {
         "file": "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
-        "start": 1418,
-        "end": 1618
+        "start": 1420,
+        "end": 1620
       }
     ],
     "power_and_water_shutoff_selectors_match_fuel_and_water": [
@@ -2007,6 +2017,13 @@
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
         "start": 333,
         "end": 426
+      }
+    ],
+    "trader_feeling_resolution_and_mid_chat_mood_shifts_standalone": [
+      {
+        "file": "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua",
+        "start": 8,
+        "end": 100
       }
     ],
     "trader_generation_contract": [

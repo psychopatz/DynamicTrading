@@ -274,10 +274,35 @@ function Client.HandleHaggleDealResult(args)
         and Lines.FormatHaggleReply(args, rel, seed)
         or tostring(args.replyText or "")
     if host and host.session and reply ~= "" then
-        local meta = {
-            portraitAnimation = args.portraitAnimation,
-            performance = { branch = args.branch or "HAGGLE" },
-        }
+        local outcome = string.lower(tostring(args.outcome or ""))
+        local haggleFeeling = (outcome == "accepted" or outcome == "accept")
+            and { feeling = "happy", feelingIntensity = "mild", feelingFamily = "positive" }
+            or ((outcome == "walkaway" or outcome == "cutoff")
+                and { feeling = "angry", feelingIntensity = "strong", feelingFamily = "aversive" }
+                or ((outcome == "rejected" or outcome == "reject")
+                    and { feeling = "annoyed", feelingIntensity = "moderate", feelingFamily = "aversive" }
+                    or { feeling = "suspicious", feelingIntensity = "mild", feelingFamily = "aversive" }))
+        local convoCtx = DTCommon and DTCommon.TraderConvoContext or nil
+        if convoCtx and type(convoCtx.ApplyTraderFeeling) == "function" then
+            convoCtx.ApplyTraderFeeling(host, haggleFeeling)
+        end
+        local pipe = PsychopatzCore and PsychopatzCore.Performance
+            and PsychopatzCore.Performance.Pipeline or nil
+        local meta = (pipe and type(pipe.BuildMessageMeta) == "function")
+            and pipe.BuildMessageMeta({
+                branch = args.branch or "HAGGLE",
+                portraitAnimation = args.portraitAnimation,
+                feeling = haggleFeeling.feeling,
+                feelingIntensity = haggleFeeling.feelingIntensity,
+                feelingFamily = haggleFeeling.feelingFamily,
+            }, ctx)
+            or {
+                portraitAnimation = args.portraitAnimation,
+                performance = { branch = args.branch or "HAGGLE" },
+                feeling = haggleFeeling.feeling,
+                feelingIntensity = haggleFeeling.feelingIntensity,
+                feelingFamily = haggleFeeling.feelingFamily,
+            }
         if type(host.session.queueMessage) == "function" then
             host.session:queueMessage("npc", { text = reply, fallback = reply }, meta)
         elseif type(host.session.append) == "function" then

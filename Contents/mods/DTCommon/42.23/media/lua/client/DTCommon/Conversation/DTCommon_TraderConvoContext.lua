@@ -347,6 +347,82 @@ function Context.FormatSpeakerLabel(ctx, know)
     return "Stranger"
 end
 
+function Context.ResolveTraderFeeling(projection, record, relationship, options)
+    local Feeling = PsychopatzCore and PsychopatzCore.Feeling or nil
+    if not Feeling then
+        local okF, modF = pcall(require, "PsychopatzCore/Actors/PsychopatzFeeling")
+        if okF and type(modF) == "table" then Feeling = modF end
+    end
+    local rel = type(relationship) == "table" and relationship or {}
+    local actorID = (options and options.actorID)
+        or (projection and projection.actorID)
+        or (record and record.ca and record.ca.actorID)
+        or "trader"
+    local actorRef = type(projection) == "table" and projection or { actorID = actorID }
+    local resolved = nil
+    if Feeling and type(Feeling.Resolve) == "function" then
+        local ok, res = pcall(Feeling.Resolve, actorRef, {
+            actorID = actorID,
+            relationship = rel,
+            approval = tonumber(rel.approval) or 0,
+            respect = tonumber(rel.respect) or 0,
+            familiarity = tonumber(rel.familiarity) or 0,
+            relationshipState = rel.state,
+            traits = (projection and projection.traits) or (record and record.traits),
+            mood = options and options.mood,
+        })
+        if ok and type(res) == "table" then resolved = res end
+    end
+    local feeling = (resolved and (resolved.feeling or resolved.current or resolved.primary)) or "calm"
+    local intensity = (resolved and (resolved.feelingIntensity or resolved.intensity)) or "mild"
+    local family = (resolved and (resolved.feelingFamily or resolved.family))
+        or (Feeling and type(Feeling.FamilyOf) == "function" and Feeling.FamilyOf(feeling))
+        or "baseline"
+    return {
+        feeling = feeling,
+        feelingIntensity = intensity,
+        feelingFamily = family,
+    }
+end
+
+function Context.ApplyTraderFeeling(viewOrHost, feelingSpec)
+    if type(feelingSpec) ~= "table" then return false end
+    local Feeling = PsychopatzCore and PsychopatzCore.Feeling or nil
+    local feeling = feelingSpec.feeling or feelingSpec.current or feelingSpec.primary
+    local intensity = feelingSpec.feelingIntensity or feelingSpec.intensity
+    local family = feelingSpec.feelingFamily or feelingSpec.family
+    if not family and feeling and Feeling and type(Feeling.FamilyOf) == "function" then
+        family = Feeling.FamilyOf(feeling)
+    end
+    local target = viewOrHost
+    if not target then
+        local conv = PsychopatzCore and PsychopatzCore.Conversation or nil
+        target = (conv and conv.instance)
+            or (conv and type(conv.GetActiveHost) == "function" and conv.GetActiveHost())
+            or nil
+    end
+    if type(target) ~= "table" then return false end
+    local ctx = (target.spec and target.spec.context)
+        or (target.session and target.session.context)
+        or nil
+    if type(ctx) == "table" then
+        if feeling then ctx.feeling = feeling end
+        if intensity then ctx.feelingIntensity = intensity end
+        if family then ctx.feelingFamily = family end
+    end
+    local view = target.view or target
+    local overridePart = (view.host and view.host.activePortraitPart)
+        or view.activePortraitPart or target.activePortraitPart or nil
+    local activePart = (overridePart and overridePart.portrait) and overridePart
+        or (view.portraitPart and view.portraitPart.portrait) and view.portraitPart or nil
+    if family and activePart and activePart.portrait
+        and type(activePart.portrait.setRestingMood) == "function"
+    then
+        pcall(activePart.portrait.setRestingMood, activePart.portrait, family)
+    end
+    return true
+end
+
 function Context.ResolveChannel(options, signalInfo, freqKhz)
     local mode = tostring(options and options.mode or "radio")
     return Channel.Resolve({
