@@ -13,6 +13,8 @@
         "got any medicine or ammo",
         "got any food or water",
         "got any supplies to trade",
+        "got anything good for sale",
+        "got anything for sale",
         "what ya selling",
         "what are you selling today",
         "what do you have for sale",
@@ -21,6 +23,65 @@
         "any ammo or bandages",
         "got spare gear to barter",
         "what kind of stock you hauling"
+      ]
+    },
+    {
+      "id": "dt_trade_open",
+      "intent": "REQUEST",
+      "speechAct": "REQUEST",
+      "action": "TRADE_OPEN",
+      "topic": "trade",
+      "examples": [
+        "open up your pack",
+        "can we trade right now",
+        "wanna make a deal",
+        "want to barter",
+        "let me see your wares",
+        "show me your trade goods"
+      ]
+    },
+    {
+      "id": "dt_haggle_pushback",
+      "intent": "REQUEST",
+      "speechAct": "REQUEST",
+      "action": "HAGGLE",
+      "topic": "haggle",
+      "examples": [
+        "thats too expensive cut me a deal",
+        "too expensive cut me a deal",
+        "cut me a deal on that",
+        "can you lower the price",
+        "give me a better price",
+        "thats a ripoff",
+        "any chance of a discount",
+        "work with me on the price"
+      ]
+    },
+    {
+      "id": "dt_sell_barter_offer",
+      "intent": "OFFER",
+      "speechAct": "OFFER",
+      "topic": "buying_policy",
+      "examples": [
+        "want to buy my spare ammo",
+        "want to buy my extra food",
+        "interested in trading for tools",
+        "i got supplies to sell you",
+        "can i offload some gear",
+        "you buying canned food today"
+      ]
+    },
+    {
+      "id": "dt_buying_policy_ask",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "topic": "buying_policy",
+      "examples": [
+        "what are you buying today",
+        "what kind of goods do you take",
+        "what do you pay best for",
+        "what supplies are you looking for",
+        "anything you refuse to buy"
       ]
     },
     {
@@ -35,7 +96,8 @@
         "what is your next stop",
         "which town are you heading to",
         "where are you hauling to next",
-        "headed anywhere nearby"
+        "headed anywhere nearby",
+        "which way are you headed"
       ]
     },
     {
@@ -57,10 +119,26 @@
       "topic": "market_rumors",
       "examples": [
         "how are prices looking out there",
+        "how are prices",
         "anything scarce on the roads",
         "what is selling high lately",
         "how is the barter market",
         "prices spiking anywhere"
+      ]
+    },
+    {
+      "id": "dt_road_danger_intel",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "subject": "THREAT",
+      "topic": "road_danger",
+      "examples": [
+        "any bandits on the highway",
+        "are the roads safe ahead",
+        "see any raiders on your route",
+        "any trouble on the main road",
+        "looters near the junction",
+        "heard about any ambushes"
       ]
     },
     {
@@ -74,6 +152,74 @@
         "route over to my coordinates",
         "bring the caravan over here",
         "come meet me to barter"
+      ]
+    },
+    {
+      "id": "dt_cancel_rendezvous",
+      "intent": "REQUEST",
+      "speechAct": "REQUEST",
+      "action": "CANCEL_RENDEZVOUS",
+      "topic": "rendezvous",
+      "examples": [
+        "call off the meet",
+        "cancel the rendezvous",
+        "forget the meetup",
+        "never mind meeting up",
+        "scrub the trade meet",
+        "we have to call it off"
+      ]
+    },
+    {
+      "id": "dt_delay_rendezvous",
+      "intent": "REQUEST",
+      "speechAct": "REQUEST",
+      "action": "DELAY_RENDEZVOUS",
+      "topic": "rendezvous",
+      "examples": [
+        "push the meet back",
+        "i am running late for the meet",
+        "give me an extra hour",
+        "can we meet later instead",
+        "hold on i got delayed"
+      ]
+    },
+    {
+      "id": "dt_trader_specialty",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "topic": "specialty",
+      "examples": [
+        "what kind of trader are you",
+        "what do you specialize in",
+        "what are you known for hauling",
+        "what trade do you specialize in",
+        "do you specialize in meds or weapons"
+      ]
+    },
+    {
+      "id": "dt_radio_checkin",
+      "intent": "INFORM",
+      "speechAct": "INFORM",
+      "action": "RADIO_CHECKIN",
+      "topic": "rendezvous",
+      "examples": [
+        "i am on my way",
+        "headed to your pin now",
+        "where are you right now",
+        "still holding at the meet spot",
+        "coming to your coordinates"
+      ]
+    },
+    {
+      "id": "dt_trade_cutoff_ask",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "topic": "trade_window",
+      "examples": [
+        "how long are you staying here",
+        "when are you packing up",
+        "still open for trading",
+        "when do you roll out"
       ]
     }
   ]
