@@ -14,7 +14,8 @@
       "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
-      "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua"
+      "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua",
+      "tests/domains/conversation_radio_ui/trader_vocative_and_cadence_test.lua"
     ],
     "debug_config": [
       "tests/domains/debug_config/common_debug_runtime_test.lua"
@@ -369,7 +370,8 @@
     "DTCommon_TraderConvoContext": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
-      "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua"
+      "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua",
+      "tests/domains/conversation_radio_ui/trader_vocative_and_cadence_test.lua"
     ],
     "DTCommon_TraderConvoIdentity": [
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
@@ -887,6 +889,7 @@
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua",
+      "tests/domains/conversation_radio_ui/trader_vocative_and_cadence_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
       "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
@@ -2032,6 +2035,13 @@
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
         "start": 333,
         "end": 426
+      }
+    ],
+    "trader_convo_context_hydrates_pronouns_vocative_and_cadence": [
+      {
+        "file": "tests/domains/conversation_radio_ui/trader_vocative_and_cadence_test.lua",
+        "start": 7,
+        "end": 36
       }
     ],
     "trader_feeling_resolution_and_mid_chat_mood_shifts_standalone": [
