@@ -75,8 +75,8 @@ Dialogue.Define({
                 id = "dt_fw_trader_default",
                 when = { role = "trader" },
                 lines = {
-                    "Safe travels. Flag us down if you need supplies later.",
-                    "Catch you on the next run. Stay sharp.",
+                    "{lex.trade.farewell} Flag us down if you need supplies later.",
+                    "Catch you on the next run. {lex.farewell.signoff}",
                     "Alright, packing up then. Keep your eyes open.",
                 },
             },
