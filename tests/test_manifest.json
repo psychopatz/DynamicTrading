@@ -8,6 +8,7 @@
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua"
     ],
     "conversation_radio_ui": [
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua",
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/conversation_radio_ui/haggle_emergent_utility_test.lua",
       "tests/domains/conversation_radio_ui/k3_dt_actions_test.lua",
@@ -470,7 +471,14 @@
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
+    "DTCommon_WorldKnowledge": [
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
+    ],
+    "DTCommon_WorldKnowledge_Render": [
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
+    ],
     "DTFactProviders": [
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua",
       "tests/domains/conversation_radio_ui/k3_dt_actions_test.lua"
     ],
     "DTLive": [
@@ -684,6 +692,9 @@
       "tests/domains/traders_roster/trader_roster_service_core_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
+    "PsychopatzBroadcastDigest": [
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
+    ],
     "PsychopatzCharacterWindow": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
@@ -705,6 +716,7 @@
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
     ],
     "PsychopatzFeeling": [
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua",
       "tests/domains/market_economy/trader_progression_lifecycle_test.lua"
     ],
     "PsychopatzGossip": [
@@ -808,6 +820,7 @@
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua"
     ],
     "PsychopatzWorldKnowledge": [
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua",
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
@@ -855,6 +868,9 @@
       "tests/domains/traders_roster/trader_roster_service_core_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
+    "TurnPipeline": [
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
+    ],
     "actorID, actorID,\n            ": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
@@ -884,6 +900,7 @@
     ],
     "kernel": [
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua",
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/conversation_radio_ui/haggle_emergent_utility_test.lua",
       "tests/domains/conversation_radio_ui/k3_dt_actions_test.lua",
@@ -1296,6 +1313,13 @@
         "file": "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
         "start": 30,
         "end": 98
+      }
+    ],
+    "dt_standalone_broadcast_digest_trace_ring_and_spoken_bridge": [
+      {
+        "file": "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua",
+        "start": 6,
+        "end": 58
       }
     ],
     "dt_standalone_character_window_hydrates_bonds_memories_and_social_circle": [

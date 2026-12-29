@@ -1,16 +1,19 @@
 -- Thin DynamicTrading adapter over PsychopatzCore's reusable World Knowledge
--- mechanism. DTCommon owns traderID binding and persistence placement; Core
--- owns the ledger, actor references, provenance, ranking, and propagation.
--- This module never reads or mutates stock, budgets, quotes, sessions, or
--- player inventory while building conversational knowledge.
+-- and BroadcastDigest mechanisms (DT_STANDALONE + DT_EXPANDED parity).
+-- Uses PC_RingCache for Adapter.Trace (zero table.remove shifts) and delegates
+-- fact rendering to DTCommon_WorldKnowledge_Render.lua (<= 290 LOC).
 DTCommon = DTCommon or {}
 
 local Adapter = DTCommon.WorldKnowledge or {}
 DTCommon.WorldKnowledge = Adapter
 
-local loaded, Core = pcall(require,
-    "PsychopatzCore/WorldKnowledge/PsychopatzWorldKnowledge")
+local loaded, Core = pcall(require, "PsychopatzCore/WorldKnowledge/PsychopatzWorldKnowledge")
 if not loaded or type(Core) ~= "table" then Core = nil end
+local loadedRing, RingCache = pcall(require, "PsychopatzCore/Collections/PC_RingCache")
+if not loadedRing or type(RingCache) ~= "table" then RingCache = nil end
+local loadedDigest, CoreDigest = pcall(require, "PsychopatzCore/WorldKnowledge/PsychopatzBroadcastDigest")
+if not loadedDigest or type(CoreDigest) ~= "table" then CoreDigest = nil end
+local Render = require "DTCommon/DTCommon_WorldKnowledge_Render"
 
 local TraderService = DTCommon.TraderService
 local Policy = DTCommon.CoreActorPolicy
@@ -20,9 +23,7 @@ local Storage = setmetatable({}, {
         return s and s[k]
     end,
     __newindex = function(_, k, v)
-        if DTCommon and DTCommon.Storage then
-            DTCommon.Storage[k] = v
-        end
+        if DTCommon and DTCommon.Storage then DTCommon.Storage[k] = v end
     end,
 })
 local EventPresentation = DTCommon.MarketEventPresentation
@@ -32,6 +33,7 @@ local MAX_TEXT = 240
 
 Adapter.VERSION = 1
 Adapter.MODDATA_FIELD = "worldKnowledge"
+Adapter._traceRing = Adapter._traceRing or (RingCache and RingCache.NewList(MAX_TRACE)) or nil
 Adapter.Trace = Adapter.Trace or {}
 
 local function text(value, fallback, maximum)
@@ -43,10 +45,9 @@ local function text(value, fallback, maximum)
 end
 
 local function copy(value, depth)
-    local output
     depth = depth or 0
     if type(value) ~= "table" or depth >= 3 then return value end
-    output = {}
+    local output = {}
     for key, item in pairs(value) do
         output[key] = copy(item, depth + 1)
     end
@@ -66,12 +67,8 @@ local function recordFor(value)
 end
 
 local function traderID(value, record)
-    if type(value) == "string" or type(value) == "number" then
-        return text(value, nil, 128)
-    end
-    if type(record) == "table" then
-        return text(record.traderID or record.id or record.t, nil, 128)
-    end
+    if type(value) == "string" or type(value) == "number" then return text(value, nil, 128) end
+    if type(record) == "table" then return text(record.traderID or record.id or record.t, nil, 128) end
     return nil
 end
 
@@ -93,101 +90,17 @@ local function core()
 end
 
 local function addTrace(entry)
-    Adapter.Trace[#Adapter.Trace + 1] = copy(entry)
-    while #Adapter.Trace > MAX_TRACE do table.remove(Adapter.Trace, 1) end
-end
-
-local function renderWorldKind(fact, provenance)
-    local payload = type(fact) == "table" and fact.payload or {}
-    local loc = type(fact) == "table" and fact.location or {}
-    local locLabel = text(loc.label or payload.locationLabel or loc.region or loc.name, nil, 96)
-    local placeText = locLabel and (" around " .. locLabel) or " nearby"
-    local sem = text(payload.semanticType or fact.kind, "world event", 96)
-    local label = text(payload.storyLabel or payload.headline or sem, sem, 96)
-
-    if fact.kind == "utility.electricity_cutoff" or sem == "utility.electricity_cutoff" then
-        if provenance == "told" or provenance == "radio" then
-            return "Word is the power grid finally went dark."
-        end
-        return "Notice the lights and freezer are dead - grid's out."
-    elseif fact.kind == "utility.water_cutoff" or sem == "utility.water_cutoff" then
-        if provenance == "told" or provenance == "radio" then
-            return "Word is the water mains ran dry."
-        end
-        return "Tap lines are dry - folks will need bottled water."
-    elseif fact.kind == "world.helicopter_overflight" or sem == "world.helicopter_overflight" then
-        if provenance == "environmental" then
-            return "Heard a chopper rattling the roof" .. placeText .. ", though I didn't see its path."
-        elseif provenance == "told" or provenance == "radio" then
-            return "Heard chatter about a helicopter sweep" .. placeText .. "."
-        end
-        return "Spotted that helicopter sweeping overhead" .. placeText .. "."
-    elseif string.sub(tostring(sem), 1, 10) == "discovery." or string.sub(tostring(fact.kind), 1, 10) == "discovery." then
-        if provenance == "told" or provenance == "radio" then
-            return "Folks mentioned a " .. tostring(label) .. placeText .. "."
-        end
-        return "Came across a " .. tostring(label) .. placeText .. "."
-    elseif string.sub(tostring(fact.kind), 1, 6) == "world."
-        or string.sub(tostring(fact.kind), 1, 8) == "ambient."
-        or string.sub(tostring(fact.kind), 1, 8) == "weather."
-        or string.sub(tostring(fact.kind), 1, 8) == "utility."
-    then
-        if provenance == "told" or provenance == "radio" then
-            return "Heard report of " .. tostring(label) .. placeText .. "."
-        end
-        return "Saw signs of " .. tostring(label) .. placeText .. "."
+    local item = copy(entry)
+    if Adapter._traceRing then
+        Adapter._traceRing:Push(item)
+        Adapter._traceRing:ToArray(Adapter.Trace)
+    else
+        Adapter.Trace[#Adapter.Trace + 1] = item
     end
-    return nil
-end
-
-local function defaultRender(fact, reference)
-    local provenance = reference and reference.provenance or "unknown"
-    local payload = type(fact) == "table" and fact.payload or nil
-    local route = type(payload) == "table"
-        and text(payload.routeID or payload.routeId, nil, 96) or nil
-    local market = type(payload) == "table"
-        and text(payload.marketID or payload.marketId, nil, 96) or nil
-    local subject = type(fact) == "table" and fact.subject or nil
-    local subjectID = type(subject) == "table" and text(subject.id, nil, 96)
-        or text(subject, nil, 96)
-    local eventType = type(payload) == "table"
-        and text(payload.eventType, nil, 96) or nil
-    local headlineKey = type(payload) == "table"
-        and text(payload.headlineKey, nil, 192) or nil
-    local headline = headlineKey and DTCommon.T
-        and DTCommon.T(headlineKey, headlineKey) or nil
-    local label = route or market or subjectID or "the trade route"
-    if type(fact) ~= "table" then return nil end
-    local worldRendered = renderWorldKind(fact, provenance)
-    if worldRendered ~= nil then
-        return worldRendered
-    end
-    if fact.kind ~= "market.route" and fact.kind ~= "market.availability"
-        and fact.kind ~= "trader.route" and fact.kind ~= "market.event"
-    then
-        return nil
-    end
-    if fact.kind == "market.event" then
-        local localizedHeadline = (headline and headlineKey and headline ~= headlineKey) and headline or nil
-        local display = localizedHeadline
-            or (type(payload) == "table" and text(payload.displayHeadline, nil, 192))
-            or nil
-        if not display then
-            local reg = rawget(DTCommon, "MarketEventRegistry")
-            if reg and type(reg.ResolveHeadline) == "function" and eventType then
-                display = reg.ResolveHeadline(eventType, payload, label)
-            end
-        end
-        return "I heard about " .. tostring(display or eventType
-            or "a market event") .. " at " .. tostring(label) .. "."
-    end
-    if provenance == "told" or provenance == "radio" then
-        return "I heard that " .. label .. " is active."
-    end
-    return "I can confirm that " .. label .. " is active."
 end
 
 function Adapter.Reset(options)
+    if Adapter._traceRing then Adapter._traceRing:Clear() end
     Adapter.Trace = {}
     if not Core or type(Core.Reset) ~= "function" then
         return nil, "core_world_knowledge_unavailable"
@@ -203,21 +116,38 @@ function Adapter.Publish(specification, options)
     return world.Publish(specification, options)
 end
 
--- Publish active authoritative market events into the existing Core ledger
--- and acquire them for one trader on demand. This deliberately avoids an
--- event-start loop over every trader; Talk requests hydrate only the actor
--- that is actually being presented. Stock, budget, and quote state are not
--- touched by this projection.
+-- Direct DT_STANDALONE / DT_EXPANDED actor hook for Core BroadcastDigest.
+function Adapter.ApplyBroadcastToTrader(trader, digestOrFact, opts)
+    if not CoreDigest or type(CoreDigest.ApplyListeningReaction) ~= "function" then
+        return nil, "core_broadcast_digest_unavailable"
+    end
+    local record, reason = recordFor(trader)
+    if not record then return nil, reason end
+    local id, idErr = actorID(record)
+    if not id then
+        id = text(record.actorID or record.actorId or record.traderID or record.id, nil, 128)
+    end
+    if not id then return nil, idErr or "actor_id_required" end
+    local digest = type(digestOrFact) == "table" and digestOrFact or nil
+    if not digest and Core and type(Core.PeekLastBroadcast) == "function" then
+        local lastF = Core.PeekLastBroadcast()
+        if type(lastF) == "table" then
+            local p = type(lastF.payload) == "table" and lastF.payload or {}
+            digest = {
+                factID = lastF.factID, fact = lastF, theme = p.theme or lastF.kind,
+                channel = p.channel, place = p.place, claim = p.claim, excerpt = p.excerpt,
+                valence = p.valence, emotion = p.emotion, worldAgeHours = lastF.observedAt,
+            }
+        end
+    end
+    if not digest then return nil, "broadcast_fact_unavailable" end
+    opts = type(opts) == "table" and copy(opts) or {}
+    opts.actorID = id
+    return CoreDigest.ApplyListeningReaction(record, digest, opts)
+end
+
 function Adapter.SyncMarketEvents(trader, options)
     local world = core()
-    local record
-    local reason
-    local actor
-    local policy
-    local settlementID
-    local summary
-    local synced = {}
-    local failures = {}
     options = copy(type(options) == "table" and options or {})
     if not world then return nil, "core_world_knowledge_unavailable" end
     if not EventPresentation
@@ -227,94 +157,67 @@ function Adapter.SyncMarketEvents(trader, options)
     if Storage and type(Storage.IsAuthority) == "function"
         and Storage.IsAuthority() ~= true
     then return nil, "server_authority_required" end
-    record, reason = recordFor(trader)
+    local record, reason = recordFor(trader)
     if not record then return nil, reason end
-    actor, reason = actorID(record)
-    if not actor then return nil, reason end
-    policy = Policy and type(Policy.Get) == "function"
-        and Policy.Get(record) or {}
-    settlementID = options.settlementID or policy.currentSettlementID
+    local actor, aErr = actorID(record)
+    if not actor then return nil, aErr end
+    local policy = Policy and type(Policy.Get) == "function" and Policy.Get(record) or {}
+    local settlementID = options.settlementID or policy.currentSettlementID
         or policy.lastSettlementID or policy.homeSettlementID
-    summary, reason = EventPresentation.Summary(
-        settlementID, record, options)
-    if not summary then return nil, reason end
+    local summary, sErr = EventPresentation.Summary(settlementID, record, options)
+    if not summary then return nil, sErr end
+    local synced, failures = {}, {}
     for index = 1, #(summary.events or {}) do
         local event = summary.events[index]
-        local specification
-        local fact
-        local reference
-        local factReason
-        specification, factReason = EventPresentation.FactSpecification(event)
+        local specification, factReason = EventPresentation.FactSpecification(event)
+        local fact, reference
         if specification then
-            fact, factReason = world.Publish(specification, {
-                now = summary.now,
-            })
+            fact, factReason = world.Publish(specification, { now = summary.now })
         end
         if fact then
             reference, factReason = world.Acquire(actor, fact.factID, {
-                authorized = true,
-                provenance = "public",
-                source = "dynamictrading:market-events",
-                acquisitionPath = "market-events",
-                confidence = 1,
-                learnedAt = summary.now,
+                authorized = true, provenance = "public",
+                source = "dynamictrading:market-events", acquisitionPath = "market-events",
+                confidence = 1, learnedAt = summary.now,
             })
         end
         if reference then
-            synced[#synced + 1] = {
-                factID = fact.factID,
-                eventID = event.eventID,
-            }
+            synced[#synced + 1] = { factID = fact.factID, eventID = event.eventID }
         else
-            failures[#failures + 1] = {
-                eventID = event.eventID,
-                reason = factReason or "market_event_fact_failed",
-            }
+            failures[#failures + 1] = { eventID = event.eventID, reason = factReason or "market_event_fact_failed" }
         end
     end
     return {
-        settlementID = summary.settlementID,
-        revision = summary.revision,
-        now = summary.now,
-        activeEventCount = summary.activeEventCount,
-        noNews = summary.activeEventCount == 0,
-        facts = synced,
-        failures = failures,
+        settlementID = summary.settlementID, revision = summary.revision,
+        now = summary.now, activeEventCount = summary.activeEventCount,
+        noNews = summary.activeEventCount == 0, facts = synced, failures = failures,
     }
 end
 
 function Adapter.Acquire(trader, factID, specification)
     local world = core()
     local record, reason = recordFor(trader)
-    local id
     if not world then return nil, "core_world_knowledge_unavailable" end
     if not record then return nil, reason end
-    id, reason = actorID(record)
-    if not id then return nil, reason end
+    local id, idErr = actorID(record)
+    if not id then return nil, idErr end
     specification = copy(type(specification) == "table" and specification or {})
-    if specification.authorized ~= true then
-        return nil, "knowledge_authorization_required"
-    end
+    if specification.authorized ~= true then return nil, "knowledge_authorization_required" end
     return world.Acquire(id, factID, specification)
 end
 
 function Adapter.BuildConversationContext(trader, options)
     local world = core()
     local record, reason = recordFor(trader)
-    local id
-    local result
     if not world then return nil, "core_world_knowledge_unavailable" end
     if not record then return nil, reason end
-    id, reason = actorID(record)
-    if not id then return nil, reason end
+    local id, idErr = actorID(record)
+    if not id then return nil, idErr end
     options = copy(type(options) == "table" and options or {})
     Adapter.SyncMarketEvents(trader, options)
-    options.max = math.max(1, math.min(MAX_CONTEXT,
-        math.floor(tonumber(options.max) or MAX_CONTEXT)))
-    if type(options.renderFact) ~= "function" then
-        options.renderFact = defaultRender
-    end
-    result = world.Context(id, options)
+    options.max = math.max(1, math.min(MAX_CONTEXT, math.floor(tonumber(options.max) or MAX_CONTEXT)))
+    if type(options.renderFact) ~= "function" then options.renderFact = Render.Default end
+    local result = world.Context(id, options)
     result.traderID = traderID(trader, record)
     result.actorID = id
     return result
@@ -323,18 +226,16 @@ end
 function Adapter.Explain(trader, factID, now)
     local world = core()
     local record, reason = recordFor(trader)
-    local id
-    local explanation
-    local fact
     if not world then return nil, "core_world_knowledge_unavailable" end
     if not record then return nil, reason end
-    id, reason = actorID(record)
-    if not id then return nil, reason end
-    explanation, reason = world.Explain(id, factID, now)
-    if not explanation then return nil, reason end
-    if world.Ledger and type(world.Ledger.Get) == "function" then
-        fact = world.Ledger.Get(world.LedgerState, factID)
-    end
+    local id, idErr = actorID(record)
+    if not id then return nil, idErr end
+    local explanation, expErr = world.Explain(id, factID, now)
+    if not explanation then return nil, expErr end
+    local fact = (world.Ledger and type(world.Ledger.Peek) == "function")
+        and world.Ledger.Peek(world.LedgerState, factID)
+        or (world.Ledger and type(world.Ledger.Get) == "function" and world.Ledger.Get(world.LedgerState, factID))
+        or nil
     if fact then
         explanation.subject = copy(fact.subject)
         explanation.location = copy(fact.location)
@@ -347,63 +248,50 @@ end
 function Adapter.Propagate(fromTrader, toTrader, options)
     local world = core()
     local source, reason = recordFor(fromTrader)
-    local target
-    local fromID
-    local toID
     if not world then return nil, "core_world_knowledge_unavailable" end
     if not source then return nil, reason end
-    target, reason = recordFor(toTrader)
-    if not target then return nil, reason end
-    fromID, reason = actorID(source)
-    if not fromID then return nil, reason end
-    toID, reason = actorID(target)
-    if not toID then return nil, reason end
+    local target, tErr = recordFor(toTrader)
+    if not target then return nil, tErr end
+    local fromID, fErr = actorID(source)
+    if not fromID then return nil, fErr end
+    local toID, toErr = actorID(target)
+    if not toID then return nil, toErr end
     options = copy(type(options) == "table" and options or {})
     if options.authorized ~= true then
         addTrace({ accepted = false, reason = "propagation_authorization_required",
-            fromTraderID = traderID(fromTrader, source),
-            toTraderID = traderID(toTrader, target), })
+            fromTraderID = traderID(fromTrader, source), toTraderID = traderID(toTrader, target) })
         return nil, "propagation_authorization_required"
     end
     if options.channel ~= "conversation" and options.channel ~= "radio" then
         addTrace({ accepted = false, reason = "propagation_channel_invalid",
-            fromTraderID = traderID(fromTrader, source),
-            toTraderID = traderID(toTrader, target), })
+            fromTraderID = traderID(fromTrader, source), toTraderID = traderID(toTrader, target) })
         return nil, "propagation_channel_invalid"
     end
-    options.max = math.max(1, math.min(3, math.floor(
-        tonumber(options.max) or 3)))
+    options.max = math.max(1, math.min(3, math.floor(tonumber(options.max) or 3)))
     options.source = options.source or ("dynamictrading:" .. options.channel)
     options.acquisitionPath = options.acquisitionPath or options.channel
-    options.provenance = options.provenance
-        or (options.channel == "radio" and "radio" or "told")
+    options.provenance = options.provenance or (options.channel == "radio" and "radio" or "told")
     local transferred, shareReason = world.Share(fromID, toID, options)
     addTrace({ accepted = transferred ~= nil, reason = shareReason,
-        fromTraderID = traderID(fromTrader, source),
-        toTraderID = traderID(toTrader, target),
-        fromActorID = fromID, toActorID = toID,
-        factIDs = transferred and copy(transferred) or {}, })
+        fromTraderID = traderID(fromTrader, source), toTraderID = traderID(toTrader, target),
+        fromActorID = fromID, toActorID = toID, factIDs = transferred and copy(transferred) or {} })
     return transferred, shareReason
 end
 
 function Adapter.Save(options)
     local world = core()
     if not world then return nil, "core_world_knowledge_unavailable" end
-    if Storage and type(Storage.IsAuthority) == "function"
-        and Storage.IsAuthority() ~= true
-    then return nil, "server_authority_required" end
-    if type(world.Save) ~= "function" then
-        return nil, "core_world_knowledge_save_unavailable"
+    if Storage and type(Storage.IsAuthority) == "function" and Storage.IsAuthority() ~= true then
+        return nil, "server_authority_required"
     end
+    if type(world.Save) ~= "function" then return nil, "core_world_knowledge_save_unavailable" end
     return world.Save(options)
 end
 
 function Adapter.Load(options)
     local world = core()
     if not world then return nil, "core_world_knowledge_unavailable" end
-    if type(world.Load) ~= "function" then
-        return false, "core_world_knowledge_load_unavailable"
-    end
+    if type(world.Load) ~= "function" then return false, "core_world_knowledge_load_unavailable" end
     return world.Load(options)
 end
 

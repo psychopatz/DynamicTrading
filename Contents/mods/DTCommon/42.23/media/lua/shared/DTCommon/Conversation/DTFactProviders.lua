@@ -4,6 +4,7 @@
 -- Kahlua2-safe Lua 5.1; pure tables, zero bare table.sort, zero closures.
 
 local Facts = require "PsychopatzCore/ConvoEngine/Facts/ConvoFactsRegistry"
+local TurnPipeline = require "PsychopatzCore/ConvoEngine/TurnPipeline"
 
 DTCommon = DTCommon or {}
 DTCommon.Conversation = DTCommon.Conversation or {}
@@ -98,6 +99,10 @@ function Bridge.ResolveSpokenAction(ir, ctx)
     end
 
     return nil
+end
+
+if TurnPipeline and type(TurnPipeline.RegisterSpokenActionBridge) == "function" then
+    TurnPipeline.RegisterSpokenActionBridge("dt.spoken_actions", Bridge.ResolveSpokenAction, 60)
 end
 
 return Bridge
