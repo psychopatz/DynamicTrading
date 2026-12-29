@@ -52,10 +52,13 @@ local dataset = {
                 "too expensive cut me a deal",
                 "cut me a deal on that",
                 "can you lower the price",
+                "lower the price",
                 "give me a better price",
                 "thats a ripoff",
                 "any chance of a discount",
                 "work with me on the price",
+                "that price is too steep",
+                "cant we dicker on the price",
             },
         },
         {
