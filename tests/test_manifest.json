@@ -9,6 +9,7 @@
     ],
     "conversation_radio_ui": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/conversation_radio_ui/haggle_emergent_utility_test.lua",
       "tests/domains/conversation_radio_ui/k3_dt_actions_test.lua",
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
@@ -221,6 +222,7 @@
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
     ],
     "DTCommon_HaggleService": [
+      "tests/domains/conversation_radio_ui/haggle_emergent_utility_test.lua",
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
     ],
     "DTCommon_IncomingCalls": [
@@ -883,6 +885,7 @@
     "kernel": [
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/conversation_radio_ui/haggle_emergent_utility_test.lua",
       "tests/domains/conversation_radio_ui/k3_dt_actions_test.lua",
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
@@ -1370,6 +1373,13 @@
         "file": "tests/domains/market_economy/stock_generation_parity_test.lua",
         "start": 226,
         "end": 240
+      }
+    ],
+    "greedy_vs_generous_haggle_divergence_and_hard_trade_lockout": [
+      {
+        "file": "tests/domains/conversation_radio_ui/haggle_emergent_utility_test.lua",
+        "start": 7,
+        "end": 60
       }
     ],
     "grounded_progression_anti_cheese_upgrades_and_codec_roundtrip": [
@@ -2041,7 +2051,7 @@
       {
         "file": "tests/domains/conversation_radio_ui/trader_vocative_and_cadence_test.lua",
         "start": 7,
-        "end": 36
+        "end": 37
       }
     ],
     "trader_feeling_resolution_and_mid_chat_mood_shifts_standalone": [

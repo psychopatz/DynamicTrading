@@ -55,6 +55,30 @@ function Bridge.ResolveSpokenAction(ir, ctx)
         }
     end
 
+    if action == "HAGGLE" or topic == "haggle" then
+        if ctx.isTradeLockedOut == true then
+            return {
+                allowed = false,
+                action = "HAGGLE",
+                utilityOutcome = "GET_ANNOYED",
+                reason = "trade_locked_out",
+                text = "Not cutting deals while I'm locked down - catch me at the next stop.",
+            }
+        end
+        local haggleMod = rawget(DTCommon, "Haggle")
+        local uOut, uDiag = nil, nil
+        if haggleMod and type(haggleMod.ResolveEmergentOutcome) == "function" then
+            uOut, uDiag = haggleMod.ResolveEmergentOutcome(ctx, nil)
+        end
+        return {
+            allowed = true,
+            action = "HAGGLE",
+            dispatch = "haggle",
+            utilityOutcome = uOut,
+            utilityDiag = uDiag,
+        }
+    end
+
     if action == "CANCEL_RENDEZVOUS" then
         return {
             allowed = true,
