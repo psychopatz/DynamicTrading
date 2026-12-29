@@ -773,6 +773,12 @@
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
+    "PsychopatzSemanticIntentClassifier": [
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
+    ],
+    "PsychopatzSemanticNormalizer": [
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
+    ],
     "PsychopatzSemanticParser": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
     ],
@@ -1319,7 +1325,7 @@
       {
         "file": "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua",
         "start": 6,
-        "end": 58
+        "end": 67
       }
     ],
     "dt_standalone_character_window_hydrates_bonds_memories_and_social_circle": [

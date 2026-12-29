@@ -48,13 +48,22 @@ T.suite("conversation_radio_ui.broadcast_digest_and_bridge_parity", function()
         T.equal(DTWorld._traceRing:Len(), 64, "DTCommon_WorldKnowledge trace ring bounded to 64")
         T.equal(#DTWorld.Trace, 64, "DTCommon_WorldKnowledge Trace array bounded to 64")
 
-        -- 3. DTFactProviders registered dt.spoken_actions into TurnPipeline.RegisterSpokenActionBridge.
+        -- 3. DTFactProviders registered dt.spoken_actions into TurnPipeline.RegisterSpokenActionBridge
+        --    and loaded NegotiationAndSettlements_EN cleanly under both dt_standalone & dt_expanded.
         local bridges = TP.ListSpokenActionBridges()
         local foundDT = false
         for i = 1, #bridges do
             if bridges[i].id == "dt.spoken_actions" then foundDT = true; break end
         end
         T.equal(foundDT, true, "dt.spoken_actions bridge registered in Core TurnPipeline")
+
+        local Classifier = require("PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticIntentClassifier")
+        local Normalizer = require("PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticNormalizer")
+        T.truthy(Classifier.Datasets["dt.negotiation_settlements.en"] ~= nil, "DT NegotiationAndSettlements_EN loaded")
+        local cBulk = Classifier.Classify(Normalizer.Normalize("give me a bulk discount on the lot", {}), {})
+        local cSettle = Classifier.Classify(Normalizer.Normalize("how are the nearby settlements holding up?", {}), {})
+        T.truthy(cBulk and cBulk.ir and cBulk.ir.action == "HAGGLE", "bulk discount -> HAGGLE")
+        T.truthy(cSettle and cSettle.ir and cSettle.ir.topic == "market_rumors", "settlement intel -> market_rumors")
     end)
 end)
 

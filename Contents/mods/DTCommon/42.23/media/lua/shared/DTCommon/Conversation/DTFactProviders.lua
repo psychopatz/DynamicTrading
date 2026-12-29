@@ -104,5 +104,6 @@ end
 if TurnPipeline and type(TurnPipeline.RegisterSpokenActionBridge) == "function" then
     TurnPipeline.RegisterSpokenActionBridge("dt.spoken_actions", Bridge.ResolveSpokenAction, 60)
 end
+pcall(require, "DTCommon/Conversation/Packs/LoadPacks_EN")
 
 return Bridge
