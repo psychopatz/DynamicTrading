@@ -307,8 +307,6 @@ return function(TopicRegistry)
             "Do you buy",
             "Are you buying",
             "Would you buy",
-            "Want to buy",
-            "Wanna buy",
             "Buy",
             "Buying",
             "Will you take",

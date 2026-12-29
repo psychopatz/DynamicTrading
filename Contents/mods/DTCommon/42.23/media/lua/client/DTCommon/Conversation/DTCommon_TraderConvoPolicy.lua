@@ -18,6 +18,8 @@ local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Identity = require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
 local Topics = require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
+require "DTCommon/Conversation/DTFactProviders"
+require "PsychopatzCore/ConvoEngine/TurnPipeline"
 local Choices = require "DTCommon/Conversation/DTCommon_TraderConvoChoices"
 local DTConvoPack = require "DTCommon/Conversation/Pack"
 
