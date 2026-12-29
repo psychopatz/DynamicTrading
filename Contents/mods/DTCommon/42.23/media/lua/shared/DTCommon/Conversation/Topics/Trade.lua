@@ -313,7 +313,6 @@ return function(TopicRegistry)
             "Buying",
             "Will you take",
             "Do you take",
-            "Take",
             "Can I sell you",
             "Can I sell",
             "Sell",
