@@ -117,6 +117,7 @@ TradeTraits.DEFINITIONS = {
         effects = {
             commerce = { haggleBonus = -0.15, trustGainMult = 0.80, patienceDelta = -1 },
             personality = { sociability = -0.08 },
+            disclosure = { familiarityBonus = -10, gossipOpenness = -15 },
         },
     },
     {
@@ -137,7 +138,7 @@ TradeTraits.DEFINITIONS = {
         effects = {
             commerce = { haggleBonus = 0.12, trustGainMult = 1.25, patienceDelta = 1 },
             personality = { sociability = 0.10, forgiveness = 0.06 },
-            disclosure = { familiarityBonus = 20 },
+            disclosure = { familiarityBonus = 20, gossipOpenness = 10 },
         },
     },
     {
@@ -157,6 +158,7 @@ TradeTraits.DEFINITIONS = {
         effects = {
             commerce = { gossipShareMult = 1.40 },
             personality = { sociability = 0.12 },
+            disclosure = { gossipOpenness = 12 },
         },
     },
     {
