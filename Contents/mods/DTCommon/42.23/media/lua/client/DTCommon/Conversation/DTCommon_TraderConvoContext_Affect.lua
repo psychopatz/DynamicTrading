@@ -116,15 +116,29 @@ return function(Context)
             if feelingSpec.verbosity then ctx.verbosity = feelingSpec.verbosity end
             Context.HydrateTurnTokens(ctx, ctx.tokens)
         end
-        local view = target.view or target
-        local overridePart = (view.host and view.host.activePortraitPart)
-            or view.activePortraitPart or target.activePortraitPart or nil
-        local activePart = (overridePart and overridePart.portrait) and overridePart
-            or (view.portraitPart and view.portraitPart.portrait) and view.portraitPart or nil
-        if family and activePart and activePart.portrait
-            and type(activePart.portrait.setRestingMood) == "function"
-        then
-            pcall(activePart.portrait.setRestingMood, activePart.portrait, family)
+        local perfPipe = PsychopatzCore and PsychopatzCore.Performance
+            and PsychopatzCore.Performance.Pipeline or nil
+        if not (perfPipe and type(perfPipe.SyncRestingMood) == "function") then
+            pcall(require, "PsychopatzCore/Performance/PsychopatzPerformancePipeline_MoodSync")
+            perfPipe = PsychopatzCore and PsychopatzCore.Performance
+                and PsychopatzCore.Performance.Pipeline or nil
+        end
+        if perfPipe and type(perfPipe.SyncRestingMood) == "function" then
+            perfPipe.SyncRestingMood(target, feelingSpec.actorID or (type(ctx) == "table" and ctx.actorID), {
+                feeling = feeling,
+                feelingFamily = family,
+            })
+        else
+            local view = target.view or target
+            local overridePart = (view.host and view.host.activePortraitPart)
+                or view.activePortraitPart or target.activePortraitPart or nil
+            local activePart = (overridePart and overridePart.portrait) and overridePart
+                or (view.portraitPart and view.portraitPart.portrait) and view.portraitPart or nil
+            if family and activePart and activePart.portrait
+                and type(activePart.portrait.setRestingMood) == "function"
+            then
+                pcall(activePart.portrait.setRestingMood, activePart.portrait, family)
+            end
         end
         return true
     end
