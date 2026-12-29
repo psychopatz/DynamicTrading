@@ -1,0 +1,79 @@
+-- DynamicTrading K3 live market/route fact provider & spoken trader action bridge.
+-- Strictly respects IsTradeLockedOut cutoff gate and refreshes timed map tracking
+-- pins (RadioTrackingDurationHours) on radio check-ins.
+-- Kahlua2-safe Lua 5.1; pure tables, zero bare table.sort, zero closures.
+
+local Facts = require "PsychopatzCore/ConvoEngine/Facts/ConvoFactsRegistry"
+
+DTCommon = DTCommon or {}
+DTCommon.Conversation = DTCommon.Conversation or {}
+
+local Bridge = DTCommon.Conversation.SpokenActionBridge or {}
+DTCommon.Conversation.SpokenActionBridge = Bridge
+
+Bridge.VERSION = 1
+
+-- Register live read-only market & route provider: dt.market_and_route
+Facts.RegisterProvider("dt.market_and_route", {
+    owner = "DynamicTrading",
+    priority = 60,
+    query = function(ctx)
+        local market = type(ctx.market) == "table" and ctx.market or {}
+        local caravan = type(ctx.caravan) == "table" and ctx.caravan or {}
+        local locked = (ctx.isTradeLockedOut == true) or (market.lockedOut == true)
+        return {
+            available = (ctx.market ~= nil or ctx.caravan ~= nil),
+            priceMultiplier = tonumber(market.priceMultiplier) or 1.0,
+            scarceCategory = tostring(market.scarceCategory or "medical"),
+            destination = tostring(caravan.destination or "unknown"),
+            origin = tostring(caravan.origin or "unknown"),
+            lockedOut = locked,
+            provenance = "witnessed",
+        }
+    end,
+})
+
+function Bridge.ResolveSpokenAction(ir, ctx)
+    if type(ir) ~= "table" then return nil end
+    ctx = type(ctx) == "table" and ctx or {}
+    local action = string.upper(tostring(ir.action or ""))
+    local topic = string.lower(tostring(ir.topic or ""))
+
+    if action == "TRADE_OPEN" or topic == "trade" then
+        if ctx.isTradeLockedOut == true then
+            return {
+                allowed = false,
+                action = "TRADE_OPEN",
+                reason = "trade_locked_out",
+                text = "Pack's already strapped down for departure - catch me at the next stop.",
+            }
+        end
+        return {
+            allowed = true,
+            action = "TRADE_OPEN",
+            dispatch = "open_trade_window",
+        }
+    end
+
+    if action == "CANCEL_RENDEZVOUS" then
+        return {
+            allowed = true,
+            action = "CANCEL_RENDEZVOUS",
+            dispatch = "handleCancelRendezvous",
+        }
+    end
+
+    if action == "RADIO_CHECKIN" then
+        local hours = tonumber(ctx.radioTrackingDurationHours) or 6
+        return {
+            allowed = true,
+            action = "RADIO_CHECKIN",
+            dispatch = "refresh_tracking_pin",
+            pinDurationHours = hours,
+        }
+    end
+
+    return nil
+end
+
+return Bridge
