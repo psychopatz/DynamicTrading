@@ -3,6 +3,8 @@
 
 local dataset = {
     packID = "dt.negotiation_settlements.en",
+    owner = "DynamicTrading",
+    capabilitiesRequired = { "dt.trade" },
     intents = {
         {
             id = "e7b_dt_category_browse",

@@ -14,6 +14,7 @@
       "tests/domains/conversation_radio_ui/k3_dt_actions_test.lua",
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua",
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua",
@@ -479,7 +480,8 @@
     ],
     "DTFactProviders": [
       "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua",
-      "tests/domains/conversation_radio_ui/k3_dt_actions_test.lua"
+      "tests/domains/conversation_radio_ui/k3_dt_actions_test.lua",
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
     ],
     "DTLive": [
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
@@ -551,6 +553,7 @@
       "tests/domains/debug_config/common_debug_runtime_test.lua"
     ],
     "IntentDataset_EN": [
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua",
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua"
     ],
     "ItemGlut": [
@@ -560,6 +563,9 @@
     "ItemShortage": [
       "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "LoadBuiltins": [
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
     ],
     "MarketEventRegistry": [
       "tests/domains/debug_config/common_debug_runtime_test.lua",
@@ -596,6 +602,9 @@
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
+    ],
+    "NegotiationAndSettlements_EN": [
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
     ],
     "Outfitter": [
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
@@ -704,7 +713,8 @@
     ],
     "PsychopatzConversationChannel": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
-      "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua"
+      "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
     ],
     "PsychopatzConversationHost": [
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
@@ -718,6 +728,9 @@
     "PsychopatzFeeling": [
       "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua",
       "tests/domains/market_economy/trader_progression_lifecycle_test.lua"
+    ],
+    "PsychopatzGiftOffer": [
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
     ],
     "PsychopatzGossip": [
       "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua"
@@ -770,8 +783,12 @@
     "PsychopatzSemantic": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "PsychopatzSemanticAutocomplete": [
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
     ],
     "PsychopatzSemanticIntentClassifier": [
       "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
@@ -848,6 +865,12 @@
     "SettlementMarket = nil\n        local reloadedMarket = loadSource(\n            ": [
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
     ],
+    "SocialIntents_EN": [
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
+    ],
+    "SpatialAndNavigation_EN": [
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
+    ],
     "Tech": [
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
@@ -875,7 +898,8 @@
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
     "TurnPipeline": [
-      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua",
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
     ],
     "actorID, actorID,\n            ": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
@@ -912,6 +936,7 @@
       "tests/domains/conversation_radio_ui/k3_dt_actions_test.lua",
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua",
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua",
@@ -1321,6 +1346,13 @@
         "end": 98
       }
     ],
+    "dt_standalone_autocomplete_zero_ph_leaks_and_prefix_first": [
+      {
+        "file": "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua",
+        "start": 30,
+        "end": 88
+      }
+    ],
     "dt_standalone_broadcast_digest_trace_ring_and_spoken_bridge": [
       {
         "file": "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua",
@@ -1340,6 +1372,13 @@
         "file": "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
         "start": 801,
         "end": 879
+      }
+    ],
+    "dt_standalone_spoken_gift_parity_and_fact_responder": [
+      {
+        "file": "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua",
+        "start": 90,
+        "end": 120
       }
     ],
     "dtabstract_debug_commands_require_admin_in_mp": [

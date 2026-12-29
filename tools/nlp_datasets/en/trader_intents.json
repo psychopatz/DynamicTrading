@@ -1,6 +1,7 @@
 {
   "version": 1,
   "language": "EN",
+  "capabilitiesRequired": ["dt.trade"],
   "description": "Curated colloquial trader & caravan intent dataset for DynamicTrading Tier-3 IntentClassifier.",
   "intents": [
     {
@@ -57,7 +58,8 @@
         "any chance of a discount",
         "work with me on the price",
         "that price is too steep",
-        "cant we dicker on the price"
+        "cant we dicker on the price",
+        "can we haggle on the price"
       ]
     },
     {

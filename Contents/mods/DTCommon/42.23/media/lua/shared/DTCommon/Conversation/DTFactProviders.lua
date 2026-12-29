@@ -101,6 +101,29 @@ function Bridge.ResolveSpokenAction(ir, ctx)
     return nil
 end
 
+if TurnPipeline and type(TurnPipeline.RegisterFactResponder) == "function" then
+    TurnPipeline.RegisterFactResponder("dt.haggle_and_market", {
+        owner = "DynamicTrading", priority = 64,
+        matches = function(ir)
+            local a = string.upper(tostring(ir.action or ""))
+            local t = string.lower(tostring(ir.topic or ""))
+            return a == "HAGGLE" or t == "haggle" or t == "market_rumors" or t == "destination"
+        end,
+        respond = function(ir, ctx)
+            local mk = Facts.Query("dt.market_and_route", ctx, ir)
+            if mk and mk.available then
+                local topic = string.lower(tostring(ir.topic or ""))
+                if topic == "destination" and mk.destination ~= "unknown" then
+                    return "Heading toward " .. tostring(mk.destination) .. " next - roads are rough."
+                elseif topic == "market_rumors" then
+                    return tostring(mk.scarceCategory) .. " is running scarce right now, so prices are steep."
+                end
+            end
+            return nil
+        end,
+    })
+end
+
 if TurnPipeline and type(TurnPipeline.RegisterSpokenActionBridge) == "function" then
     TurnPipeline.RegisterSpokenActionBridge("dt.spoken_actions", Bridge.ResolveSpokenAction, 60)
 end

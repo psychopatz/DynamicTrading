@@ -3,6 +3,7 @@
 
 local dataset = {
     packID = "dt_trader_en",
+    capabilitiesRequired = { "dt.trade" },
     intents = {
         {
             id = "dt_stock_browse",
@@ -59,6 +60,7 @@ local dataset = {
                 "work with me on the price",
                 "that price is too steep",
                 "cant we dicker on the price",
+                "can we haggle on the price",
             },
         },
         {
