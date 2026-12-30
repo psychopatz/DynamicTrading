@@ -1,6 +1,6 @@
 -- 100% Real-Lua Trade Workbench engine for trading_sandbox.
 -- Runs the actual DTCommon.TraderService, TraderStock, TraderRestock,
--- TraderProgression, SettlementMarket, and PsychopatzInventory modules in RAM
+-- CaravanPool, CaravanWealth, SettlementMarket, and PsychopatzInventory modules in RAM
 -- over a lightweight PZ ItemContainer / InventoryItem / IsoPlayer shim.
 
 local M = {}
@@ -425,7 +425,8 @@ function M.SpawnTrader(opts)
     local names = { "Cami Brooks", "Owen Dawson", "Hannah Keller", "Caleb Mercer", "Tessa Grant", "Arthur Hayes", "Nora Sutton", "Gideon Parker" }
     local name = opts.name or names[((_nextTraderSeq - 1) % #names) + 1]
 
-    local Progression = DTCommon.TraderProgression
+    local Wealth = DTCommon.CaravanWealth
+    local Pool = DTCommon.CaravanPool
     local Capacity = DTCommon.TraderCapacity
     local Generator = DTCommon.StockGenerator
     local Stock = DTCommon.TraderStock
@@ -457,16 +458,9 @@ function M.SpawnTrader(opts)
             restock = { intervalHours = 48, earnedOnly = true, lastAt = _simWorldAgeHours, nextAt = _simWorldAgeHours + 48, count = 0 },
         },
     }
-    local prog = Progression.Ensure(rec)
-    if tier > 1 then
-        prog.tier = tier
-        prog.xp = Progression.TIER_THRESHOLDS[tier] or 0
-        if tier >= 3 then prog.upgrades.pack = 1 end
-        if tier >= 4 then prog.upgrades.supplyLine = true end
-        local scaledB = math.floor(baseBudget * Progression.BudgetMultiplier(rec))
-        rec.b = scaledB
-        rec.tb = scaledB
-    end
+    local wState = Wealth.Ensure(rec)
+    local wSnap = Wealth.Evaluate(rec)
+    local pSnap = Pool.Resolve(rec)
 
     local maxW = Capacity.ResolveMaxWeight(rec, nil, { worldRole = worldRole })
     local slotLim = Capacity.ResolveSlotLimit(rec, arch, { worldRole = worldRole })
@@ -474,10 +468,12 @@ function M.SpawnTrader(opts)
     local cands = Generator.GenerateCandidates({
         seed = tid .. "|init",
         specialty = archID,
+        caravanPool = pSnap,
+        prosperityBand = wSnap.band,
         settlementProfileID = profileID,
-        wealth = (tier >= 4 and 0.85) or (tier >= 3 and 0.65) or 0.50,
+        wealth = wSnap.prosperity,
         worldRole = worldRole,
-        progression = prog,
+        coldStorage = wState.coldStorage == true,
         maxWeight = maxW,
         itemCount = slotLim,
     }, Stock.Price)
@@ -486,6 +482,7 @@ function M.SpawnTrader(opts)
         local enc = Stock.EncodeItem(c.fullType, c.quantity)
         if enc then pcall(store.add, store, enc) end
     end
+    Wealth.UpdateStockWP(rec, store)
     Storage.SaveInventory(rec, store)
     Storage.GetData().t[tid] = rec
     ensureSandboxActor(tid, rec.n, rec.r)
@@ -494,10 +491,13 @@ end
 
 function M.SummarizeTrader(tid, rec)
     local ArchReg = DTCommon.TraderArchetypes
-    local Progression = DTCommon.TraderProgression
+    local Wealth = DTCommon.CaravanWealth
+    local Pool = DTCommon.CaravanPool
     local arch = ArchReg and ArchReg.Get(rec.sp) or nil
-    local carry = Progression and type(Progression.CarryBreakdown) == "function"
-        and Progression.CarryBreakdown(rec) or nil
+    local carry = Wealth and type(Wealth.CarryBreakdown) == "function"
+        and Wealth.CarryBreakdown(rec) or nil
+    local wSnap = Wealth and type(Wealth.Evaluate) == "function" and Wealth.Evaluate(rec) or nil
+    local pSnap = Pool and type(Pool.Resolve) == "function" and Pool.Resolve(rec) or nil
     return {
         id = tid,
         name = rec.n or tid,
@@ -506,7 +506,10 @@ function M.SummarizeTrader(tid, rec)
         worldRole = rec.ca and rec.ca.worldRole or "roaming",
         budget = tonumber(rec.b) or 0,
         targetBudget = tonumber(rec.tb) or 0,
+        wealthBand = wSnap and wSnap.bandLabel or "Modest",
+        wealthPoints = wSnap and wSnap.totalWP or 0,
         crewCount = carry and carry.crewCount or 1,
+        crewSummary = pSnap and pSnap.crewSummary or "",
         wornBagCount = carry and #(carry.wornBags or {}) or 0,
         wornBagWeight = carry and carry.wornBagWeight or 0,
         fromLiveSave = rec.ca and rec.ca.fromLiveSave == true or false,
@@ -595,7 +598,8 @@ end
 function M.GetTradeState(traderID)
     local Service = DTCommon.TraderService
     local Grade = DTCommon.CommerceGrade
-    local Progression = DTCommon.TraderProgression
+    local Wealth = DTCommon.CaravanWealth
+    local Pool = DTCommon.CaravanPool
     local rec = Service.GetRecord(traderID)
     if not rec then return nil, "trader_not_found" end
 
@@ -617,8 +621,10 @@ function M.GetTradeState(traderID)
         row.category = meta and meta.category or ""
     end
 
-    local prog = Progression.Ensure(rec)
-    local carry = type(Progression.CarryBreakdown) == "function" and Progression.CarryBreakdown(rec) or nil
+    local wState = Wealth.Ensure(rec)
+    local wSnap = Wealth.Evaluate(rec)
+    local pSnap = Pool and Pool.Resolve(rec) or nil
+    local carry = type(Wealth.CarryBreakdown) == "function" and Wealth.CarryBreakdown(rec) or nil
     local mSvc = DTCommon.SettlementMarket
     local sid = rec.ca and (rec.ca.currentSettlementID or rec.ca.homeSettlementID) or nil
     local market = sid and mSvc and mSvc.Get(sid) or nil
@@ -664,20 +670,18 @@ function M.GetTradeState(traderID)
         playerMoney = M.GetPlayerMoney(),
         playerWeight = M.player:getInventoryWeight(),
         playerMaxWeight = M.player:getMaxWeight(),
-        progression = {
-            tier = prog.tier,
-            tierLabel = Progression.GetTierLabel(prog.tier),
-            xp = prog.xp,
-            nextTierXP = Progression.TIER_THRESHOLDS[math.min(4, prog.tier + 1)] or prog.xp,
-            cycleXP = prog.cycleXP,
-            maxCycleXP = Progression.MAX_CYCLE_XP,
-            turnover = prog.turnover,
-            trades = prog.trades,
-            ordersFilled = prog.ordersFilled,
-            routesDone = prog.routesDone,
-            crewCount = prog.crewCount or 1,
-            wornBags = prog.wornBags or {},
-            upgrades = prog.upgrades,
+        caravanWealth = {
+            band = wSnap.band,
+            bandLabel = wSnap.bandLabel,
+            totalWP = wSnap.totalWP,
+            cashWP = wSnap.cashWP,
+            stockWP = wSnap.stockWP,
+            turnover = wState.turnover,
+            routesDone = wState.routesDone,
+            crewCount = pSnap and pSnap.livingCount or 1,
+            crewSummary = pSnap and pSnap.crewSummary or "",
+            wornBags = wState.wornBags or {},
+            coldStorage = wState.coldStorage == true,
             lastRouteProfile = prog.lastRouteProfile,
             secondaryBias = prog.secondaryBias,
             playerSold = prog.playerSold,
@@ -690,7 +694,7 @@ end
 function M.ExecuteTrade(traderID, buyItems, sellItems, acceptShortfallAsGift)
     local t0 = os.clock()
     local Service = DTCommon.TraderService
-    local Progression = DTCommon.TraderProgression
+    local Wealth = DTCommon.CaravanWealth
     local mSvc = DTCommon.SettlementMarket
     local rec = Service.GetRecord(traderID)
     if not rec then return nil, "trader_not_found" end
@@ -707,10 +711,9 @@ function M.ExecuteTrade(traderID, buyItems, sellItems, acceptShortfallAsGift)
             beforeEvents[ev.eventID] = true
         end
     end
-    local beforeCarry = Progression and Progression.CarryBreakdown(rec) or nil
-    local beforeProg = Progression and Progression.Ensure(rec) or nil
-    local beforeCold = beforeProg and beforeProg.upgrades and beforeProg.upgrades.coldStorage == true
-    local beforeSupplyLine = beforeProg and beforeProg.upgrades and beforeProg.upgrades.supplyLine == true
+    local beforeCarry = Wealth and Wealth.CarryBreakdown(rec) or nil
+    local beforeW = Wealth and Wealth.Ensure(rec) or nil
+    local beforeCold = beforeW and beforeW.coldStorage == true
 
     -- Map requested buy/sell rows + display labels for natural spoken dialogue
     local buyByFt = {}
@@ -811,9 +814,9 @@ function M.ExecuteTrade(traderID, buyItems, sellItems, acceptShortfallAsGift)
                 ms = 0,
             }
         end
-        -- Caravan physical upgrades (bags, cooler, crew recruitment)
-        local afterCarry = Progression and Progression.CarryBreakdown(rec) or nil
-        local afterProg = Progression and Progression.Get(rec) or nil
+        -- Caravan physical upgrades (bags, cooler, organic crew recruitment)
+        local afterCarry = Wealth and Wealth.CarryBreakdown(rec) or nil
+        local afterW = Wealth and Wealth.Get(rec) or nil
         if beforeCarry and afterCarry then
             if afterCarry.wornBagWeight > beforeCarry.wornBagWeight then
                 trace[#trace + 1] = {
@@ -829,18 +832,13 @@ function M.ExecuteTrade(traderID, buyItems, sellItems, acceptShortfallAsGift)
                     kind = "CARAVAN",
                     label = "CrewRecruited",
                     detail = string.format("crew %d -> %d members | baseCarry=%d wt + bags=%d wt",
-                        beforeCarry.crewCount, afterCarry.crewCount, afterCarry.baseCrewWeight, afterCarry.wornBagWeight),
+                        beforeCarry.crewCount, afterCarry.crewCount, afterCarry.baseWeight, afterCarry.wornBagWeight),
                     ms = 0,
                 }
             end
         end
-        if afterProg and afterProg.upgrades then
-            if not beforeCold and afterProg.upgrades.coldStorage then
-                trace[#trace + 1] = { kind = "CARAVAN", label = "ColdStorageInstalled", detail = "perishables shielded on restock", ms = 0 }
-            end
-            if not beforeSupplyLine and afterProg.upgrades.supplyLine then
-                trace[#trace + 1] = { kind = "CARAVAN", label = "SupplyLineUnlocked", detail = "+15% budget & deeper stock reach", ms = 0 }
-            end
+        if afterW and not beforeCold and afterW.coldStorage then
+            trace[#trace + 1] = { kind = "CARAVAN", label = "ColdStorageInstalled", detail = "perishables shielded on restock", ms = 0 }
         end
         -- Economy & Market Gossip telemetry
         if sid and mSvc then
@@ -963,7 +961,7 @@ end
 function M.SimulateRouteVisit(traderID, profileID)
     local t0 = os.clock()
     local Service = DTCommon.TraderService
-    local Progression = DTCommon.TraderProgression
+    local Wealth = DTCommon.CaravanWealth
     local rec = Service.GetRecord(traderID)
     if not rec then return nil, "trader_not_found" end
     profileID = tostring(profileID or "farm")
@@ -978,22 +976,22 @@ function M.SimulateRouteVisit(traderID, profileID)
     rec.ca.currentSettlementID = sid
     local mSvc = DTCommon.SettlementMarket
     local market = mSvc and mSvc.Get(sid) or { profileID = profileID }
-    local res = Progression.RecordRouteVisit(rec, sid, market)
+    local res = Wealth.RecordRouteVisit(rec, sid, market)
+    local wState = Wealth.Get(rec)
     local dtMs = math.floor((os.clock() - t0) * 10000) / 10
     local trace = {
         {
             kind = "CARAVAN",
             label = "RouteVisit -> " .. tostring(sid),
-            detail = string.format("profile=%s | routesDone=%d", profileID, res and res.routesDone or 0),
+            detail = string.format("profile=%s | routesDone=%d", profileID, wState and wState.routesDone or 0),
             ms = dtMs,
         },
     }
-    if res and res.crewRecruited and res.crewRecruited.recruited then
+    if res and res.recruited then
         trace[#trace + 1] = {
             kind = "CARAVAN",
             label = "CrewRecruited",
-            detail = string.format("crew %d -> %d (hireAdvance=$%d)",
-                res.crewRecruited.previousCrew or 1, res.crewRecruited.crewCount or 2, res.crewRecruited.hireCost or 0),
+            detail = string.format("crew=%d archetype=%s", res.crewCount or 2, tostring(res.archetypeID or "general")),
             ms = 0,
         }
     end

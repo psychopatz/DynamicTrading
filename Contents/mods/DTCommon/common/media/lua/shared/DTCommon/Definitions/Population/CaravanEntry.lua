@@ -9,10 +9,27 @@ local DestinationDirector = require
 
 local function maxTraders()
     local cfg = DTCommon and DTCommon.Config or nil
-    if cfg and type(cfg.GetMaxRoamingTraders) == "function" then
-        return cfg.GetMaxRoamingTraders()
+    if cfg and type(cfg.GetWorldCaravanTarget) == "function" then
+        return cfg.GetWorldCaravanTarget()
     end
-    return 8
+    return 9
+end
+
+local function maxPerSector()
+    local cfg = DTCommon and DTCommon.Config or nil
+    if cfg and type(cfg.GetMaxCaravansPerSector) == "function" then
+        return cfg.GetMaxCaravansPerSector()
+    end
+    return 1
+end
+
+local function startingCrewRange()
+    local cfg = DTCommon and DTCommon.Config or nil
+    if cfg and type(cfg.GetStartingCrewRange) == "function" then
+        local lo, hi = cfg.GetStartingCrewRange()
+        return { min = lo, max = hi }
+    end
+    return { min = 2, max = 4 }
 end
 
 PopulationRegistry.Register("dt.caravan", {
@@ -24,11 +41,11 @@ PopulationRegistry.Register("dt.caravan", {
     requiresMod = "DTCommon",
     sourceMod = "DynamicTrading",
     weight = 20,
-    memberCount = { min = 3, max = 3 },
+    memberCount = startingCrewRange,
     minPlayerDistance = 250,
     startPresence = "abstract",
-    maxActiveGlobal = maxTraders(),
-    maxPerSector = 2,
+    maxActiveGlobal = maxTraders,
+    maxPerSector = maxPerSector,
     allowPassiveScavenge = false,
     initialMission = "TRADE",
     mobilityIntent = "commercial",

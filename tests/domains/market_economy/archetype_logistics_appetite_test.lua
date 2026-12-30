@@ -61,6 +61,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
             "DTCommon/Definitions/TraderArchetypes/Archivist",
             "DTCommon/Definitions/TraderArchetypes/Pawnbroker",
             "DTCommon/Definitions/TraderArchetypes/HomeGoods",
+            "DTCommon/Definitions/TraderArchetypes/Police",
             "DTCommon/Registries/MarketEventRegistry",
             "DTCommon/Definitions/MarketEvents/ItemGlut",
             "DTCommon/Definitions/MarketEvents/ItemShortage",
@@ -153,7 +154,8 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         local Builtins = loadDTBuiltins()
         local Arch = Builtins.TraderArchetypes
         local list = Arch.List()
-        T.equal(#list, 19, "all 19 dt.trade archetypes self-registered")
+        T.equal(#list, 20, "all 20 dt.trade archetypes self-registered (incl. police)")
+        T.truthy(Arch.Get("police"), "police self-registered")
         T.truthy(Arch.Get("medic"), "medic registered")
         T.truthy(Arch.Get("mechanic"), "mechanic registered")
         T.truthy(Arch.Get("arms"), "arms registered")

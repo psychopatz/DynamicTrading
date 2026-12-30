@@ -354,6 +354,12 @@ function Gateway.GetStockRange(fullType)
     return nil
 end
 
+local function sanitizeAxisFilter(value)
+    if type(value) == "string" then return text(value, 64) end
+    if type(value) == "table" then return value end
+    return nil
+end
+
 function Gateway.Sample(options)
     local marketSense, reason = unavailable()
     local output = {}
@@ -367,7 +373,16 @@ function Gateway.Sample(options)
         category = options.category and text(options.category, 96) or nil,
         subcategory = options.subcategory and text(options.subcategory, 96) or nil,
         tag = options.tag and text(options.tag, 96) or nil,
-        rarity = options.rarity and text(options.rarity, 48) or nil,
+        rarity = sanitizeAxisFilter(options.rarity),
+        craft = sanitizeAxisFilter(options.craft),
+        trade = sanitizeAxisFilter(options.trade),
+        tier = sanitizeAxisFilter(options.tier),
+        minTier = tonumber(options.minTier),
+        maxTier = tonumber(options.maxTier),
+        role = sanitizeAxisFilter(options.role),
+        theme = sanitizeAxisFilter(options.theme),
+        origin = sanitizeAxisFilter(options.origin),
+        excludeTags = type(options.excludeTags) == "table" and options.excludeTags or nil,
         obtainableOnly = options.obtainableOnly == nil and true or (options.obtainableOnly == true),
         moddedOnly = options.moddedOnly == true,
         vanillaOnly = options.vanillaOnly == true,
@@ -440,6 +455,58 @@ function Gateway.GetPriceScaleFactor()
     if scale < 0.25 then return 0.25 end
     if scale > 25.0 then return 25.0 end
     return scale
+end
+
+-- Canonical mapping from MarketSense 13-category/subcategory/tag facts
+-- to Core SurvivorWorld's 6 canonical resource buckets.
+function Gateway.ClassifyResourceBucket(factOrFullType)
+    local fact = type(factOrFullType) == "table" and factOrFullType
+        or (type(factOrFullType) == "string" and Gateway.Get(factOrFullType) or nil)
+    if type(fact) ~= "table" then return nil end
+
+    local cat = string.lower(tostring(fact.category or ""))
+    local sub = string.lower(tostring(fact.subcategory or ""))
+    local tags = fact.expandedTags or fact.tags
+    if type(tags) == "table" then
+        for i = 1, #tags do
+            local low = string.lower(tostring(tags[i] or ""))
+            if low == "ammo" or low == "ammobox" or low == "weapon.ammo" or low == "container.ammo" then
+                return "ammo"
+            end
+            if low == "theme.medical" or low == "firstaid" then
+                return "medical"
+            end
+            if low == "liquidfuel" or low == "liquid.fuel" then
+                return "materials"
+            end
+        end
+    end
+
+    if sub == "weapon.ammo" or sub == "container.ammo" or string.find(sub, "ammo", 1, true) then
+        return "ammo"
+    end
+    if sub == "liquid.fuel" or string.find(sub, "fuel", 1, true) then
+        return "materials"
+    end
+    if cat == "food" then
+        if string.find(sub, "beverage", 1, true) then return "water" end
+        return "food"
+    end
+    if cat == "beverage" or cat == "liquid" then
+        return "water"
+    end
+    if cat == "medical" then
+        return "medical"
+    end
+    if cat == "weapon" or sub == "clothing.protectivegear" then
+        return "weapons"
+    end
+    if cat == "building" or cat == "tool" or cat == "resource"
+        or cat == "electronics" or cat == "container"
+    then
+        return "materials"
+    end
+    return "materials"
 end
 
 function Gateway.Diagnostics()

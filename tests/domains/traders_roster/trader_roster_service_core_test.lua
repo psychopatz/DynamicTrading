@@ -595,13 +595,18 @@ T.suite("traders_roster.trader_roster_service_core", function()
         T.truthy(plan, "DT member plan still builds")
         T.equal(plan.memberSpecs[1].archetypeID, "general",
             "DT generation selects canonical trader archetype")
-        T.equal(plan.memberSpecs[2].archetypeID, "guard.shotgun",
-            "DT generation selects canonical guard archetype")
+        T.equal(plan.memberSpecs[2].role, "guard",
+            "DT generation assigns guard role to crew member")
+        T.truthy(plan.memberSpecs[2].archetypeID ~= "guard.shotgun"
+            and plan.memberSpecs[2].archetypeID ~= "guard.sidearm"
+            and Actors.Archetypes:Get(plan.memberSpecs[2].archetypeID) ~= nil,
+            "DT guard rolls organic canonical Core archetype instead of legacy guard clones")
         T.equal(plan.memberSpecs[1].coreArchetypeID,
             "general",
             "DT member carries the canonical Core archetype ID")
-        T.equal(plan.memberSpecs[2].appearance.resolved.outfitItemSpecs[1].type,
-            "Base.Hat_BalaclavaFace",
+        T.truthy(type(plan.memberSpecs[2].appearance) == "table"
+            and type(plan.memberSpecs[2].appearance.resolved) == "table"
+            and #(plan.memberSpecs[2].appearance.resolved.outfitItemSpecs or {}) > 0,
             "DT member appearance comes from the Core plan")
         T.equal(
             plan.memberSpecs[1].extensions["PsychopatzCore.ActorIdentity"]

@@ -153,6 +153,19 @@ function Registry.GetOrCreate(settlementID, definition)
     end
     market, reason = Schema.NewSettlementMarket(id, marketDefinition)
     if not market then return nil, reason end
+    local cfg = rawget(DTCommon, "Config")
+    if cfg and type(cfg.GetSettlementWealthShift) == "function" then
+        local shift = tonumber(cfg.GetSettlementWealthShift()) or 0
+        if shift ~= 0 and definition.wealth == nil then
+            market.wealth = clamp((tonumber(market.wealth) or 0.5) + shift, 0.15, 0.95, 0.5)
+        end
+    end
+    if cfg and type(cfg.GetSettlementTreasuryMultiplier) == "function" then
+        local mult = tonumber(cfg.GetSettlementTreasuryMultiplier()) or 1.0
+        if mult ~= 1.0 and definition.treasury == nil and tonumber(market.treasury) then
+            market.treasury = math.max(100, math.floor(tonumber(market.treasury) * mult + 0.5))
+        end
+    end
     oldRevision = data.revision
     data.markets[id] = market
     saved, reason = Storage.SaveMarketData()

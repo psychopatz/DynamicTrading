@@ -118,12 +118,14 @@ function Candidates.PlanDisposals(plan, store, context)
         then
             local fact = MarketGateway.Get(fullType)
             local pressure = fact and categoryPressure(plan.market, fact.category)
+            local sellUrgent = plan.needsLiquidity == true and pressure and pressure.demand >= (pressure.supply - 0.15)
             if fact and fact.category
-                and pressure.demand > pressure.supply
+                and (pressure.demand > pressure.supply or sellUrgent)
             then
                 local unitPrice = quote(fullType, DTCommon.OP_SELL, context)
+                local maxSell = plan.needsLiquidity == true and 2 or 1
                 local quantity = type(store.count) == "function"
-                    and math.min(1, store:count(fullType)) or 1
+                    and math.min(maxSell, store:count(fullType)) or 1
                 if unitPrice and quantity > 0 then
                     candidates[#candidates + 1] = {
                         category = fact.category,
@@ -138,7 +140,9 @@ function Candidates.PlanDisposals(plan, store, context)
         record = iterator()
     end
     sortWithCore(candidates, _sortCandidate)
-    local remaining = Exchange.MAX_DISPOSAL_UNITS
+    local remaining = plan.needsLiquidity == true
+        and math.min(plan.maxUnits, Exchange.MAX_DISPOSAL_UNITS * 2)
+        or Exchange.MAX_DISPOSAL_UNITS
     for index = 1, #candidates do
         if remaining <= 0 then break end
         local candidate = candidates[index]
@@ -159,6 +163,7 @@ function Candidates.PlanDisposals(plan, store, context)
 end
 
 function Candidates.PlanAcquisitions(plan, context)
+    if plan.needsLiquidity == true then return end
     local categories = sortedKeys(plan.market.categories)
     local selected = {}
     local remaining = Exchange.MAX_ACQUISITION_UNITS

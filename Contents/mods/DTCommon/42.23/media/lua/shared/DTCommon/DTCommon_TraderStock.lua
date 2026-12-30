@@ -192,6 +192,12 @@ function Stock.New(spec)
         )
         if record then store:add(record) end
     end
+    local wealthMod = rawget(DTCommon, "CaravanWealth")
+    if type(spec) == "table" and type(spec.record) == "table"
+        and wealthMod and type(wealthMod.UpdateStockWP) == "function"
+    then
+        wealthMod.UpdateStockWP(spec.record, store)
+    end
     return store
 end
 

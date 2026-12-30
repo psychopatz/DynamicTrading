@@ -55,6 +55,9 @@ function Plan.Build(traderID, settlementID, options)
         context = Policy and type(Policy.PriceContext) == "function"
             and Policy.PriceContext(record, nil) or {}
     end
+    local wealthMod = rawget(DTCommon, "CaravanWealth")
+    local needsLiquidity = (wealthMod and type(wealthMod.NeedsLiquidity) == "function")
+        and wealthMod.NeedsLiquidity(record) == true or false
     plan = {
         traderID = traderID,
         settlementID = settlementID,
@@ -64,6 +67,7 @@ function Plan.Build(traderID, settlementID, options)
         pricingContext = context,
         stockVersion = integer(record.v, 0),
         budgetBefore = math.max(0, integer(record.b, 0)),
+        needsLiquidity = needsLiquidity,
         maxOperations = math.max(1, math.min(
             Exchange.MAX_OPERATIONS,
             integer(options.maxOperations, Exchange.MAX_OPERATIONS))),

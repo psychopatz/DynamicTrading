@@ -97,13 +97,13 @@ function Topics.BusinessStatusResponse(traderID, context)
             topic = "settlement_post"
         end
     else
-        local progMod = rawget(DTCommon, "TraderProgression")
-        local prog = progMod and type(progMod.Get) == "function" and progMod.Get(rec) or nil
-        local carry = progMod and type(progMod.CarryBreakdown) == "function" and progMod.CarryBreakdown(rec) or nil
+        local wealthMod = rawget(DTCommon, "CaravanWealth")
+        local wState = wealthMod and type(wealthMod.Get) == "function" and wealthMod.Get(rec) or nil
+        local carry = wealthMod and type(wealthMod.CarryBreakdown) == "function" and wealthMod.CarryBreakdown(rec) or nil
         local crew = carry and carry.crewCount or 1
         local bagCount = carry and #(carry.wornBags or {}) or 0
-        local hasCold = prog ~= nil and prog.upgrades and prog.upgrades.coldStorage == true
-        local hasPack = bagCount > 0 or (prog ~= nil and prog.upgrades and (tonumber(prog.upgrades.pack) or 0) > 0)
+        local hasCold = wState ~= nil and wState.coldStorage == true
+        local hasPack = bagCount > 0
         if crew >= 4 then
             topic = "caravan_large_crew"
         elseif crew >= 2 then

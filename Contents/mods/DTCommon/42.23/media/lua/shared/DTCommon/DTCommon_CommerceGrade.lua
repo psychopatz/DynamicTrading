@@ -1,8 +1,7 @@
--- Deterministic Commerce Grade (1..4) classifier for DynamicTrading.
--- Combines MarketSense's immutable rarity, within-category normalized price
--- quantile, Trade.* liquidity class, and Tier.* capability score so every
--- vanilla and modded item across all 12 categories maps to a stable progression
--- band without hand-authored per-item tables.
+-- Deterministic Commerce Grade (1..4) classifier and MarketSense 7-axis filter builder.
+-- Uses MarketSense's 13 root categories (including Beverage), immutable rarity,
+-- within-category normalized price quantiles (dynamically refreshed on catalog/pricing
+-- revision), Trade.* liquidity class, and Tier.* capability score.
 -- Kahlua2-safe Lua 5.1 (zero bare table.sort, zero hot-path closures).
 
 DTCommon = DTCommon or {}
@@ -12,14 +11,14 @@ local Grade = DTCommon.CommerceGrade
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Curation = DTCommon.StockCuration or require "DTCommon/DTCommon_StockCuration"
 
-Grade.VERSION = 1
+Grade.VERSION = 2
 Grade.MIN_GRADE = 1
 Grade.MAX_GRADE = 4
 
--- Pre-calibrated within-category normalized price quantiles (p40, p50, p65, p75, p80, p90)
--- measured against the live Project Zomboid 42.2x MarketSense catalog.
--- Dynamically refreshed via Grade.RebuildAnchorsFromCatalog when catalog updates.
+-- Pre-calibrated fallback quantiles across all 13 MarketSense root categories.
+-- Automatically refreshed from live MarketSense catalog when catalog/pricing revisions advance.
 Grade.DEFAULT_ANCHORS = {
+    Beverage    = { p40 = 8,  p50 = 11, p65 = 16, p75 = 22, p80 = 28, p90 = 42 },
     Building    = { p40 = 16, p50 = 18, p65 = 32, p75 = 44, p80 = 56, p90 = 91 },
     Clothing    = { p40 = 22, p50 = 26, p65 = 56, p75 = 88, p80 = 104, p90 = 141 },
     Container   = { p40 = 36, p50 = 50, p65 = 74, p75 = 93, p80 = 118, p90 = 181 },
@@ -37,11 +36,10 @@ Grade.DEFAULT_ANCHORS = {
 local FALLBACK_ANCHOR = { p40 = 15, p50 = 25, p65 = 45, p75 = 70, p80 = 100, p90 = 180 }
 
 local _cachedAnchors = nil
-local _cachedRevision = -1
+local _cachedCatalogRev = -1
+local _cachedPricingRev = -1
 
-local function _cmpNumAsc(a, b)
-    return a < b
-end
+local function _cmpNumAsc(a, b) return a < b end
 
 local function quantile(sorted, q)
     local n = #sorted
@@ -65,9 +63,7 @@ end
 
 local function extractMarketTier(tagSet)
     for t = 5, 1, -1 do
-        if tagSet["Tier." .. tostring(t)] == true then
-            return t
-        end
+        if tagSet["Tier." .. tostring(t)] == true then return t end
     end
     return 1
 end
@@ -82,12 +78,13 @@ end
 
 function Grade.ResetCache()
     _cachedAnchors = nil
-    _cachedRevision = -1
+    _cachedCatalogRev = -1
+    _cachedPricingRev = -1
 end
 
-function Grade.RebuildAnchorsFromCatalog(items, revision, priceScale)
+function Grade.RebuildAnchorsFromCatalog(items, catalogRev, priceScale, pricingRev)
     if type(items) ~= "table" or #items == 0 then return Grade.DEFAULT_ANCHORS end
-    local scale = tonumber(priceScale) or 1.0
+    local scale = tonumber(priceScale) or resolvePriceScale(nil)
     if scale <= 0 then scale = 1.0 end
     local byCat = {}
     for i = 1, #items do
@@ -97,42 +94,56 @@ function Grade.RebuildAnchorsFromCatalog(items, revision, priceScale)
             local p = tonumber(row.price or row.basePrice or row.intrinsicPrice) or 0
             if cat ~= "" and p > 0 then
                 local bucket = byCat[cat]
-                if not bucket then
-                    bucket = {}
-                    byCat[cat] = bucket
-                end
+                if not bucket then bucket = {}; byCat[cat] = bucket end
                 bucket[#bucket + 1] = p / scale
             end
         end
     end
     local anchors = {}
-    for cat, def in pairs(Grade.DEFAULT_ANCHORS) do
-        anchors[cat] = def
-    end
+    for cat, def in pairs(Grade.DEFAULT_ANCHORS) do anchors[cat] = def end
     for cat, list in pairs(byCat) do
         if #list >= 8 then
             PC_Util.sort(list, _cmpNumAsc)
             anchors[cat] = {
-                p40 = quantile(list, 0.40),
-                p50 = quantile(list, 0.50),
-                p65 = quantile(list, 0.65),
-                p75 = quantile(list, 0.75),
-                p80 = quantile(list, 0.80),
-                p90 = quantile(list, 0.90),
+                p40 = quantile(list, 0.40), p50 = quantile(list, 0.50),
+                p65 = quantile(list, 0.65), p75 = quantile(list, 0.75),
+                p80 = quantile(list, 0.80), p90 = quantile(list, 0.90),
             }
         end
     end
     _cachedAnchors = anchors
-    _cachedRevision = tonumber(revision) or 0
+    _cachedCatalogRev = tonumber(catalogRev) or 0
+    _cachedPricingRev = tonumber(pricingRev) or 0
     return anchors
 end
 
+function Grade.EnsureAnchorsFresh()
+    local gw = rawget(DTCommon, "MarketSenseGateway")
+    if not gw or type(gw.IsReady) ~= "function" or not gw.IsReady() then
+        return _cachedAnchors or Grade.DEFAULT_ANCHORS
+    end
+    local cRev = type(gw.GetCatalogRevision) == "function" and gw.GetCatalogRevision() or 0
+    local pRev = type(gw.GetPricingRevision) == "function" and gw.GetPricingRevision() or 0
+    if _cachedAnchors and _cachedCatalogRev == cRev and _cachedPricingRev == pRev then
+        return _cachedAnchors
+    end
+    local ms = rawget(_G, "MarketSense")
+    if type(ms) == "table" and type(ms.QueryItems) == "function" then
+        local ok, rows = pcall(ms.QueryItems, { obtainableOnly = true, limit = 5000 })
+        if ok and type(rows) == "table" and #rows > 0 then
+            return Grade.RebuildAnchorsFromCatalog(rows, cRev, gw.GetPriceScaleFactor(), pRev)
+        end
+    end
+    _cachedCatalogRev = cRev
+    _cachedPricingRev = pRev
+    return _cachedAnchors or Grade.DEFAULT_ANCHORS
+end
+
 function Grade.GetAnchors(category)
-    local map = _cachedAnchors or Grade.DEFAULT_ANCHORS
+    local map = Grade.EnsureAnchorsFresh()
     return map[tostring(category or "")] or FALLBACK_ANCHOR
 end
 
--- Deterministically classify any MarketSense item row into Commerce Grade 1..4.
 function Grade.Evaluate(row, options)
     if type(row) ~= "table" then return 1 end
     local tagSet = (type(options) == "table" and options.tagSet) or Curation.CollectTagSet(row)
@@ -146,7 +157,6 @@ function Grade.Evaluate(row, options)
     local isSpecialty = tagSet["Trade.Specialty"] == true
     local isLuxury = tagSet["Trade.Luxury"] == true
 
-    -- Grade 4: UltraRare, Rare top-10% value, high-value Tier.5, or extreme luxury/specialty price
     if rarity == "UltraRare"
         or (rarity == "Rare" and normPrice >= anchors.p90)
         or (msTier >= 5 and normPrice >= anchors.p80)
@@ -154,8 +164,6 @@ function Grade.Evaluate(row, options)
     then
         return 4
     end
-
-    -- Grade 3: Rare, high-value Specialty/Luxury, solid Tier.4, or top-20% price band
     if rarity == "Rare"
         or ((isSpecialty or isLuxury) and normPrice >= anchors.p75)
         or (msTier >= 4 and normPrice >= anchors.p65)
@@ -163,43 +171,95 @@ function Grade.Evaluate(row, options)
     then
         return 3
     end
-
-    -- Grade 2: Uncommon, above-median price, or mid-value Tier.3
     if rarity == "Uncommon"
         or (anchors.p50 > 0 and normPrice >= anchors.p50)
         or (msTier >= 3 and normPrice >= anchors.p40)
     then
         return 2
     end
-
     return 1
 end
 
--- Maximum item grade routinely stocked for a trader's standing tier (1..4).
--- Guaranteed staples are always exempt; rare shelf gets +1 ceiling when unlocked.
-function Grade.MaxGradeForStanding(tradeTier, shelf)
-    local t = tonumber(tradeTier)
-    if not t then return 4 end
-    t = math.max(1, math.min(4, math.floor(t)))
-    if shelf == "guaranteed" then return 4 end
-    if shelf == "rare" then
-        if t <= 1 then return 2 end
-        if t == 2 then return 3 end
-        return 4
-    end
-    if t == 1 then return 2 end
-    if t == 2 then return 3 end
-    if t == 3 then return 3 end
-    return 4
+local function isWealthyBand(prosperityBand)
+    local b = string.lower(tostring(prosperityBand or ""))
+    return b == "prosperous" or b == "opulent"
 end
 
-function Grade.IsAllowedForStanding(row, tradeTier, shelf, options)
-    if tonumber(tradeTier) == nil or shelf == "guaranteed" then
-        return true, 1
+-- Maximum item grade stocked for an archetype's organic roster Rank (1..3)
+-- and caravan prosperity band. Guaranteed staples are always exempt.
+function Grade.MaxGradeForArchetypeRank(rank, prosperityBand, shelf)
+    if shelf == "guaranteed" then return 4 end
+    local r = math.max(1, math.min(3, math.floor(tonumber(rank) or 1)))
+    local wealthy = isWealthyBand(prosperityBand)
+    if shelf == "rare" then
+        if r >= 3 then return 4 end
+        if r == 2 then return wealthy and 4 or 3 end
+        return wealthy and 3 or 2
     end
+    if r >= 3 then return 4 end
+    if r == 2 then return 3 end
+    return wealthy and 3 or 2
+end
+
+function Grade.IsAllowedForArchetypeRank(row, rank, prosperityBand, shelf, options)
+    if shelf == "guaranteed" then return true, 1 end
     local g = Grade.Evaluate(row, options)
-    local maxG = Grade.MaxGradeForStanding(tradeTier, shelf)
+    local maxG = Grade.MaxGradeForArchetypeRank(rank, prosperityBand, shelf)
     return g <= maxG, g
+end
+
+-- Builds read-only MarketSense 7-axis query filters directly from organic
+-- archetype Rank (1..3) and prosperity band.
+local EXCLUDE_BASE = { "Trade.Unsellable" }
+local EXCLUDE_STRICT = { "Trade.Unsellable", "Trade.Novelty", "Trade.Perishable" }
+local EXCLUDE_NO_NOVELTY = { "Trade.Unsellable", "Trade.Novelty" }
+local EXCLUDE_NO_PERISH = { "Trade.Unsellable", "Trade.Perishable" }
+local CRAFT_RANK1 = { "Improvised", "Handcrafted", "Manufactured" }
+local CRAFT_RANK2 = { "Handcrafted", "Forged", "Manufactured" }
+local RARITY_RANK1 = { "Common", "Uncommon" }
+local RARITY_RANK2 = { "Common", "Uncommon", "Rare" }
+
+function Grade.BuildAxisFiltersForRank(rank, prosperityBand, options)
+    options = type(options) == "table" and options or {}
+    local r = math.max(1, math.min(3, math.floor(tonumber(rank) or 1)))
+    local band = string.lower(tostring(prosperityBand or "established"))
+    local wealthy = (band == "prosperous" or band == "opulent")
+    local poor = (band == "destitute" or band == "modest")
+
+    local allowNovelty = options.allowNoveltyJunk == true
+    local allowPerish = options.allowFreshPerishables == true
+    local excludeTags
+    if allowNovelty and allowPerish then
+        excludeTags = EXCLUDE_BASE
+    elseif allowNovelty then
+        excludeTags = EXCLUDE_NO_PERISH
+    elseif allowPerish then
+        excludeTags = EXCLUDE_NO_NOVELTY
+    else
+        excludeTags = EXCLUDE_STRICT
+    end
+
+    if r == 1 then
+        return {
+            maxTier = poor and 2 or 3,
+            craft = CRAFT_RANK1,
+            rarity = wealthy and RARITY_RANK2 or RARITY_RANK1,
+            excludeTags = excludeTags,
+        }
+    elseif r == 2 then
+        return {
+            maxTier = wealthy and 5 or 4,
+            craft = wealthy and nil or CRAFT_RANK2,
+            rarity = wealthy and nil or RARITY_RANK2,
+            excludeTags = excludeTags,
+        }
+    end
+    return {
+        maxTier = 5,
+        craft = nil,
+        rarity = nil,
+        excludeTags = excludeTags,
+    }
 end
 
 return Grade

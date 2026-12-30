@@ -1,13 +1,13 @@
 VERSION = 1,
 
-option DTCommon.MaxRoamingTraders
+option DTCommon.TraderWealth
 {
-    type = integer,
-    default = 8,
-    min = 1,
-    max = 32,
+    type = enum,
+    numValues = 5,
+    default = 3,
     page = DTCommon,
-    translation = DTCommon.MaxRoamingTraders,
+    translation = DTCommon.TraderWealth,
+    valueTranslation = DTCommon.TraderWealth,
 }
 
 option DTCommon.InitialSettlementCount
@@ -28,16 +28,6 @@ option DTCommon.SeparateTraderPool
     translation = DTCommon.SeparateTraderPool,
 }
 
-option DTCommon.StockItemsPerTrader
-{
-    type = integer,
-    default = 18,
-    min = 6,
-    max = 48,
-    page = DTCommon,
-    translation = DTCommon.StockItemsPerTrader,
-}
-
 option DTCommon.ModdedItemMixPercent
 {
     type = integer,
@@ -46,26 +36,6 @@ option DTCommon.ModdedItemMixPercent
     max = 80,
     page = DTCommon,
     translation = DTCommon.ModdedItemMixPercent,
-}
-
-option DTCommon.BaseBudgetMin
-{
-    type = integer,
-    default = 600,
-    min = 100,
-    max = 10000,
-    page = DTCommon,
-    translation = DTCommon.BaseBudgetMin,
-}
-
-option DTCommon.BaseBudgetMax
-{
-    type = integer,
-    default = 2400,
-    min = 200,
-    max = 25000,
-    page = DTCommon,
-    translation = DTCommon.BaseBudgetMax,
 }
 
 option DTCommon.TraderBuyStrictness

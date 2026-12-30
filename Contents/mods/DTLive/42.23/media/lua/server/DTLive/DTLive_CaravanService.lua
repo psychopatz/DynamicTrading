@@ -90,11 +90,12 @@ function Caravan.GetCapacity(record)
 end
 
 -- Wealth-driven physical guard recruitment for living DTLive caravans.
--- Hard-capped at 5 live members; gracefully no-ops when PNC isn't loaded.
+-- Uses organic EntityWealth scaling (no artificial 5-body wall); gracefully
+-- no-ops when PNC isn't loaded.
 function Caravan.RecruitGuardMember(record, options)
     if type(record) ~= "table" or not record.g then return false, "caravan_faction_missing" end
+    options = type(options) == "table" and options or {}
     local factions = PNC and PNC.Factions or nil
-    local registry = PNC and PNC.Registry or nil
     if not factions or type(factions.Get) ~= "function" then
         return false, "hoomans_factions_unavailable"
     end
@@ -109,20 +110,25 @@ function Caravan.RecruitGuardMember(record, options)
             if rec then liveCount = liveCount + 1 end
         end
     end
-    if liveCount >= 5 then return false, "crew_cap_reached" end
+    local maxLive = math.max(6, math.floor(tonumber(options.maxLiveCrew) or 12))
+    if liveCount >= maxLive then return false, "crew_cap_reached" end
     local spawner = PNC.CommunityDirector and PNC.CommunityDirector.NPCSpawner or nil
     if not spawner or type(spawner.CreateMember) ~= "function" then
         return false, "npc_spawner_unavailable"
     end
     local okNew, npcID = pcall(spawner.CreateMember, faction.id, {
         role = Spec.GUARD_ROLE,
+        archetypeID = options.archetypeID,
+        actorID = options.actorID,
+        seed = options.seed,
         source = "dt_caravan_recruitment",
     })
     if okNew and npcID and tostring(npcID) ~= "" then
         record.m = type(record.m) == "table" and record.m or {}
         record.m[#record.m + 1] = tostring(npcID)
         log("INFO", "caravan_guard_recruited faction=" .. tostring(faction.id)
-            .. " npc=" .. tostring(npcID) .. " crew=" .. tostring(liveCount + 1))
+            .. " npc=" .. tostring(npcID) .. " arch=" .. tostring(options.archetypeID or "auto")
+            .. " crew=" .. tostring(liveCount + 1))
         return true, tostring(npcID)
     end
     return false, "guard_spawn_skipped"

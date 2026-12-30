@@ -202,34 +202,23 @@ function I.applyPostTradeEffects(traderID, record, player, requestID, pricingCon
             local normGross = gross / priceScale
             local essentialUnits = 0
             local phSupplyMap = {}
-            local phResFood, phResWater, phResSup = 0, 0, 0
+            local bucketUnits = {}
             for i = 1, #(sellRows or {}) do
                 local row = sellRows[i]
                 local qty = math.max(0, math.floor(tonumber(row and row.quantity) or 0))
                 if qty > 0 and row.fullType then
                     local fact = gateway and type(gateway.Get) == "function" and gateway.Get(row.fullType) or nil
-                    local cat = fact and fact.category or nil
-                    if cat == "Food" then
-                        essentialUnits = essentialUnits + qty
-                        phSupplyMap.food = (phSupplyMap.food or 0) + qty
-                        phResFood = phResFood + qty * 2
-                    elseif cat == "Liquid" then
-                        essentialUnits = essentialUnits + qty
-                        phResWater = phResWater + qty * 2
-                    elseif cat == "Medical" then
-                        essentialUnits = essentialUnits + qty
-                        phSupplyMap.medicine = (phSupplyMap.medicine or 0) + qty
-                        phResSup = phResSup + qty
-                    elseif cat == "Building" or cat == "Resource" then
-                        essentialUnits = essentialUnits + qty
-                        phSupplyMap.materials = (phSupplyMap.materials or 0) + qty
-                        phResSup = phResSup + qty
-                    elseif cat == "Tool" then
-                        essentialUnits = essentialUnits + qty
-                        phSupplyMap.tools = (phSupplyMap.tools or 0) + qty
-                        phResSup = phResSup + qty
-                    elseif cat == "Weapon" then
-                        phSupplyMap.ammunition = (phSupplyMap.ammunition or 0) + qty
+                    local bucket = fact and gateway and type(gateway.ClassifyResourceBucket) == "function"
+                        and gateway.ClassifyResourceBucket(fact) or nil
+                    if bucket then
+                        bucketUnits[bucket] = (bucketUnits[bucket] or 0) + qty
+                        if bucket == "food" or bucket == "water" or bucket == "medical" or bucket == "materials" then
+                            essentialUnits = essentialUnits + qty
+                        end
+                        if bucket == "food" then phSupplyMap.food = (phSupplyMap.food or 0) + qty
+                        elseif bucket == "medical" then phSupplyMap.medicine = (phSupplyMap.medicine or 0) + qty
+                        elseif bucket == "ammo" then phSupplyMap.ammunition = (phSupplyMap.ammunition or 0) + qty
+                        elseif bucket == "materials" then phSupplyMap.materials = (phSupplyMap.materials or 0) + qty end
                     end
                 end
             end
@@ -250,31 +239,20 @@ function I.applyPostTradeEffects(traderID, record, player, requestID, pricingCon
                     now = nowH,
                 })
             end
-            -- Bi-directional feedback into Project Hoomans community supplies & starvation relief
-            if essentialUnits > 0 and PNC and PNC.Communities then
-                if type(PNC.Communities.AddSupply) == "function" then
+            -- Bi-directional feedback into Core/PH 6 canonical resource buckets (zero .supplies)
+            if PNC and PNC.Communities then
+                if essentialUnits > 0 and type(PNC.Communities.AddSupply) == "function" then
                     for supCat, amt in pairs(phSupplyMap) do
                         pcall(PNC.Communities.AddSupply, pricingContext.settlementID, supCat, math.min(25, amt))
                     end
                 end
-                if type(PNC.Communities.Get) == "function" then
+                local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+                local upkeep = sw and sw.ResourceUpkeep or nil
+                if upkeep and type(upkeep.Replenish) == "function" and type(PNC.Communities.Get) == "function" then
                     local okComm, comm = pcall(PNC.Communities.Get, pricingContext.settlementID)
                     if okComm and type(comm) == "table" and comm.status ~= "COLLAPSED" then
-                        comm.resources = type(comm.resources) == "table" and comm.resources or {}
-                        if phResFood > 0 then
-                            comm.resources.food = (tonumber(comm.resources.food) or 0) + math.min(30, phResFood)
-                        end
-                        if phResWater > 0 then
-                            comm.resources.water = (tonumber(comm.resources.water) or 0) + math.min(30, phResWater)
-                        end
-                        if phResSup > 0 then
-                            comm.resources.supplies = (tonumber(comm.resources.supplies) or 0) + math.min(20, phResSup)
-                        end
-                        if (tonumber(comm.resources.food) or 0) >= 10
-                            and (tonumber(comm.resources.water) or 0) >= 10
-                            and (tonumber(comm.starvationHours) or 0) > 0
-                        then
-                            comm.starvationHours = math.max(0, (tonumber(comm.starvationHours) or 0) - 18)
+                        for bucket, amt in pairs(bucketUnits) do
+                            upkeep.Replenish(comm, bucket, math.min(15, amt), true)
                         end
                     end
                 end
@@ -303,7 +281,9 @@ function I.applyPostTradeEffects(traderID, record, player, requestID, pricingCon
                 local replenished = false
                 for _, row in ipairs(sellRows) do
                     local fact = gateway and type(gateway.Get) == "function" and gateway.Get(row.fullType) or nil
-                    if fact and fact.category and upkeep.Replenish(targetGroup, fact.category, row.quantity, false) then
+                    local bucket = fact and gateway and type(gateway.ClassifyResourceBucket) == "function"
+                        and gateway.ClassifyResourceBucket(fact) or (fact and fact.category)
+                    if bucket and upkeep.Replenish(targetGroup, bucket, row.quantity, false) then
                         replenished = true
                     end
                 end

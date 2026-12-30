@@ -215,9 +215,9 @@ function Exchange.Execute(traderID, settlementID, options)
             end
         end
     end
-    local progMod = rawget(DTCommon, "TraderProgression")
-    if progMod and type(progMod.RecordRouteVisit) == "function" then
-        pcall(progMod.RecordRouteVisit, record, settlementID, marketResult)
+    local wealthMod = rawget(DTCommon, "CaravanWealth")
+    if wealthMod and type(wealthMod.RecordRouteVisit) == "function" then
+        pcall(wealthMod.RecordRouteVisit, record, settlementID, marketResult, store)
     end
     if Stock and type(Stock.SaveAndTransmit) == "function" then
         Stock.SaveAndTransmit()

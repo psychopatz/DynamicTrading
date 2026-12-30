@@ -410,15 +410,12 @@ function Lines.FormatTradeBeat(request, result, relationship, context)
         elseif type(prog.equippedBags) == "table" and #prog.equippedBags > 0 then
             nTopic = "trader_bag_equipped"
         else
-            local hasCooler, hasSupply = false, false
+            local hasCooler = false
             for _, u in ipairs(type(prog.unlockedUpgrades) == "table" and prog.unlockedUpgrades or {}) do
                 if u == "coldStorage" then hasCooler = true end
-                if u == "supplyLine" then hasSupply = true end
             end
             if hasCooler then
                 nTopic = "trader_cooler"
-            elseif hasSupply then
-                nTopic = "trader_supply_line"
             elseif #buyRows > 0 and #sellRows > 0 then
                 nTopic = (net == 0) and "trader_barter_even" or "trader_barter_mixed"
             elseif #sellRows > 0 then

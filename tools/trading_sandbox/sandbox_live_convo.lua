@@ -77,9 +77,9 @@ end
 
 local function buildLiveConvoContext(traderID, rec, session)
     local ArchReg = DTCommon.TraderArchetypes
-    local Progression = DTCommon.TraderProgression
+    local Wealth = DTCommon.CaravanWealth
     local arch = ArchReg and ArchReg.Get(rec.sp) or nil
-    local prog = Progression and Progression.Get(rec) or nil
+    local wState = Wealth and Wealth.Get(rec) or nil
     local sid = rec.ca and (rec.ca.currentSettlementID or rec.ca.homeSettlementID) or "sb_commercial"
     local placeNames = {
         sb_refugee = "Dixie Refugee Camp",
@@ -428,12 +428,12 @@ function M.Open(traderID)
         greeting = DL.FormatSocialReaction({ outcome = "favorite_greeting", demeanor = demInfo }, standInfo, traderID .. ":open_fav")
         poolUsed = "actor.opening.lead(favorite)"
     end
-    local Progression = DTCommon and DTCommon.TraderProgression or nil
-    local prog = Progression and type(Progression.Get) == "function" and Progression.Get(rec) or nil
-    if not greeting and prog and prog.wornBags and #prog.wornBags > 0 and (tonumber(prog.trades) or 0) >= 1 then
+    local Wealth = DTCommon and DTCommon.CaravanWealth or nil
+    local wState = Wealth and type(Wealth.Get) == "function" and Wealth.Get(rec) or nil
+    if not greeting and wState and wState.wornBags and #wState.wornBags > 0 and (tonumber(wState.turnover) or 0) > 0 then
         greeting = "Good seeing you again - still putting that pack you sold me to good use. Looking to trade?"
         poolUsed = "callback.bag_upgrade"
-    elseif not greeting and prog and prog.upgrades and prog.upgrades.coldStorage == true and (tonumber(prog.trades) or 0) >= 1 then
+    elseif not greeting and wState and wState.coldStorage == true and (tonumber(wState.turnover) or 0) > 0 then
         greeting = "That cooler you traded me is already earning its keep on the road. Need anything from my stock?"
         poolUsed = "callback.cooler_upgrade"
     end

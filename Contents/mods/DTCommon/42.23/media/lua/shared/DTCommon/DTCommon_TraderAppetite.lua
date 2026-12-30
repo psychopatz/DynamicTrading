@@ -230,7 +230,13 @@ function Appetite.Evaluate(traderRecord, store, fullType, inventoryItem, pricing
     local ft = tostring(fullType or "")
     local strictness = resolveStrictness(options)
     local arch = resolveArchetype(traderRecord, pricingContext)
-    local buyPolicy = arch and arch.buyPolicy or nil
+    local poolMod = rawget(DTCommon, "CaravanPool")
+    local pool = (poolMod and type(poolMod.Resolve) == "function" and type(traderRecord) == "table")
+        and poolMod.Resolve(traderRecord, {
+            settlementID = type(pricingContext) == "table" and pricingContext.settlementID or nil,
+        }) or nil
+    local buyPolicy = (pool and type(pool.buyPolicy) == "table" and #(pool.ordered or {}) > 1)
+        and pool.buyPolicy or (arch and arch.buyPolicy) or nil
     local quirk = Appetite.ResolveQuirk(traderRecord)
 
     local gateway = rawget(DTCommon, "MarketSenseGateway")
@@ -403,11 +409,10 @@ function Appetite.Evaluate(traderRecord, store, fullType, inventoryItem, pricing
     end
 
     if quirkPrefers or matchesAny(buyPolicy.prefers, metaRow, tagSet) then
-        local progMod = rawget(DTCommon, "TraderProgression")
-        local tierBonus = (progMod and type(progMod.BuybackBonus) == "function")
-            and progMod.BuybackBonus(traderRecord) or 0
         local baseMult = tonumber(buyPolicy.affinityBuyback) or 0.68
-        local effectiveMult = math.min(Appetite.NO_ARBITRAGE_RATIO, baseMult + tierBonus)
+        local rankBonus = (pool and type(poolMod.RankBuybackBonus) == "function" and #(pool.ordered or {}) <= 1)
+            and poolMod.RankBuybackBonus(pool.maxRank) or 0
+        local effectiveMult = math.min(Appetite.NO_ARBITRAGE_RATIO, baseMult + rankBonus)
         return {
             accepted = true,
             refused = false,

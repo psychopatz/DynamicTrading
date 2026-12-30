@@ -41,6 +41,55 @@ local function scrubMemberList(record, matchSet)
     return removed
 end
 
+local function promoteSurvivingMember(record, matchSet, options)
+    if type(record) ~= "table" or type(record.m) ~= "table" then return nil end
+    local reg = I.resolveCoreRegistry(options)
+    local survivors = {}
+    for index = 1, #record.m do
+        local memberID = I.safeRef(record.m[index])
+        if memberID and not matchSet[memberID] then
+            local alive = true
+            if reg and type(reg.GetLifecycleState) == "function"
+                and reg:GetLifecycleState(memberID) == "RETIRED"
+            then
+                alive = false
+            end
+            if alive then survivors[#survivors + 1] = memberID end
+        end
+    end
+    record.m = survivors
+    if #survivors == 0 then return nil end
+
+    local successorID = survivors[1]
+    record.l = successorID
+    record.p = successorID
+    record.ca = type(record.ca) == "table" and record.ca or {}
+    record.ca.actorID = successorID
+
+    local actor = reg and type(reg.Get) == "function" and reg:Get(successorID) or nil
+    if type(actor) == "table" then
+        local ident = type(actor.identity) == "table" and actor.identity or nil
+        if ident and type(ident.displayName) == "string" and ident.displayName ~= "" then
+            record.n = ident.displayName
+        end
+        local archID = (ident and ident.archetypeID)
+            or (type(actor.source) == "table" and actor.source.archetypeID)
+            or actor.archetypeID
+        if type(archID) == "string" and archID ~= "" then
+            record.sp = string.lower(archID)
+            record.ca.specialtyID = record.sp
+        end
+    end
+    if type(record.ca.wealth) == "table" and type(record.ca.wealth.wornBags) == "table" then
+        while #record.ca.wealth.wornBags > #survivors do
+            table.remove(record.ca.wealth.wornBags)
+        end
+    end
+    local poolMod = rawget(DTCommon, "CaravanPool")
+    if poolMod and type(poolMod.ClearCache) == "function" then poolMod.ClearCache() end
+    return successorID
+end
+
 local function markRecordRetired(record, at)
     local policy = I.resolvePolicy()
     if policy and type(policy.SetAvailable) == "function" then
@@ -118,6 +167,7 @@ function Adapter.OnActorRetired(actorID, options)
     local scrubbedMembers = 0
     local touched = false
 
+    local promoted = 0
     for _, item in ipairs(I.iterTradersSorted()) do
         local traderID = item.traderID
         local record = item.record
@@ -125,20 +175,40 @@ function Adapter.OnActorRetired(actorID, options)
             or (targetTrader == nil and isPrimaryMatch(record, matchSet))
 
         if matchesPrimary then
-            local hasObligation = Adapter.HasActiveObligations(record, traderID)
-            markRecordRetired(record, at)
-            if options.removeCommercialRecord == true
-                and not hasObligation
-                and service and type(service.Remove) == "function"
-            then
-                toRemove[#toRemove + 1] = traderID
-            else
+            -- If a roaming caravan still has living members, promote the highest-seniority
+            -- survivor to lead the caravan instead of dissolving the entire caravan.
+            local canPromote = options.forceRetireCaravan ~= true
+                and not (record.ca and record.ca.worldRole == "resident")
+            local successor = canPromote and promoteSurvivingMember(record, matchSet, options) or nil
+            if successor then
+                promoted = promoted + 1
                 updated = updated + 1
                 touched = true
+            else
+                local hasObligation = Adapter.HasActiveObligations(record, traderID)
+                markRecordRetired(record, at)
+                if options.removeCommercialRecord == true
+                    and not hasObligation
+                    and service and type(service.Remove) == "function"
+                then
+                    toRemove[#toRemove + 1] = traderID
+                else
+                    updated = updated + 1
+                    touched = true
+                end
             end
         else
             local scrubbed = scrubMemberList(record, matchSet)
             if scrubbed > 0 then
+                if type(record.ca) == "table" and type(record.ca.wealth) == "table"
+                    and type(record.ca.wealth.wornBags) == "table"
+                then
+                    while #record.ca.wealth.wornBags > math.max(1, #(record.m or {})) do
+                        table.remove(record.ca.wealth.wornBags)
+                    end
+                end
+                local poolMod = rawget(DTCommon, "CaravanPool")
+                if poolMod and type(poolMod.ClearCache) == "function" then poolMod.ClearCache() end
                 scrubbedMembers = scrubbedMembers + scrubbed
                 touched = true
             end
@@ -155,6 +225,7 @@ function Adapter.OnActorRetired(actorID, options)
         updated = updated,
         removed = removed,
         scrubbedMembers = scrubbedMembers,
+        promoted = promoted,
     }
 end
 

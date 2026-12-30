@@ -304,6 +304,25 @@ function M.buildModifiers(event)
         pushModifier(modifiers, "Tool", -tradeScarcity * 0.25, tradeScarcity * 0.2, 1 - tradeScarcity * 0.3, 1 + tradeScarcity * 0.25)
         pushModifier(modifiers, "Resource", -tradeScarcity * 0.25, tradeScarcity * 0.2, 1 - tradeScarcity * 0.3, 1 + tradeScarcity * 0.25)
     end
+    local waterPressure = M.finite(effects.waterAvailabilityPressure, 0)
+    if math.abs(waterPressure) > 0.001 then
+        if waterPressure > 0 then
+            pushModifier(modifiers, "Beverage", -waterPressure * 0.4, waterPressure * 0.4, 1 - waterPressure * 0.4, 1 + waterPressure * 0.35)
+            pushModifier(modifiers, "Liquid", -waterPressure * 0.35, waterPressure * 0.35, 1 - waterPressure * 0.35, 1 + waterPressure * 0.30)
+        else
+            local relief = -waterPressure
+            pushModifier(modifiers, "Beverage", relief * 0.35, -relief * 0.25, 1 + relief * 0.35, 1 - relief * 0.20)
+        end
+    end
+    local ammoDemand = M.finite(effects.ammoDemand, 0)
+    if ammoDemand > 0.001 then
+        pushModifier(modifiers, "Weapon", -ammoDemand * 0.25, ammoDemand * 0.40, 1 - ammoDemand * 0.25, 1 + ammoDemand * 0.35)
+    end
+    local materialsPressure = M.finite(effects.materialsDecayPressure, 0)
+    if materialsPressure > 0.001 then
+        pushModifier(modifiers, "Building", -materialsPressure * 0.25, materialsPressure * 0.35, 1 - materialsPressure * 0.25, 1 + materialsPressure * 0.30)
+        pushModifier(modifiers, "Resource", -materialsPressure * 0.20, materialsPressure * 0.30, 1 - materialsPressure * 0.20, 1 + materialsPressure * 0.25)
+    end
     if routeRisk ~= 0 or caravanRisk ~= 0 or travelRisk ~= 0 or hostilityDelta > 0.001 then
         pushModifier(modifiers, "CaravanRisk", -routeRisk, routeRisk, 1 - routeRisk * 0.35, 1 + math.max(0, routeRisk))
     end

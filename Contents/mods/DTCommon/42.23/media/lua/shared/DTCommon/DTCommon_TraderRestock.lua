@@ -26,15 +26,15 @@ local function isSpoiledRecord(itemRecord)
 end
 
 local function resolveTargetBudget(record, market)
-    local progMod = rawget(DTCommon, "TraderProgression")
-    local progMult = (progMod and type(progMod.BudgetMultiplier) == "function")
-        and progMod.BudgetMultiplier(record) or 1.0
-    if type(record) == "table" and tonumber(record.tb) and tonumber(record.tb) > 0 then
-        local baseTb = math.floor(tonumber(record.tb))
-        if progMod and progMod.Get(record) then
-            return math.max(100, math.floor((baseTb * progMult) / 10 + 0.5) * 10)
+    local wealthMod = rawget(DTCommon, "CaravanWealth")
+    if wealthMod and type(wealthMod.Evaluate) == "function" and type(record) == "table" then
+        local snap = wealthMod.Evaluate(record)
+        if snap and tonumber(snap.targetCash) and snap.targetCash > 0 and (snap.totalWP or 0) > 0 then
+            return math.max(200, math.floor(snap.targetCash / 10 + 0.5) * 10)
         end
-        return baseTb
+    end
+    if type(record) == "table" and tonumber(record.tb) and tonumber(record.tb) > 0 then
+        return math.floor(tonumber(record.tb))
     end
     local archetypes = rawget(DTCommon, "TraderArchetypes")
     local specID = record and (record.sp or (record.ca and record.ca.specialtyID)) or nil
@@ -48,7 +48,7 @@ local function resolveTargetBudget(record, market)
             market and market.profileID or "default",
             { worldRole = worldRole }
         )
-        return math.max(100, math.floor((derived * progMult) / 10 + 0.5) * 10)
+        return math.max(100, math.floor(derived / 10 + 0.5) * 10)
     end
     return 1000
 end
@@ -112,9 +112,12 @@ function Restock.Run(record, stock, options)
 
     -- 1. Expire spoiled perishables (cold storage shields perishables) & trim stale slots
     --    while preserving recently player-sold items for organic SP/MP stock persistence.
-    local progMod = rawget(DTCommon, "TraderProgression")
-    local prog = (progMod and type(progMod.Get) == "function") and progMod.Get(record) or nil
-    local hasColdStorage = prog ~= nil and prog.upgrades and prog.upgrades.coldStorage == true
+    local wealthMod = rawget(DTCommon, "CaravanWealth")
+    local poolMod = rawget(DTCommon, "CaravanPool")
+    local wealthState = (wealthMod and type(wealthMod.Ensure) == "function") and wealthMod.Ensure(record) or nil
+    local wealthSnap = (wealthMod and type(wealthMod.Evaluate) == "function") and wealthMod.Evaluate(record, { store = stock }) or nil
+    local caravanPool = (poolMod and type(poolMod.Resolve) == "function") and poolMod.Resolve(record, { settlementID = settlementID }) or nil
+    local hasColdStorage = wealthState ~= nil and wealthState.coldStorage == true
     local invMod = PsychopatzCore and PsychopatzCore.Inventory or nil
     local removedSpoiled = 0
     local trimmedStale = 0
@@ -138,8 +141,8 @@ function Restock.Run(record, stock, options)
             if isSpoiledRecord(rec) and not hasColdStorage then
                 toDrop[#toDrop + 1] = { rec = rec, ft = recFt, qty = recQty }
                 removedSpoiled = removedSpoiled + 1
-            elseif recFt and progMod and type(progMod.IsPlayerSoldProtected) == "function"
-                and progMod.IsPlayerSoldProtected(record, recFt)
+            elseif recFt and wealthMod and type(wealthMod.IsPlayerSoldProtected) == "function"
+                and wealthMod.IsPlayerSoldProtected(record, recFt)
             then
                 protectedSold = protectedSold + 1
             else
@@ -208,15 +211,18 @@ function Restock.Run(record, stock, options)
             local candidates = generator.GenerateCandidates({
                 seed = seed,
                 specialty = specID,
+                caravanPool = caravanPool,
+                prosperityBand = wealthSnap and wealthSnap.band or nil,
                 market = market,
                 settlementProfileID = market and market.profileID or nil,
-                wealth = market and market.wealth or 0.5,
+                wealth = (wealthSnap and wealthSnap.prosperity) or (market and market.wealth) or 0.5,
                 worldRole = worldRole,
-                progression = prog,
+                lastRouteProfile = wealthState and wealthState.lastRouteProfile or nil,
+                secondaryBias = wealthState and wealthState.secondaryBias or nil,
                 coldStorage = hasColdStorage,
                 maxWeight = maxWeight,
                 usedWeight = (type(stock.getWeight) == "function") and (tonumber(stock:getWeight()) or 0) or 0,
-                itemCount = options.itemCount or (6 + ((progMod and type(progMod.ExtraSlots) == "function") and progMod.ExtraSlots(record) or 0)),
+                itemCount = options.itemCount or (6 + ((wealthMod and type(wealthMod.ExtraSlots) == "function") and wealthMod.ExtraSlots(record) or 0)),
             }, stockMod.Price)
             for i = 1, #(candidates or {}) do
                 local c = candidates[i]
@@ -247,15 +253,13 @@ function Restock.Run(record, stock, options)
         nextAt = now + interval,
         count = restockCount,
     }
-    if progMod and type(progMod.OnRestockCycle) == "function" then
-        progMod.OnRestockCycle(record)
-    end
     local crewRecruited = nil
-    if progMod and type(progMod.EvaluateCrewRecruitment) == "function" then
-        crewRecruited = progMod.EvaluateCrewRecruitment(record, {
+    if wealthMod and type(wealthMod.OnRestockCycle) == "function" then
+        crewRecruited = wealthMod.OnRestockCycle(record, stock, {
             source = "restock",
             settlementID = settlementID,
             market = market,
+            now = now,
         })
     end
     record.lastRestockAt = now

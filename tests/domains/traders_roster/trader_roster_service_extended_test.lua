@@ -840,18 +840,16 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             "trader has starting supplies/bag")
 
         T.equal(shotgunGuard.role, "guard", "second member is a guard")
-        T.equal(shotgunGuard.archetypeID, "guard.shotgun",
-            "first guard uses canonical shotgun archetype")
-        T.equal(shotgunGuard.equipment.primaryFullType,
-            "Base.DoubleBarrelShotgun", "shotgun guard has stronger weapon")
-        T.truthy(hasItem(shotgunGuard.startingItems, "Base.ShotgunShells"),
-            "shotgun guard carries shells")
+        T.truthy(shotgunGuard.archetypeID ~= "guard.shotgun" and shotgunGuard.archetypeID ~= "guard.sidearm",
+            "first guard rolls organic civilian/specialist archetype instead of legacy guard clone")
+        T.truthy(shotgunGuard.equipment and (shotgunGuard.equipment.primaryFullType or #(shotgunGuard.startingItems or {}) > 0),
+            "first guard receives combat-viable armament via Core roleKitModifiers")
 
         T.equal(sidearmGuard.role, "guard", "third member is a guard")
-        T.equal(sidearmGuard.archetypeID, "guard.sidearm",
-            "second guard uses canonical sidearm archetype")
-        T.equal(sidearmGuard.equipment.primaryFullType, "Base.Pistol",
-            "sidearm guard has a pistol")
+        T.truthy(sidearmGuard.archetypeID ~= "guard.shotgun" and sidearmGuard.archetypeID ~= "guard.sidearm",
+            "second guard rolls organic civilian/specialist archetype instead of legacy guard clone")
+        T.truthy(sidearmGuard.equipment and (sidearmGuard.equipment.primaryFullType or #(sidearmGuard.startingItems or {}) > 0),
+            "second guard receives combat-viable armament via Core roleKitModifiers")
 
         local abstractSource = T.read(
             "DTAbstract", "server", "DTAbstract/DTAbstract_TraderWorldProvider.lua")

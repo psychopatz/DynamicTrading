@@ -6,6 +6,7 @@ DTCommon = DTCommon or {}
 DTCommon.TraderPresets = DTCommon.TraderPresets or {}
 
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local RosterPool = require "PsychopatzCore/World/SurvivorWorld/PsychopatzRosterPool"
 local Presets = DTCommon.TraderPresets
 local ACTOR_IDENTITY_EXTENSION = "PsychopatzCore.ActorIdentity"
 local EXT_TRADE = "dt.trade"
@@ -15,7 +16,6 @@ Presets.MIN_MEMBER_COUNT = 1
 Presets.MAX_MEMBER_COUNT = 24
 Presets.DEFAULT_MEMBER_COUNT = 3
 Presets.DEFAULT_TRADER_ARCHETYPE = "general"
-Presets.GUARD_ARCHETYPES = { "guard.shotgun", "guard.sidearm" }
 
 local function safeSort(list, cmp)
     PC_Util.sort(list, cmp)
@@ -78,30 +78,19 @@ function Presets.List()
             visualProfile = def.visualProfile,
         }
     end
-    for i = 1, #Presets.GUARD_ARCHETYPES do
-        local gid = Presets.GUARD_ARCHETYPES[i]
-        if not seen[gid] then
-            local gdef = reg:Get(gid)
-            if gdef then
-                seen[gid] = true
-                output[#output + 1] = {
-                    id = gdef.id,
-                    role = gdef.role or "guard",
-                    visualProfile = gdef.visualProfile,
-                }
-            end
-        end
-    end
     return safeSort(output, PC_Util.compareIdAsc)
 end
 
-function Presets.ArchetypeIDForMember(memberIndex, traderArchetypeID)
+-- Members 2..N roll organically from the global rarity-weighted `dt.trade` pool
+-- while retaining factionRole = "guard" (Core's guard combat overlay equips them).
+function Presets.ArchetypeIDForMember(memberIndex, traderArchetypeID, seed)
     memberIndex = math.max(1, math.floor(tonumber(memberIndex) or 1))
     if memberIndex == 1 then
         return string.lower(tostring(traderArchetypeID or Presets.DEFAULT_TRADER_ARCHETYPE))
     end
-    if memberIndex % 2 == 0 then return "guard.shotgun" end
-    return "guard.sidearm"
+    local rollSeed = tostring(seed or traderArchetypeID or "caravan") .. ":guard:" .. tostring(memberIndex)
+    local rolled = RosterPool.RollArchetype(rollSeed, { requireExtension = EXT_TRADE })
+    return string.lower(tostring(rolled or Presets.DEFAULT_TRADER_ARCHETYPE))
 end
 
 local FALLBACK_FEMALE = {
@@ -176,7 +165,7 @@ function Presets.Resolve(archetypeID, memberIndex, identitySeed, actorID, archet
     if memberIndex == 1 and (resolvedID == "" or resolvedID == "trader") then
         resolvedID = resolveTraderArchetypeID(archetypeOverride, actorID or identitySeed, settlementProfileID)
     elseif resolvedID == "" then
-        resolvedID = Presets.ArchetypeIDForMember(memberIndex, nil)
+        resolvedID = Presets.ArchetypeIDForMember(memberIndex, nil, actorID or identitySeed)
     end
     local generatedIdentity = generateIdentity(resolvedID, identitySeed, actorID)
     local rolledTraits = nil
@@ -198,6 +187,7 @@ function Presets.Resolve(archetypeID, memberIndex, identitySeed, actorID, archet
         identity = generatedIdentity,
         factionType = options.factionType or DTCommon.TRADER_PROFILE_ID or "DT.trader",
         factionRole = roleHint,
+        worldContext = options.worldContext,
         traits = rolledTraits,
         worldAgeHours = options.worldAgeHours,
         groupUsed = options.groupUsed,
@@ -206,7 +196,7 @@ function Presets.Resolve(archetypeID, memberIndex, identitySeed, actorID, archet
         return nil, planErr or "archetype_not_found"
     end
     local coreDef = corePlan.definition or {}
-    local role = (memberIndex == 1) and "trader" or (coreDef.role or "guard")
+    local role = (memberIndex == 1) and "trader" or "guard"
     local identity = corePlan.identity or {}
     return {
         schemaVersion = Presets.SCHEMA_VERSION,
@@ -235,11 +225,14 @@ end
 
 function Presets.BuildMembers(spec)
     spec = type(spec) == "table" and spec or {}
+    local defaultCount = (DTCommon.Config and type(DTCommon.Config.RollStartingCrew) == "function")
+        and DTCommon.Config.RollStartingCrew(spec.seed or spec.actorPrefix or "caravan")
+        or Presets.DEFAULT_MEMBER_COUNT
     local count = math.max(
         Presets.MIN_MEMBER_COUNT,
         math.min(
             Presets.MAX_MEMBER_COUNT,
-            math.floor(tonumber(spec.memberCount) or Presets.DEFAULT_MEMBER_COUNT)
+            math.floor(tonumber(spec.memberCount) or defaultCount)
         )
     )
     local seed = spec.seed or (spec.generation and spec.generation.seed)
@@ -256,7 +249,7 @@ function Presets.BuildMembers(spec)
     for index = 1, count do
         local actorID = type(spec.actorIDs) == "table" and spec.actorIDs[index] or nil
         actorID = tostring(actorID or (prefix .. ":member:" .. tostring(index)))
-        local archID = Presets.ArchetypeIDForMember(index, traderArchID)
+        local archID = Presets.ArchetypeIDForMember(index, traderArchID, seed)
         local memberSeed = tostring(seed) .. ":" .. archID .. ":" .. tostring(index)
         local member, reason = Presets.Resolve(
             archID, index, memberSeed, actorID,
@@ -264,6 +257,7 @@ function Presets.BuildMembers(spec)
             spec.settlementProfileID,
             {
                 worldAgeHours = spec.worldAgeHours,
+                worldContext = spec.worldContext,
                 groupUsed = groupUsed,
             }
         )

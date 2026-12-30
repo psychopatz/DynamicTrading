@@ -122,18 +122,18 @@ function Gifts.GiveGift(record, player, fullType, options)
             and App.Evaluate(record, nil, ft, itemObj, {}, { strictness = "realistic" }) or nil
 
         if isBag then
-            local Prog = rawget(DTCommon, "TraderProgression")
-            if Prog and type(Prog.EquipBag) == "function" then
-                equippedBag = Prog.EquipBag(record, meta, tagSet)
+            local Wealth = rawget(DTCommon, "CaravanWealth")
+            if Wealth and type(Wealth.EquipBag) == "function" then
+                equippedBag = Wealth.EquipBag(record, meta, tagSet)
             end
             outcome = "gift_bag_upgrade"
             dApp, dRes, dFam = 22, 12, 5
             highValue = true
         elseif isCooler then
-            local Prog = rawget(DTCommon, "TraderProgression")
-            if Prog and type(Prog.Ensure) == "function" then
-                local p = Prog.Ensure(record)
-                if p and p.upgrades then p.upgrades.coldStorage = true end
+            local Wealth = rawget(DTCommon, "CaravanWealth")
+            if Wealth and type(Wealth.Ensure) == "function" then
+                local w = Wealth.Ensure(record)
+                if w then w.coldStorage = true end
             end
             outcome = "gift_cooler_upgrade"
             dApp, dRes, dFam = 20, 10, 5

@@ -223,18 +223,22 @@ function Service.Snapshot(traderID, player, accessOptions)
             snapshot.archetypeLabel = tostring(arch.label)
         end
     end
-    local progMod = rawget(DTCommon, "TraderProgression")
-    local progState = progMod and type(progMod.Get) == "function" and progMod.Get(record) or nil
-    if progState then
-        snapshot.tradeTier = progState.tier
-        snapshot.tradeTierLabel = progMod.GetTierLabel(progState.tier)
-        snapshot.progression = {
-            tier = progState.tier,
-            xp = progState.xp,
-            ordersFilled = progState.ordersFilled,
-            routesDone = progState.routesDone,
-            upgrades = progState.upgrades,
-        }
+    local wealthMod = rawget(DTCommon, "CaravanWealth")
+    local poolMod = rawget(DTCommon, "CaravanPool")
+    local wealthSnap = wealthMod and type(wealthMod.Evaluate) == "function"
+        and wealthMod.Evaluate(record, { store = store }) or nil
+    local poolSnap = poolMod and type(poolMod.Resolve) == "function"
+        and poolMod.Resolve(record, { settlementID = pricingContext.settlementID }) or nil
+    if wealthSnap then
+        snapshot.wealthBand = wealthSnap.band
+        snapshot.wealthBandLabel = wealthSnap.bandLabel
+        snapshot.wealthPoints = wealthSnap.totalWP
+        snapshot.caravanWealth = wealthSnap
+    end
+    if poolSnap then
+        snapshot.crewCount = poolSnap.livingCount
+        snapshot.crewSummary = poolSnap.crewSummary
+        snapshot.crewSignature = poolSnap.signature
     end
     if player and Policy and type(Policy.QuerySocialProjection) == "function" then
         snapshot.social = Policy.QuerySocialProjection(record, player)
@@ -493,15 +497,15 @@ function Service.ExecuteTradeBasket(player, request)
         end
     end
 
-    local progMod = rawget(DTCommon, "TraderProgression")
+    local wealthMod = rawget(DTCommon, "CaravanWealth")
     local progResult = nil
-    if progMod and type(progMod.RecordTrade) == "function" then
-        local okProg, resProg = pcall(
-            progMod.RecordTrade,
-            record, sellSelections, buySelections, buyTotal, sellTotal, pricingContext
+    if wealthMod and type(wealthMod.RecordTrade) == "function" then
+        local okW, resW = pcall(
+            wealthMod.RecordTrade,
+            record, sellSelections, buySelections, buyTotal, sellTotal, pricingContext, store
         )
-        if okProg and type(resProg) == "table" then
-            progResult = resProg
+        if okW and type(resW) == "table" then
+            progResult = resW
         end
     end
     stockMod.SaveAndTransmit()

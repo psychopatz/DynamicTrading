@@ -38,11 +38,16 @@ local PROFILE = {
         leader    = { "quartermaster", "general" },
         trader    = {
             "general", "quartermaster", "provisioner", "farmer", "butcher",
-            "outdoorsman", "bartender", "medic", "arms", "blacksmith",
+            "outdoorsman", "bartender", "medic", "arms", "police", "blacksmith",
             "builder", "mechanic", "tech", "outfitter", "archivist",
             "pawnbroker", "homegoods",
         },
-        guard     = { "guard.shotgun", "guard.sidearm" },
+        guard     = {
+            "general", "scavenger", "farmer", "butcher", "outdoorsman",
+            "builder", "mechanic", "provisioner", "outfitter", "bartender",
+            "homegoods", "medic", "blacksmith", "archivist", "pawnbroker",
+            "quartermaster", "police", "arms", "tech",
+        },
         medic     = "medic",
         mechanic  = "mechanic",
         scavenger = "scavenger",

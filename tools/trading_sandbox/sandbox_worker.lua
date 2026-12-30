@@ -946,7 +946,8 @@ end
 
 local function simulateLifecycle(archId, days)
     local Archetypes = DTCommon.TraderArchetypes
-    local Progression = DTCommon.TraderProgression
+    local Wealth = DTCommon.CaravanWealth
+    local Pool = DTCommon.CaravanPool
     local Capacity = DTCommon.TraderCapacity
     local Generator = DTCommon.StockGenerator
     local Grade = DTCommon.CommerceGrade
@@ -965,7 +966,8 @@ local function simulateLifecycle(archId, days)
         tb = 800,
         ca = { worldRole = "roaming", specialtyID = arch.id },
     }
-    Progression.Ensure(record)
+    local wState = Wealth.Ensure(record)
+    wState.stockWP = 600
 
     -- Pick a real pack, cooler, and preferred Grade 3+ item from the live catalog
     local packFt, coolerFt, prefG3Ft, commonFt = nil, nil, nil, nil
@@ -998,33 +1000,36 @@ local function simulateLifecycle(archId, days)
     local timeline = {}
     local restockStep = 0
     for day = 1, days do
-        -- Simulate periodic player trading & grounded upgrades
+        -- Simulate periodic player trading & grounded wealth scaling
         if day == 3 and packFt then
-            Progression.RecordTrade(record, { { fullType = packFt } }, {}, 120, 90, {})
+            Wealth.RecordTrade(record, { { fullType = packFt } }, {}, 120, 90, {})
         elseif day == 7 and coolerFt then
-            Progression.RecordTrade(record, { { fullType = coolerFt } }, {}, 150, 70, {})
+            Wealth.RecordTrade(record, { { fullType = coolerFt } }, {}, 150, 70, {})
         elseif day == 11 and prefG3Ft then
-            Progression.RecordTrade(record, { { fullType = prefG3Ft } }, {}, 260, 220, { wantedTags = { "item:" .. prefG3Ft } })
+            Wealth.RecordTrade(record, { { fullType = prefG3Ft } }, {}, 260, 220, { wantedTags = { "item:" .. prefG3Ft } })
         elseif day % 2 == 0 and commonFt then
             local wanted = (day % 6 == 0) and { "item:" .. commonFt } or nil
-            Progression.RecordTrade(record, { { fullType = commonFt } }, {}, 220, 140, { wantedTags = wanted })
+            Wealth.RecordTrade(record, { { fullType = commonFt } }, {}, 220, 140, { wantedTags = wanted })
         end
         if day % 4 == 0 then
             local prof = profiles[((math.floor(day / 4) - 1) % #profiles) + 1]
-            Progression.RecordRouteVisit(record, "sim_set_" .. tostring(day), { profileID = prof })
+            Wealth.RecordRouteVisit(record, "sim_set_" .. tostring(day), { profileID = prof })
         end
         if day == 1 or day % 2 == 0 or day == days then
             restockStep = restockStep + 1
-            local prog = Progression.Get(record)
+            local wSnap = Wealth.Evaluate(record)
+            local pSnap = Pool.Resolve(record)
+            local wCur = Wealth.Get(record)
             local maxW = Capacity.ResolveMaxWeight(record, nil, { worldRole = "roaming" })
             local slotLim = Capacity.ResolveSlotLimit(record, arch, { worldRole = "roaming" })
-            local budgetMult = Progression.BudgetMultiplier(record)
             local cands = Generator.GenerateCandidates({
                 seed = "sim:" .. arch.id .. ":d" .. tostring(day),
                 specialty = arch.id,
+                caravanPool = pSnap,
+                prosperityBand = wSnap.band,
                 worldRole = "roaming",
-                wealth = 0.60,
-                progression = prog,
+                wealth = wSnap.prosperity,
+                coldStorage = wCur and wCur.coldStorage == true,
                 maxWeight = maxW,
                 itemCount = slotLim,
             }, priceCheckFn)
@@ -1038,34 +1043,33 @@ local function simulateLifecycle(archId, days)
             if day == 1 or day == 6 or day == 12 or day == 20 or day == days then
                 timeline[#timeline + 1] = {
                     day = day,
-                    tier = prog.tier,
-                    tierLabel = Progression.GetTierLabel(prog.tier),
-                    xp = prog.xp,
-                    ordersFilled = prog.ordersFilled,
-                    routesDone = prog.routesDone,
-                    pack = prog.upgrades.pack,
-                    coldStorage = prog.upgrades.coldStorage,
-                    supplyLine = prog.upgrades.supplyLine,
+                    wealthBand = wSnap.bandLabel,
+                    wealthPoints = wSnap.totalWP,
+                    crewCount = pSnap.livingCount,
+                    crewSummary = pSnap.crewSummary,
+                    routesDone = wCur and wCur.routesDone or 0,
+                    wornBags = wCur and #(wCur.wornBags or {}) or 0,
+                    coldStorage = wCur and wCur.coldStorage == true or false,
                     maxWeight = maxW,
                     slotLimit = slotLim,
-                    budgetMult = budgetMult,
                     rolledCount = #cands,
                     maxItemGrade = maxG,
                     avgItemGrade = (#cands > 0) and (math.floor((sumG / #cands) * 100) / 100) or 0,
                 }
             end
-            Progression.OnRestockCycle(record)
+            Wealth.OnRestockCycle(record)
         end
     end
-    local finalProg = Progression.Get(record)
+    local finalSnap = Wealth.Evaluate(record)
+    local finalW = Wealth.Get(record)
     return {
         found = true,
         archetypeID = arch.id,
         label = arch.label,
         days = days,
-        finalTier = finalProg.tier,
-        finalXP = finalProg.xp,
-        upgrades = finalProg.upgrades,
+        wealthBand = finalSnap.bandLabel,
+        wealthPoints = finalSnap.totalWP,
+        coldStorage = finalW and finalW.coldStorage == true or false,
         timeline = timeline,
     }
 end

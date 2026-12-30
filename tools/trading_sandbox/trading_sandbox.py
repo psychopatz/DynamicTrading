@@ -314,10 +314,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                 ups = []
                 if row["pack"] > 0:
                     ups.append(f"pack{row['pack']}")
-                if row["coldStorage"]:
+                if row.get("coldStorage"):
                     ups.append("cold")
-                if row["supplyLine"]:
-                    ups.append("supply")
                 up_str = ",".join(ups) or "-"
                 print(
                     f"  {row['day']:3d} | T{row['tier']} {row['tierLabel']:10s} | {row['xp']:4d} | "

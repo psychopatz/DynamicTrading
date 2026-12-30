@@ -348,6 +348,16 @@ local function listUnifiedTraders(context, opts)
             }
         end
 
+        local wealthMod = rawget(DTCommon, "CaravanWealth")
+        local poolMod = rawget(DTCommon, "CaravanPool")
+        local wSnap = wealthMod and type(wealthMod.Evaluate) == "function" and wealthMod.Evaluate(record) or nil
+        local pSnap = poolMod and type(poolMod.Resolve) == "function" and poolMod.Resolve(record) or nil
+        local radioSubtitle = nil
+        if wSnap and pSnap then
+            radioSubtitle = "Wealth: " .. tostring(wSnap.bandLabel or "Modest")
+                .. " | Crew (" .. tostring(pSnap.livingCount or 1) .. "): " .. tostring(pSnap.crewSummary or "")
+        end
+
         entries[#entries + 1] = {
             id = key,
             targetID = key,
@@ -355,6 +365,10 @@ local function listUnifiedTraders(context, opts)
             actorID = actorID,
             npcID = npcID,
             title = title,
+            subtitle = radioSubtitle,
+            wealthBandLabel = wSnap and wSnap.bandLabel or nil,
+            crewCount = pSnap and pSnap.livingCount or 1,
+            crewSummary = pSnap and pSnap.crewSummary or nil,
             status = routeTag or status,
             x = x,
             y = y,

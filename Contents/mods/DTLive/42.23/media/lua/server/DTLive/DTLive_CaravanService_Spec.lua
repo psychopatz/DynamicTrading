@@ -48,10 +48,18 @@ function Spec.WorldAge()
     return 0
 end
 
-function Spec.CaravanMemberCount()
+function Spec.CaravanMemberCount(seed)
     local vars = SandboxVars and SandboxVars.DTLive or nil
-    local value = tonumber(vars and vars[Spec.MEMBER_COUNT_OPTION])
-        or Spec.MEMBER_COUNT_DEFAULT
+    local explicit = tonumber(vars and vars[Spec.MEMBER_COUNT_OPTION])
+    local value = explicit
+    if not value then
+        local cfg = DTCommon and DTCommon.Config or nil
+        if cfg and type(cfg.RollStartingCrew) == "function" then
+            value = cfg.RollStartingCrew(seed or "dtlive_caravan")
+        else
+            value = Spec.MEMBER_COUNT_DEFAULT
+        end
+    end
     value = math.floor(value)
     return math.max(Spec.MEMBER_COUNT_MIN, math.min(Spec.MEMBER_COUNT_MAX, value))
 end

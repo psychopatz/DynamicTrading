@@ -135,7 +135,7 @@ function Policy.New(spec)
         specialtyID = text(spec.specialtyID, nil),
         targetBudget = spec.targetBudget ~= nil and math.max(0, math.floor(number(spec.targetBudget, 0))) or nil,
         quirk = text(spec.quirk, nil),
-        prog = type(spec.prog) == "table" and spec.prog or nil,
+        wealth = type(spec.wealth) == "table" and spec.wealth or nil,
         fedUp = spec.fedUp == true and true or nil,
     }
 end

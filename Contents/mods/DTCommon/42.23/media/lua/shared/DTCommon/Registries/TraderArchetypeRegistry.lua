@@ -12,7 +12,7 @@ local Archetypes = DTCommon.TraderArchetypes
 local EXT_KEY = "dt.trade"
 
 Archetypes.ALL_CATEGORIES = {
-    "Food", "Liquid", "Medical", "Tool", "Weapon",
+    "Food", "Beverage", "Liquid", "Medical", "Tool", "Weapon",
     "Clothing", "Container", "Electronics", "Literature", "Building",
     "Resource", "Misc",
 }

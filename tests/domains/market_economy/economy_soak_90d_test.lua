@@ -345,6 +345,158 @@ T.suite("market_economy.economy_soak_90d", function()
         assert(env.Sync._cachedMarketsPayload == nil, "ResetSession invalidates markets cache")
         assert(env.Sync._cachedEventsPayload == nil, "ResetSession invalidates events cache")
     end)
+
+    T.test("ecosystem_balance_90d_simulation", function()
+        local t0 = os.clock()
+        T.addPackagePaths({ "PsychopatzCore", "DynamicTrading", "DTCommon" })
+        local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+        local LoadoutBuiltins = require "PsychopatzCore/Actors/PsychopatzLoadoutBuiltins"
+        local SW = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
+        LoadoutBuiltins.EnsureAll()
+        require "DTCommon/00_DTCommon_Init"
+        T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/TraderArchetypes")
+
+        local RosterPool = SW.RosterPool
+        local Upkeep = SW.ResourceUpkeep
+        local Ops = SW.SettlementOps
+        local Wealth = DTCommon.CaravanWealth
+        local Config = DTCommon.Config
+
+        -- 1. Balanced AI settlement (farmer + medic + police + builder) over 90 days (2,160h)
+        local balanced = {
+            id = "sim_balanced", population = 4, fortificationLevel = 0.50,
+            resources = { food = 40, water = 40, medical = 16, ammo = 24, materials = 24, weapons = 12 },
+        }
+        -- 2. Unbalanced AI settlement (4x police, no trade) vs trade-supported twin
+        local unbalancedNoTrade = {
+            id = "sim_unbalanced_dry", population = 4, fortificationLevel = 0.40,
+            resources = { food = 20, water = 20, medical = 12, ammo = 30, materials = 12, weapons = 16 },
+        }
+        local unbalancedWithTrade = {
+            id = "sim_unbalanced_trade", population = 4, fortificationLevel = 0.40,
+            resources = { food = 20, water = 20, medical = 12, ammo = 30, materials = 12, weapons = 16 },
+        }
+        -- 3. Player-owned base strictly exempt for 90 days
+        local playerBase = {
+            id = "sim_player_base", owner = "player", population = 5, fortificationLevel = 0.50,
+            resources = { food = 12, water = 12, medical = 6, ammo = 6, materials = 6, weapons = 6 },
+            lastUpkeepAt = 0,
+        }
+        local reliefCaravan = {
+            id = "sim_relief_caravan",
+            resources = { food = 80, water = 80, medical = 40, ammo = 40, materials = 40, weapons = 20 },
+            traderStock = 80,
+        }
+
+        local balancedRaidsRepelled = 0
+        local unbalancedCollapsed = false
+
+        for hour = 0, 2160, 6 do
+            Upkeep.TickCommunity(balanced, hour)
+            Upkeep.TickCommunity(unbalancedNoTrade, hour)
+            Upkeep.TickCommunity(unbalancedWithTrade, hour)
+            Upkeep.TickCommunity(playerBase, hour)
+
+            if hour > 0 and (hour % 24) == 0 then
+                -- Daily scavenge runs weighted by settlement roster archetypes
+                local bYield = RosterPool.ComputeRunYield(nil, 18, nil, {
+                    memberArchetypes = { "farmer", "medic", "police", "builder" },
+                })
+                Upkeep.ApplyYield(balanced, bYield, true)
+
+                local pYield = RosterPool.ComputeRunYield(nil, 14, nil, {
+                    memberArchetypes = { "police", "police", "police", "police" },
+                })
+                Upkeep.ApplyYield(unbalancedNoTrade, pYield, true)
+                Upkeep.ApplyYield(unbalancedWithTrade, pYield, true)
+            end
+
+            -- Caravan trade visits every 3 days rescue the unbalanced police camp
+            if hour > 0 and (hour % 72) == 0 then
+                reliefCaravan.resources.food = 80
+                reliefCaravan.resources.water = 80
+                reliefCaravan.traderStock = 80
+                Ops.ResolveTraderBarter(reliefCaravan, unbalancedWithTrade, hour)
+            end
+
+            -- Bandit raids every 10 days against the balanced settlement
+            if hour > 0 and (hour % 240) == 0 then
+                local report = Ops.ResolveRaid({
+                    attacker = { id = "sim_raider", resources = { food = 0, water = 0, medical = 0, ammo = 0, materials = 0, weapons = 0 } },
+                    community = balanced,
+                    attackerPower = 30,
+                    defenderPower = 55,
+                    nowHours = hour,
+                })
+                if report and report.outcome == "REPELLED" then
+                    balancedRaidsRepelled = balancedRaidsRepelled + 1
+                end
+            end
+
+            if (unbalancedNoTrade.starvationHours or 0) >= 48 then
+                unbalancedCollapsed = true
+            end
+        end
+
+        T.truthy((balanced.starvationHours or 0) < 48 and balanced.resources.food > 5,
+            "balanced settlement survives 90 days cleanly")
+        T.truthy(balancedRaidsRepelled >= 6,
+            "balanced settlement repels bandit raids with ammo/fortification (" .. tostring(balancedRaidsRepelled) .. "/9)")
+        T.truthy(balanced.resources.food <= Upkeep.GetCap("food", 4) + 0.01,
+            "balanced settlement respects resource soft cap (no infinite hoarding)")
+        T.equal(unbalancedCollapsed, true,
+            "unbalanced 4x-police settlement without trade collapses from food/water deficit")
+        T.truthy((unbalancedWithTrade.starvationHours or 0) < 48,
+            "caravan trade keeps unbalanced 4x-police settlement alive over 90 days")
+        T.equal(playerBase.resources.food, 12, "player base food untouched over 90 days")
+        T.equal(playerBase.starvationHours or 0, 0, "player base never starves")
+
+        -- 4. Caravans across Destitute (1), Standard (3), and Opulent (5) over 90 days
+        local finalWP = {}
+        local finalCrew = {}
+        for _, lvl in ipairs({ 1, 3, 5 }) do
+            local prof = Config.GetTraderWealthProfile(lvl)
+            local startCrew = prof.crewMin
+            local members = {}
+            for i = 1, startCrew do members[i] = "sim_c_" .. tostring(lvl) .. "_m" .. tostring(i) end
+            local startWP = math.floor((prof.startingWPMin + prof.startingWPMax) * 0.5)
+            local rec = {
+                id = "sim_caravan_" .. tostring(lvl), sp = "general",
+                l = members[1], p = members[1], m = members,
+                b = math.floor(startWP * 0.5),
+                ca = { actorID = members[1], worldRole = "roaming" },
+            }
+            local w = Wealth.Ensure(rec)
+            w.stockWP = math.floor(startWP * 0.5)
+            for day = 1, 90 do
+                -- Alternate buying stock with cash (tests cash-paradox immunity) and selling with modest margin
+                if day % 3 == 0 and rec.b >= 150 then
+                    rec.b = rec.b - 150
+                    Wealth.RecordTrade(rec, {}, {}, 0, 150, {})
+                elseif day % 3 == 1 and w.stockWP >= 120 then
+                    rec.b = rec.b + 135
+                    Wealth.RecordTrade(rec, {}, {}, 120, 0, {})
+                end
+                if day % 4 == 0 then
+                    Wealth.OnRestockCycle(rec, nil, { now = day * 24 })
+                end
+            end
+            local snap = Wealth.Evaluate(rec)
+            finalWP[lvl] = snap.totalWP
+            finalCrew[lvl] = #rec.m
+            T.truthy(snap.totalWP > 0 and snap.totalWP < 30000,
+                "caravan WP bounded (zero runaway inflation) for preset " .. tostring(lvl) .. ": " .. tostring(snap.totalWP))
+            T.truthy(#rec.m >= startCrew,
+                "zero cash-paradox layoffs for preset " .. tostring(lvl))
+        end
+        T.truthy(finalWP[5] > finalWP[3] and finalWP[3] > finalWP[1],
+            "Opulent > Standard > Destitute caravan WP ordering preserved")
+        T.truthy(finalCrew[5] >= finalCrew[3] and finalCrew[3] >= finalCrew[1],
+            "Opulent >= Standard >= Destitute crew scaling preserved")
+
+        local elapsed = os.clock() - t0
+        T.truthy(elapsed < 1.0, "90-day headless ecosystem balance sim completed in " .. string.format("%.3fs", elapsed) .. " (< 1.0s)")
+    end)
 end)
 
 T.finish("market_economy.economy_soak_90d")

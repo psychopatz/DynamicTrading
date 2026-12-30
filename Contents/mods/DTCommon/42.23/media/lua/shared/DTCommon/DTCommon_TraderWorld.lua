@@ -411,8 +411,14 @@ function World.Tick(force, now, options)
     local traders = summary.spawned > 0 and World.ListManaged(World.DEFAULT_ROLE) or managed
     summary.managed = #traders
     summary.activeCount = #traders
-    for _, entry in ipairs(traders) do
-        local status = World.AdvanceTrader(entry.traderID, now)
+    local totalTraders = #traders
+    local maxAdvance = (force == true) and totalTraders
+        or math.max(1, math.min(totalTraders, math.floor(tonumber(options.advanceBudget) or 3)))
+    World._economyCursor = math.max(0, math.floor(tonumber(World._economyCursor) or 0))
+    for i = 1, maxAdvance do
+        World._economyCursor = (World._economyCursor % totalTraders) + 1
+        local entry = traders[World._economyCursor]
+        local status = entry and World.AdvanceTrader(entry.traderID, now) or nil
         if status == "departed" then summary.departed = summary.departed + 1
         elseif status == "en_route" then summary.advanced = summary.advanced + 1
         elseif status == "arrived" then summary.arrived = summary.arrived + 1 end

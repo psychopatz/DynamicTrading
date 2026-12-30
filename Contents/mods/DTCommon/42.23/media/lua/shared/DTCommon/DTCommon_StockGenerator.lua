@@ -17,11 +17,11 @@ local Capacity = DTCommon.TraderCapacity
     or require "DTCommon/DTCommon_TraderCapacity"
 local CommerceGrade = DTCommon.CommerceGrade
     or require "DTCommon/DTCommon_CommerceGrade"
-local Progression = DTCommon.TraderProgression
-    or require "DTCommon/DTCommon_TraderProgression"
+local CaravanWealth = DTCommon.CaravanWealth
+    or require "DTCommon/DTCommon_CaravanWealth"
 
 local ALL_CATEGORIES = Archetypes.ALL_CATEGORIES or {
-    "Food", "Liquid", "Medical", "Tool", "Weapon",
+    "Food", "Beverage", "Liquid", "Medical", "Tool", "Weapon",
     "Clothing", "Container", "Electronics", "Literature", "Building",
     "Resource", "Misc",
 }
@@ -275,13 +275,28 @@ function Generator.GenerateCandidates(spec, priceCheckFn)
     local usedWeight = math.max(0, tonumber(spec.usedWeight) or 0)
     local fillTarget = maxWeight and Capacity.ResolveFillTarget(nil, seedStr, specialty, spec) or nil
     local weightBudget = (maxWeight and maxWeight > 0) and (maxWeight * fillTarget) or nil
-    local prog = type(spec.progression) == "table" and spec.progression or nil
-    local tradeTier = tonumber(spec.tradeTier) or (prog and tonumber(prog.tier)) or nil
+    local caravanPool = type(spec.caravanPool) == "table" and spec.caravanPool or nil
+    local prosperityBand = spec.prosperityBand
+    if not prosperityBand then
+        if wealth >= 0.85 then prosperityBand = "opulent"
+        elseif wealth >= 0.70 then prosperityBand = "prosperous"
+        elseif wealth >= 0.45 then prosperityBand = "established"
+        elseif wealth >= 0.25 then prosperityBand = "modest"
+        else prosperityBand = "destitute" end
+    end
+    local primaryRank = math.max(1, math.min(3, math.floor(tonumber(spec.archetypeRank)
+        or (caravanPool and caravanPool.maxRank) or 1)))
     local coldStorage = spec.coldStorage == true
-        or (prog and prog.upgrades and prog.upgrades.coldStorage == true)
     local curOpts = coldStorage and { coldStorage = true } or nil
-    local lastRouteProfile = spec.lastRouteProfile or (prog and prog.lastRouteProfile) or nil
-    local secondaryBias = spec.secondaryBias or (prog and prog.secondaryBias) or nil
+    local lastRouteProfile = spec.lastRouteProfile
+    local secondaryBias = spec.secondaryBias
+    local axisFilters = CommerceGrade.BuildAxisFiltersForRank(primaryRank, prosperityBand, {
+        allowNoveltyJunk = (caravanPool and caravanPool.stockPolicy and caravanPool.stockPolicy.allowNoveltyJunk)
+            or (specialty and specialty.stockPolicy and specialty.stockPolicy.allowNoveltyJunk),
+        allowFreshPerishables = coldStorage
+            or (caravanPool and caravanPool.stockPolicy and caravanPool.stockPolicy.allowFreshPerishables)
+            or (specialty and specialty.stockPolicy and specialty.stockPolicy.allowFreshPerishables),
+    })
 
     local mixPct = 30
     if type(spec.moddedMixPercent) == "number" then
@@ -297,13 +312,14 @@ function Generator.GenerateCandidates(spec, priceCheckFn)
     local plannedWeight = usedWeight
     local shelfCounts = { guaranteed = 0, staples = 0, specialty = 0, rare = 0, wildcard = 0 }
 
-    local function tryAdd(row, shelf, explicitQty, skipCuration, ignoreGradeGate)
+    local function tryAdd(row, shelf, explicitQty, skipCuration, ignoreGradeGate, entryRank)
         if #candidates >= limit or type(row) ~= "table" then return false end
         local fullType = tostring(row.fullType or "")
         if fullType == "" or seen[fullType] or isCurrency(fullType) then return false end
         if not skipCuration and not Curation.IsAllowedForStock(row, specialty, curOpts) then return false end
-        if tradeTier ~= nil and not ignoreGradeGate and shelf ~= "guaranteed" then
-            local gradeOk = CommerceGrade.IsAllowedForStanding(row, tradeTier, shelf)
+        if not ignoreGradeGate and shelf ~= "guaranteed" then
+            local checkRank = entryRank or primaryRank
+            local gradeOk = CommerceGrade.IsAllowedForArchetypeRank(row, checkRank, prosperityBand, shelf)
             if not gradeOk then return false end
         end
         if not checkPrice(priceCheckFn, fullType, row, maxBasePrice) then return false end
@@ -345,30 +361,53 @@ function Generator.GenerateCandidates(spec, priceCheckFn)
         return true
     end
 
-    local function addFromShelf(shelf, quota, filterBase, preferModded)
+    local function addFromShelf(shelf, quota, filterBase, preferModded, entryRank, entryAxes)
         if quota <= 0 or #candidates >= limit then return end
         local added = 0
+        local axes = entryAxes or axisFilters
+        local function applyAxes(dst)
+            if type(axes) == "table" and shelf ~= "guaranteed" and shelf ~= "rare" then
+                if dst.maxTier == nil and axes.maxTier ~= nil then dst.maxTier = axes.maxTier end
+                if dst.craft == nil and axes.craft ~= nil then dst.craft = axes.craft end
+                if dst.rarity == nil and axes.rarity ~= nil then dst.rarity = axes.rarity end
+                if dst.excludeTags == nil and axes.excludeTags ~= nil then dst.excludeTags = axes.excludeTags end
+            end
+        end
         if preferModded and moddedCount < moddedTarget then
             local mf = {}
             for k, v in pairs(filterBase) do mf[k] = v end
+            applyAxes(mf)
             mf.moddedOnly = true
             mf.includeTags = true
             mf.limit = math.max(quota * 2, 4)
             local mrows = sampleRows(mf)
             for i = 1, #mrows do
                 if added >= quota or moddedCount >= moddedTarget or #candidates >= limit then break end
-                if tryAdd(mrows[i], shelf) then added = added + 1 end
+                if tryAdd(mrows[i], shelf, nil, nil, nil, entryRank) then added = added + 1 end
             end
         end
         if added < quota and #candidates < limit then
             local f = {}
             for k, v in pairs(filterBase) do f[k] = v end
+            applyAxes(f)
             f.includeTags = true
             f.limit = math.max((quota - added) * 3, 6)
             local rows = sampleRows(f)
             for i = 1, #rows do
                 if added >= quota or #candidates >= limit then break end
-                if tryAdd(rows[i], shelf) then added = added + 1 end
+                if tryAdd(rows[i], shelf, nil, nil, nil, entryRank) then added = added + 1 end
+            end
+            -- Graceful fallback without craft/rarity narrowing if filtered query was sparse
+            if added == 0 and type(axes) == "table" and (axes.craft ~= nil or axes.rarity ~= nil) then
+                local fb = {}
+                for k, v in pairs(filterBase) do fb[k] = v end
+                fb.includeTags = true
+                fb.limit = math.max(quota * 3, 6)
+                local fbRows = sampleRows(fb)
+                for i = 1, #fbRows do
+                    if added >= quota or #candidates >= limit then break end
+                    if tryAdd(fbRows[i], shelf, nil, nil, nil, entryRank) then added = added + 1 end
+                end
             end
         end
     end
@@ -387,14 +426,14 @@ function Generator.GenerateCandidates(spec, priceCheckFn)
             local mrows = sampleRows({ moddedOnly = true, seed = "unseeded-modded", limit = math.max(1, moddedTarget), includeTags = true })
             for i = 1, #mrows do
                 if #candidates >= limit or moddedCount >= moddedTarget then break end
-                tryAdd(mrows[i], "specialty", 1)
+                tryAdd(mrows[i], "specialty", 1, false, true)
             end
         end
         if #candidates < limit then
             local rows = sampleRows({ seed = "unseeded-fill", limit = limit, includeTags = true })
             for i = 1, #rows do
                 if #candidates >= limit then break end
-                tryAdd(rows[i], "wildcard", 1)
+                tryAdd(rows[i], "wildcard", 1, false, true)
             end
         end
         return candidates, {
@@ -430,7 +469,41 @@ function Generator.GenerateCandidates(spec, priceCheckFn)
     local secondaryQuota = hasSecondary and clampInt(math.floor(remainingSlots * 0.20 + 0.5), 0, math.max(0, remainingSlots - rareQuota - survivalQuota)) or 0
     local coreQuota = math.max(0, remainingSlots - rareQuota - survivalQuota - secondaryQuota)
 
-    -- Shelf 1: Specialty Core (~50% of remaining slots)
+    -- Shelf 1: Composite multi-archetype Specialty Core (weighted by CaravanPool shares)
+    if caravanPool and type(caravanPool.ordered) == "table" and #caravanPool.ordered > 1 and coreQuota > 0 then
+        for oi = 1, #caravanPool.ordered do
+            if shelfCounts.specialty >= coreQuota or #candidates >= limit then break end
+            local member = caravanPool.ordered[oi]
+            local mDef = member.def
+            if type(mDef) == "table" then
+                local mQuota = math.max(1, math.floor(coreQuota * (tonumber(member.share) or 0.25) + 0.5))
+                local mAxes = CommerceGrade.BuildAxisFiltersForRank(member.rank, prosperityBand, {
+                    allowNoveltyJunk = mDef.stockPolicy and mDef.stockPolicy.allowNoveltyJunk,
+                    allowFreshPerishables = coldStorage or (mDef.stockPolicy and mDef.stockPolicy.allowFreshPerishables),
+                })
+                local mSubs = mDef.subcategories or {}
+                local mCats = mDef.categories or {}
+                local mTags = (mDef.stockPolicy and mDef.stockPolicy.tags) or {}
+                local beforeSpec = shelfCounts.specialty
+                for si = 1, #mSubs do
+                    if (shelfCounts.specialty - beforeSpec) >= mQuota or #candidates >= limit then break end
+                    addFromShelf("specialty", 1, { subcategory = mSubs[si], maxPrice = maxBasePrice, seed = seedStr .. "|psub|" .. member.id .. "|" .. mSubs[si] }, true, member.rank, mAxes)
+                end
+                for ti = 1, #mTags do
+                    if (shelfCounts.specialty - beforeSpec) >= mQuota or #candidates >= limit then break end
+                    addFromShelf("specialty", 1, { tag = mTags[ti], maxPrice = maxBasePrice, seed = seedStr .. "|ptag|" .. member.id .. "|" .. mTags[ti] }, true, member.rank, mAxes)
+                end
+                for ci = 1, math.min(#mCats, 2) do
+                    if (shelfCounts.specialty - beforeSpec) >= mQuota or #candidates >= limit then break end
+                    local cat = mCats[ci]
+                    addFromShelf("specialty", math.max(1, mQuota - (shelfCounts.specialty - beforeSpec)), {
+                        category = cat, maxPrice = maxBasePrice, seed = seedStr .. "|pcat|" .. member.id .. "|" .. cat,
+                    }, true, member.rank, mAxes)
+                end
+            end
+        end
+    end
+
     local coreSubQuota = (#specCats == 0) and math.max(1, math.ceil(coreQuota / math.max(1, #specSubs + #specTags))) or 1
     for i = 1, #specSubs do
         if shelfCounts.specialty >= coreQuota or #candidates >= limit then break end
@@ -481,7 +554,7 @@ function Generator.GenerateCandidates(spec, priceCheckFn)
             }, false)
         end
         if lastRouteProfile and tostring(lastRouteProfile) ~= "" then
-            local regCats = Progression.PROFILE_REGIONAL_CATEGORIES[tostring(lastRouteProfile)]
+            local regCats = CaravanWealth.PROFILE_REGIONAL_CATEGORIES[tostring(lastRouteProfile)]
             if type(regCats) == "table" and #regCats > 0 then
                 local rCat = regCats[(hashToken(seedStr .. "|route") % #regCats) + 1]
                 addFromShelf("specialty", 1, {
@@ -502,19 +575,23 @@ function Generator.GenerateCandidates(spec, priceCheckFn)
         end
     end
 
-    -- Shelf 4: Wealth-gated & Standing-gated Rare / UltraRare Finds
+    -- Shelf 4: Organic Rank-gated & Prosperity-gated Rare / UltraRare Finds
     local effectiveRareQuota = rareQuota
-    if not isScrap and tradeTier ~= nil then
-        if tradeTier >= 4 then
+    if not isScrap then
+        if primaryRank >= 3 then
             effectiveRareQuota = math.max(effectiveRareQuota, 2)
-        elseif tradeTier >= 3 then
+        elseif primaryRank == 2 and (prosperityBand == "prosperous" or prosperityBand == "opulent") then
+            effectiveRareQuota = math.max(effectiveRareQuota, 2)
+        elseif primaryRank == 2 then
             effectiveRareQuota = math.max(effectiveRareQuota, 1)
-        elseif tradeTier <= 1 then
+        elseif prosperityBand == "destitute" or prosperityBand == "modest" then
             effectiveRareQuota = 0
         end
     end
     if effectiveRareQuota > 0 and #candidates < limit then
-        local wantUltra = (tradeTier ~= nil and tradeTier >= 4) or (tradeTier == nil and wealth >= 0.70)
+        local wantUltra = (primaryRank >= 3)
+            or (primaryRank == 2 and prosperityBand == "opulent")
+            or (wealth >= 0.85)
         local rarity = wantUltra and "UltraRare" or "Rare"
         local rareFilter = { rarity = rarity, seed = seedStr .. "|rare" }
         if #specCats > 0 then
