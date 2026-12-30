@@ -140,19 +140,30 @@ function CaravanPool.Resolve(record, options)
     local srcList = corePool.orderedArchetypes or {}
     if #srcList == 0 then
         srcList = { { id = leaderArchID, count = 1, rank = 1, powerWeight = 1.0, yieldMult = 1.0, maxGrade = 2, wealthyMaxGrade = 3 } }
+    elseif #srcList == 1 and srcList[1].id == "general" and leaderArchID ~= "general" then
+        srcList = { {
+            id = leaderArchID, count = srcList[1].count or 1, rank = srcList[1].rank or 1,
+            powerWeight = srcList[1].powerWeight or 1.0, yieldMult = srcList[1].yieldMult or 1.0,
+            maxGrade = srcList[1].maxGrade or 2, wealthyMaxGrade = srcList[1].wealthyMaxGrade or 3,
+        } }
     end
 
     for i = 1, #srcList do
         local item = srcList[i]
-        local def = dtReg and type(dtReg.Get) == "function" and dtReg.Get(item.id) or nil
-        if not def and item.id ~= leaderArchID then
+        local effID = item.id
+        local def = dtReg and type(dtReg.Get) == "function" and dtReg.Get(effID) or nil
+        if not def and (#srcList == 1 or effID == leaderArchID) and leaderArchID ~= "" then
+            effID = leaderArchID
+            def = dtReg and type(dtReg.Get) == "function" and dtReg.Get(effID) or nil
+        end
+        if not def and effID ~= leaderArchID then
             def = dtReg and type(dtReg.Get) == "function" and dtReg.Get("general") or nil
         end
         local pw = tonumber(item.powerWeight) or 1.0
-        if item.id == leaderArchID then pw = pw + CaravanPool.LEADER_BIAS end
+        if effID == leaderArchID then pw = pw + CaravanPool.LEADER_BIAS end
         local entry = {
-            id = item.id,
-            label = (def and def.label) or item.id,
+            id = effID,
+            label = (def and def.label) or effID,
             count = item.count or 1,
             rank = item.rank or 1,
             powerWeight = pw,
@@ -160,7 +171,7 @@ function CaravanPool.Resolve(record, options)
             maxGrade = item.maxGrade or 2,
             wealthyMaxGrade = item.wealthyMaxGrade or 3,
             def = def,
-            isLeader = (item.id == leaderArchID),
+            isLeader = (effID == leaderArchID),
         }
         if entry.rank > maxRank then maxRank = entry.rank end
         byArchetype[entry.id] = entry

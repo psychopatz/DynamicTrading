@@ -17,11 +17,24 @@ local REG = PC_Registry.GetOrCreate("DynamicTrading.MarketEvents", {
 })
 Registry.Registry = REG
 
+local function resolveTownLabel(settlementID)
+    if not settlementID or tostring(settlementID) == "" then return "town" end
+    local sid = tostring(settlementID)
+    local dir = DTCommon and rawget(DTCommon, "SettlementDirectory") or nil
+    if dir and type(dir.Get) == "function" then
+        local ok, entry = pcall(dir.Get, sid)
+        if ok and type(entry) == "table" and type(entry.name) == "string" and entry.name ~= "" then
+            return entry.name
+        end
+    end
+    return sid ~= "" and sid or "town"
+end
+
 local function interpolate(template, params, settlementID)
     local out = tostring(template or "")
     local target = (type(params) == "table" and (params.targetLabel or params.targetKey)) or ""
     local actor = (type(params) == "table" and params.actorHint) or ""
-    local town = tostring(settlementID or "town")
+    local town = resolveTownLabel(settlementID)
     out = string.gsub(out, "{target}", tostring(target))
     out = string.gsub(out, "{settlement}", town)
     out = string.gsub(out, "{actor}", tostring(actor))

@@ -99,6 +99,7 @@ class TradingSandboxGUI:
         self.item_cond_var = tk.StringVar(value="Pristine")
         self.chat_input_var = tk.StringVar()
         self.convo_channel_var = tk.StringVar(value="In-Person")
+        self.convo_role_var = tk.StringVar(value="Merchant")
 
         self.rolls_var = tk.IntVar(value=5)
         self.trace_item_var = tk.StringVar(value="Base.HairDyeRare")
@@ -268,23 +269,25 @@ class TradingSandboxGUI:
         ttk.Button(hdr_act, text="Route Visit", command=self._route_visit_active_trader).pack(side=tk.LEFT, padx=(0, 6))
         ttk.Button(hdr_act, text="Restock (+48h)", command=self._restock_active_trader).pack(side=tk.LEFT)
 
-        # Compact Standing + 12-Feeling Test Strip (drives REAL Core SocialAuthority & Feeling)
+        # Compact 2-row Standing + 12-Feeling Test Strip (never clips 12-Audit button!)
         hdr_soc = tk.Frame(hdr, bg=PANEL_ALT)
         hdr_soc.pack(fill=tk.X, pady=(4, 0))
         tk.Label(hdr_soc, text="Standing:", bg=PANEL_ALT, fg=MUTED, font=("Sans", 8)).pack(side=tk.LEFT, padx=(0, 3))
         for label, preset in (("Hostile", "hostile"), ("Stranger", "stranger"), ("Regular", "regular"), ("Favorite", "favorite")):
             ttk.Button(hdr_soc, text=label, style="Chip.TButton", command=lambda p=preset: self._set_standing(p)).pack(side=tk.LEFT, padx=(0, 2))
-        tk.Label(hdr_soc, text="Feeling:", bg=PANEL_ALT, fg=MUTED, font=("Sans", 8)).pack(side=tk.LEFT, padx=(6, 3))
+        hdr_feel = tk.Frame(hdr, bg=PANEL_ALT)
+        hdr_feel.pack(fill=tk.X, pady=(3, 0))
+        tk.Label(hdr_feel, text="Feeling:", bg=PANEL_ALT, fg=MUTED, font=("Sans", 8)).pack(side=tk.LEFT, padx=(0, 3))
         self.feeling_test_var = tk.StringVar(value="happy")
         ttk.Combobox(
-            hdr_soc,
+            hdr_feel,
             textvariable=self.feeling_test_var,
             state="readonly",
             values=("happy", "grateful", "flirty", "proud", "sad", "afraid", "guilty", "annoyed", "angry", "disgust", "suspicious", "calm"),
-            width=10,
-        ).pack(side=tk.LEFT, padx=(0, 3))
-        ttk.Button(hdr_soc, text="Set", style="Chip.TButton", command=self._set_feeling).pack(side=tk.LEFT, padx=(0, 3))
-        ttk.Button(hdr_soc, text="12-Audit", style="Chip.TButton", command=self._run_feeling_audit).pack(side=tk.LEFT)
+            width=11,
+        ).pack(side=tk.LEFT, padx=(0, 4))
+        ttk.Button(hdr_feel, text="Set", style="Chip.TButton", command=self._set_feeling).pack(side=tk.LEFT, padx=(0, 4))
+        ttk.Button(hdr_feel, text="12-Audit", style="Chip.TButton", command=self._run_feeling_audit).pack(side=tk.LEFT)
 
         # Pack bottom controls FIRST so tables shrink gracefully without ever clipping bottom strips!
         spawner = tk.Frame(center, bg=PANEL_ALT, highlightbackground=BORDER, highlightthickness=1, padx=8, pady=6)
@@ -397,7 +400,7 @@ class TradingSandboxGUI:
         self.bag_tree.column("item", width=110, minwidth=70, stretch=True, anchor=tk.W)
         self.bag_tree.column("qty", width=34, minwidth=30, stretch=False, anchor=tk.E)
         self.bag_tree.column("offer", width=50, minwidth=44, stretch=False, anchor=tk.E)
-        self.bag_tree.column("appetite", width=86, minwidth=68, stretch=False, anchor=tk.W)
+        self.bag_tree.column("appetite", width=136, minwidth=105, stretch=False, anchor=tk.W)
         self.bag_tree.column("cart", width=36, minwidth=30, stretch=False, anchor=tk.E)
         self.bag_tree.tag_configure("preferred", foreground=GREEN)
         self.bag_tree.tag_configure("wanted", foreground=TEAL)
@@ -425,6 +428,9 @@ class TradingSandboxGUI:
         ch_cb = ttk.Combobox(c_hdr, textvariable=self.convo_channel_var, values=("In-Person", "Radio"), state="readonly", width=9)
         ch_cb.pack(side=tk.RIGHT, padx=(0, 4))
         ch_cb.bind("<<ComboboxSelected>>", self._on_channel_change)
+        role_cb = ttk.Combobox(c_hdr, textvariable=self.convo_role_var, values=("Merchant", "Guard"), state="readonly", width=9)
+        role_cb.pack(side=tk.RIGHT, padx=(0, 4))
+        role_cb.bind("<<ComboboxSelected>>", self._on_role_change)
 
         ad_bar = ttk.Frame(convo_box, style="Panel.TFrame")
         ad_bar.pack(side=tk.TOP, fill=tk.X, pady=(0, 4))
@@ -1041,6 +1047,17 @@ class TradingSandboxGUI:
             "CHANNEL_DONE",
         )
 
+    def _on_role_change(self, _evt: Any = None) -> None:
+        if not self.client or not self.active_trader_id:
+            return
+        tid = self.active_trader_id
+        role = "guard" if self.convo_role_var.get() == "Guard" else "merchant"
+        self._run_bg(
+            f"Switching speaker role -> {role}...",
+            lambda: self.client.send({"cmd": "CONVO_SET_ROLE", "traderID": tid, "role": role})["result"],  # type: ignore[union-attr]
+            "CHANNEL_DONE",
+        )
+
     def _broadcast_radio_ad(self) -> None:
         if not self.client or not self.active_trader_id:
             return
@@ -1586,11 +1603,16 @@ class TradingSandboxGUI:
                     self.status_var.set("Conversation reopened.")
                 elif tag == "CHANNEL_DONE":
                     ch = str(data.get("channel") or "in_person")
+                    rl = str(data.get("role") or "merchant")
                     self.convo_channel_var.set("Radio" if ch == "radio" else "In-Person")
+                    self.convo_role_var.set("Guard" if rl == "guard" else "Merchant")
+                    prefix = "Radio" if ch == "radio" else "Chat"
+                    if data.get("speaker"):
+                        self.convo_title_lbl.config(text=f"{prefix}: {data['speaker']} ({data.get('archetypeLabel') or rl})")
                     self._render_convo_choices(data.get("choices") or [])
                     self._append_trace(data.get("trace") or [])
-                    self._append_chat(data["traderID"], "system", f"Switched channel to {ch.upper()}")
-                    self.status_var.set(f"Conversation channel: {ch}.")
+                    self._append_chat(data["traderID"], "system", f"Mode: {ch.upper()} / {rl.upper()}")
+                    self.status_var.set(f"Conversation mode: {ch} ({rl}).")
                 elif tag == "AD_BROADCAST_DONE":
                     tid = data["traderID"]
                     self._append_chat(
@@ -1618,9 +1640,13 @@ class TradingSandboxGUI:
                     tid = data["traderID"]
                     if data.get("playerSay"):
                         self._append_chat(tid, "player", str(data["playerSay"]))
-                    self._append_chat(tid, str(data.get("speaker") or "Trader"), str(data.get("npcSay") or "..."))
+                    if data.get("npcSay"):
+                        self._append_chat(tid, str(data.get("speaker") or "Trader"), str(data["npcSay"]))
                     self._render_convo_choices(data.get("choices") or [])
                     self._append_trace(data.get("trace") or [])
+                    if data.get("traders"):
+                        self.traders = data["traders"]
+                        self._render_trader_list()
                     if data.get("tradeState"):
                         self.trade_state = data["tradeState"]
                         self.buy_cart.clear()

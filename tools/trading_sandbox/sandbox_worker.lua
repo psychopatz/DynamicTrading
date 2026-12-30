@@ -1149,7 +1149,7 @@ while true do
             STATE.save = req.save
             DTCommon.CommerceGrade.RebuildAnchorsFromCatalog(STATE.obtainable, 1, 1.0)
             LiveTrade.Init(function(ft) return STATE.byFullType[ft] end, req.save)
-            LiveConvo.SetTradeHooks(LiveTrade.ExecuteTrade, LiveTrade.GetTradeState, LiveTrade.GiveGift)
+            LiveConvo.SetTradeHooks(LiveTrade.ExecuteTrade, LiveTrade.GetTradeState, LiveTrade.GiveGift, LiveTrade.ListTraders)
         end)
         if okInit then
             io.write(json.encode({
@@ -1309,6 +1309,14 @@ while true do
         io.flush()
     elseif req.cmd == "CONVO_SET_CHANNEL" then
         local okRes, res, err = pcall(LiveConvo.SetChannel, req.traderID, req.channel)
+        if okRes and res then
+            io.write(json.encode({ ok = true, result = res }) .. "\n")
+        else
+            io.write(json.encode({ ok = false, error = tostring(err or res) }) .. "\n")
+        end
+        io.flush()
+    elseif req.cmd == "CONVO_SET_ROLE" then
+        local okRes, res, err = pcall(LiveConvo.SetRole, req.traderID, req.role)
         if okRes and res then
             io.write(json.encode({ ok = true, result = res }) .. "\n")
         else

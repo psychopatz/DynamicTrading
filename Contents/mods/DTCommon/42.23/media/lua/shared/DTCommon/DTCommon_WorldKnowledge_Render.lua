@@ -86,16 +86,30 @@ function Render.Default(fact, reference)
         return nil
     end
     if fact.kind == "market.event" then
+        local placeLabel = label
+        local dir = DTCommon and rawget(DTCommon, "SettlementDirectory") or nil
+        if dir and type(dir.Get) == "function" and label then
+            local okD, entry = pcall(dir.Get, label)
+            if okD and type(entry) == "table" and type(entry.name) == "string" and entry.name ~= "" then
+                placeLabel = entry.name
+            end
+        end
         local localizedHeadline = (headline and headlineKey and headline ~= headlineKey) and headline or nil
         local display = localizedHeadline
             or (type(payload) == "table" and text(payload.displayHeadline, nil, 192)) or nil
         if not display then
             local reg = DTCommon and rawget(DTCommon, "MarketEventRegistry") or nil
             if reg and type(reg.ResolveHeadline) == "function" and eventType then
-                display = reg.ResolveHeadline(eventType, payload, label)
+                display = reg.ResolveHeadline(eventType, payload, placeLabel)
             end
         end
-        return "I heard about " .. tostring(display or eventType or "a market event") .. " at " .. tostring(label) .. "."
+        local dispStr = tostring(display or eventType or "a market event")
+        if placeLabel and placeLabel ~= ""
+            and string.find(string.lower(dispStr), string.lower(placeLabel), 1, true) ~= nil
+        then
+            return "I heard about " .. dispStr .. "."
+        end
+        return "I heard about " .. dispStr .. " at " .. tostring(placeLabel) .. "."
     end
     if provenance == "told" or provenance == "radio" then
         return "I heard that " .. label .. " is active."

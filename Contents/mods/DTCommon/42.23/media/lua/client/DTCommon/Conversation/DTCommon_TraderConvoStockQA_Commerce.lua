@@ -103,7 +103,7 @@ function Commerce.QuoteItemOrFluid(traderID, rawText, context)
     for i = 1, #rows do
         local r = rows[i]
         local fact = gateway and type(gateway.Get) == "function" and gateway.Get(r.fullType) or nil
-        if (slot and Match.MatchesFilter(fact, slot) and (not slot.itemHint or string.find(string.lower(r.name .. " " .. r.fullType), slot.itemHint, 1, true)))
+        if (slot and Match.MatchesFilter(fact, slot, r.fullType, r.name) and (not slot.itemHint or string.find(string.lower(r.name .. " " .. r.fullType), slot.itemHint, 1, true)))
             or (#words > 0 and Match.MatchesSubjectWords(words, r.fullType, r.name, fact))
             or ((not explicitQuery) and wmFocus and wmFocus.fullType and r.fullType == wmFocus.fullType)
         then
@@ -165,8 +165,9 @@ function Commerce.QuoteItemOrFluid(traderID, rawText, context)
     end
 
     local label = (slot and slot.label) or subject or (wmFocus and wmFocus.displayName) or "that"
+    local anyPhrase = (tostring(label) == "that") and "any of that" or ("any " .. tostring(label))
     return {
-        text = "Don't have any " .. tostring(label) .. " in my pack to quote right now.",
+        text = "Don't have " .. anyPhrase .. " in my pack to quote right now.",
         branch = "ITEM_PRICE_NOT_IN_STOCK",
         chips = {
             { id = "ctx_source_item", label = "Ask to Source", utterance = "Keep an eye out for " .. tostring(label), topic = "sourcing_request", variant = "primary" },

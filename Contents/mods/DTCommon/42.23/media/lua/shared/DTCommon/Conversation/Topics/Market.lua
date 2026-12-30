@@ -81,6 +81,8 @@ return function(TopicRegistry)
         keywords = { "news", "rumor", "gossip" },
         utterances = {
             "Any news from the road?",
+            "Seen anything out on the roads?",
+            "Seen anything on the roads?",
             "Any news",
             "News",
             "Rumor",

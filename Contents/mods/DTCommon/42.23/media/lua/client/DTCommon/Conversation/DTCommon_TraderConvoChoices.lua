@@ -114,12 +114,12 @@ function Choices.BuildLandingChoices(liveCtx, params)
     local liveApproval = (type(liveSocial) == "table" and tonumber(liveSocial.approval))
         or (type(relationship) == "table" and tonumber(relationship.approval))
         or 0
-    local giftChoice = ActorLanding.BuildGiftChoice({
+    local giftChoice = (mode ~= "radio") and ActorLanding.BuildGiftChoice({
         approval = liveApproval,
         fedUp = cutOff,
         isPeaceOffering = cutOff,
         order = cutOff and 7 or 65,
-    })
+    }) or nil
     if giftChoice then
         choices[#choices + 1] = giftChoice
     end

@@ -70,6 +70,11 @@ function Catalog.PluralizeSimple(noun)
     local s = tostring(noun or "item")
     local lower = string.lower(s)
     if string.sub(lower, -1) == "s" then return s end
+    if string.sub(lower, -1) == "x" or string.sub(lower, -1) == "z"
+        or string.sub(lower, -2) == "ch" or string.sub(lower, -2) == "sh"
+    then
+        return s .. "es"
+    end
     if string.sub(lower, -1) == "y" and not string.match(lower, "[aeiou]y$") then
         return string.sub(s, 1, -2) .. "ies"
     end

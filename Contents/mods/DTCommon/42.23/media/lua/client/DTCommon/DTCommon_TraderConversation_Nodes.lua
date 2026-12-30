@@ -600,4 +600,5 @@ function M.ApplyRadioAndCallOverrides(landing, params)
     end
 end
 
+DTCommon.TraderConversationNodes = M
 return M

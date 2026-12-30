@@ -151,7 +151,7 @@ local function resolveTargetItem(traderID, rawText, ctx)
     for i = 1, #rows do
         local r = rows[i]
         local fact = gateway and type(gateway.Get) == "function" and gateway.Get(r.fullType) or nil
-        if (slot and Match.MatchesFilter(fact, slot) and (not slot.itemHint or string.find(string.lower(r.name .. " " .. r.fullType), slot.itemHint, 1, true)))
+        if (slot and Match.MatchesFilter(fact, slot, r.fullType, r.name) and (not slot.itemHint or string.find(string.lower(r.name .. " " .. r.fullType), slot.itemHint, 1, true)))
             or (#words > 0 and Match.MatchesSubjectWords(words, r.fullType, r.name, fact))
             or ((not explicitQuery) and wmFocus and wmFocus.fullType and r.fullType == wmFocus.fullType)
         then
@@ -176,6 +176,13 @@ end
 
 function M.RequestRadioHold(traderID, rawText, ctx)
     ctx = type(ctx) == "table" and ctx or {}
+    local mode = string.lower(tostring(ctx.conversationMode or ctx.channel or ctx.mode or "radio"))
+    if mode ~= "radio" and mode ~= "remote" then
+        return {
+            text = "I'm standing right in front of you - no need to hold it over the radio, just open my pack and grab it.",
+            branch = "RADIO_HOLD_IN_PERSON",
+        }
+    end
     local target = resolveTargetItem(traderID, rawText, ctx)
     if not target or target.inStock ~= true then
         local what = (target and target.displayName) or "that"
@@ -198,8 +205,14 @@ function M.RequestRadioHold(traderID, rawText, ctx)
         pcall(dtClient.ReserveRendezvousItems, traderID, holdItems, { triggerRendezvous = true })
     else
         local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
-        if rv and type(rv.SetReservedItems) == "function" then
-            rv.SetReservedItems(ctx.actorID or traderID, holdItems)
+        local rvID = ctx.actorID or traderID
+        if rv and type(rv.FindContractByTarget) == "function" and rv.FindContractByTarget(rvID) then
+            if type(rv.SetReservedItems) == "function" then rv.SetReservedItems(rvID, holdItems) end
+        elseif rv and type(rv.StartContract) == "function" then
+            rv.StartContract({
+                actorID = rvID, targetID = rvID, playerKey = ctx.playerKey or "player:local",
+                nowHours = worldAgeHours(), reservedItems = holdItems,
+            })
         end
     end
     local line = selectHoldSourceLine("hold_accepted", ctx, { ["market.item"] = target.displayName },
