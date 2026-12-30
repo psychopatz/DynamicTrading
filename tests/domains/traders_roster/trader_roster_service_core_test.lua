@@ -1824,7 +1824,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
 
         DTAbstract = {}
         local abstract = dofile(T.repository
-            .. "/Contents/mods/DTCommon/" .. T.runtime("DTCommon") .. "/media/lua/shared/DTAbstract/"
+            .. "/Contents/mods/DTAbstract/" .. T.runtime("DTAbstract") .. "/media/lua/shared/DTAbstract/"
             .. "DTAbstract_CoreProvider.lua")
         local acquired, acquireReason = abstract.Acquire(actor, core, {
             owner = "radio:provider",

@@ -118,7 +118,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
         local TraderService = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_TraderService.lua")
         local abstract = dofile(T.repository
-            .. "/Contents/mods/DTCommon/" .. T.runtime("DTCommon") .. "/media/lua/shared/DTAbstract/"
+            .. "/Contents/mods/DTAbstract/" .. T.runtime("DTAbstract") .. "/media/lua/shared/DTAbstract/"
             .. "DTAbstract_CoreProvider.lua")
         local hoomans = T.load(
             "DTLive", "shared", "DTLive/DTLive_CoreProvider.lua")

@@ -173,7 +173,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         -- ---------------------------------------------------------------------------
         DTAbstract = DTAbstract or {}
         local coreProvider = dofile(T.repository
-            .. "/Contents/mods/DTCommon/" .. T.runtime("DTCommon") .. "/media/lua/shared/DTAbstract/"
+            .. "/Contents/mods/DTAbstract/" .. T.runtime("DTAbstract") .. "/media/lua/shared/DTAbstract/"
             .. "DTAbstract_CoreProvider.lua")
 
         local acquiredActor, acqReason = coreProvider.Acquire(actor, { Actors = Actors }, {

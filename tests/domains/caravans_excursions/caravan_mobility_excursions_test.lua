@@ -93,7 +93,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
     T.test("caravan_storage_and_mobility", function()
         -- Smoke test for optimized caravan travel scoring (DTCommon_CaravanStorage retired in Phase 4).
         local dtCommon = "/home/psychopatz/Zomboid/Workshop/DynamicTrading/Contents/mods/DTCommon/" .. T.runtime("DTCommon") .. "/media/lua/shared/?.lua"
-        local dtLive = "/home/psychopatz/Zomboid/Workshop/DynamicTrading/Contents/mods/DTCommon/" .. T.runtime("DTCommon") .. "/media/lua/server/?.lua"
+        local dtLive = "/home/psychopatz/Zomboid/Workshop/DynamicTrading/Contents/mods/DTLive/" .. T.runtime("DTLive") .. "/media/lua/server/?.lua"
         package.path = dtCommon .. ";" .. dtLive .. ";" .. package.path
 
         local function assertEqual(actual, expected, msg)
@@ -264,7 +264,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             T.read("DTLive", "server", "DTLive/DTLive_CaravanService_Finalize.lua"),
         }, "\n")
         local lifecyclePath = T.repository
-            .. "/Contents/mods/DTCommon/" .. T.runtime("DTCommon") .. "/media/lua/server/DTLive/"
+            .. "/Contents/mods/DTLive/" .. T.runtime("DTLive") .. "/media/lua/server/DTLive/"
             .. "DTLive_CaravanLifecycle.lua"
         local lifecycleFile = io.open(lifecyclePath, "r")
         T.falsy(lifecycleFile,

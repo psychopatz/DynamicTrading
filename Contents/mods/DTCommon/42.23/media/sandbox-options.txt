@@ -85,13 +85,3 @@ option DTCommon.EnforceRendezvousWillingness
     page = DTCommon,
     translation = DTCommon.EnforceRendezvousWillingness,
 }
-
-option DTLive.CaravanMemberCount
-{
-    type = integer,
-    default = 3,
-    min = 1,
-    max = 24,
-    page = DTCommon,
-    translation = DTLive.CaravanMemberCount,
-}
