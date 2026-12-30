@@ -89,7 +89,7 @@ Dialogue.Define({
             },
             {
                 id = "dt_act_insult_mercantile",
-                when = { role = "trader", feelingFamily = "aversive", voiceRegister = "mercantile" },
+                when = { channel = "in_person", role = "trader", feelingFamily = "aversive", voiceRegister = "mercantile" },
                 lines = {
                     "Big mouth costs extra on my route - I'm tacking an attitude tax onto everything you touch.",
                     "Talk cheap all you want, it just makes my prices steeper.",

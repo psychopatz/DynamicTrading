@@ -109,6 +109,13 @@ function SocialSlice.ResolveGiftOffer(traderID, ir, context, mode, sigInfo)
         relationship = context and context.relationship or nil,
         rawText = rawText, targetKey = context and context.targetKey or "player:local",
         pad = context and context.pad or nil,
+        voiceRegister = context and context.voiceRegister or nil,
+        profanityStyle = context and context.profanityStyle or nil,
+        warmth = context and context.warmth or nil,
+        verbosity = context and context.verbosity or nil,
+        feeling = context and context.feeling or nil,
+        feelingFamily = context and context.feelingFamily or nil,
+        tokens = context and context.tokens or nil,
     }
     local ev = GiftOffer.EvaluateTurn(rawText, ir, player, channel, evalCtx)
     if not ev then return nil end
@@ -191,12 +198,20 @@ function SocialSlice.ResolveSocialAct(traderID, ir, context, approval, rawText)
     local reply = nil
     local dlg = engine and engine.Dialogue or nil
     if dlg and type(dlg.HasPool) == "function" and dlg.HasPool(socialAct.poolID) then
-        reply = dlg.Select(socialAct.poolID, {
+        local actCtx = {
             actorID = actorID, roleID = tostring(context and context.traderRole or "trader"),
-            channelMedium = channel.medium, signalQuality = channel.signalQuality,
+            channelMedium = channel.medium, channel = channel.medium, signalQuality = channel.signalQuality,
             stance = (approval <= -15 and "negative") or (approval >= 25 and "positive") or "neutral",
             approval = approval,
-        })
+            voiceRegister = context and context.voiceRegister or nil,
+            profanityStyle = context and context.profanityStyle or nil,
+            warmth = context and context.warmth or nil,
+        }
+        if context and context.feeling and context.feeling ~= "calm" then
+            actCtx.feeling = context.feeling
+            actCtx.feelingFamily = context.feelingFamily
+        end
+        reply = dlg.Select(socialAct.poolID, actCtx, context and context.tokens or nil)
     end
     local catalog = engine and engine.ResponseCatalog or nil
     if not reply and catalog and type(catalog.Select) == "function" then

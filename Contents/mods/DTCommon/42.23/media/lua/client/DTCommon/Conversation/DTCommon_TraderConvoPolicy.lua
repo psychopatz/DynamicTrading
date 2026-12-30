@@ -12,6 +12,7 @@ local Channel = require "PsychopatzCore/Conversation/PsychopatzConversationChann
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Identity = require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
 local SocialSlice = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy_Social"
+local Realization = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy_Realization"
 require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
 require "DTCommon/Conversation/DTFactProviders"
 require "PsychopatzCore/ConvoEngine/TurnPipeline"
@@ -45,15 +46,16 @@ function Policy.ResponseFor(traderID, ir, context)
     local sigInfo = context and context.signalInfo or nil
     local role = string.lower(tostring(context and context.traderRole or "merchant"))
     local mode = tostring(context and context.conversationMode or "radio")
+    local rawText = tostring((context and context.rawText) or (ir and ir.rawText) or "")
+    local hydratedCtx, hydratedTokens = Realization.HydrateTraderContext(traderID, context, mode, role, approval)
 
     if TopicRegistry and type(TopicRegistry.Dispatch) == "function" then
-        local dispatchCtx = type(context) == "table" and context or {}
-        if dispatchCtx.traderID == nil then dispatchCtx.traderID = traderID end
-        if dispatchCtx.traderRole == nil then dispatchCtx.traderRole = role end
-        if dispatchCtx.conversationMode == nil then dispatchCtx.conversationMode = mode end
-        local dispatched = TopicRegistry.Dispatch(ir, dispatchCtx, { owner = "DynamicTrading" })
+        local dispatched = TopicRegistry.Dispatch(ir, hydratedCtx, { owner = "DynamicTrading" })
         if dispatched ~= nil then return dispatched end
     end
+
+    local oosRes = Realization.ResolveOutOfScope(traderID, ir, rawText, hydratedCtx, hydratedTokens, sigInfo)
+    if oosRes then return oosRes end
 
     local introducedName = Identity.ExtractPlayerSelfIntro(ir)
     if introducedName then
@@ -90,14 +92,13 @@ function Policy.ResponseFor(traderID, ir, context)
         return { text = "Good to meet you, " .. introducedName .. ".", branch = "PLAYER_INTRODUCED" }
     end
 
-    local giftRes = SocialSlice.ResolveGiftOffer(traderID, ir, context, mode, sigInfo)
+    local giftRes = SocialSlice.ResolveGiftOffer(traderID, ir, hydratedCtx, mode, sigInfo)
     if giftRes then return giftRes end
 
-    local rawText = tostring((context and context.rawText) or (ir and ir.rawText) or "")
-    local socialRes = SocialSlice.ResolveSocialAct(traderID, ir, context, approval, rawText)
+    local socialRes = SocialSlice.ResolveSocialAct(traderID, ir, hydratedCtx, approval, rawText)
     if socialRes then return socialRes end
 
-    return { text = "Tell me what you need from the road.", branch = "TRADER_UNHANDLED" }
+    return Realization.ResolveCompositionalFallback(traderID, ir, rawText, hydratedCtx, hydratedTokens, sigInfo)
 end
 
 function Policy.BuildPolicy(traderID, defaultContext)
