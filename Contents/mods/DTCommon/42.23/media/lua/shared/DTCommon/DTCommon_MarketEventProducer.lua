@@ -19,6 +19,8 @@ Producer.MAX_ACTIVE_PER_SETTLEMENT = 4
 Producer.DURATION_HOURS = 12
 Producer.ITEM_DURATION_HOURS = 24
 Producer.COOLDOWN_HOURS = 12
+Producer.MACRO_ESCALATION_MAX_SUPPLY = 0.12
+Producer.MACRO_ESCALATION_MIN_DEMAND = 0.88
 
 local function sortList(list)
     PC_Util.sort(list, PC_Util.compareStringAsc)
@@ -191,7 +193,76 @@ local function matchOpportunityTrigger(trig, settlementID, market, now, options)
     return (hashInt(seed) % 100) < chance
 end
 
-local function tryRegister(evReg, reg, arch, targetKey, id, now, activeByID, created, extra)
+local CATEGORY_TO_BUCKET = {
+    Food = "food",
+    Beverage = "water",
+    Liquid = "water",
+    Medical = "medical",
+    Weapon = "weapons",
+    Resource = "materials",
+    Building = "materials",
+}
+
+local function resolveSettlementCommunity(settlementID)
+    if PNC and PNC.Communities and type(PNC.Communities.Get) == "function" then
+        local ok, comm = pcall(PNC.Communities.Get, settlementID)
+        if ok and type(comm) == "table" then return comm end
+    end
+    local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+    local reg = sw and type(sw.GetRuntimeRegistry) == "function" and sw.GetRuntimeRegistry() or nil
+    if reg and type(reg.GetCommunity) == "function" then
+        return reg:GetCommunity(settlementID)
+    end
+    return nil
+end
+
+local function notifyCoreFromMicroEvent(archID, targetKey, settlementID, eid, now, market)
+    local gateway = rawget(DTCommon, "MarketSenseGateway")
+    local bucket = CATEGORY_TO_BUCKET[tostring(targetKey or "")]
+    if not bucket and gateway and type(gateway.Get) == "function" and type(gateway.ClassifyResourceBucket) == "function" then
+        local fact = gateway.Get(targetKey)
+        bucket = fact and gateway.ClassifyResourceBucket(fact) or nil
+    end
+    if not bucket then return end
+    local comm = resolveSettlementCommunity(settlementID)
+    local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+    local ops = sw and sw.SettlementOps or nil
+    if comm and ops and type(ops.IsPlayerOwned) == "function" and ops.IsPlayerOwned(comm) then
+        return
+    end
+    if (archID == "category_surplus" or archID == "item_glut") and comm then
+        local upkeep = sw and sw.ResourceUpkeep or nil
+        if upkeep and type(upkeep.Replenish) == "function" then
+            upkeep.Replenish(comm, bucket, 2, true)
+        end
+    elseif archID == "category_shortage" then
+        -- Only critical market collapse escalates a local shortage into a Core macro crisis;
+        -- ordinary local dips remain pure DT micro events (zero premature crisis spam).
+        local cat = type(market) == "table" and type(market.categories) == "table"
+            and market.categories[tostring(targetKey or "")] or nil
+        local sup = number(cat and cat.supply, 0.5)
+        local dem = number(cat and cat.demand, 0.5)
+        if sup > Producer.MACRO_ESCALATION_MAX_SUPPLY or dem < Producer.MACRO_ESCALATION_MIN_DEMAND then
+            return
+        end
+        local triggerIdx = PsychopatzCore and PsychopatzCore.EventTriggerIndex or nil
+        if triggerIdx and type(triggerIdx.EvaluateSignal) == "function" then
+            triggerIdx.EvaluateSignal("market_stress", bucket, {
+                scope = "settlement",
+                scopeID = settlementID,
+                entity = comm,
+                scopeLabel = (comm and comm.name) or settlementID,
+                nowHours = now,
+            }, {
+                nowHours = now,
+                originKind = "market_micro",
+                rootEventID = eid,
+            })
+        end
+    end
+end
+
+local function tryRegister(evReg, reg, arch, targetKey, id, now, activeByID, created, extra, market)
     local trig = type(arch.trigger) == "table" and arch.trigger or {}
     local eid = compoundEventID(arch.id, targetKey, id)
     if activeByID[eid] or onCooldown(eid, now, trig.cooldownHours) then
@@ -203,6 +274,7 @@ local function tryRegister(evReg, reg, arch, targetKey, id, now, activeByID, cre
     if ev and evReg.Register(eid, ev) then
         activeByID[eid] = ev
         created[#created + 1] = eid
+        notifyCoreFromMicroEvent(arch.id, targetKey, id, eid, now, market)
         local dtGossip = rawget(DTCommon, "Gossip")
         if not dtGossip then
             local okG, loadedG = pcall(require, "DTCommon/DTCommon_GossipDefinitions")
@@ -301,7 +373,7 @@ function Producer.EvaluateSettlement(settlementID, options)
                         subcategory = subKey,
                         cause = cause,
                         actorHint = actorHint,
-                    }) then
+                    }, market) then
                         activeCount = activeCount + 1
                     end
                 end
@@ -323,7 +395,7 @@ function Producer.EvaluateSettlement(settlementID, options)
                     targetLabel = tl,
                     cause = arch.defaultCause,
                     actorHint = actorHint,
-                }) then
+                }, market) then
                     activeCount = activeCount + 1
                 end
             end
@@ -333,7 +405,7 @@ function Producer.EvaluateSettlement(settlementID, options)
                 if tryRegister(evReg, reg, arch, tk, id, now, activeByID, created, {
                     targetLabel = trig.targetLabel or tk,
                     cause = arch.defaultCause,
-                }) then
+                }, market) then
                     activeCount = activeCount + 1
                 end
             end
@@ -356,7 +428,7 @@ function Producer.EvaluateSettlement(settlementID, options)
                     if tryRegister(evReg, reg, arch, catName, id, now, activeByID, created, {
                         targetLabel = catName,
                         cause = arch.defaultCause,
-                    }) then
+                    }, market) then
                         activeCount = activeCount + 1
                     end
                 end
@@ -364,11 +436,15 @@ function Producer.EvaluateSettlement(settlementID, options)
         end
     end
 
-    -- 5. Auto-commit WantedOrders when settlement events change (S6/S8)
+    -- 5. Auto-commit WantedOrders & bump Unified World Events UI cache when events change
     if (#created > 0 or #cleared > 0) then
         local wanted = rawget(DTCommon, "WantedOrders")
         if wanted and type(wanted.GenerateForSettlement) == "function" then
             pcall(wanted.GenerateForSettlement, id, { now = now, commit = true })
+        end
+        local sync = PsychopatzCore and PsychopatzCore.WorldEventsSync or nil
+        if sync and type(sync.BumpProviderRevision) == "function" then
+            sync.BumpProviderRevision()
         end
     end
 

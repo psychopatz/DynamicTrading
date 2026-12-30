@@ -214,6 +214,27 @@ function Exchange.Execute(traderID, settlementID, options)
                 marketResult = flowedMarket
             end
         end
+        local triggerIdx = PsychopatzCore and PsychopatzCore.EventTriggerIndex or nil
+        if #flowDispose > 0 and triggerIdx and type(triggerIdx.RecordDelivery) == "function" then
+            local gw = rawget(DTCommon, "MarketSenseGateway")
+            local deliveredByBucket = {}
+            for i = 1, #flowDispose do
+                local d = flowDispose[i]
+                local fact = gw and type(gw.Get) == "function" and gw.Get(d.fullType) or nil
+                local bucket = fact and gw and type(gw.ClassifyResourceBucket) == "function"
+                    and gw.ClassifyResourceBucket(fact) or nil
+                if bucket then
+                    deliveredByBucket[bucket] = (deliveredByBucket[bucket] or 0) + (tonumber(d.quantity) or 0)
+                end
+            end
+            for bucket, qty in pairs(deliveredByBucket) do
+                if qty > 0 then
+                    triggerIdx.RecordDelivery(settlementID, bucket, qty, {
+                        kind = "caravan_exchange", traderID = traderID,
+                    }, { nowHours = tonumber(options.now) or 0 })
+                end
+            end
+        end
     end
     local wealthMod = rawget(DTCommon, "CaravanWealth")
     if wealthMod and type(wealthMod.RecordRouteVisit) == "function" then

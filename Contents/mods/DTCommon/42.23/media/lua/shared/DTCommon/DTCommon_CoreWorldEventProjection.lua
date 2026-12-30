@@ -239,6 +239,15 @@ function Projection.EnsureSubscribed()
         })
     end
     _subscribedRegistry = scoped
+    local bridge = PsychopatzCore and PsychopatzCore.EventConsequenceBridge or nil
+    if bridge and type(bridge.RegisterConsumer) == "function" then
+        bridge.RegisterConsumer("dt.market", {
+            onStart = function(ev) Projection.ProjectEvent(ev) end,
+            onStageChanged = function(ev) Projection.ProjectEvent(ev) end,
+            onResolve = function(ev) Projection.ExpireEvent(ev) end,
+            onExpire = function(ev) Projection.ExpireEvent(ev) end,
+        })
+    end
     return _tokens.registered ~= nil and _tokens.expired ~= nil
 end
 

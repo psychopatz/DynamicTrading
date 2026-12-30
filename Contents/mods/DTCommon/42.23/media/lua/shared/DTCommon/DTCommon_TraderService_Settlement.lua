@@ -239,6 +239,22 @@ function I.applyPostTradeEffects(traderID, record, player, requestID, pricingCon
                     now = nowH,
                 })
             end
+            -- Progress active Core world-event delivery goals from player trade sales
+            local triggerIdx = PsychopatzCore and PsychopatzCore.EventTriggerIndex or nil
+            if triggerIdx and type(triggerIdx.RecordDelivery) == "function" then
+                local nowD = 0
+                local sigD = PsychopatzCore and PsychopatzCore.EngineSignals or nil
+                if sigD and type(sigD.GetWorldAgeHours) == "function" then
+                    nowD = tonumber(sigD.GetWorldAgeHours()) or 0
+                end
+                for bucket, amt in pairs(bucketUnits) do
+                    if amt > 0 then
+                        triggerIdx.RecordDelivery(pricingContext.settlementID, bucket, amt, {
+                            kind = "player_trade", traderID = traderID,
+                        }, { nowHours = nowD })
+                    end
+                end
+            end
             -- Bi-directional feedback into Core/PH 6 canonical resource buckets (zero .supplies)
             if PNC and PNC.Communities then
                 if essentialUnits > 0 and type(PNC.Communities.AddSupply) == "function" then

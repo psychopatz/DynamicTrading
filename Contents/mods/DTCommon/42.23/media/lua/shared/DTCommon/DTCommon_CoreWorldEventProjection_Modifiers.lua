@@ -250,6 +250,37 @@ local function addTypedVanillaModifiers(modifiers, semType, rawType, _effects)
     return false
 end
 
+local function buildExtensionModifiers(event)
+    local archReg = PsychopatzCore and PsychopatzCore.EventArchetypes or nil
+    if not archReg or type(archReg.Get) ~= "function" then return nil end
+    local meta = type(event and event.metadata) == "table" and event.metadata or nil
+    local archID = (meta and meta.archetypeID) or (event and (event.eventType or event.type)) or nil
+    if not archID then return nil end
+    local def = archReg.Get(archID)
+    local dtExt = type(def) == "table" and type(def.extensions) == "table" and def.extensions["dt.market"] or nil
+    local extMods = type(dtExt) == "table" and type(dtExt.modifiers) == "table" and dtExt.modifiers or nil
+    if not extMods or #extMods == 0 then return nil end
+    local stage = math.max(1, math.floor(tonumber(meta and meta.stage) or 1))
+    local stageScale = 1.0 + (stage - 1) * 0.25
+    local out = {}
+    for i = 1, math.min(#extMods, Projection.MAX_MODIFIERS) do
+        local m = extMods[i]
+        if type(m) == "table" and m.marketTag then
+            local pm = tonumber(m.priceMultiplier) or 1.0
+            local am = tonumber(m.availabilityMultiplier) or 1.0
+            pushModifier(
+                out,
+                tostring(m.marketTag),
+                (tonumber(m.supplyDelta) or 0) * stageScale,
+                (tonumber(m.demandDelta) or 0) * stageScale,
+                1.0 + (am - 1.0) * stageScale,
+                1.0 + (pm - 1.0) * stageScale
+            )
+        end
+    end
+    return #out > 0 and out or nil
+end
+
 function M.buildModifiers(event)
     local semType, rawType = canonicalType(event)
     if NON_ECONOMIC_TYPES[semType] or NON_ECONOMIC_TYPES[rawType] then
@@ -263,16 +294,14 @@ function M.buildModifiers(event)
         return modifiers
     end
 
+    local fromExt = buildExtensionModifiers(event)
+    if fromExt then
+        return fromExt
+    end
+
     local foodPressure = M.finite(effects.foodAvailabilityPressure, 0)
         + 0.5 * M.finite(effects.tradeScarcity, 0)
         + 0.35 * (1 - M.finite(effects.scavengingYieldMultiplier, 1))
-    if math.abs(foodPressure) <= 0.001 then
-        if rawType == "food_crisis" then
-            foodPressure = 0.5
-        elseif rawType == "agricultural_surplus" then
-            foodPressure = -0.5
-        end
-    end
     if foodPressure > 0.001 then
         pushModifier(modifiers, "Food", -foodPressure * 0.4, foodPressure * 0.35, 1 - foodPressure * 0.45, 1 + foodPressure * 0.35)
     elseif foodPressure < -0.001 then
@@ -286,9 +315,6 @@ function M.buildModifiers(event)
     local tradeScarcity = M.finite(effects.tradeScarcity, 0)
     local medicalDemand = M.finite(effects.medicalDemand, 0)
     local routeRisk = math.max(caravanRisk, travelRisk) + hostilityDelta * 0.5
-    if routeRisk == 0 and (rawType == "bandit_bonanza" or rawType == "trade_disruption") then
-        routeRisk = 0.5
-    end
     if routeRisk > 0.001 or hostilityDelta > 0.001 then
         local weaponPressure = M.clamp(math.max(0, routeRisk) * 0.6 + hostilityDelta * 0.4, 0.05, 1.5, 0.25)
         pushModifier(modifiers, "Weapon", -weaponPressure * 0.25, weaponPressure * 0.35, 1 - weaponPressure * 0.25, 1 + weaponPressure * 0.3)

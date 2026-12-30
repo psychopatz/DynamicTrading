@@ -40,7 +40,8 @@
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua",
       "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
-      "tests/domains/market_economy/trading_pool_coverage_test.lua"
+      "tests/domains/market_economy/trading_pool_coverage_test.lua",
+      "tests/domains/market_economy/unified_world_events_dt_test.lua"
     ],
     "mp_cluster": [
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
@@ -108,6 +109,7 @@
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
+      "tests/domains/market_economy/unified_world_events_dt_test.lua",
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
       "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
     ],
@@ -709,6 +711,21 @@
     "PsychopatzConversationRepeatHistory": [
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
     ],
+    "PsychopatzEventArchetypeRegistry": [
+      "tests/domains/market_economy/unified_world_events_dt_test.lua"
+    ],
+    "PsychopatzEventBudgetScheduler": [
+      "tests/domains/market_economy/unified_world_events_dt_test.lua"
+    ],
+    "PsychopatzEventConsequenceBridge": [
+      "tests/domains/market_economy/unified_world_events_dt_test.lua"
+    ],
+    "PsychopatzEventLifecycleEngine": [
+      "tests/domains/market_economy/unified_world_events_dt_test.lua"
+    ],
+    "PsychopatzEventTriggerIndex": [
+      "tests/domains/market_economy/unified_world_events_dt_test.lua"
+    ],
     "PsychopatzFactionBanners": [
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
     ],
@@ -768,7 +785,8 @@
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
     ],
     "PsychopatzScopedWorldEvents": [
-      "tests/domains/market_economy/market_pricing_stock_test.lua"
+      "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/market_economy/unified_world_events_dt_test.lua"
     ],
     "PsychopatzSemantic": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
@@ -810,6 +828,7 @@
       "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/market_economy/unified_world_events_dt_test.lua",
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
       "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua"
@@ -834,6 +853,9 @@
     ],
     "PsychopatzTravel": [
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua"
+    ],
+    "PsychopatzWorldEventsSync": [
+      "tests/domains/market_economy/unified_world_events_dt_test.lua"
     ],
     "PsychopatzWorldKnowledge": [
       "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua",
@@ -948,6 +970,7 @@
       "tests/domains/market_economy/stock_generation_parity_test.lua",
       "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
       "tests/domains/market_economy/trading_pool_coverage_test.lua",
+      "tests/domains/market_economy/unified_world_events_dt_test.lua",
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
@@ -1036,6 +1059,13 @@
     ]
   },
   "case_index": {
+    "90-day (2,160h) headless intertwined world-event & economy soak runs < 1s with zero loops and player-base immunity": [
+      {
+        "file": "tests/domains/market_economy/unified_world_events_dt_test.lua",
+        "start": 210,
+        "end": 331
+      }
+    ],
     "CaravanPool multi-archetype stacking, positive-interest buyPolicy, and death rank drop": [
       {
         "file": "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
@@ -1356,6 +1386,13 @@
         "file": "tests/domains/market_economy/gameloop_presentation_test.lua",
         "start": 139,
         "end": 148
+      }
+    ],
+    "dt.market extension projects O(1) modifiers, refreshes on stage escalation, and falls back for 3rd-party addons": [
+      {
+        "file": "tests/domains/market_economy/unified_world_events_dt_test.lua",
+        "start": 70,
+        "end": 125
       }
     ],
     "dt_standalone_and_expanded_mp_cluster_isolation": [
@@ -1708,6 +1745,13 @@
         "end": 224
       }
     ],
+    "micro category_shortage escalates into Core food_crisis with zero echo loops and UI providers render cleanly": [
+      {
+        "file": "tests/domains/market_economy/unified_world_events_dt_test.lua",
+        "start": 127,
+        "end": 185
+      }
+    ],
     "mod_activation_exclusivity": [
       {
         "file": "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
@@ -2014,6 +2058,13 @@
         "file": "tests/domains/conversation_radio_ui/trader_init_and_social_inquiry_test.lua",
         "start": 8,
         "end": 80
+      }
+    ],
+    "specialist caravans gain routing affinity toward matching active world events": [
+      {
+        "file": "tests/domains/market_economy/unified_world_events_dt_test.lua",
+        "start": 187,
+        "end": 208
       }
     ],
     "specialty_context_hydration_and_trade_ui_quote_parity": [

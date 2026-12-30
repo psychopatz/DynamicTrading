@@ -233,6 +233,7 @@ function Service.Snapshot(traderID, player, accessOptions)
         snapshot.wealthBand = wealthSnap.band
         snapshot.wealthBandLabel = wealthSnap.bandLabel
         snapshot.wealthPoints = wealthSnap.totalWP
+        snapshot.needsLiquidity = wealthSnap.needsLiquidity == true
         snapshot.caravanWealth = wealthSnap
     end
     if poolSnap then

@@ -298,12 +298,19 @@ Presentations.Register("DTCommon", {
         }
 
         local subtitleLabel = snapshot and snapshot.archetypeLabel or nil
-        if snapshot and snapshot.wealthBandLabel then
+        local needsLiq = (snapshot and snapshot.needsLiquidity == true)
+            or (snapshot and type(snapshot.caravanWealth) == "table" and snapshot.caravanWealth.needsLiquidity == true)
+        if snapshot and (snapshot.wealthBandLabel or needsLiq) then
             local parts = {}
             if subtitleLabel and subtitleLabel ~= "" then parts[#parts + 1] = tostring(subtitleLabel) end
-            parts[#parts + 1] = "Wealth: " .. tostring(snapshot.wealthBandLabel)
+            if snapshot.wealthBandLabel then
+                parts[#parts + 1] = "Wealth: " .. tostring(snapshot.wealthBandLabel)
+            end
             if snapshot.crewSummary and snapshot.crewSummary ~= "" then
                 parts[#parts + 1] = "Crew (" .. tostring(snapshot.crewCount or 1) .. "): " .. tostring(snapshot.crewSummary)
+            end
+            if needsLiq then
+                parts[#parts + 1] = "Light on cash - open to barter"
             end
             subtitleLabel = table.concat(parts, " | ")
         end
