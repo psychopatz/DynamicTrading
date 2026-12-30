@@ -75,14 +75,19 @@ local function getSocialActRegistry()
     return (ok and type(loaded) == "table") and loaded or nil
 end
 
-local function getSocialServer()
-    local s = PsychopatzCore and PsychopatzCore.ActorSocialServer or nil
+local function getSocialServer(allowRequire)
+    local s = PsychopatzCore and rawget(PsychopatzCore, "ActorSocialServer") or nil
     if s and type(s.HandleSocialAct) == "function" then return s end
+    if allowRequire == false then return nil end
+    local role = PsychopatzCore and rawget(PsychopatzCore, "RuntimeRole") or nil
+    if role and type(role.AllowsServerCode) == "function" and not role.AllowsServerCode() then
+        return nil
+    end
     local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzActorSocialServer")
     if ok and type(loaded) == "table" and type(loaded.HandleSocialAct) == "function" then
         return loaded
     end
-    return PsychopatzCore and PsychopatzCore.ActorSocialServer or nil
+    return PsychopatzCore and rawget(PsychopatzCore, "ActorSocialServer") or nil
 end
 
 local function getPolicy()

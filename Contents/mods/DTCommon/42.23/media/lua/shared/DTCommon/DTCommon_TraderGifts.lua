@@ -252,9 +252,9 @@ end
 
 -- Plug TraderGifts.GiveGift into Core's ActorSocialServer gift handler registry
 -- (priority = 100, above ProjectHoomans priority = 80).
-local function ensureCoreGiftHandlerRegistered()
+local function ensureCoreGiftHandlerRegistered(allowRequire)
     local internal = Demeanor._Internal or {}
-    local Srv = internal.getSocialServer and internal.getSocialServer() or nil
+    local Srv = internal.getSocialServer and internal.getSocialServer(allowRequire) or nil
     if Srv and type(Srv.RegisterGiftHandler) == "function" then
         Srv.RegisterGiftHandler("dynamictrading.trader_gift", {
             priority = 100,
@@ -293,8 +293,14 @@ local function ensureCoreGiftHandlerRegistered()
                 }
             end,
         })
+        return true
     end
+    return false
 end
-ensureCoreGiftHandlerRegistered()
+
+Gifts.EnsureCoreGiftHandlerRegistered = ensureCoreGiftHandlerRegistered
+-- Only bind immediately during shared load if ActorSocialServer is already loaded;
+-- server bootstrap (00_DTCommon_Server_Init.lua) registers it once server/ loads.
+ensureCoreGiftHandlerRegistered(false)
 
 return Gifts
