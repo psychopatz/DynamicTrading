@@ -306,14 +306,13 @@ end
 
 if allowsServerCode() and not Runtime.TickHookRegistered then
     local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if not tickBus then
+        local mod = require "PsychopatzCore/Events/PC_TickBus"
+        tickBus = (PsychopatzCore and PsychopatzCore.TickBus) or (type(mod) == "table" and mod.TickBus) or nil
+    end
     if tickBus and type(tickBus.Subscribe) == "function" then
         Runtime.TickHookRegistered = true
         tickBus.Subscribe("dtcommon.trader_representation", onTick, { priority = 152 })
-    elseif Events and Events.OnTick
-        and type(Events.OnTick.Add) == "function"
-    then
-        Runtime.TickHookRegistered = true
-        Events.OnTick.Add(onTick)
     end
 end
 

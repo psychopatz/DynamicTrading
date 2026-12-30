@@ -75,20 +75,23 @@ end
 
 function Debug.RequestSpawnAt(playerNum, square)
     local player = playerForIndex(playerNum)
-    if not player or not square
-        or type(sendClientCommand) ~= "function"
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    local modId = DTCommon.MOD_ID or "DTCommon"
+    if not player or not square or not transport
+        or not transport.CanSendToAuthority(modId, "DebugSpawnTrader")
     then
         return false, "debug_spawn_unavailable"
     end
-    sendClientCommand(
-        player,
-        DTCommon.MOD_ID or "DTCommon",
+    transport.SendToAuthority(
+        modId,
         "DebugSpawnTrader",
         {
             x = square:getX(),
             y = square:getY(),
             z = square:getZ(),
-        }
+        },
+        player
     )
     return true
 end

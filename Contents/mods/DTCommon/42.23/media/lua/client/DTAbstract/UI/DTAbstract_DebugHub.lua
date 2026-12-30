@@ -30,23 +30,28 @@ end
 
 local function sendAbstract(command, args)
     local current = player()
-    if not current or type(sendClientCommand) ~= "function" then
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if not current or not transport or not transport.CanSendToAuthority("DTAbstract", command) then
         return false, "send_command_unavailable"
     end
-    sendClientCommand(current, "DTAbstract", command, args or {})
+    transport.SendToAuthority("DTAbstract", command, args or {}, current)
     return true
 end
 
 local function sendCommonSpawn(x, y, z)
     local current = player()
-    if not current or type(sendClientCommand) ~= "function" then
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    local modId = DTCommon.MOD_ID or "DTCommon"
+    if not current or not transport or not transport.CanSendToAuthority(modId, "DebugSpawnTrader") then
         return false, "send_command_unavailable"
     end
-    sendClientCommand(
-        current,
-        DTCommon.MOD_ID or "DTCommon",
+    transport.SendToAuthority(
+        modId,
         "DebugSpawnTrader",
-        { x = tonumber(x), y = tonumber(y), z = tonumber(z) or 0 }
+        { x = tonumber(x), y = tonumber(y), z = tonumber(z) or 0 },
+        current
     )
     return true
 end

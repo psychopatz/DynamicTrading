@@ -331,13 +331,15 @@ end
 if Events and not Sync._hooksInstalled then
     Sync._hooksInstalled = true
     local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if not tickBus then
+        local mod = require "PsychopatzCore/Events/PC_TickBus"
+        tickBus = (PsychopatzCore and PsychopatzCore.TickBus) or (type(mod) == "table" and mod.TickBus) or nil
+    end
     if tickBus and type(tickBus.Subscribe) == "function" then
         tickBus.Subscribe("dtcommon.storage_sync", onSyncTick, {
             priority = 200,
             isActive = hasPendingSync,
         })
-    elseif Events.OnTick and type(Events.OnTick.Add) == "function" then
-        Events.OnTick.Add(onSyncTick)
     end
     if Events.OnServerCommand and type(Events.OnServerCommand.Add) == "function" then
         Events.OnServerCommand.Add(Sync.OnServerCommand)

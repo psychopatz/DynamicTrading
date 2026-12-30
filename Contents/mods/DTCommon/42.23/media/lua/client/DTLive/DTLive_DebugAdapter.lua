@@ -22,10 +22,12 @@ end
 
 local function send(command, args)
     local current = player()
-    if not current or type(sendClientCommand) ~= "function" then
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if not current or not transport or not transport.CanSendToAuthority(DTLive.MOD_ID, command) then
         return false, "send_command_unavailable"
     end
-    sendClientCommand(current, DTLive.MOD_ID, command, args or {})
+    transport.SendToAuthority(DTLive.MOD_ID, command, args or {}, current)
     return true
 end
 

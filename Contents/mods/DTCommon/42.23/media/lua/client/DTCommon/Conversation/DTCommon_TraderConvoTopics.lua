@@ -652,11 +652,13 @@ function Topics.DispatchRendezvousQuote(traderID)
         return client.RequestRendezvousQuote(traderID) == true
     end
     local player = getSpecificPlayer and getSpecificPlayer(0) or (getPlayer and getPlayer() or nil)
-    if player and type(sendClientCommand) == "function" then
-        sendClientCommand(player, DTCommon.MOD_ID or "DTCommon", "QuoteRendezvous", {
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    local modId = DTCommon.MOD_ID or "DTCommon"
+    if player and transport and transport.CanSendToAuthority(modId, "QuoteRendezvous") then
+        return transport.SendToAuthority(modId, "QuoteRendezvous", {
             traderID = tostring(traderID or ""),
-        })
-        return true
+        }, player) == true
     end
     return false
 end
@@ -674,11 +676,13 @@ function Topics.DispatchRouteToPlayer(traderID)
         return client.RequestRouteToPlayer(traderID) == true
     end
     local player = getSpecificPlayer and getSpecificPlayer(0) or (getPlayer and getPlayer() or nil)
-    if player and type(sendClientCommand) == "function" then
-        sendClientCommand(player, DTCommon.MOD_ID or "DTCommon", "RouteToPlayer", {
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    local modId = DTCommon.MOD_ID or "DTCommon"
+    if player and transport and transport.CanSendToAuthority(modId, "RouteToPlayer") then
+        return transport.SendToAuthority(modId, "RouteToPlayer", {
             traderID = tostring(traderID or ""),
-        })
-        return true
+        }, player) == true
     end
     return false
 end

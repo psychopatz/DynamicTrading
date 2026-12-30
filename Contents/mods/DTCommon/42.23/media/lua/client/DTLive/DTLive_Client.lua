@@ -48,7 +48,9 @@ function Client.RequestTraderConversation(traderID, options)
     options = type(options) == "table" and options or {}
     if traderID == "" then return false, "trader_required" end
     local current = getSpecificPlayer and getSpecificPlayer(0) or nil
-    if not current or type(sendClientCommand) ~= "function" then
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if not current or not transport or not transport.CanSendToAuthority(DTLive.MOD_ID, "ConversationAccessRequest") then
         return false, "send_command_unavailable"
     end
     local actorID = traderActorID(traderID, options.actorID)
@@ -69,14 +71,14 @@ function Client.RequestTraderConversation(traderID, options)
         npcID = options.npcID,
         channelFreqKhz = options.channelFreqKhz,
     }
-    sendClientCommand(current, DTLive.MOD_ID,
+    transport.SendToAuthority(DTLive.MOD_ID,
         "ConversationAccessRequest", {
             requestID = requestID,
             traderID = traderID,
             actorID = actorID,
             npcID = options.npcID,
             mode = options.mode or "physical",
-        })
+        }, current)
     return true, "access_requested"
 end
 
@@ -394,21 +396,23 @@ local function onConversationOutcome(module, command, args)
         if not rememberReferralRequest(requestID) then return end
         conversationToken = activeConversationToken(npcID)
         current = getSpecificPlayer and getSpecificPlayer(0) or nil
-        if not current or type(sendClientCommand) ~= "function"
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not current or not transport or not transport.CanSendToAuthority(DTLive.MOD_ID, "TraderReferralRequest")
             or not conversationToken or conversationToken == ""
         then
             log("WARN", "conversation_trade_referral_request_failed guard="
                 .. npcID .. " reason=conversation_token_unavailable")
             return
         end
-        sendClientCommand(current, DTLive.MOD_ID,
+        transport.SendToAuthority(DTLive.MOD_ID,
             "TraderReferralRequest", {
                 requestID = requestID,
                 guardNPCID = npcID,
                 traderID = traderID,
                 choiceID = choiceID,
                 conversationToken = conversationToken,
-            })
+            }, current)
         log("INFO", "conversation_referral_requested guard="
             .. npcID .. " trader=" .. tostring(traderID)
             .. " choice=" .. choiceID .. " request=" .. requestID)

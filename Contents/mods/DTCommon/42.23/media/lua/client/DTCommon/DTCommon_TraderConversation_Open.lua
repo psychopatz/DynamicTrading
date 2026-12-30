@@ -36,6 +36,13 @@ local function processPendingOpens()
     end
 end
 
+local function hasPendingOpens()
+    for _ in pairs(Conversation.PendingOpens) do
+        return true
+    end
+    return false
+end
+
 local function queuePendingOpen(traderID, actorID, options)
     local key = tostring(traderID) .. "|" .. tostring(actorID)
     Conversation.PendingOpens[key] = {
@@ -44,9 +51,19 @@ local function queuePendingOpen(traderID, actorID, options)
         options = Context.CopyOptions(options),
         attempts = 0,
     }
-    if not PENDING_OPEN_TICK_HOOK and Events and Events.OnTick and type(Events.OnTick.Add) == "function" then
-        Events.OnTick.Add(processPendingOpens)
-        PENDING_OPEN_TICK_HOOK = true
+    if not PENDING_OPEN_TICK_HOOK then
+        local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+        if not tickBus then
+            local mod = require "PsychopatzCore/Events/PC_TickBus"
+            tickBus = (PsychopatzCore and PsychopatzCore.TickBus) or (type(mod) == "table" and mod.TickBus) or nil
+        end
+        if tickBus and type(tickBus.Subscribe) == "function" then
+            tickBus.Subscribe("dtcommon.trader_conversation_open", processPendingOpens, {
+                priority = 110,
+                isActive = hasPendingOpens,
+            })
+            PENDING_OPEN_TICK_HOOK = true
+        end
     end
 end
 

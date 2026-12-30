@@ -344,12 +344,16 @@ local function onTick()
     Discovery.CheckNearbyTraders(nil, now)
 end
 
-if Events and Events.OnTick
-    and type(Events.OnTick.Add) == "function"
-    and not Discovery.TickHookRegistered
-then
-    Discovery.TickHookRegistered = true
-    Events.OnTick.Add(onTick)
+if not Discovery.TickHookRegistered then
+    local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if not tickBus then
+        local mod = require "PsychopatzCore/Events/PC_TickBus"
+        tickBus = (PsychopatzCore and PsychopatzCore.TickBus) or (type(mod) == "table" and mod.TickBus) or nil
+    end
+    if tickBus and type(tickBus.Subscribe) == "function" then
+        Discovery.TickHookRegistered = true
+        tickBus.Subscribe("dtabstract.nearby_discovery", onTick, { priority = 165 })
+    end
 end
 
 return Discovery
