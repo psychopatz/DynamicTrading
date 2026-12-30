@@ -19,6 +19,7 @@
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua",
+      "tests/domains/conversation_radio_ui/trader_init_and_social_inquiry_test.lua",
       "tests/domains/conversation_radio_ui/trader_vocative_and_cadence_test.lua"
     ],
     "debug_config": [
@@ -151,7 +152,8 @@
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
     ],
     "CoreSocialInquiry": [
-      "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua"
+      "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
+      "tests/domains/conversation_radio_ui/trader_init_and_social_inquiry_test.lua"
     ],
     "DTAbstract": [
       "tests/domains/debug_config/common_debug_runtime_test.lua",
@@ -370,7 +372,8 @@
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
-      "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua"
+      "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
+      "tests/domains/conversation_radio_ui/trader_init_and_social_inquiry_test.lua"
     ],
     "DTCommon_TraderConvoContext": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
@@ -644,6 +647,7 @@
     "Pack": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
+      "tests/domains/conversation_radio_ui/trader_init_and_social_inquiry_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
     "ProjectHoomans": [
@@ -814,7 +818,8 @@
     ],
     "PsychopatzSocialNLU": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
-      "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua"
+      "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
+      "tests/domains/conversation_radio_ui/trader_init_and_social_inquiry_test.lua"
     ],
     "PsychopatzStoreManager": [
       "tests/domains/debug_config/common_debug_runtime_test.lua",
@@ -882,7 +887,8 @@
     ],
     "TopicRegistry": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
-      "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua"
+      "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
+      "tests/domains/conversation_radio_ui/trader_init_and_social_inquiry_test.lua"
     ],
     "Trade": [
       "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
@@ -948,6 +954,7 @@
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua",
+      "tests/domains/conversation_radio_ui/trader_init_and_social_inquiry_test.lua",
       "tests/domains/conversation_radio_ui/trader_vocative_and_cadence_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
@@ -2023,6 +2030,13 @@
         "file": "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
         "start": 106,
         "end": 169
+      }
+    ],
+    "social_nlu_boot_init_and_trader_social_inquiry_parity": [
+      {
+        "file": "tests/domains/conversation_radio_ui/trader_init_and_social_inquiry_test.lua",
+        "start": 8,
+        "end": 80
       }
     ],
     "specialty_context_hydration_and_trade_ui_quote_parity": [

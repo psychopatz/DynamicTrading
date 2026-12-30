@@ -522,23 +522,43 @@ function Choices.BuildLandingChoices(liveCtx, params)
         end
     end
 
-    -- Discovered-peer follow-up chips ("Tell me about Marcus." -> "What's Marcus like?", etc.)
+    -- Discovered-peer follow-up chips from Core's unified TopicRegistry provider
+    -- ("core.social_inquiry.followups") with zero duplicate peer-building loops.
     local coreInq = PsychopatzCore and PsychopatzCore.ConvoEngine
         and PsychopatzCore.ConvoEngine.CoreSocialInquiry or nil
-    if coreInq and type(coreInq.BuildFollowUpChoices) == "function" then
-        local peerChoices = coreInq.BuildFollowUpChoices(ctx)
-        for i = 1, #peerChoices do
-            local pc = peerChoices[i]
-            if pc.kind ~= "ui_utility" then
-                pc.next = "landing"
-                pc.suppressNextPrompt = true
+    if coreInq and type(coreInq.Register) == "function" then
+        coreInq.Register()
+    end
+    local seenChoiceIDs = {}
+    for i = 1, #choices do
+        if type(choices[i]) == "table" and choices[i].id then
+            seenChoiceIDs[tostring(choices[i].id)] = true
+        end
+    end
+    local spReg = TopicRegistry and TopicRegistry.ShortcutProviders or nil
+    local peerProvider = (type(spReg) == "table" and type(spReg.Get) == "function")
+        and spReg:Get("core.social_inquiry.followups") or nil
+    local peerChoices = (peerProvider and type(peerProvider.matches) == "function"
+        and peerProvider.matches(ctx) and type(peerProvider.collect) == "function")
+        and peerProvider.collect(ctx)
+        or (coreInq and type(coreInq.BuildFollowUpChoices) == "function" and coreInq.BuildFollowUpChoices(ctx))
+        or {}
+    for i = 1, #peerChoices do
+        local pc = peerChoices[i]
+        local pcID = type(pc) == "table" and tostring(pc.id or "") or ""
+        if pcID ~= "" and not seenChoiceIDs[pcID] then
+            seenChoiceIDs[pcID] = true
+            pc.next = "landing"
+            pc.suppressNextPrompt = true
+            if pc.kind ~= "ui_utility" and coreInq and type(coreInq.TryDispatch) == "function" then
                 pc.response = function()
                     local res = coreInq.TryDispatch(ctx, { rawText = pc.utterance or pc.text })
-                    return type(res) == "table" and res.text or ""
+                    if type(res) == "table" then
+                        if res.async == true or res.suppressReply == true then return nil end
+                        return (type(res.text) == "string" and res.text ~= "") and res.text or nil
+                    end
+                    return nil
                 end
-            else
-                pc.next = "landing"
-                pc.suppressNextPrompt = true
             end
             choices[#choices + 1] = pc
         end
