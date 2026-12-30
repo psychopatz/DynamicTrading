@@ -123,6 +123,15 @@ function Haggle.EvaluateLeverage(spec, session)
     if pressure == "surplus" or pressure == "glut" then addFactor("surplus", 8)
     elseif pressure == "shortage" or pressure == "crisis" then addFactor("shortage", -11) end
 
+    -- Ad-special follow-through leverage bonus (+10 when player responded to this trader's live ad)
+    local sc = rawget(DTCommon, "TraderSocialCommerce")
+    if sc and type(sc.GetAdSpecialBonus) == "function" and spec.traderID then
+        local adBonus = sc.GetAdSpecialBonus(spec.traderID, spec.playerKey, spec.now)
+        if adBonus and adBonus > 0 then
+            addFactor("ad_special", adBonus)
+        end
+    end
+
     local tBudget = tonumber(spec.traderBudget)
     local tTarget = tonumber(spec.targetBudget)
     if tBudget ~= nil and tTarget ~= nil and tTarget > 0 then

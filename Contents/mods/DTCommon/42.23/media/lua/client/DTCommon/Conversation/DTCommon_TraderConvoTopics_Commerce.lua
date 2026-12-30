@@ -183,8 +183,10 @@ function M.RequestRadioHold(traderID, rawText, ctx)
             branch = "RADIO_HOLD_IN_PERSON",
         }
     end
+    local wm = type(ctx.workingMemory) == "table" and ctx.workingMemory or nil
+    local multiHold = (wm and type(wm.pendingHoldItems) == "table" and #wm.pendingHoldItems > 0) and wm.pendingHoldItems or nil
     local target = resolveTargetItem(traderID, rawText, ctx)
-    if not target or target.inStock ~= true then
+    if not multiHold and (not target or target.inStock ~= true) then
         local what = (target and target.displayName) or "that"
         return {
             text = "Don't have " .. tostring(what) .. " in my pack to hold right now - want me to keep an eye out for it on my next stop?",
@@ -199,7 +201,24 @@ function M.RequestRadioHold(traderID, rawText, ctx)
         local line = selectHoldSourceLine("hold_denied", ctx, nil, "Not holding stock for somebody I don't trust.", tostring(traderID) .. ":hold_deny")
         return { text = line, branch = "RADIO_HOLD_DENIED" }
     end
-    local holdItems = { { fullType = target.fullType, displayName = target.displayName, qty = target.qty } }
+    local holdItems
+    local itemLabel
+    if multiHold and (not target or target.inStock ~= true or string.find(string.lower(tostring(rawText or "")), "those", 1, true) ~= nil) then
+        holdItems = {}
+        local names = {}
+        for i = 1, math.min(3, #multiHold) do
+            local h = multiHold[i]
+            if type(h) == "table" and h.fullType then
+                holdItems[#holdItems + 1] = { fullType = h.fullType, displayName = h.displayName or h.fullType, qty = math.max(1, tonumber(h.qty) or 1) }
+                names[#names + 1] = tostring(h.displayName or h.fullType)
+            end
+        end
+        itemLabel = table.concat(names, " and ")
+        wm.pendingHoldItems = nil
+    else
+        holdItems = { { fullType = target.fullType, displayName = target.displayName, qty = target.qty } }
+        itemLabel = target.displayName
+    end
     local dtClient = DTCommon and DTCommon.Client or nil
     if dtClient and type(dtClient.ReserveRendezvousItems) == "function" then
         pcall(dtClient.ReserveRendezvousItems, traderID, holdItems, { triggerRendezvous = true })
@@ -215,8 +234,8 @@ function M.RequestRadioHold(traderID, rawText, ctx)
             })
         end
     end
-    local line = selectHoldSourceLine("hold_accepted", ctx, { ["market.item"] = target.displayName },
-        "Alright, I'll set " .. target.displayName .. " aside while I check my route and head your way.", tostring(traderID) .. ":hold_ok")
+    local line = selectHoldSourceLine("hold_accepted", ctx, { ["market.item"] = itemLabel },
+        "Alright, I'll set " .. itemLabel .. " aside while I check my route and head your way.", tostring(traderID) .. ":hold_ok")
     return {
         text = line,
         branch = "RADIO_HOLD_ACCEPTED",

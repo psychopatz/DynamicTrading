@@ -345,4 +345,126 @@ return function(TopicRegistry)
                 or "Tell me what gear you want me to keep an eye out for."
         end,
     })
+
+    TopicRegistry.Register({
+        id = "dt.referral_vouch",
+        owner = OWNER,
+        intent = "INFORM",
+        speechAct = "INFORM",
+        topic = "referral_vouch",
+        factClass = "referral_vouch",
+        branch = "REFERRAL_VOUCH_ACCEPTED",
+        priority = P.DOMAIN + 6,
+        keywords = { "sent", "referred", "vouched", "told" },
+        utterances = {
+            "Zoe sent me",
+            "Beatrice sent me",
+            "Referred by Zoe Villa",
+            "Zoe told me to find you",
+        },
+        prefixUtterances = {
+            "Referred by",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx, ir)
+            local sc = rawget(DTCommon, "TraderSocialCommerce")
+                or (pcall(require, "DTCommon/DTCommon_TraderSocialCommerce") and DTCommon.TraderSocialCommerce)
+            if sc and type(sc.RedeemReferralVouch) == "function" then
+                return sc.RedeemReferralVouch(ctx.traderID, ir and ir.rawText, ctx)
+            end
+            return "Always good to meet folks through another caravan."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.ad_response",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "ad_response",
+        factClass = "ad_response",
+        branch = "AD_RESPONSE_ACKNOWLEDGED",
+        priority = P.DOMAIN + 5,
+        keywords = { "broadcast", "ad", "radio", "clearance" },
+        utterances = {
+            "I heard your broadcast",
+            "Saw your radio ad",
+            "Calling about your broadcast",
+            "Still got that ad special?",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx)
+            local sc = rawget(DTCommon, "TraderSocialCommerce")
+                or (pcall(require, "DTCommon/DTCommon_TraderSocialCommerce") and DTCommon.TraderSocialCommerce)
+            local adv = rawget(DTCommon, "TraderAdvertiser")
+                or (pcall(require, "DTCommon/DTCommon_TraderAdvertiser") and DTCommon.TraderAdvertiser)
+            local pitch = adv and type(adv.BuildAdPitch) == "function" and adv.BuildAdPitch(ctx.traderID, nil, { context = ctx }) or nil
+            if sc and type(sc.RecordAdResponse) == "function" then
+                sc.RecordAdResponse(ctx.traderID, ctx.playerKey or "player:local", pitch and pitch.featuredItems or nil)
+            end
+            if type(pitch) == "table" and type(pitch.itemsText) == "string" and pitch.itemsText ~= "" then
+                return {
+                    text = "Glad the signal carried - I'll knock a little extra off for folks answering my broadcast. Still got " .. pitch.itemsText .. " on the table.",
+                    branch = "AD_RESPONSE_ACKNOWLEDGED",
+                    itemMeta = pitch.featuredItem,
+                }
+            end
+            return {
+                text = "Glad the signal reached you - answering the broadcast earns you a better shake at the counter today.",
+                branch = "AD_RESPONSE_ACKNOWLEDGED",
+            }
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.want_ad",
+        owner = OWNER,
+        intent = "REQUEST",
+        speechAct = "REQUEST",
+        topic = "want_ad",
+        factClass = "want_ad",
+        branch = "PLAYER_WANT_AD_POSTED",
+        priority = P.DOMAIN + 5,
+        keywords = { "want", "ad", "broadcast", "post", "paying" },
+        utterances = {
+            "Broadcast want ad for a sledgehammer",
+            "Post a want ad for shotgun shells",
+            "Put out a want ad paying $150 for a generator magazine",
+        },
+        prefixUtterances = {
+            "Broadcast want ad",
+            "Post a want ad",
+            "Put out a want ad",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx, ir)
+            local sc = rawget(DTCommon, "TraderSocialCommerce")
+                or (pcall(require, "DTCommon/DTCommon_TraderSocialCommerce") and DTCommon.TraderSocialCommerce)
+            if sc and type(sc.PostPlayerWantAd) == "function" then
+                local res = sc.PostPlayerWantAd(ctx.playerKey or "player:local", ir and ir.rawText or "", nil, { excludeTraderID = ctx.traderID })
+                if res and res.matchedTraderID == tostring(ctx.traderID or "") and res.matchedItem then
+                    return {
+                        text = string.format("No need to broadcast over the band - I've actually got %s right here in my own pack!", res.matchedItem.displayName),
+                        branch = "PLAYER_WANT_AD_SELF_STOCK",
+                        wantAdResult = res,
+                    }
+                elseif res and res.matchedTraderName and res.matchedItem then
+                    return {
+                        text = string.format("Put your want ad out on the highway band (%s) - looks like %s just flagged that they're hauling %s and should ring your walkie shortly.",
+                            res.summary, res.matchedTraderName, res.matchedItem.displayName),
+                        branch = "PLAYER_WANT_AD_MATCHED",
+                        wantAdResult = res,
+                    }
+                end
+                return {
+                    text = "Put your want ad out on the highway band (" .. tostring(res and res.summary or "wanted") .. ") - any passing caravan carrying it will hail your frequency.",
+                    branch = "PLAYER_WANT_AD_POSTED",
+                    wantAdResult = res,
+                }
+            end
+            return "Put the word out on the highway band."
+        end,
+    })
 end

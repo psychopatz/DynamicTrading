@@ -60,6 +60,12 @@ local STOP_WORDS = {
     ["even"] = true, ["bag"] = true, ["pack"] = true, ["worth"] = true, ["difference"] = true,
     ["besides"] = true, ["except"] = true, ["other"] = true, ["than"] = true, ["not"] = true,
     ["many"] = true, ["and"] = true, ["or"] = true, ["else"] = true,
+    ["ill"] = true, ["ll"] = true, ["whats"] = true, ["give"] = true,
+    ["two"] = true, ["three"] = true, ["four"] = true, ["five"] = true, ["six"] = true,
+    ["couple"] = true, ["few"] = true, ["pair"] = true, ["dozen"] = true,
+    ["fresh"] = true, ["still"] = true, ["condition"] = true, ["beat"] = true,
+    ["worn"] = true, ["spoiled"] = true, ["shape"] = true, ["rig"] = true,
+    ["broadcast"] = true, ["post"] = true, ["put"] = true, ["ad"] = true,
 }
 
 function Match.DetectUrgentNeed(rawText)
@@ -126,19 +132,36 @@ function Match.SplitConjunctionQueries(rawText)
     then
         return { s }
     end
-    local pos, endPos = string.find(lower, "%s+and%s+")
-    if pos then
-        local left = string.sub(s, 1, pos - 1)
-        local right = string.sub(s, endPos + 1)
-        local _, lw = Match.ExtractSubject(left)
-        local _, rw = Match.ExtractSubject(right)
-        if #lw >= 1 and #rw >= 1 then return { left, right } end
+    -- Support natural 2..4 item shopping lists: "got bandages, nails, and a hammer?" or "got pies and shovels?"
+    local normalized = string.gsub(s, ",%s*[Aa][Nn][Dd]%s+", " | ")
+    normalized = string.gsub(normalized, "%s+[Aa][Nn][Dd]%s+", " | ")
+    normalized = string.gsub(normalized, ",%s+", " | ")
+    if string.find(normalized, " | ", 1, true) then
+        local out = {}
+        local startIdx = 1
+        while #out < 4 do
+            local p1, p2 = string.find(normalized, " | ", startIdx, true)
+            local part = p1 and string.sub(normalized, startIdx, p1 - 1) or string.sub(normalized, startIdx)
+            part = part:gsub("^%s+", ""):gsub("%s+$", "")
+            local _, pw = Match.ExtractSubject(part)
+            if #pw >= 1 then out[#out + 1] = part end
+            if not p1 then break end
+            startIdx = p2 + 1
+        end
+        if #out >= 2 then return out end
     end
     return { s }
 end
 
+local WORD_NUMBERS = {
+    ["one"] = 1, ["two"] = 2, ["couple"] = 2, ["pair"] = 2, ["three"] = 3,
+    ["four"] = 4, ["five"] = 5, ["six"] = 6, ["seven"] = 7, ["eight"] = 8,
+    ["nine"] = 9, ["ten"] = 10, ["dozen"] = 12,
+}
+
 function Match.ExtractSubject(rawText)
     local lower = string.lower(tostring(rawText or ""))
+    lower = lower:gsub("'", "")
     lower = lower:gsub("[^%w%s%-]", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
     if lower == "" then return nil, {}, nil, false end
     local wantAll = string.find(" " .. lower .. " ", " all ", 1, true) ~= nil
@@ -153,6 +176,8 @@ function Match.ExtractSubject(rawText)
     for w in string.gmatch(lower, "[%w%-]+") do
         if string.match(w, "^%d+$") then
             qty = qty or tonumber(w)
+        elseif WORD_NUMBERS[w] then
+            qty = qty or WORD_NUMBERS[w]
         elseif #w >= 2 and not STOP_WORDS[w] then
             words[#words + 1] = w
         end
@@ -241,13 +266,13 @@ function Match.ResolveCommerceSlot(words, rawText)
         local bestSlot, bestDist = nil, 99
         for wi = 1, #words do
             local w = words[wi]
-            if #w >= 4 then
-                local maxD = (#w >= 6) and 2 or 1
+            if #w >= 5 then
+                local w2 = string.sub(w, 1, 2)
                 for ai = 1, #slots.ALL_ALIASES do
                     local a = slots.ALL_ALIASES[ai]
-                    if not string.find(a, " ", 1, true) and math.abs(#a - #w) <= maxD then
-                        local d = ItemMatcher.EditDistance(w, a, maxD)
-                        if d <= maxD and d < bestDist then
+                    if not string.find(a, " ", 1, true) and string.sub(a, 1, 2) == w2 and math.abs(#a - #w) <= 1 then
+                        local d = ItemMatcher.EditDistance(w, a, 1)
+                        if d <= 1 and d < bestDist then
                             bestDist = d
                             bestSlot = slots.BY_ALIAS[a]
                         end

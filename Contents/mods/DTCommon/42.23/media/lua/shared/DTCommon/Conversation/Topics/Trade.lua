@@ -309,6 +309,8 @@ return function(TopicRegistry)
             "Got any meds or ammo?",
             "Got any supplies?",
             "Got any food or water?",
+            "Got bandages, nails, and a hammer?",
+            "Got pies, hand shovels, and a sledgehammer?",
             "Got any gear?",
             "What do you have for sale?",
             "What food do you have",
@@ -329,6 +331,7 @@ return function(TopicRegistry)
             "Have any",
             "Got any",
             "Got some",
+            "Got ",
             "Do you sell",
             "Are you selling",
             "You selling",
@@ -607,5 +610,97 @@ return function(TopicRegistry)
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
         handler = handleHaggle,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.quick_trade_request",
+        owner = OWNER,
+        intent = "REQUEST",
+        speechAct = "REQUEST",
+        topic = "quick_trade_request",
+        factClass = "quick_trade_request",
+        branch = "QUICK_TRADE_QUOTE_CONFIRM",
+        priority = P.DOMAIN + 7,
+        keywords = { "take", "buy", "grab", "give", "sell", "all" },
+        utterances = {
+            "I'll take two pies",
+            "Give me all 5 pies",
+            "I'll buy 3 bandages",
+            "Grab me two of those",
+            "Sell you my 3 cans of beans",
+            "I'll take a couple of pies",
+        },
+        prefixUtterances = {
+            "I'll take",
+            "Ill take",
+            "Give me all",
+            "I'll buy",
+            "Buy me",
+            "Sell you my",
+            "Sell my",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx, ir)
+            local qa = stockQA()
+            if qa and type(qa.RequestQuickTrade) == "function" then
+                return qa.RequestQuickTrade(ctx.traderID, ir and ir.rawText, ctx)
+            end
+            return "Open trade and we'll square up on the counter."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.quick_trade_confirm",
+        owner = OWNER,
+        intent = "REQUEST",
+        speechAct = "REQUEST",
+        topic = "quick_trade_confirm",
+        branch = "QUICK_TRADE_CONFIRMED",
+        priority = P.OVERRIDE + 1,
+        suggest = false,
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx, ir)
+            local qa = stockQA()
+            if qa and type(qa.ConfirmQuickTrade) == "function" then
+                return qa.ConfirmQuickTrade(ctx.traderID, ctx, ir and ir.confirmQuickTrade == true)
+            end
+            return "Nothing pending on the counter right now."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.item_condition_check",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "item_condition_check",
+        factClass = "item_condition_check",
+        branch = "CONDITION_PRISTINE",
+        priority = P.DOMAIN + 6,
+        keywords = { "fresh", "spoiled", "condition", "worn", "beat", "cooler", "shape" },
+        utterances = {
+            "Are those pies still fresh?",
+            "How beat up is that axe?",
+            "What's the condition on that shotgun?",
+            "Is your food still fresh?",
+            "Do you have a cooler on your rig?",
+            "Got cold storage for perishables?",
+        },
+        prefixUtterances = {
+            "Are those",
+            "How beat up",
+            "What's the condition",
+            "Is that",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx, ir)
+            local qa = stockQA()
+            if qa and type(qa.InspectConditionOrFreshness) == "function" then
+                return qa.InspectConditionOrFreshness(ctx.traderID, ir and ir.rawText, ctx)
+            end
+            return "Everything in my pack is checked before I haul it."
+        end,
     })
 end

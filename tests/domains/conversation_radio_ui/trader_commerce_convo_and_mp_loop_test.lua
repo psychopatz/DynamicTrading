@@ -462,6 +462,63 @@ T.suite("conversation_radio_ui.trader_commerce_convo_and_mp_loop", function()
         DTCommon.Client.StockSummaries = prevSums
         DTCommon.Client = prevClient
     end)
+
+    T.test("living_world_quick_trade_condition_referrals_ad_special_and_want_ad", function()
+        setupPaths()
+        local StockQA = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA"
+        local SocialCommerce = require "DTCommon/DTCommon_TraderSocialCommerce"
+        local Haggle = require "DTCommon/DTCommon_HaggleService"
+        local WM = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory"
+        SocialCommerce.ResetForTests()
+
+        -- 1. Multi-unit quick trade request + YES_NO confirm + 3-item shopping list + condition Q&A
+        local prevClient = DTCommon.Client
+        DTCommon.Client = DTCommon.Client or {}
+        local prevSums = DTCommon.Client.StockSummaries
+        DTCommon.Client.StockSummaries = {
+            tr_lw_1 = {
+                items = {
+                    { fullType = "Base.Pie", name = "Pie", qty = 5, unitPrice = 17, category = "Food", subcategory = "Perishable", primary = "FoodPerishableMeat" },
+                    { fullType = "Base.HandShovel", name = "Hand Shovel", qty = 3, unitPrice = 78, category = "Tool", subcategory = "Gardening", primary = "ToolGardening" },
+                },
+            },
+        }
+        local wm = WM.New()
+        local ctx = { isTrader = true, traderID = "tr_lw_1", conversationMode = "in_person", workingMemory = wm }
+        local qtReq = StockQA.RequestQuickTrade("tr_lw_1", "I'll take two pies", ctx)
+        T.equal(qtReq.branch, "QUICK_TRADE_QUOTE_CONFIRM", "spoken multi-unit buy quotes batch and asks confirmation")
+        T.truthy(wm.pendingQuickTrade and wm.pendingQuickTrade.qty == 2 and wm.pendingQuickTrade.totalPrice == 34, "pendingQuickTrade holds 2 Pies @ $34")
+        local qtConf = StockQA.ConfirmQuickTrade("tr_lw_1", ctx, true)
+        T.equal(qtConf.branch, "QUICK_TRADE_CONFIRMED", "confirming executes quick trade")
+        T.truthy(wm.confirmedQuickTrade and wm.confirmedQuickTrade.qty == 2, "confirmedQuickTrade populated on WM")
+
+        local condRes = StockQA.InspectConditionOrFreshness("tr_lw_1", "are those pies still fresh?", ctx)
+        T.equal(condRes.branch, "CONDITION_NO_COOLER", "perishable check reflects coldStorage=false")
+
+        local listTxt, _, listChips = StockQA.AnswerStockQuery("tr_lw_1", "got pies, hand shovels, and a sledgehammer?", { isTrader = true, traderID = "tr_lw_1", conversationMode = "radio", workingMemory = wm })
+        T.truthy(string.find(listTxt, "Pies", 1, true) and string.find(listTxt, "Hand Shovels", 1, true) and string.find(listTxt, "sledgehammer", 1, true),
+            "3-item shopping list reports available + missing items: " .. tostring(listTxt))
+        T.truthy(wm.pendingHoldItems and #wm.pendingHoldItems == 2, "shopping list queues both available items for multi-item hold")
+        T.truthy(listChips and listChips[1] and string.find(listChips[1].label, "Hold available (2)", 1, true), "radio shopping list surfaces Hold available (2) chip")
+
+        -- 2. Named trader referral vouch + one-time +5 approval + ad-special leverage bonus
+        SocialCommerce.RecordVouch("tr_zoe", "Zoe Villa", "tr_marcy", "player:alice")
+        local rel = { approval = 0 }
+        local vRes = SocialCommerce.RedeemReferralVouch("tr_marcy", "Zoe sent me", { playerKey = "player:alice", relationship = rel })
+        T.equal(vRes.branch, "REFERRAL_VOUCH_ACCEPTED", "recorded vouch accepted")
+        T.equal(rel.approval, 5, "vouch grants +5 approval")
+        local vDup = SocialCommerce.RedeemReferralVouch("tr_marcy", "Zoe sent me", { playerKey = "player:alice", relationship = rel })
+        T.equal(vDup.branch, "REFERRAL_VOUCH_ALREADY_USED", "duplicate vouch does not stack approval")
+        T.equal(rel.approval, 5, "approval remains +5 on repeat")
+
+        SocialCommerce.RecordAdResponse("tr_lw_1", "player:alice", { "Base.Pie" }, 10)
+        local lev = Haggle.EvaluateLeverage({ traderID = "tr_lw_1", playerKey = "player:alice", now = 11, buyTotal = 40, sellTotal = 0 }, {})
+        T.truthy(lev.bonus >= 10, "active ad-special grants +10 haggle leverage bonus (got " .. tostring(lev.bonus) .. ")")
+
+        SocialCommerce.ResetForTests()
+        DTCommon.Client.StockSummaries = prevSums
+        DTCommon.Client = prevClient
+    end)
 end)
 
 T.finish()

@@ -134,6 +134,8 @@ class TradingSandboxGUI:
         style.map("TButton", background=[("active", HOVER)])
         style.configure("Chip.TButton", background=INPUT_BG, foreground=MUTED, borderwidth=1, padding=(6, 2), font=("Sans", 8, "bold"))
         style.map("Chip.TButton", background=[("active", HOVER)])
+        style.configure("StockChip.TButton", background="#102418", foreground="#86efac", borderwidth=1, padding=(6, 2), font=("Sans", 8, "bold"))
+        style.map("StockChip.TButton", background=[("active", "#183825")])
         style.configure("ChipActive.TButton", background=ACCENT, foreground="#0b1017", borderwidth=1, padding=(6, 2), font=("Sans", 8, "bold"))
         style.configure("Accent.TButton", background=ACCENT, foreground="#0b1017", font=("Sans", 9, "bold"), padding=(9, 4))
         style.map("Accent.TButton", background=[("active", "#79b8ff")])
@@ -1251,12 +1253,16 @@ class TradingSandboxGUI:
             r, c = divmod(idx, 3)
             self.ac_frame.columnconfigure(c, weight=1)
             has_icon = bool(it.get("iconFullType") or it.get("fullType"))
+            is_stock = str(it.get("kind") or "") == "npc_inventory"
             title = str(it.get("title") or it.get("label") or "")
+            if is_stock and it.get("price") and not ("$" in title):
+                qty_s = f" (x{int(it['qty'])})" if it.get("qty") else ""
+                title = f"{title} ${int(round(float(it['price'])))}{qty_s}"
             if it.get("isModded") and it.get("sourceModId"):
                 title = f"{title} [{it['sourceModId']}]"
             btn_kwargs: dict[str, Any] = {
                 "text": title,
-                "style": "Chip.TButton",
+                "style": "StockChip.TButton" if is_stock else "Chip.TButton",
                 "command": lambda x=it: self._apply_ac_item(x),
             }
             if has_icon:

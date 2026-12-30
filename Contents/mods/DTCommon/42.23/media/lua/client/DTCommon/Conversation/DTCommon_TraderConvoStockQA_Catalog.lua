@@ -158,20 +158,22 @@ local function resolveLiveBuyPrice(ft, itemRec, fact, stockMod, gateway, pCtx)
     local base = (type(fact) == "table" and tonumber(fact.price))
         or (gateway and type(gateway.GetPrice) == "function" and tonumber(gateway.GetPrice(ft)))
         or nil
+    local recFactor = 1.0
+    if stockMod and type(stockMod.ComputeRecordFactor) == "function" and type(itemRec) == "table" then
+        local okF, rf = pcall(stockMod.ComputeRecordFactor, itemRec)
+        if okF and tonumber(rf) and tonumber(rf) > 0 then recFactor = tonumber(rf) end
+    end
     if stockMod and type(stockMod.Quote) == "function" and type(pCtx) == "table" then
         local okQ, q = pcall(stockMod.Quote, ft, DTCommon.OP_BUY or "BUY", nil, pCtx)
         if okQ and type(q) == "table" and q.ok and tonumber(q.unitPrice) then
             local price = tonumber(q.unitPrice)
-            if type(stockMod.ComputeRecordFactor) == "function" and type(itemRec) == "table" then
-                local okF, rf = pcall(stockMod.ComputeRecordFactor, itemRec)
-                if okF and tonumber(rf) and tonumber(rf) ~= 1.0 then
-                    price = math.max(1, math.floor((price * tonumber(rf)) + 0.5))
-                end
+            if recFactor ~= 1.0 then
+                price = math.max(1, math.floor((price * recFactor) + 0.5))
             end
-            return math.max(1, math.floor(price + 0.5))
+            return math.max(1, math.floor(price + 0.5)), recFactor
         end
     end
-    return base and math.max(1, math.floor(base + 0.5)) or nil
+    return base and math.max(1, math.floor(base + 0.5)) or nil, recFactor
 end
 
 local function isFactPerishable(fact)
@@ -213,7 +215,7 @@ function Catalog.CollectStockRows(traderID, context)
                     local fact = gateway and type(gateway.Get) == "function" and gateway.Get(ft) or nil
                     local rawDisp = (gateway and type(gateway.GetDisplayName) == "function")
                         and gateway.GetDisplayName(ft) or string.gsub(ft, "^[^%.]+%.", "")
-                    local livePrice = resolveLiveBuyPrice(ft, itemRec, fact, stockMod, gateway, pCtx)
+                    local livePrice, recFactor = resolveLiveBuyPrice(ft, itemRec, fact, stockMod, gateway, pCtx)
                     rows[#rows + 1] = {
                         fullType = tostring(ft),
                         name = Catalog.HumanizeItemName(rawDisp, ft),
@@ -223,6 +225,7 @@ function Catalog.CollectStockRows(traderID, context)
                         primary = type(fact) == "table" and fact.primary or nil,
                         tags = type(fact) == "table" and (fact.expandedTags or fact.tags) or nil,
                         isPerishable = isFactPerishable(fact),
+                        recordFactor = recFactor,
                         unitPrice = livePrice,
                     }
                 end

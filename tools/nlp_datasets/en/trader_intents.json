@@ -41,7 +41,9 @@
         "do you have containers",
         "got any liquids",
         "got any fishing gear",
-        "got any misc stuff"
+        "got any misc stuff",
+        "got bandages nails and a hammer",
+        "got pies hand shovels and a sledgehammer"
       ]
     },
     {
@@ -468,6 +470,73 @@
         "what else is in your pack",
         "got anything else for sale",
         "show other options"
+      ]
+    },
+    {
+      "id": "dt_quick_trade_request",
+      "intent": "REQUEST",
+      "speechAct": "REQUEST",
+      "topic": "quick_trade_request",
+      "examples": [
+        "ill take two pies",
+        "give me all 5 pies",
+        "ill buy 3 bandages",
+        "grab me two of those",
+        "sell you my 3 cans of beans",
+        "ill take a couple of pies"
+      ]
+    },
+    {
+      "id": "dt_item_condition_check",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "topic": "item_condition_check",
+      "examples": [
+        "are those pies still fresh",
+        "how beat up is that axe",
+        "whats the condition on that shotgun",
+        "is your food still fresh",
+        "do you have a cooler on your rig",
+        "got cold storage for perishables",
+        "how worn is that crowbar"
+      ]
+    },
+    {
+      "id": "dt_referral_vouch",
+      "intent": "INFORM",
+      "speechAct": "INFORM",
+      "topic": "referral_vouch",
+      "examples": [
+        "zoe sent me",
+        "beatrice sent me",
+        "referred by zoe villa",
+        "zoe told me to find you",
+        "marcy vouched for me"
+      ]
+    },
+    {
+      "id": "dt_ad_response",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "topic": "ad_response",
+      "examples": [
+        "i heard your broadcast",
+        "saw your radio ad",
+        "calling about your broadcast",
+        "still got that ad special",
+        "heard your ad on the radio"
+      ]
+    },
+    {
+      "id": "dt_want_ad",
+      "intent": "REQUEST",
+      "speechAct": "REQUEST",
+      "topic": "want_ad",
+      "examples": [
+        "broadcast want ad for a sledgehammer",
+        "post a want ad for shotgun shells",
+        "put out a want ad paying 150 for a generator magazine",
+        "post a want ad looking for bandages"
       ]
     }
   ]

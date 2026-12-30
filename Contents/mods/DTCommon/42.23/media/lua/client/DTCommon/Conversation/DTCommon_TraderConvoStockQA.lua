@@ -13,6 +13,7 @@ local Buying = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Buying
 local Commerce = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Commerce"
 local Recommend = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Recommend"
 local ListNav = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_ListNav"
+local QuickTrade = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_QuickTrade"
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 local SurfaceLexicon = require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
 local WM = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory"
@@ -28,6 +29,9 @@ StockQA.ScanArbitrageIntel = Commerce.ScanArbitrageIntel
 StockQA.EvaluateFinancesAndCapacity = Commerce.EvaluateFinancesAndCapacity
 StockQA.DescribeCrewExpertise = Commerce.DescribeCrewExpertise
 StockQA.RankAlternatives = Recommend.RankAlternatives
+StockQA.RequestQuickTrade = QuickTrade.HandleRequest
+StockQA.ConfirmQuickTrade = QuickTrade.HandleConfirm
+StockQA.InspectConditionOrFreshness = QuickTrade.InspectConditionOrFreshness
 
 local function isRadioMode(ctx)
     if type(ctx) ~= "table" then return false end
@@ -253,7 +257,7 @@ local function answerSingleStockClause(traderID, queryText, context)
         local what = (slot and slot.label) or subject or "that"
         local refCat = (slot and slot.cat) or fallbackCat
         local refTag = slot and slot.tag or nil
-        local referral = Buying.BuildRealReferral(refCat, refTag, rec and rec.sp or nil)
+        local referral = Buying.BuildRealReferral(refCat, refTag, rec and rec.sp or nil, context)
         local ranked = Recommend.RankAlternatives({
             category = refCat,
             subcategory = sampleEntry and sampleEntry.subcategory or nil,
@@ -334,14 +338,7 @@ function StockQA.AnswerStockQuery(traderID, queryText, context)
     if #clauses <= 1 then
         return answerSingleStockClause(traderID, queryText, context)
     end
-    local parts, firstMeta, firstChips = {}, nil, nil
-    for i = 1, math.min(2, #clauses) do
-        local text, meta, chips = answerSingleStockClause(traderID, clauses[i], context)
-        if type(text) == "string" and text ~= "" then parts[#parts + 1] = text end
-        if not firstMeta and meta then firstMeta = meta end
-        if not firstChips and chips then firstChips = chips end
-    end
-    return table.concat(parts, " "), firstMeta, firstChips
+    return QuickTrade.AnswerShoppingList(traderID, clauses, context, answerSingleStockClause)
 end
 
 require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Hooks"

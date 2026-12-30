@@ -61,14 +61,17 @@ function Policy.ResponseFor(traderID, ir, context)
     if wm and rawText ~= "" and type(WorkingMemory.PreResolve) == "function" then
         local pre = WorkingMemory.PreResolve(wm, rawText, hydratedCtx)
         if type(pre) == "table" and type(pre.topic) == "string" and pre.topic ~= "" then
+            local isReq = (pre.topic == "radio_hold" or pre.topic == "sourcing_request"
+                or pre.topic == "quick_trade_request" or pre.topic == "quick_trade_confirm")
             effectiveIR = {
                 rawText = pre.rewrittenText or rawText,
-                intent = (pre.topic == "radio_hold" or pre.topic == "sourcing_request") and "REQUEST" or "QUESTION",
-                speechAct = (pre.topic == "radio_hold" or pre.topic == "sourcing_request") and "REQUEST" or "QUESTION",
+                intent = isReq and "REQUEST" or "QUESTION",
+                speechAct = isReq and "REQUEST" or "QUESTION",
                 topic = pre.topic,
                 confidence = 0.90,
                 listRefine = pre.refine,
                 declineRecommend = pre.declineRecommend == true,
+                confirmQuickTrade = pre.confirmQuickTrade,
                 pickedItem = pre.pickedItem,
                 listKind = pre.listKind,
             }

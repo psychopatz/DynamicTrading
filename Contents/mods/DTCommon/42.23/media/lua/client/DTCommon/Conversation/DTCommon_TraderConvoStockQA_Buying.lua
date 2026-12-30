@@ -15,7 +15,15 @@ local function writeTradeFocus(ctx, meta, cat)
     end
 end
 
-function Buying.BuildRealReferral(categoryName, tagName, excludeArchID)
+function Buying.BuildRealReferral(categoryName, tagName, excludeArchID, context)
+    local sc = rawget(DTCommon, "TraderSocialCommerce")
+        or (pcall(require, "DTCommon/DTCommon_TraderSocialCommerce") and DTCommon.TraderSocialCommerce)
+    if sc and type(sc.FindLiveTraderReferral) == "function" and type(context) == "table" then
+        local liveLine = sc.FindLiveTraderReferral(categoryName, tagName, context.traderID, excludeArchID, context)
+        if type(liveLine) == "string" and liveLine ~= "" then
+            return liveLine
+        end
+    end
     local archReg = rawget(DTCommon, "TraderArchetypes")
     local specialistLabel = nil
     if archReg and type(archReg.List) == "function" then

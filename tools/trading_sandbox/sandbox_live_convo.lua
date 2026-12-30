@@ -706,11 +706,11 @@ function M.Say(traderID, rawText)
     local ctx, _, standInfo = buildLiveContext(traderID, rec, session)
     local lower = string.lower(text)
 
-    -- Quick spoken barter accept in-person ("I'll take one", "buy it", "deal")
-    if ctx.channel == "in_person" and ctx.role ~= "guard" and not ctx.isTradeLockedOut
+    -- Quick 1-unit spoken barter accept in-person ONLY when no multi-unit pendingQuickTrade QUD is active
+    local hasPendingQT = session.workingMemory and type(session.workingMemory.pendingQuickTrade) == "table"
+    if not hasPendingQT and ctx.channel == "in_person" and ctx.role ~= "guard" and not ctx.isTradeLockedOut
         and type(session.lastDiscussedItem) == "table" and session.lastDiscussedItem.fullType
-        and (string.find(lower, "i'll take", 1, true) or string.find(lower, "ill take", 1, true)
-            or string.find(lower, "buy one", 1, true) or string.find(lower, "buy it", 1, true) or lower == "deal")
+        and (lower == "i'll take one" or lower == "ill take one" or lower == "buy one" or lower == "buy it")
     then
         local qt = executeQuickTrade(traderID, rec, session, session.lastDiscussedItem, t0, text)
         if qt then return qt end
@@ -764,6 +764,31 @@ function M.Say(traderID, rawText)
                 }
                 refreshedState = _stateGetter and _stateGetter(traderID) or nil
             end
+        end
+    end
+
+    -- Execute confirmed multi-unit quick-trade order via real TradeExecutor when QUICK_TRADE_CONFIRMED fires
+    local qtOrder = (session.workingMemory and session.workingMemory.confirmedQuickTrade)
+        or (dec and dec.response and dec.response.quickTradeOrder)
+        or (dec and dec.quickTradeOrder) or nil
+    if session.workingMemory then session.workingMemory.confirmedQuickTrade = nil end
+    if type(qtOrder) == "table" and qtOrder.fullType and _tradeExecutor then
+        local qCount = math.max(1, math.floor(tonumber(qtOrder.qty) or 1))
+        local buyArr = qtOrder.side == "buy" and { { fullType = qtOrder.fullType, quantity = qCount } } or {}
+        local sellArr = qtOrder.side == "sell" and { { fullType = qtOrder.fullType, quantity = qCount } } or {}
+        local okExec, execRes = pcall(_tradeExecutor, traderID, buyArr, sellArr, false)
+        if okExec and type(execRes) == "table" and execRes.accepted == true then
+            session.lastDiscussedItem = nil
+            session.dynamicChips = {}
+            if session.workingMemory then session.workingMemory.activeItemFocus = nil end
+            traceOut[#traceOut + 1] = {
+                kind = "CONVO",
+                label = "QuickTradeMulti:" .. string.upper(tostring(qtOrder.side)),
+                detail = tostring(qtOrder.fullType) .. " x" .. tostring(qCount) .. " ($" .. tostring(qtOrder.totalPrice or "?") .. ")",
+                ms = 0,
+            }
+        elseif okExec and type(execRes) == "table" and execRes.accepted == false then
+            respText = "Hold on - couldn't ring that up (" .. tostring(execRes.reason or "check cash/pack room") .. ")."
         end
     end
 
@@ -1043,6 +1068,11 @@ function M.AnswerRadioAd(traderID)
                 topic = string.find(tostring(rc.id or ""), "hold", 1, true) and "radio_hold" or "item_price_check",
             }
         end
+    end
+    local sc = rawget(DTCommon, "TraderSocialCommerce")
+        or (pcall(require, "DTCommon/DTCommon_TraderSocialCommerce") and DTCommon.TraderSocialCommerce)
+    if sc and type(sc.RecordAdResponse) == "function" then
+        sc.RecordAdResponse(traderID, "player:local", pitch.featuredItems)
     end
     if type(pitch.featuredItem) == "table" then
         session.lastDiscussedItem = {
