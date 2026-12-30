@@ -646,9 +646,11 @@ local pncPortraitMod = nil
 local function getPNCPortraitSpec()
     if not pncPortraitResolved then
         pncPortraitResolved = true
-        local okPNC, loaded = pcall(require, "PNC/UI/PNC_ClientPortraitSpec")
-        if okPNC and type(loaded) == "table" and type(loaded.Build) == "function" then
-            pncPortraitMod = loaded
+        if PNC ~= nil then
+            local okPNC, loaded = pcall(require, "PNC/UI/PNC_ClientPortraitSpec")
+            if okPNC and type(loaded) == "table" and type(loaded.Build) == "function" then
+                pncPortraitMod = loaded
+            end
         end
     end
     return pncPortraitMod
