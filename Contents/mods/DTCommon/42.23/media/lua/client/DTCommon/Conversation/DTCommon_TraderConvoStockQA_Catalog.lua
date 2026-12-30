@@ -169,6 +169,8 @@ function Catalog.CollectStockRows(traderID)
                         unitPrice = tonumber(s.unitPrice),
                         category = s.category,
                         subcategory = s.subcategory,
+                        primary = s.primary,
+                        tags = type(s.tags) == "table" and s.tags or nil,
                     }
                 end
             end

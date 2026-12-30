@@ -437,4 +437,16 @@ Dialogue.RegisterOverlay("TL", {
     dt_fin_default = {
         "Sapat pa ang pera at espasyo ko para sa maayos na palitan.",
     },
+    dt_ad_radio_general_default = {
+        "Bukas ang kalakalan malapit sa {ad.place} - may dala akong {ad.items}. Tawag lang kung magpapalitan.",
+    },
+    dt_ad_bark_default = {
+        "Bagong paninda dito: {ad.items} - lapit lang kung gusto mong makipag-trade!",
+    },
+    dt_ad_callback_default = {
+        "Copy - narinig mo ba ang anunsyo ko sa radyo? May dala pa akong {ad.items} ngayon.",
+    },
+    dt_ad_deals_default = {
+        "Pinakamagandang paninda ko ngayon ay {ad.items}.",
+    },
 })

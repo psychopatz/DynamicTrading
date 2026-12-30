@@ -125,6 +125,14 @@ function M.HandleQueryStockSummary(player, args)
                             price = tonumber(q.unitPrice)
                         end
                     end
+                    local compactTags = nil
+                    local srcTags = fact and (fact.expandedTags or fact.tags) or nil
+                    if type(srcTags) == "table" and #srcTags > 0 then
+                        compactTags = {}
+                        for ti = 1, math.min(6, #srcTags) do
+                            compactTags[#compactTags + 1] = tostring(srcTags[ti])
+                        end
+                    end
                     items[#items + 1] = {
                         fullType = tostring(ft),
                         name = tostring(disp),
@@ -132,6 +140,8 @@ function M.HandleQueryStockSummary(player, args)
                         unitPrice = math.max(1, math.floor(price + 0.5)),
                         category = fact and fact.category and tostring(fact.category) or nil,
                         subcategory = fact and fact.subcategory and tostring(fact.subcategory) or nil,
+                        primary = fact and fact.primary and tostring(fact.primary) or nil,
+                        tags = compactTags,
                     }
                 end
             end

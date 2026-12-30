@@ -253,6 +253,65 @@ return function(TopicRegistry)
     })
 
     TopicRegistry.Register({
+        id = "dt.trader_deals",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "trader_deals",
+        factClass = "trader_deals",
+        branch = "TRADER_DEALS_PITCHED",
+        priority = P.DOMAIN + 4,
+        keywords = { "advertising", "specials", "deals", "clearance", "featured" },
+        utterances = {
+            "What are you advertising?",
+            "Got any specials?",
+            "Any deals today?",
+            "What's on special?",
+            "Got anything on clearance?",
+            "What are your best deals?",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx)
+            local adv = rawget(DTCommon, "TraderAdvertiser")
+                or (pcall(require, "DTCommon/DTCommon_TraderAdvertiser") and DTCommon.TraderAdvertiser)
+            if adv and type(adv.BuildAdPitch) == "function" then
+                local pitch = adv.BuildAdPitch(ctx.traderID, nil, { context = ctx })
+                if type(pitch) == "table" and type(pitch.dealsLine) == "string" then
+                    local wm = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.WorkingMemory or nil
+                    if type(pitch.featuredItem) == "table" and wm and type(wm.SetTradeFocus) == "function"
+                        and type(ctx.workingMemory) == "table"
+                    then
+                        wm.SetTradeFocus(ctx.workingMemory, pitch.featuredItem)
+                    end
+                    local isRadio = string.lower(tostring(ctx.conversationMode or ctx.mode or "")) == "radio"
+                    local chips = type(pitch.featuredItem) == "table" and {
+                        isRadio and {
+                            id = "ctx_ad_hold", label = "Hold & Head My Way",
+                            utterance = "Hold " .. tostring(pitch.featuredItem.displayName) .. " and head my way",
+                            topic = "radio_hold", variant = "warning",
+                        } or {
+                            id = "ctx_ad_open", label = "Open Trade",
+                            utterance = "Let's trade.", topic = "trade", variant = "warning",
+                        },
+                    } or nil
+                    return {
+                        text = pitch.dealsLine,
+                        branch = "TRADER_DEALS_PITCHED",
+                        itemMeta = pitch.featuredItem,
+                        chips = chips,
+                    }
+                end
+            end
+            local Topics = DTCommon and DTCommon.TraderConvoTopics or nil
+            if Topics and type(Topics.SummarizeTraderStock) == "function" then
+                local text, meta, chips = Topics.SummarizeTraderStock(ctx.traderID, "what items do you sell?", ctx)
+                return { text = text, branch = "TRADER_DEALS_PITCHED", itemMeta = meta, chips = chips }
+            end
+            return { text = "Got fresh survival supplies on the rack - ask what you're looking for.", branch = "TRADER_DEALS_PITCHED" }
+        end,
+    })
+
+    TopicRegistry.Register({
         id = "dt.sourcing_request",
         owner = OWNER,
         intent = "REQUEST",

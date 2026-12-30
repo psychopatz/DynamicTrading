@@ -161,14 +161,26 @@ function Match.ExtractSubject(rawText)
 end
 
 function Match.FactHasTag(fact, tag)
-    if type(fact) ~= "table" or type(fact.tags) ~= "table" then return false end
-    local bare = string.gsub(tostring(tag or ""), "^Theme%.", "")
-    for i = 1, #fact.tags do
-        local ft = tostring(fact.tags[i])
-        if ft == tag or ft == bare or ft == ("Theme." .. bare)
+    if type(fact) ~= "table" or not tag then return false end
+    local want = tostring(tag)
+    local bare = string.gsub(want, "^Theme%.", "")
+    local function matchesOne(candidate)
+        if not candidate then return false end
+        local ft = tostring(candidate)
+        return ft == want or ft == bare or ft == ("Theme." .. bare)
             or string.gsub(ft, "^Theme%.", "") == bare
-        then
-            return true
+    end
+    if matchesOne(fact.primary) or matchesOne(fact.leaf) or matchesOne(fact.subcategory) then
+        return true
+    end
+    if type(fact.tags) == "table" then
+        for i = 1, #fact.tags do
+            if matchesOne(fact.tags[i]) then return true end
+        end
+    end
+    if type(fact.expandedTags) == "table" then
+        for i = 1, #fact.expandedTags do
+            if matchesOne(fact.expandedTags[i]) then return true end
         end
     end
     return false
@@ -176,9 +188,28 @@ end
 
 function Match.MatchesFilter(fact, filter)
     if type(fact) ~= "table" or type(filter) ~= "table" then return false end
-    if filter.cat and tostring(fact.category or "") ~= filter.cat then return false end
-    if filter.sub and tostring(fact.subcategory or "") ~= filter.sub then return false end
-    if filter.tag and not Match.FactHasTag(fact, filter.tag) then return false end
+    local subHit = filter.sub ~= nil and tostring(fact.subcategory or "") == filter.sub
+    local anyTagHit = false
+    if type(filter.anyTag) == "table" and #filter.anyTag > 0 then
+        for i = 1, #filter.anyTag do
+            if Match.FactHasTag(fact, filter.anyTag[i]) then
+                anyTagHit = true
+                break
+            end
+        end
+        if not anyTagHit and not subHit then return false end
+    end
+    local tagHit = false
+    if filter.tag then
+        if not Match.FactHasTag(fact, filter.tag) then return false end
+        tagHit = true
+    end
+    if filter.cat and not (anyTagHit and tostring(fact.category or "") == "") then
+        if tostring(fact.category or "") ~= filter.cat then return false end
+    end
+    if filter.sub and not (anyTagHit or tagHit or subHit) then
+        return false
+    end
     return true
 end
 
@@ -218,6 +249,23 @@ function Match.ResolveCommerceSlot(words, rawText)
             end
         end
         if bestSlot then return bestSlot end
+    end
+    -- Dynamic fallback against MarketSense root categories (handles modded/raw roots directly)
+    local ROOT_MAP = {
+        weapon = "Weapon", liquid = "Liquid", clothing = "Clothing", container = "Container",
+        food = "Food", tool = "Tool", resource = "Resource", material = "Resource",
+        medical = "Medical", literature = "Literature", building = "Building",
+        electronics = "Electronics", misc = "Misc",
+    }
+    if type(words) == "table" then
+        for i = 1, #words do
+            local w = string.lower(tostring(words[i] or ""))
+            local sing = (#w > 3 and string.sub(w, -1) == "s") and string.sub(w, 1, -2) or w
+            local root = ROOT_MAP[w] or ROOT_MAP[sing]
+            if root then
+                return { id = "root_" .. string.lower(root), label = string.lower(root), cat = root }
+            end
+        end
     end
     return nil
 end

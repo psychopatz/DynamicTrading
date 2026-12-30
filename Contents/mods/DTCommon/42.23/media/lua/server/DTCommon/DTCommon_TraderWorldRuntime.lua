@@ -41,6 +41,11 @@ function Runtime.Tick(force, now, options)
     Runtime.NextTickAt = now + math.max(
         0.1, tonumber(World.INTERVAL_HOURS) or 1)
     Runtime.LastSummary = World.Tick(force, now, options)
+    local adv = rawget(DTCommon, "TraderAdvertiser")
+        or (pcall(require, "DTCommon/DTCommon_TraderAdvertiser") and DTCommon.TraderAdvertiser)
+    if adv and type(adv.Tick) == "function" then
+        pcall(adv.Tick, now)
+    end
     return Runtime.LastSummary
 end
 

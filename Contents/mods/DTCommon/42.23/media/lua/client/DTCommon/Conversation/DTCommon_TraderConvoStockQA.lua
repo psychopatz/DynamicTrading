@@ -77,7 +77,8 @@ local function buildPostAnswerChips(ctx, meta, outOfStockLabel)
                 topic = "price_explain", variant = "quiet",
             }
         end
-    elseif outOfStockLabel and outOfStockLabel ~= "" then
+    end
+    if outOfStockLabel and outOfStockLabel ~= "" and #chips < 2 then
         chips[#chips + 1] = {
             id = "ctx_ask_source", label = "Ask to Source",
             utterance = "Keep an eye out for " .. tostring(outOfStockLabel),
@@ -133,8 +134,11 @@ local function answerSingleStockClause(traderID, queryText, context)
         if shortName ~= "" and not seen[shortName] then
             seen[shortName] = true
             local fact = (gateway and type(gateway.Get) == "function") and gateway.Get(rawType) or nil
-            if not fact and (item.category or item.subcategory) then
-                fact = { category = item.category, subcategory = item.subcategory }
+            if not fact and (item.category or item.subcategory or item.primary or item.tags) then
+                fact = {
+                    category = item.category, subcategory = item.subcategory,
+                    primary = item.primary, tags = item.tags, expandedTags = item.tags,
+                }
             end
             local price = tonumber(item.unitPrice)
                 or (type(fact) == "table" and tonumber(fact.price))
@@ -171,8 +175,19 @@ local function answerSingleStockClause(traderID, queryText, context)
                         end
                     elseif slotHit then
                         exactEntries[#exactEntries + 1] = entry
-                    elseif subject and Match.MatchesSubjectWords(words, rawType, humanName, fact) then
+                    elseif (not slot or (not slot.tag and not slot.anyTag and not slot.sub))
+                        and subject and Match.MatchesSubjectWords(words, rawType, humanName, fact)
+                    then
                         exactEntries[#exactEntries + 1] = entry
+                    elseif slot and (slot.tag or slot.anyTag or slot.sub)
+                        and (type(fact) ~= "table" or (not fact.primary and (type(fact.tags) ~= "table" or #fact.tags == 0) and (type(fact.expandedTags) ~= "table" or #fact.expandedTags == 0)))
+                        and subject and Match.MatchesSubjectWords(words, rawType, humanName, nil)
+                    then
+                        exactEntries[#exactEntries + 1] = entry
+                    elseif slot and slot.cat and (slot.tag or slot.anyTag or slot.sub)
+                        and type(fact) == "table" and tostring(fact.category or "") == slot.cat
+                    then
+                        catEntries[#catEntries + 1] = entry
                     elseif fallbackCat and type(fact) == "table" and tostring(fact.category or "") == fallbackCat then
                         catEntries[#catEntries + 1] = entry
                     end

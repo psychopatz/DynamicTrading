@@ -352,8 +352,12 @@ local function listUnifiedTraders(context, opts)
         local poolMod = rawget(DTCommon, "CaravanPool")
         local wSnap = wealthMod and type(wealthMod.Evaluate) == "function" and wealthMod.Evaluate(record) or nil
         local pSnap = poolMod and type(poolMod.Resolve) == "function" and poolMod.Resolve(record) or nil
+        local advMod = rawget(DTCommon, "TraderAdvertiser")
+        local liveAd = advMod and type(advMod.LatestAds) == "table" and advMod.LatestAds[key] or nil
         local radioSubtitle = nil
-        if wSnap and pSnap then
+        if type(liveAd) == "table" and type(liveAd.headline) == "string" and liveAd.headline ~= "" then
+            radioSubtitle = "AD: " .. liveAd.headline
+        elseif wSnap and pSnap then
             radioSubtitle = "Wealth: " .. tostring(wSnap.bandLabel or "Modest")
                 .. " | Crew (" .. tostring(pSnap.livingCount or 1) .. "): " .. tostring(pSnap.crewSummary or "")
         end
@@ -366,6 +370,8 @@ local function listUnifiedTraders(context, opts)
             npcID = npcID,
             title = title,
             subtitle = radioSubtitle,
+            adHeadline = type(liveAd) == "table" and liveAd.headline or nil,
+            adFeatured = type(liveAd) == "table" and liveAd.featuredItem or nil,
             wealthBandLabel = wSnap and wSnap.bandLabel or nil,
             crewCount = pSnap and pSnap.livingCount or 1,
             crewSummary = pSnap and pSnap.crewSummary or nil,

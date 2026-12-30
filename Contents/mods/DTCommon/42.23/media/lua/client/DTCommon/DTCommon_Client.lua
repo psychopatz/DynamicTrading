@@ -71,6 +71,7 @@ Client.Internal = {
 local Trade = require "DTCommon/DTCommon_Client_Trade"
 local Rendezvous = require "DTCommon/DTCommon_Client_Rendezvous"
 local StockSummary = require "DTCommon/DTCommon_Client_StockSummary"
+local AdvertiserClient = require "DTCommon/DTCommon_TraderAdvertiser_Client"
 
 Client.RequestSnapshot = Trade.RequestSnapshot
 Client.OpenTrader = Trade.OpenTrader
@@ -99,6 +100,7 @@ Client.ReserveRendezvousItems = StockSummary.ReserveRendezvousItems
 Client.HandleReserveItemsResult = StockSummary.HandleReserveItemsResult
 Client.RegisterSourcingRequest = StockSummary.RegisterSourcingRequest
 Client.HandleSourcingRequestResult = StockSummary.HandleSourcingRequestResult
+Client.HandleTraderAdvertBark = AdvertiserClient.HandleTraderAdvertBark
 
 local function onServerCommand(module, command, args)
     if module ~= DTCommon.MOD_ID then return end
@@ -202,6 +204,8 @@ local function onServerCommand(module, command, args)
         Client.HandleReserveItemsResult(args)
     elseif command == "SourcingRequestResult" then
         Client.HandleSourcingRequestResult(args)
+    elseif command == "TraderAdvertBark" then
+        Client.HandleTraderAdvertBark(args)
     end
 end
 

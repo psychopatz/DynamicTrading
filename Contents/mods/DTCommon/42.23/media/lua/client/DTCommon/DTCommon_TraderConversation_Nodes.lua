@@ -534,6 +534,62 @@ function M.ApplyRadioAndCallOverrides(landing, params)
                 return out
             end
         end
+    elseif channel.isRemote and type(options.adBroadcast) == "table" then
+        local ad = options.adBroadcast
+        local itemsTxt = tostring(ad.itemsText or (ad.featuredItem and ad.featuredItem.displayName) or "fresh supplies")
+        local featName = tostring((ad.featuredItem and ad.featuredItem.displayName) or itemsTxt)
+        local okWM, wmMod = pcall(require, "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory")
+        if not okWM or type(wmMod) ~= "table" then
+            wmMod = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU
+                and PsychopatzCore.ConvoEngine.NLU.WorkingMemory or nil
+        end
+        if type(ad.featuredItem) == "table" and wmMod and type(wmMod.SetTradeFocus) == "function"
+            and type(conversationContext) == "table" and type(conversationContext.workingMemory) == "table"
+        then
+            wmMod.SetTradeFocus(conversationContext.workingMemory, ad.featuredItem)
+        end
+        local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
+        local cbLine = (dlg and type(dlg.HasPool) == "function" and dlg.HasPool("dt.trader.advertise"))
+            and dlg.Select("dt.trader.advertise", {
+                topic = "ad_callback",
+                bondClass = type(conversationContext) == "table" and conversationContext.bondClass or nil,
+                isEstranged = type(conversationContext) == "table" and conversationContext.isEstranged == true or false,
+            }, { ["ad.items"] = itemsTxt }, tostring(actorID) .. ":ad_cb")
+            or ("Copy that - caught my broadcast on the band? Still got " .. itemsTxt .. " packed and ready to move.")
+        landing.nodes.landing.npc = cbLine
+        local prevChoices = landing.nodes.landing.choices
+        landing.nodes.landing.choices = function(liveCtx, session)
+            local list = type(prevChoices) == "function" and prevChoices(liveCtx, session) or (prevChoices or {})
+            local out = {
+                {
+                    id = "dt.ad.ask_price",
+                    text = "How much for " .. featName .. "?",
+                    utterance = "How much for " .. featName .. "?",
+                    order = 2,
+                    response = function()
+                        local qa = DTCommon and DTCommon.TraderConvoStockQA or nil
+                        if qa and type(qa.QuoteItemOrFluid) == "function" then
+                            local q = qa.QuoteItemOrFluid(traderID, "How much for " .. featName .. "?", conversationContext)
+                            return type(q) == "table" and q.text or q
+                        end
+                        return "Fair price on the counter - come take a look."
+                    end,
+                },
+                {
+                    id = "dt.ad.hold_and_head",
+                    text = "Hold " .. featName .. " & head my way",
+                    utterance = "Hold " .. featName .. " and head my way.",
+                    variant = "warning",
+                    order = 3,
+                    response = "Setting " .. featName .. " aside while I check my map for your coordinates.",
+                    afterResponse = function()
+                        return Topics.DispatchRendezvousQuote(traderID) == true
+                    end,
+                },
+            }
+            for i = 1, #list do out[#out + 1] = list[i] end
+            return out
+        end
     elseif channel.isRemote and options.radioGuardPickup == true and leaderID ~= "" and leaderID ~= actorID then
         local pickup = TraderReferral.PerformRadioGuardPickup(conversationContext, record, actorID, leaderID, {
             provider = semanticOptions.provider, relationship = relationship, resolveActor = Context.ResolveActorReference,

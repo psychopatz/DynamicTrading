@@ -362,6 +362,12 @@ function Restock.Run(record, stock, options)
 
     record.lastRestockAt = now
     record.ca.lastRestockAt = now
+    if added > 0 and record.id then
+        local adv = rawget(DTCommon, "TraderAdvertiser")
+        if adv and type(adv.PublishRadioAd) == "function" then
+            pcall(adv.PublishRadioAd, tostring(record.id), record, now)
+        end
+    end
     return {
         added = added,
         removedSpoiled = removedSpoiled,

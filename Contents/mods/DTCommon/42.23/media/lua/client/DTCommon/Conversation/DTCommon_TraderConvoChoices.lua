@@ -50,6 +50,7 @@ local GUARD_BLOCKED_TOPICS = {
     ["dt.barter_swap_check"] = true,
     ["dt.radio_hold"] = true,
     ["dt.sourcing_request"] = true,
+    ["dt.trader_deals"] = true,
 }
 
 function Choices.BuildTradeIntelSubmenu(liveCtx, params)
