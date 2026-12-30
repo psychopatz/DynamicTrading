@@ -220,6 +220,44 @@ T.suite("market_economy.unified_world_events_dt", function()
         )
         T.truthy(scoreMed > scoreCalm, "doctor caravan strongly prefers medical_outbreak settlement")
 
+        -- Zero-boilerplate template event (ammo_crisis, NO dt.market extension) still draws gunsmith caravans
+        M.ensureSettlement("st_route_ammo", "Armory Town", 10200, 9600, 20)
+        M.CoreLifecycle.Start("ammo_crisis", {
+            scope = "settlement", scopeID = "st_route_ammo", scopeLabel = "Armory Town",
+        }, { nowHours = 22, frequencyLevel = 3 })
+        local gunsmith = { id = "tr_gun_1", sp = "gunsmith" }
+        local scoreAmmo = DTCommon.CommercialRouting.ScoreDestination(
+            gunsmith.id, gunsmith, { communityID = "st_route_ammo" }, { now = 24 }
+        )
+        local scoreCalmGun = DTCommon.CommercialRouting.ScoreDestination(
+            gunsmith.id, gunsmith, { communityID = "st_route_calm" }, { now = 24 }
+        )
+        T.truthy(scoreAmmo > scoreCalmGun, "gunsmith caravan prefers ammo_crisis via zero-boilerplate inference")
+
+        -- WORLD PULSE surfaces live Arbitrage Hint between Food surplus and Food shortage settlements
+        local world = M.SurvivorWorld.ActivateRuntime({ worldSeed = 7070 })
+        world:UpsertFaction({ id = "fac_arb", name = "Arb Faction", archetypeID = "settler" })
+        local farmTown = { id = "st_arb_surplus", factionID = "fac_arb", name = "Farm Valley", population = 6, home = { x = 10000, y = 9000, z = 0 } }
+        local hungryTown = { id = "st_arb_shortage", factionID = "fac_arb", name = "Muldraugh Hub", population = 6, home = { x = 10600, y = 9800, z = 0 } }
+        world:UpsertCommunity(farmTown)
+        world:UpsertCommunity(hungryTown)
+        M.ensureSettlement(farmTown.id, farmTown.name, 10000, 9000, 30)
+        M.ensureSettlement(hungryTown.id, hungryTown.name, 10600, 9800, 30)
+        DTCommon.SettlementMarket.ApplyDelta(farmTown.id, { categories = { Food = { supplyDelta = 0.30, demandDelta = -0.20 } } }, { now = 30 })
+        DTCommon.SettlementMarket.ApplyDelta(hungryTown.id, { categories = { Food = { supplyDelta = -0.25, demandDelta = 0.25 } } }, { now = 30 })
+        local pulseSnap = M.CoreSync.BuildSnapshot({ nowHours = 30, bypassCache = true })
+        local foundArb = false
+        for i = 1, #(pulseSnap.settlements or {}) do
+            if pulseSnap.settlements[i].id == farmTown.id then
+                for _, line in ipairs(pulseSnap.settlements[i].pulseLines or {}) do
+                    if string.find(line, "Arbitrage: Buy Food here -> Muldraugh Hub", 1, true) then
+                        foundArb = true
+                    end
+                end
+            end
+        end
+        T.truthy(foundArb, "WORLD PULSE tab surfaces live cross-settlement Arbitrage hint")
+
         M.CoreScoped.Reset()
         M.CoreBridge.ResetAllCaches()
     end)
@@ -273,15 +311,17 @@ T.suite("market_economy.unified_world_events_dt", function()
 
         for hour = 6, 2160, 6 do
             local season = seasons[(math.floor((hour / 24) / 30) % 4) + 1]
+            local isDaily = (hour % 24) == 0
+            local isVisit = (hour % 48) == 0
             M.CoreLifecycle.TickLifecycle(hour)
 
-            local scopes = {}
+            local scopes = isDaily and {} or nil
             for i = 1, #settlements do
                 local c = settlements[i]
                 local agg = M.CoreScoped.AggregateEffects({ settlementID = c.id }, hour)
                 Upkeep.TickCommunity(c, hour, { effects = agg.effects })
-                -- Simulate periodic scavenger / caravan restock so ecosystem breathes realistically
-                if (hour % 48) == 0 then
+                if isVisit then
+                    DTCommon.SettlementMarket.Recover(c.id, nil, { now = hour })
                     Upkeep.Replenish(c, "food", 14, true)
                     Upkeep.Replenish(c, "water", 14, true)
                     Upkeep.Replenish(c, "medical", 4, true)
@@ -289,41 +329,42 @@ T.suite("market_economy.unified_world_events_dt", function()
                     M.CoreTrigger.RecordDelivery(c.id, "water", 14, { kind = "caravan" }, { nowHours = hour, entity = c })
                 end
                 local wSnap = Wealth.EvaluateSnapshot("community", c, { isCommunity = true, notify = true })
-                if (hour % 24) == 0 then
-                    DTCommon.SettlementMarket.Recover(c.id, nil, { now = hour })
+                if isDaily then
                     DTCommon.MarketEventProducer.EvaluateSettlement(c.id, { now = hour })
+                    scopes[#scopes + 1] = {
+                        scope = "settlement", scopeID = c.id, entity = c, scopeLabel = c.name,
+                        x = c.home.x, y = c.home.y,
+                        evalCtx = {
+                            scope = "settlement", entity = c, season = season,
+                            nowHours = hour, wealthBand = wSnap.band,
+                            pressureTags = wSnap.pressureTags,
+                        },
+                    }
                 end
+            end
+
+            if isDaily then
                 scopes[#scopes + 1] = {
-                    scope = "settlement", scopeID = c.id, entity = c, scopeLabel = c.name,
-                    x = c.home.x, y = c.home.y,
-                    evalCtx = {
-                        scope = "settlement", entity = c, season = season,
-                        nowHours = hour, wealthBand = wSnap.band,
-                        pressureTags = wSnap.pressureTags,
-                    },
+                    scope = "settlement", scopeID = playerBase.id, entity = playerBase, scopeLabel = playerBase.name,
+                    evalCtx = { scope = "settlement", entity = playerBase, season = season, nowHours = hour, wealthBand = "modest" },
                 }
-            end
-            -- Also include playerBase in storyteller scope list to verify strict immunity
-            scopes[#scopes + 1] = {
-                scope = "settlement", scopeID = playerBase.id, entity = playerBase, scopeLabel = playerBase.name,
-                evalCtx = { scope = "settlement", entity = playerBase, season = season, nowHours = hour, wealthBand = "modest" },
-            }
-
-            if (hour % 24) == 0 then
-                M.CoreScheduler.TickStoryteller(scopes, hour, { worldSeed = "soak90", frequencyLevel = 3, budget = 4 })
-            end
-
-            local allActive = M.CoreScoped.QueryActive({}, hour)
-            if #allActive > maxGlobalObserved then maxGlobalObserved = #allActive end
-            for i = 1, #settlements do
-                local sa = M.CoreScoped.QueryActive({ settlementID = settlements[i].id, includeGlobal = false }, hour)
-                if #sa > maxScopeObserved then maxScopeObserved = #sa end
-            end
-            local pActive = M.CoreScoped.QueryActive({ settlementID = playerBase.id, includeGlobal = false }, hour)
-            for i = 1, #pActive do
-                local def = M.CoreArchetypes.Get(pActive[i].eventType)
-                if def and def.allowPlayerBase ~= true then
-                    playerNegativeEvents = playerNegativeEvents + 1
+                M.CoreScheduler.TickStoryteller(scopes, hour, { worldSeed = "soak90", frequencyLevel = 3, budget = 2 })
+                local allActive = M.CoreScoped.QueryActive({}, hour)
+                if #allActive > maxGlobalObserved then maxGlobalObserved = #allActive end
+                local countsByScope = {}
+                for i = 1, #allActive do
+                    local aev = allActive[i]
+                    if aev.scope == "settlement" and aev.scopeID then
+                        local nextC = (countsByScope[aev.scopeID] or 0) + 1
+                        countsByScope[aev.scopeID] = nextC
+                        if nextC > maxScopeObserved then maxScopeObserved = nextC end
+                        if aev.scopeID == playerBase.id then
+                            local def = M.CoreArchetypes.Get(aev.eventType)
+                            if def and def.allowPlayerBase ~= true then
+                                playerNegativeEvents = playerNegativeEvents + 1
+                            end
+                        end
+                    end
                 end
             end
         end

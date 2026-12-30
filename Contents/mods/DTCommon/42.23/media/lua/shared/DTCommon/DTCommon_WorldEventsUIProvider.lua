@@ -29,7 +29,9 @@ end
 
 function Provider.BuildDetailSection(ev, def, ctx)
     local lines = {}
-    local dtExt = type(def) == "table" and type(def.extensions) == "table" and def.extensions["dt.market"] or nil
+    local extMod = rawget(DTCommon, "CoreWorldEventExtensions")
+    local dtExt = (extMod and type(extMod.InferForArchetype) == "function" and extMod.InferForArchetype(def))
+        or (type(def) == "table" and type(def.extensions) == "table" and def.extensions["dt.market"]) or nil
     local modifiers = type(dtExt) == "table" and dtExt.modifiers or nil
     if not modifiers then
         local proj = rawget(DTCommon, "CoreWorldEventProjection")
@@ -44,6 +46,11 @@ function Provider.BuildDetailSection(ev, def, ctx)
     if type(dtExt) == "table" and type(dtExt.wanted) == "table" and #dtExt.wanted > 0 then
         local bonusPct = math.floor(((tonumber(dtExt.wantedBonus) or 1.2) - 1.0) * 100 + 0.5)
         lines[#lines + 1] = string.format("Wanted Goods: %s (+%d%%)", table.concat(dtExt.wanted, ", "), bonusPct)
+    end
+
+    local rewards = type(def) == "table" and type(def.resolution) == "table" and def.resolution.rewards or nil
+    if type(rewards) == "table" and (tonumber(rewards.traderTrustDelta) or 0) > 0 then
+        lines[#lines + 1] = string.format("Relief Reward: +%d Trader Trust", math.floor(rewards.traderTrustDelta + 0.5))
     end
 
     local bias = type(dtExt) == "table" and type(dtExt.caravanRoutingBias) == "table" and dtExt.caravanRoutingBias or nil
@@ -96,6 +103,47 @@ function Provider.BuildSettlementPulse(comm, ctx)
     end
     if bestCat and bestGap >= 0.15 then
         lines[#lines + 1] = string.format("Top Market Need: %s (+%d%% pressure)", bestCat, math.floor(bestGap * 100 + 0.5))
+    end
+
+    -- Live Arbitrage Hint: if this settlement has a surplus in a category that
+    -- another known settlement urgently needs, surface a 1-line trade opportunity.
+    if type(mSvc.List) == "function" then
+        local allMarkets = mSvc.List(32) or {}
+        local bestArb = nil
+        local dir = rawget(DTCommon, "SettlementDirectory")
+        for i = 1, #catKeys do
+            local catName = catKeys[i]
+            local localCat = market.categories[catName]
+            local localSurplus = type(localCat) == "table"
+                and ((tonumber(localCat.supply) or 0.5) - (tonumber(localCat.demand) or 0.5)) or 0
+            if localSurplus >= 0.18 then
+                for j = 1, #allMarkets do
+                    local other = allMarkets[j]
+                    local otherID = other and (other.settlementID or other.id) or nil
+                    if otherID and tostring(otherID) ~= tostring(comm.id) and type(other.categories) == "table" then
+                        local oc = other.categories[catName]
+                        local otherGap = type(oc) == "table"
+                            and ((tonumber(oc.demand) or 0.5) - (tonumber(oc.supply) or 0.5)) or 0
+                        local spread = localSurplus + otherGap
+                        if otherGap >= 0.22 and (not bestArb or spread > bestArb.spread) then
+                            local otherEntry = dir and type(dir.Get) == "function" and dir.Get(otherID) or nil
+                            bestArb = {
+                                category = catName,
+                                targetName = (otherEntry and otherEntry.name) or tostring(otherID),
+                                pct = math.floor(otherGap * 100 + 0.5),
+                                spread = spread,
+                            }
+                        end
+                    end
+                end
+            end
+        end
+        if bestArb then
+            lines[#lines + 1] = string.format(
+                "Arbitrage: Buy %s here -> %s (+%d%% demand)",
+                bestArb.category, bestArb.targetName, bestArb.pct
+            )
+        end
     end
 
     local marketEvents = rawget(DTCommon, "MarketEvents")

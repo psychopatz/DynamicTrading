@@ -241,11 +241,57 @@ function Projection.EnsureSubscribed()
     _subscribedRegistry = scoped
     local bridge = PsychopatzCore and PsychopatzCore.EventConsequenceBridge or nil
     if bridge and type(bridge.RegisterConsumer) == "function" then
+        local lastWantedHourBySettlement = {}
+        local function refreshWanted(ev, nowH)
+            if type(ev) ~= "table" or ev.scope ~= "settlement" or not ev.scopeID then return end
+            local hKey = math.floor(tonumber(nowH) or tonumber(ev.startsAt) or 0)
+            if lastWantedHourBySettlement[ev.scopeID] == hKey then return end
+            lastWantedHourBySettlement[ev.scopeID] = hKey
+            local wanted = rawget(DTCommon, "WantedOrders")
+            if wanted and type(wanted.GenerateForSettlement) == "function" then
+                pcall(wanted.GenerateForSettlement, ev.scopeID, { now = hKey, commit = true })
+            end
+        end
         bridge.RegisterConsumer("dt.market", {
-            onStart = function(ev) Projection.ProjectEvent(ev) end,
-            onStageChanged = function(ev) Projection.ProjectEvent(ev) end,
-            onResolve = function(ev) Projection.ExpireEvent(ev) end,
-            onExpire = function(ev) Projection.ExpireEvent(ev) end,
+            onStart = function(ev, def)
+                local coreID = type(ev) == "table" and Mod.boundedText(ev.eventID or ev.id, Projection.MAX_ID_LENGTH) or nil
+                if coreID and not _projectedByCoreID[coreID] then
+                    Projection.ProjectEvent(ev)
+                end
+                local hasGoals = type(def) == "table" and type(def.resolution) == "table"
+                    and type(def.resolution.progressGoals) == "table" and #def.resolution.progressGoals > 0
+                if hasGoals then refreshWanted(ev, ev and ev.startsAt) end
+            end,
+            onStageChanged = function(ev)
+                Projection.ProjectEvent(ev)
+            end,
+            onResolve = function(ev, _, _, details)
+                local coreID = type(ev) == "table" and Mod.boundedText(ev.eventID or ev.id, Projection.MAX_ID_LENGTH) or nil
+                if coreID and _projectedByCoreID[coreID] then
+                    Projection.ExpireEvent(ev)
+                end
+                local rewards = type(details) == "table" and type(details.rewards) == "table" and details.rewards or nil
+                local contributors = type(details) == "table" and type(details.contributors) == "table" and details.contributors or {}
+                if rewards and (tonumber(rewards.traderTrustDelta) or 0) > 0 and #contributors > 0
+                    and ev and ev.scope == "settlement" and ev.scopeID
+                then
+                    local mSvc = rawget(DTCommon, "SettlementMarket")
+                    if mSvc and type(mSvc.ApplyCommunityGrowth) == "function" then
+                        pcall(mSvc.ApplyCommunityGrowth, ev.scopeID, {
+                            source = "crisis_relief_reward",
+                            wealthDelta = 0.02,
+                            treasuryDelta = math.floor((tonumber(rewards.traderTrustDelta) or 10) * 10),
+                            now = tonumber(details.nowHours) or 0,
+                        })
+                    end
+                end
+            end,
+            onExpire = function(ev)
+                local coreID = type(ev) == "table" and Mod.boundedText(ev.eventID or ev.id, Projection.MAX_ID_LENGTH) or nil
+                if coreID and _projectedByCoreID[coreID] then
+                    Projection.ExpireEvent(ev)
+                end
+            end,
         })
     end
     return _tokens.registered ~= nil and _tokens.expired ~= nil

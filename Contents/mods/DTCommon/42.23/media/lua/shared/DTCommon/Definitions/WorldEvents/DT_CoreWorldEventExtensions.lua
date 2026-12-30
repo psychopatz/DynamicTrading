@@ -124,6 +124,49 @@ local DT_CORE_EXTENSIONS = {
     },
 }
 
+local BUCKET_INFERENCE = {
+    food      = { wanted = { "Food" },                archetypes = { "farmer", "butcher", "bartender", "outdoorsman" } },
+    water     = { wanted = { "Beverage", "Liquid" },  archetypes = { "bartender", "farmer", "outdoorsman" } },
+    medical   = { wanted = { "Medical" },             archetypes = { "doctor", "medic", "chemist" } },
+    ammo      = { wanted = { "Weapon" },              archetypes = { "gunsmith", "police", "guard" } },
+    weapons   = { wanted = { "Weapon" },              archetypes = { "gunsmith", "blacksmith", "police" } },
+    materials = { wanted = { "Building", "Resource" }, archetypes = { "carpenter", "blacksmith", "homegoods" } },
+    fuel      = { wanted = { "Liquid" },              archetypes = { "mechanic", "outdoorsman", "merchant" } },
+}
+
+-- Zero-boilerplate inference so any 1-file Core/addon event without an explicit
+-- extensions["dt.market"] block still gets Wanted categories & caravan affinity!
+function Ext.InferForArchetype(def)
+    if type(def) ~= "table" then return nil end
+    local explicit = type(def.extensions) == "table" and def.extensions["dt.market"] or nil
+    if type(explicit) == "table" then return explicit end
+    local goals = type(def.resolution) == "table" and type(def.resolution.progressGoals) == "table"
+        and def.resolution.progressGoals or {}
+    local wanted, wantedSeen, archs, archSeen = {}, {}, {}, {}
+    for i = 1, #goals do
+        local mk = tostring(goals[i].metric or "")
+        if string.sub(mk, 1, 8) == "deliver:" then
+            local info = BUCKET_INFERENCE[string.sub(mk, 9)]
+            if info then
+                for j = 1, #info.wanted do
+                    if not wantedSeen[info.wanted[j]] then wantedSeen[info.wanted[j]] = true; wanted[#wanted + 1] = info.wanted[j] end
+                end
+                for j = 1, #info.archetypes do
+                    if not archSeen[info.archetypes[j]] then archSeen[info.archetypes[j]] = true; archs[#archs + 1] = info.archetypes[j] end
+                end
+            end
+        end
+    end
+    if #wanted == 0 and #archs == 0 then return nil end
+    local rewards = type(def.resolution) == "table" and type(def.resolution.rewards) == "table" and def.resolution.rewards or nil
+    return {
+        wanted = wanted,
+        wantedBonus = (rewards and tonumber(rewards.bountyMultiplier)) or 1.30,
+        caravanRoutingBias = #archs > 0 and { preferArchetypes = archs, bonus = 3.5 } or nil,
+        inferred = true,
+    }
+end
+
 local function installRoutingFactor()
     local routing = rawget(DTCommon, "CommercialRouting")
     if not routing or type(routing.RegisterFactor) ~= "function" then return end
@@ -157,7 +200,7 @@ local function installRoutingFactor()
             local ev = active[i]
             local archID = (type(ev.metadata) == "table" and ev.metadata.archetypeID) or ev.eventType
             local def = CoreArchetypes.Get(archID)
-            local dtExt = def and type(def.extensions) == "table" and def.extensions["dt.market"] or nil
+            local dtExt = Ext.InferForArchetype(def)
             local bias = type(dtExt) == "table" and type(dtExt.caravanRoutingBias) == "table" and dtExt.caravanRoutingBias or nil
             if bias and type(bias.preferArchetypes) == "table" then
                 for j = 1, #bias.preferArchetypes do
