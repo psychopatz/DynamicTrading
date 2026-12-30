@@ -148,12 +148,15 @@ function Catalog.CollectStockRows(traderID)
                     ft = invMod.getItemFullType(itemRec[1])
                 end
                 if ft and ft ~= "" then
+                    local fact = gateway and type(gateway.Get) == "function" and gateway.Get(ft) or nil
                     local rawDisp = (gateway and type(gateway.GetDisplayName) == "function")
                         and gateway.GetDisplayName(ft) or string.gsub(ft, "^[^%.]+%.", "")
                     rows[#rows + 1] = {
                         fullType = tostring(ft),
                         name = Catalog.HumanizeItemName(rawDisp, ft),
                         qty = math.max(1, math.floor(tonumber(itemRec[2] or itemRec.qty or itemRec.count) or 1)),
+                        category = type(fact) == "table" and fact.category or nil,
+                        unitPrice = type(fact) == "table" and tonumber(fact.price) or nil,
                     }
                 end
                 itemRec = iter()

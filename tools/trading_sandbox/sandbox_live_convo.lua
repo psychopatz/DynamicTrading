@@ -60,6 +60,8 @@ function M.Init(coreRepo, dtRepo)
     pcall(require, "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic")
     pcall(require, "PsychopatzCore/ConvoEngine/NLU/Social/PsychopatzSocialNLU")
     pcall(require, "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory")
+    pcall(require, "PsychopatzCore/ConvoEngine/NLU/PsychopatzItemAutocomplete")
+    pcall(require, "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticAutocomplete")
     pcall(require, "PsychopatzCore/Definitions/Lexicons/LoadBuiltins")
     pcall(require, "PsychopatzCore/Definitions/SurfaceLexicons/LoadBuiltins")
     pcall(require, "PsychopatzCore/Conversation/PsychopatzActorConversationService")
@@ -555,7 +557,47 @@ function M.Choose(traderID, choiceID)
     end
 
     if chosen.routeAsSay == true or chosen.id == "core.apology" then
-        return M.Say(traderID, chosen.utterance or chosen.label)
+        function M.Autocomplete(traderID, rawText, limit)
+    local AC = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU
+        and PsychopatzCore.ConvoEngine.NLU.Autocomplete or nil
+    if not AC or type(AC.Suggest) ~= "function" then return {} end
+    local Service = DTCommon.TraderService
+    local rec = Service and Service.GetRecord(traderID) or nil
+    local session = rec and getOrCreateSession(traderID) or nil
+    local ctx = (rec and session) and buildLiveContext(traderID, rec, session) or {}
+    local items = AC.Suggest(tostring(rawText or ""), {
+        limit = math.max(1, math.min(6, tonumber(limit) or 6)),
+        context = ctx,
+        channel = ctx.channel,
+        mode = ctx.channel,
+        capabilities = ctx.capabilities,
+        player = ctx.player,
+        traderID = traderID,
+    }) or {}
+    local out = {}
+    for i = 1, #items do
+        local it = items[i]
+        local title = (type(AC.FormatChipTitle) == "function") and AC.FormatChipTitle(it, rawText) or tostring(it.label or "")
+        out[#out + 1] = {
+            label = tostring(it.label or ""),
+            title = tostring(title or ""),
+            replacement = tostring(it.replacement or ""),
+            kind = tostring(it.kind or "item"),
+            fullType = it.fullType,
+            iconFullType = it.iconFullType or it.fullType,
+            category = it.category,
+            subcategory = it.subcategory,
+            sourceModId = it.sourceModId,
+            isModded = it.isModded == true,
+            price = it.price,
+            qty = it.qty,
+            matchKind = it.matchKind,
+        }
+    end
+    return out
+end
+
+return M.Say(traderID, chosen.utterance or chosen.label)
     end
 
     -- Execute real choice.response (identical to PsychopatzConversation inline host!)
@@ -575,7 +617,47 @@ function M.Choose(traderID, choiceID)
         reply = reply.text or tostring(reply)
     end
     if type(reply) ~= "string" or reply == "" then
-        return M.Say(traderID, chosen.utterance or chosen.label)
+        function M.Autocomplete(traderID, rawText, limit)
+    local AC = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU
+        and PsychopatzCore.ConvoEngine.NLU.Autocomplete or nil
+    if not AC or type(AC.Suggest) ~= "function" then return {} end
+    local Service = DTCommon.TraderService
+    local rec = Service and Service.GetRecord(traderID) or nil
+    local session = rec and getOrCreateSession(traderID) or nil
+    local ctx = (rec and session) and buildLiveContext(traderID, rec, session) or {}
+    local items = AC.Suggest(tostring(rawText or ""), {
+        limit = math.max(1, math.min(6, tonumber(limit) or 6)),
+        context = ctx,
+        channel = ctx.channel,
+        mode = ctx.channel,
+        capabilities = ctx.capabilities,
+        player = ctx.player,
+        traderID = traderID,
+    }) or {}
+    local out = {}
+    for i = 1, #items do
+        local it = items[i]
+        local title = (type(AC.FormatChipTitle) == "function") and AC.FormatChipTitle(it, rawText) or tostring(it.label or "")
+        out[#out + 1] = {
+            label = tostring(it.label or ""),
+            title = tostring(title or ""),
+            replacement = tostring(it.replacement or ""),
+            kind = tostring(it.kind or "item"),
+            fullType = it.fullType,
+            iconFullType = it.iconFullType or it.fullType,
+            category = it.category,
+            subcategory = it.subcategory,
+            sourceModId = it.sourceModId,
+            isModded = it.isModded == true,
+            price = it.price,
+            qty = it.qty,
+            matchKind = it.matchKind,
+        }
+    end
+    return out
+end
+
+return M.Say(traderID, chosen.utterance or chosen.label)
     end
 
     local nextChoices = buildLiveChoices(traderID, rec, session)
@@ -981,6 +1063,46 @@ function M.AnswerRadioAd(traderID)
             },
         },
     }
+end
+
+function M.Autocomplete(traderID, rawText, limit)
+    local AC = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU
+        and PsychopatzCore.ConvoEngine.NLU.Autocomplete or nil
+    if not AC or type(AC.Suggest) ~= "function" then return {} end
+    local Service = DTCommon.TraderService
+    local rec = Service and Service.GetRecord(traderID) or nil
+    local session = rec and getOrCreateSession(traderID) or nil
+    local ctx = (rec and session) and buildLiveContext(traderID, rec, session) or {}
+    local items = AC.Suggest(tostring(rawText or ""), {
+        limit = math.max(1, math.min(6, tonumber(limit) or 6)),
+        context = ctx,
+        channel = ctx.channel,
+        mode = ctx.channel,
+        capabilities = ctx.capabilities,
+        player = ctx.player,
+        traderID = traderID,
+    }) or {}
+    local out = {}
+    for i = 1, #items do
+        local it = items[i]
+        local title = (type(AC.FormatChipTitle) == "function") and AC.FormatChipTitle(it, rawText) or tostring(it.label or "")
+        out[#out + 1] = {
+            label = tostring(it.label or ""),
+            title = tostring(title or ""),
+            replacement = tostring(it.replacement or ""),
+            kind = tostring(it.kind or "item"),
+            fullType = it.fullType,
+            iconFullType = it.iconFullType or it.fullType,
+            category = it.category,
+            subcategory = it.subcategory,
+            sourceModId = it.sourceModId,
+            isModded = it.isModded == true,
+            price = it.price,
+            qty = it.qty,
+            matchKind = it.matchKind,
+        }
+    end
+    return out
 end
 
 return M

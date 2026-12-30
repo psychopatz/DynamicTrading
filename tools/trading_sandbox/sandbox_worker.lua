@@ -1307,6 +1307,14 @@ while true do
             io.write(json.encode({ ok = false, error = tostring(err or res) }) .. "\n")
         end
         io.flush()
+    elseif req.cmd == "CONVO_AUTOCOMPLETE" then
+        local okRes, res, err = pcall(LiveConvo.Autocomplete, req.traderID, req.text, req.limit)
+        if okRes and res then
+            io.write(json.encode({ ok = true, result = res }) .. "\n")
+        else
+            io.write(json.encode({ ok = false, error = tostring(err or res) }) .. "\n")
+        end
+        io.flush()
     elseif req.cmd == "CONVO_SET_CHANNEL" then
         local okRes, res, err = pcall(LiveConvo.SetChannel, req.traderID, req.channel)
         if okRes and res then

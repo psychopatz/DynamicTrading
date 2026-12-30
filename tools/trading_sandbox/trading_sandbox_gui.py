@@ -78,6 +78,9 @@ class TradingSandboxGUI:
         self.ui_queue: queue.Queue[tuple[str, Any]] = queue.Queue()
         self._after_id: Optional[str] = None
         self._search_debounce_id: Optional[str] = None
+        self._ac_debounce_id: Optional[str] = None
+        self._ac_icons: dict[str, tk.PhotoImage] = {}
+        self._ac_items: list[dict[str, Any]] = []
         self._sashes_initialized = False
         self._closing = False
         self._initial_save = initial_save
@@ -441,10 +444,15 @@ class TradingSandboxGUI:
 
         say_row = ttk.Frame(convo_box, style="Panel.TFrame")
         say_row.pack(side=tk.BOTTOM, fill=tk.X, pady=(4, 0))
-        chat_ent = tk.Entry(say_row, textvariable=self.chat_input_var, bg=INPUT_BG, fg=TEXT, insertbackground=TEXT, relief="flat", font=("Sans", 10))
-        chat_ent.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=4, padx=(0, 6))
-        chat_ent.bind("<Return>", lambda _e: self._send_chat_text())
+        self.chat_entry = tk.Entry(say_row, textvariable=self.chat_input_var, bg=INPUT_BG, fg=TEXT, insertbackground=TEXT, relief="flat", font=("Sans", 10))
+        self.chat_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=4, padx=(0, 6))
+        self.chat_entry.bind("<Return>", lambda _e: self._send_chat_text())
+        self.chat_entry.bind("<KeyRelease>", self._on_chat_key)
         ttk.Button(say_row, text="Ask", style="Accent.TButton", command=self._send_chat_text).pack(side=tk.RIGHT)
+
+        # Live Icon-Backed Autocomplete / Autocorrect Strip (1-to-1 Core PsychopatzSemanticAutocomplete)
+        self.ac_frame = ttk.Frame(convo_box, style="Panel.TFrame")
+        self.ac_frame.pack(side=tk.BOTTOM, fill=tk.X, pady=(3, 0))
 
         self.choices_frame = ttk.Frame(convo_box, style="Panel.TFrame")
         self.choices_frame.pack(side=tk.BOTTOM, fill=tk.X, pady=(4, 0))
@@ -1088,6 +1096,174 @@ class TradingSandboxGUI:
             "AD_ANSWER_DONE",
         )
 
+    def _get_ac_icon(self, category: str, kind: str) -> tk.PhotoImage:
+        key = (category or kind or "default").lower()
+        if key in self._ac_icons:
+            return self._ac_icons[key]
+        # Crisp 14x14 procedural pixel icons per MarketSense root category (mirrors in-game PsychopatzImageResolver icons)
+        palettes: dict[str, tuple[str, list[str]]] = {
+            "food": ("#ef4444", [
+                "......gg......", ".....g..g.....", "...rrrrrrrr...", "..rrrrrrrrrr..",
+                ".rrrrwrrrrrrr.", ".rrrwrrrrrrrr.", ".rrrrrrrrrrrr.", ".rrrrrrrrrrrr.",
+                "..rrrrrrrrrr..", "..rrrrrrrrrr..", "...rrrrrrrr...", "....rr..rr....",
+                "..............", "..............",
+            ]),
+            "medical": ("#f87171", [
+                "..............", "..wwwwwwwwww..", "..wwwwrrwwww..", "..wwwwrrwwww..",
+                "..wwrrrrrrww..", "..wwrrrrrrww..", "..wwwwrrwwww..", "..wwwwrrwwww..",
+                "..wwwwwwwwww..", "..wwwwwwwwww..", "..............", "..............",
+                "..............", "..............",
+            ]),
+            "weapon": ("#94a3b8", [
+                "...........ss.", "..........sss.", ".........sss..", "........sss...",
+                ".......sss....", "......sss.....", ".....sss......", "....sss.......",
+                "..bbbs........", "...bbb........", "..b..b........", ".b............",
+                "..............", "..............",
+            ]),
+            "tool": ("#f59e0b", [
+                ".........aaaa.", "........aa..aa", "........aa....", ".......aaa....",
+                "......aaa.....", ".....aaa......", "....aaa.......", "...aaa........",
+                "..aaa.........", ".aa..a........", ".aaaa.........", "..............",
+                "..............", "..............",
+            ]),
+            "container": ("#22c55e", [
+                "....gggggg....", "...gg....gg...", "..gggggggggg..", "..gddddddddg..",
+                "..gdggggggdg..", "..gdgwwwwgdg..", "..gdggggggdg..", "..gddddddddg..",
+                "..gddddddddg..", "..gggggggggg..", "...gg....gg...", "..............",
+                "..............", "..............",
+            ]),
+            "clothing": ("#60a5fa", [
+                "....bbbbbb....", "..bbbbbbbbbb..", ".bbbbbbbbbbbb.", ".bbb.bbbb.bbb.",
+                ".bb..bbbb..bb.", ".....bbbb.....", ".....bbbb.....", ".....bbbb.....",
+                ".....bbbb.....", ".....bbbb.....", "..............", "..............",
+                "..............", "..............",
+            ]),
+            "literature": ("#a78bfa", [
+                "..pppppppppp..", "..pwwwwwwwwp..", "..pwppppppwp..", "..pwwwwwwwwp..",
+                "..pwppppppwp..", "..pwwwwwwwwp..", "..pwwwwwwwwp..", "..pppppppppp..",
+                "..pppppppppp..", "..............", "..............", "..............",
+                "..............", "..............",
+            ]),
+            "electronics": ("#fbbf24", [
+                "...........y..", "..........y...", "..yyyyyyyyyy..", "..yddddddddy..",
+                "..ydggggggdy..", "..ydggggggdy..", "..yddddddddy..", "..ydwwddwwdy..",
+                "..yddddddddy..", "..yyyyyyyyyy..", "..............", "..............",
+                "..............", "..............",
+            ]),
+            "liquid": ("#38bdf8", [
+                "......cc......", ".....cccc.....", "....cccccc....", "...cccwcccc...",
+                "..cccwcccccc..", "..cccccccccc..", "..cccccccccc..", "..cccccccccc..",
+                "...cccccccc...", "....cccccc....", "..............", "..............",
+                "..............", "..............",
+            ]),
+            "building": ("#d97706", [
+                "..............", ".oooooooooooo.", ".oddddddddddo.", ".oooooooooooo.",
+                "..............", ".oooooooooooo.", ".oddddddddddo.", ".oooooooooooo.",
+                "..............", ".oooooooooooo.", "..............", "..............",
+                "..............", "..............",
+            ]),
+            "resource": ("#94a3b8", [
+                ".....ssss.....", "..ss.ssss.ss..", "..ssssssssss..", "...ssddddss...",
+                ".ssssddddssss.", ".ssssddddssss.", "...ssddddss...", "..ssssssssss..",
+                "..ss.ssss.ss..", ".....ssss.....", "..............", "..............",
+                "..............", "..............",
+            ]),
+            "misc": ("#cbd5e1", [
+                "..............", "..wwwwwwwwww..", ".wddddddddddw.", ".wddddddddddw.",
+                ".wdwwwwwwwwdw.", ".wddddddddddw.", ".wddddddddddw.", ".wddddddddddw.",
+                "..wwwwwwwwww..", "..............", "..............", "..............",
+                "..............", "..............",
+            ]),
+        }
+        cmap = {
+            "r": "#ef4444", "g": "#22c55e", "w": "#f8fafc", "s": "#cbd5e1", "b": "#60a5fa",
+            "a": "#f59e0b", "d": "#1e293b", "p": "#a78bfa", "y": "#fbbf24", "c": "#38bdf8", "o": "#d97706",
+        }
+        _, rows = palettes.get(key, palettes["misc"])
+        img = tk.PhotoImage(width=14, height=14)
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                col = cmap.get(ch)
+                if col:
+                    img.put(col, (x, y))
+        self._ac_icons[key] = img
+        return img
+
+    def _on_chat_key(self, evt: Any = None) -> None:
+        if evt is not None and getattr(evt, "keysym", "") in ("Return", "KP_Enter", "Escape"):
+            if getattr(evt, "keysym", "") == "Escape":
+                self._render_ac_chips([])
+            return
+        if self._ac_debounce_id is not None:
+            try:
+                self.root.after_cancel(self._ac_debounce_id)
+            except Exception:
+                pass
+        self._ac_debounce_id = self.root.after(110, self._refresh_chat_autocomplete)
+
+    def _refresh_chat_autocomplete(self) -> None:
+        self._ac_debounce_id = None
+        if not self.client or not self.active_trader_id:
+            return
+        raw = self.chat_input_var.get()
+        if len(raw.strip()) < 2:
+            self._render_ac_chips([])
+            return
+        tid = self.active_trader_id
+        self._run_bg(
+            self.status_var.get(),
+            lambda: self.client.send({"cmd": "CONVO_AUTOCOMPLETE", "traderID": tid, "text": raw, "limit": 6})["result"],  # type: ignore[union-attr]
+            "AC_DONE",
+        )
+
+    def _apply_ac_item(self, item: dict[str, Any]) -> None:
+        rep = str(item.get("replacement") or "")
+        if not rep:
+            return
+        cur = self.chat_input_var.get().strip().lower()
+        self.chat_input_var.set(rep)
+        try:
+            self.chat_entry.icursor(tk.END)
+            self.chat_entry.focus_set()
+        except Exception:
+            pass
+        ft = item.get("fullType") or item.get("iconFullType")
+        if ft:
+            mod_tag = f" [Mod: {item.get('sourceModId')}]" if item.get("isModded") else ""
+            self._append_trace([{
+                "kind": "CONVO",
+                "label": f"Autocomplete.Pick -> {item.get('label')}",
+                "detail": f"icon={ft} | cat={item.get('category') or 'item'}{mod_tag} | kind={item.get('kind')}",
+                "ms": 0,
+            }])
+        if cur == rep.strip().lower():
+            self._render_ac_chips([])
+        else:
+            self._refresh_chat_autocomplete()
+
+    def _render_ac_chips(self, items: list[dict[str, Any]]) -> None:
+        self._ac_items = items
+        for child in self.ac_frame.winfo_children():
+            child.destroy()
+        if not items:
+            return
+        for idx, it in enumerate(items[:6]):
+            r, c = divmod(idx, 3)
+            self.ac_frame.columnconfigure(c, weight=1)
+            has_icon = bool(it.get("iconFullType") or it.get("fullType"))
+            title = str(it.get("title") or it.get("label") or "")
+            if it.get("isModded") and it.get("sourceModId"):
+                title = f"{title} [{it['sourceModId']}]"
+            btn_kwargs: dict[str, Any] = {
+                "text": title,
+                "style": "Chip.TButton",
+                "command": lambda x=it: self._apply_ac_item(x),
+            }
+            if has_icon:
+                btn_kwargs["image"] = self._get_ac_icon(str(it.get("category") or ""), str(it.get("kind") or ""))
+                btn_kwargs["compound"] = tk.LEFT
+            ttk.Button(self.ac_frame, **btn_kwargs).grid(row=r, column=c, sticky="ew", padx=(0 if c == 0 else 3, 0), pady=1)
+
     def _send_chat_text(self) -> None:
         if not self.client or not self.active_trader_id:
             return
@@ -1095,6 +1271,7 @@ class TradingSandboxGUI:
         if not text:
             return
         self.chat_input_var.set("")
+        self._render_ac_chips([])
         tid = self.active_trader_id
         self._run_bg(
             "Sending message...",
@@ -1636,6 +1813,8 @@ class TradingSandboxGUI:
                     self._render_convo_choices(data.get("choices") or [])
                     self._append_trace(data.get("trace") or [])
                     self.status_var.set("Radio ad callback opened with WorkingMemory focus pre-loaded.")
+                elif tag == "AC_DONE":
+                    self._render_ac_chips(data or [])
                 elif tag == "CONVO_REPLY":
                     tid = data["traderID"]
                     if data.get("playerSay"):
@@ -1687,6 +1866,12 @@ class TradingSandboxGUI:
             except Exception:
                 pass
             self._search_debounce_id = None
+        if self._ac_debounce_id is not None:
+            try:
+                self.root.after_cancel(self._ac_debounce_id)
+            except Exception:
+                pass
+            self._ac_debounce_id = None
         if self.client is not None:
             try:
                 self.client.close()

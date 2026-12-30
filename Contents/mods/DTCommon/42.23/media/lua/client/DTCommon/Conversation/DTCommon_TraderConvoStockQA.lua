@@ -291,8 +291,18 @@ do
             if type(rows) ~= "table" or #rows == 0 then return nil end
             local out = {}
             for i = 1, #rows do
-                local name = rows[i] and rows[i].name
-                if name and tostring(name) ~= "" then out[#out + 1] = tostring(name) end
+                local r = rows[i]
+                local name = r and r.name
+                if name and tostring(name) ~= "" then
+                    out[#out + 1] = {
+                        label = tostring(name),
+                        fullType = r.fullType,
+                        iconFullType = r.fullType,
+                        category = r.category,
+                        qty = r.qty,
+                        unitPrice = r.unitPrice,
+                    }
+                end
             end
             return out
         end)
