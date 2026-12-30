@@ -10,6 +10,7 @@ local Pack = DTCommon.ConversationPack
 Pack.OWNER = "DynamicTrading"
 Pack.MODULES = {
     "DTCommon/Conversation/Topics/Trade",
+    "DTCommon/Conversation/Topics/CommerceIntel",
     "DTCommon/Conversation/Topics/Travel",
     "DTCommon/Conversation/Topics/Market",
     "DTCommon/Conversation/Topics/Social",

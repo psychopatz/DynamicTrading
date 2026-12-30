@@ -19,6 +19,7 @@ local Topics = require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
 require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
 local Choices = require "DTCommon/Conversation/DTCommon_TraderConvoChoices"
 local Policy = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy"
+local WorkingMemory = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory"
 local SquadWire = require "DTCommon/DTCommon_TraderConversation_Squad"
 local Nodes = require "DTCommon/DTCommon_TraderConversation_Nodes"
 require "DTCommon/DTCommon_TraderConversation_Open"
@@ -195,8 +196,15 @@ function Conversation.BuildSpec(traderID, actorID, options)
         knownRoleID = knowledge.knownRoleID, knownRoleLabel = knowledge.knownRoleLabel,
         knowledgeRevision = knowledge.revision, knowledge = knowledge,
         pendingRendezvousQuote = options._pendingRendezvousQuote,
+        workingMemory = options.workingMemory or (type(WorkingMemory.New) == "function" and WorkingMemory.New() or nil),
     }
     Channel.ToDSLContext(channel, conversationContext)
+
+    if role ~= "guard" and role ~= "caravan_guard"
+        and DTCommon.Client and type(DTCommon.Client.RequestStockSummary) == "function"
+    then
+        pcall(DTCommon.Client.RequestStockSummary, traderID, { mode = effectiveMode, actorID = actorID })
+    end
 
     local choiceParams = {
         traderID = traderID, actorID = actorID, role = role, mode = effectiveMode,
@@ -289,6 +297,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
         local liveSemOpts = {}
         for k, v in pairs(semanticOptions) do liveSemOpts[k] = v end
         liveSemOpts.role = liveRole
+        liveSemOpts.workingMemory = conversationContext.workingMemory
         return liveID, liveName, liveProj, liveRecord, liveSemOpts, liveKnow
     end
 
@@ -423,6 +432,8 @@ function Conversation.BuildSpec(traderID, actorID, options)
         refreshOpts.role = (leaderID ~= "" and currentID == leaderID) and "merchant" or "guard"
         refreshOpts._pendingRendezvousQuote = target and target.session and target.session.context
             and target.session.context.pendingRendezvousQuote or nil
+        refreshOpts.workingMemory = (target and target.session and target.session.context
+            and target.session.context.workingMemory) or conversationContext.workingMemory
         return Conversation.BuildSpec(traderID, currentID, refreshOpts)
     end
 

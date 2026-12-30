@@ -53,6 +53,13 @@ local function formatHaggleText(result, rel, seed)
     return "Can't budge on that. Try a fairer ask or throw in something I'm looking for."
 end
 
+local function stockQA()
+    local mod = DTCommon and DTCommon.TraderConvoStockQA or nil
+    if mod then return mod end
+    local ok, loaded = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoStockQA")
+    return (ok and type(loaded) == "table") and loaded or nil
+end
+
 local function handleHaggle(ctx, ir)
     local mode = tostring(ctx.conversationMode or ctx.mode or "radio")
     local rel = type(ctx.relationship) == "table" and ctx.relationship or nil
@@ -99,7 +106,17 @@ local function handleHaggle(ctx, ir)
             and haggleSvc.ParseChatOffer(rawText, totals, hasCounter)
             or { kind = "offer", discount = 0.08 }
 
-        if dtClient and parsed.kind == "accept_counter" and type(dtClient.AcceptHaggleCounter) == "function" then
+        if parsed.kind == "barter_gap" then
+            local qa = stockQA()
+            if qa and type(qa.EvaluateBarterSwap) == "function" then
+                return qa.EvaluateBarterSwap(ctx.traderID, rawText, ctx)
+            end
+        elseif parsed.kind == "fluid_refill" then
+            local qa = stockQA()
+            if qa and type(qa.QuoteItemOrFluid) == "function" then
+                return qa.QuoteItemOrFluid(ctx.traderID, rawText, ctx)
+            end
+        elseif dtClient and parsed.kind == "accept_counter" and type(dtClient.AcceptHaggleCounter) == "function" then
             if dtClient.AcceptHaggleCounter(ctx.traderID) == true then
                 return { text = nil, branch = "HAGGLE_COUNTER_DISPATCHED" }
             end
@@ -116,6 +133,10 @@ local function handleHaggle(ctx, ir)
                 specialtySellCount = lev.specialtySellCount,
                 wantedItemName = lev.wantedItemName,
                 marketPressure = lev.marketPressure,
+                argumentTag = parsed.argumentTag,
+                conditionPushback = parsed.conditionPushback == true,
+                wantedArgument = parsed.wantedArgument == true,
+                bulkArgument = parsed.bulkArgument == true,
             })
             if okSent == true then
                 return { text = nil, branch = "HAGGLE_DISPATCHED" }
@@ -127,19 +148,45 @@ local function handleHaggle(ctx, ir)
     local parsed = type(haggleSvc.ParseChatOffer) == "function"
         and haggleSvc.ParseChatOffer(rawText, nil, false)
         or { kind = "offer", discount = 0.08 }
+    if parsed.kind == "barter_gap" then
+        local qa = stockQA()
+        if qa and type(qa.EvaluateBarterSwap) == "function" then
+            return qa.EvaluateBarterSwap(ctx.traderID, rawText, ctx)
+        end
+    elseif parsed.kind == "fluid_refill" then
+        local qa = stockQA()
+        if qa and type(qa.QuoteItemOrFluid) == "function" then
+            return qa.QuoteItemOrFluid(ctx.traderID, rawText, ctx)
+        end
+    end
     local Context = DTCommon and DTCommon.TraderConvoContext
     local rec = Context and Context.RecordFor(ctx.traderID) or nil
     local traderTraits = (rec and (rec.traits or (rec.ca and rec.ca.traits))) or nil
     local res = haggleSvc.Attempt({
         traderID = ctx.traderID,
-        playerKey = "player:local",
+        traderActor = (type(ctx.actor) == "table" and ctx.actor) or (rec and rec.ca) or nil,
+        playerKey = ctx.playerKey or "player:local",
         requestedDiscount = parsed.discount or 0.08,
         traderTraits = traderTraits,
         relationship = rel,
         settlementID = rec and rec.ca and rec.ca.currentSettlementID or nil,
+        argumentTag = parsed.argumentTag,
+        wantedArgument = parsed.wantedArgument == true,
+        bulkArgument = parsed.bulkArgument == true,
+        conditionPushback = parsed.conditionPushback == true,
     })
     if not res then
         return { text = formatHaggleText({ outcome = "rejected" }, rel, seed), branch = "HAGGLE_REJECTED", portraitAnimation = "no" }
+    end
+    local replyTxt = formatHaggleText(res, rel, seed .. ":" .. tostring(res.outcome))
+    if res.outcome == "rejected" or res.outcome == "counter" then
+        local okC, ct = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
+        if okC and type(ct) == "table" and type(ct.OfferQuirkFavorIfEligible) == "function" then
+            local prom, favorLine = ct.OfferQuirkFavorIfEligible(ctx.traderID, ctx, "discount")
+            if prom and type(favorLine) == "string" and favorLine ~= "" then
+                replyTxt = replyTxt .. " " .. favorLine
+            end
+        end
     end
     local branchMap = {
         accepted = "HAGGLE_ACCEPTED",
@@ -154,7 +201,7 @@ local function handleHaggle(ctx, ir)
         locked = "no",
     }
     return {
-        text = formatHaggleText(res, rel, seed .. ":" .. tostring(res.outcome)),
+        text = replyTxt,
         branch = branchMap[res.outcome] or "HAGGLE_REJECTED",
         portraitAnimation = animMap[res.outcome] or "no",
     }
@@ -233,6 +280,17 @@ return function(TopicRegistry)
             "I want to buy something",
             "Want to buy something",
             "What do you sell?",
+            "What items do you sell?",
+            "What kind of stuff do you sell?",
+            "Got anything in stock?",
+            "What are you carrying?",
+            "List what you got",
+            "Do you sell bandages?",
+            "Need a sledgehammer",
+            "What's your cheapest gun?",
+            "What's your best melee weapon?",
+            "Got a better backpack?",
+            "Got any food besides canned beans?",
             "Do you sell",
             "Do you have",
             "Do you have any",
@@ -267,15 +325,23 @@ return function(TopicRegistry)
             "Selling any",
             "Carry any",
             "Carrying any",
+            "What items",
+            "Need a",
+            "Need some",
+            "Looking for",
+            "Cheapest",
+            "Best",
         },
         choice = { id = "stock_query", label = "What do you got?", order = 50 },
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
         handler = function(ctx, ir)
             local Topics = DTCommon and DTCommon.TraderConvoTopics
-            return Topics and type(Topics.SummarizeTraderStock) == "function"
-                and Topics.SummarizeTraderStock(ctx.traderID, ir and ir.rawText, ctx)
-                or "I've got a few supplies packed."
+            if Topics and type(Topics.SummarizeTraderStock) == "function" then
+                local text, meta, chips = Topics.SummarizeTraderStock(ctx.traderID, ir and ir.rawText, ctx)
+                return { text = text, branch = "STOCK_QUERY_RECEIVED", itemMeta = meta, chips = chips }
+            end
+            return "I've got a few supplies packed."
         end,
     })
 
@@ -287,6 +353,7 @@ return function(TopicRegistry)
         factClass = "buying_policy",
         branch = "BUYING_POLICY_RECEIVED",
         priority = P.DOMAIN + 4,
+        parentHub = "dt.hub.trade_intel",
         keywords = { "buy", "buying", "want", "accept" },
         utterances = {
             "What are you buying?",
@@ -323,14 +390,122 @@ return function(TopicRegistry)
             "I meant I have",
             "I meant I got",
         },
-        choice = { id = "dt.trader.buying_policy", label = "What are you buying?", order = 66 },
+        choice = { id = "dt.trader.buying_policy", label = "What are you buying?", order = 10, parentHub = "dt.hub.trade_intel" },
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
         handler = function(ctx, ir)
             local Topics = DTCommon and DTCommon.TraderConvoTopics
-            return Topics and type(Topics.BuyingPolicyResponse) == "function"
-                and Topics.BuyingPolicyResponse(ctx.traderID, ctx, ir and ir.rawText)
-                or "Mostly looking for useful supplies."
+            if Topics and type(Topics.BuyingPolicyResponse) == "function" then
+                local text, meta = Topics.BuyingPolicyResponse(ctx.traderID, ctx, ir and ir.rawText)
+                return { text = text, branch = "BUYING_POLICY_RECEIVED", itemMeta = meta }
+            end
+            return "Mostly looking for useful supplies."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.item_price_check",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "item_price_check",
+        factClass = "item_price_check",
+        branch = "ITEM_PRICE_QUOTE",
+        priority = P.DOMAIN + 6,
+        keywords = { "much", "price", "cost", "charge", "liter" },
+        utterances = {
+            "How much for a shotgun?",
+            "How much for all 4?",
+            "How much for all of them?",
+            "What's the price of bandages?",
+            "How much are shotgun shells?",
+            "How much per liter for petrol?",
+            "How many left?",
+            "How many bandages left?",
+        },
+        prefixUtterances = {
+            "How much for",
+            "How much is",
+            "How much are",
+            "Price of",
+            "What's the price of",
+            "What do you charge for",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx, ir)
+            local qa = stockQA()
+            if qa and type(qa.QuoteItemOrFluid) == "function" then
+                return qa.QuoteItemOrFluid(ctx.traderID, ir and ir.rawText, ctx)
+            end
+            return "Open trade and I'll give you exact numbers on the counter."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.fluid_refill",
+        owner = OWNER,
+        intent = "REQUEST",
+        speechAct = "REQUEST",
+        topic = "fluid_refill",
+        factClass = "fluid_refill",
+        branch = "FLUID_QUOTE_RECEIVED",
+        priority = P.DOMAIN + 5,
+        keywords = { "refill", "top", "pour", "petrol", "canteen", "jerrycan" },
+        utterances = {
+            "Can you refill my gas can?",
+            "Top off my canteen with water",
+            "Fill up my jerrycan with petrol",
+            "Can you refill water?",
+            "Got any fuel reserve to pour?",
+        },
+        prefixUtterances = {
+            "Refill",
+            "Top off",
+            "Fill up",
+            "Pour",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx, ir)
+            local qa = stockQA()
+            if qa and type(qa.QuoteItemOrFluid) == "function" then
+                return qa.QuoteItemOrFluid(ctx.traderID, ir and ir.rawText, ctx)
+            end
+            return "Bring a clean container to the counter and I'll check my reserve tank."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.barter_swap_check",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "barter_swap_check",
+        factClass = "barter_swap_check",
+        branch = "BARTER_SWAP_QUOTED",
+        priority = P.DOMAIN + 5,
+        keywords = { "swap", "barter", "bag", "even", "difference" },
+        utterances = {
+            "Will you trade those shells for canned food?",
+            "What in my bag pays best?",
+            "What will even this out?",
+            "Swap my axe for bandages",
+            "Anything in my pack worth swapping?",
+        },
+        prefixUtterances = {
+            "Swap",
+            "Trade my",
+            "Will you trade",
+            "What in my bag",
+            "What will even",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx, ir)
+            local qa = stockQA()
+            if qa and type(qa.EvaluateBarterSwap) == "function" then
+                return qa.EvaluateBarterSwap(ctx.traderID, ir and ir.rawText, ctx)
+            end
+            return "Bring what you're offering to the counter and we'll work out straight barter."
         end,
     })
 

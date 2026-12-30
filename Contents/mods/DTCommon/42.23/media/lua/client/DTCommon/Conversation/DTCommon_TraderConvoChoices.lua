@@ -41,7 +41,55 @@ local GUARD_BLOCKED_TOPICS = {
     ["dt.destination"] = true,
     ["dt.origin"] = true,
     ["dt.haggle"] = true,
+    ["dt.trader_finances"] = true,
+    ["dt.trade_window"] = true,
+    ["dt.hub.trade_intel"] = true,
+    ["dt.arbitrage_intel"] = true,
+    ["dt.item_price_check"] = true,
+    ["dt.fluid_refill"] = true,
+    ["dt.barter_swap_check"] = true,
+    ["dt.radio_hold"] = true,
+    ["dt.sourcing_request"] = true,
 }
+
+function Choices.BuildTradeIntelSubmenu(liveCtx, params)
+    local ctx = type(liveCtx) == "table" and liveCtx or params.context
+    local builtCtx = {
+        traderID = params.traderID,
+        actorID = params.actorID,
+        traderRole = params.role,
+        role = params.role,
+        conversationMode = params.mode,
+        mode = params.mode,
+        relationship = params.relationship,
+        signalInfo = ctx and ctx.signalInfo or nil,
+        knowledge = (type(ctx) == "table" and ctx.knowledge) or params.knowledge or {},
+        workingMemory = type(ctx) == "table" and ctx.workingMemory or nil,
+    }
+    local out = {}
+    if TopicRegistry and type(TopicRegistry.BuildChoices) == "function" then
+        local regChoices = TopicRegistry.BuildChoices("DynamicTrading", builtCtx)
+        for i = 1, #regChoices do
+            local rc = regChoices[i]
+            if rc.parentHub == "dt.hub.trade_intel" then
+                rc.next = "trade_intel"
+                rc.suppressNextPrompt = true
+                out[#out + 1] = rc
+            end
+        end
+    end
+    out[#out + 1] = {
+        id = "trade_intel_back",
+        kind = "ui_utility",
+        text = "Back to topics",
+        log = false,
+        isBackout = true,
+        next = "landing",
+        suppressNextPrompt = true,
+        order = 99,
+    }
+    return out
+end
 
 function Choices.BuildLandingChoices(liveCtx, params)
     local ctx = type(liveCtx) == "table" and liveCtx or params.context
@@ -252,13 +300,35 @@ function Choices.BuildLandingChoices(liveCtx, params)
             knowledge = know,
         }
         local regChoices = TopicRegistry.BuildChoices("DynamicTrading", builtCtx)
+        local hasIntelChildren = false
         for i = 1, #regChoices do
             local rc = regChoices[i]
-            if rc.topicID ~= "dt.summon" and rc.topicID ~= "dt.companion" and rc.topicID ~= "dt.identity_occupation" then
+            if rc.parentHub == "dt.hub.trade_intel" then
+                if isGuardSpeaker then
+                    if not GUARD_BLOCKED_TOPICS[rc.topicID] then
+                        choices[#choices + 1] = rc
+                    end
+                else
+                    hasIntelChildren = true
+                end
+            elseif rc.opensHub == "dt.hub.trade_intel" then
+                -- Replaced below by explicit trade_intel submenu pill when children exist
+            elseif rc.topicID ~= "dt.summon" and rc.topicID ~= "dt.companion" and rc.topicID ~= "dt.identity_occupation" then
                 if not (isGuardSpeaker and GUARD_BLOCKED_TOPICS[rc.topicID] == true) then
                     choices[#choices + 1] = rc
                 end
             end
+        end
+        if hasIntelChildren and not isGuardSpeaker then
+            choices[#choices + 1] = {
+                id = "dt.hub.trade_intel",
+                kind = "ui_utility",
+                text = "Trade & Road Intel >",
+                log = false,
+                next = "trade_intel",
+                suppressNextPrompt = true,
+                order = 56,
+            }
         end
     end
 

@@ -123,6 +123,20 @@ function Restock.Run(record, stock, options)
     local trimmedStale = 0
     local protectedSold = 0
     local canRemove = type(stock.removeRecord) == "function" or type(stock.remove) == "function"
+    local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
+    local rvActorID = (record.ca and record.ca.actorID) or record.id
+    local function isReservedItem(ft)
+        if not ft or ft == "" then return false end
+        if rvActorID and rv and type(rv.IsItemReserved) == "function" and rv.IsItemReserved(rvActorID, ft) then
+            return true
+        end
+        if type(record.ca) == "table" and type(record.ca.pendingReservedItems) == "table" then
+            for _, h in ipairs(record.ca.pendingReservedItems.items or {}) do
+                if type(h) == "table" and h.fullType == ft then return true end
+            end
+        end
+        return false
+    end
     if type(stock.iterate) == "function" and canRemove then
         local toDrop = {}
         local trimmable = {}
@@ -141,8 +155,9 @@ function Restock.Run(record, stock, options)
             if isSpoiledRecord(rec) and not hasColdStorage then
                 toDrop[#toDrop + 1] = { rec = rec, ft = recFt, qty = recQty }
                 removedSpoiled = removedSpoiled + 1
-            elseif recFt and wealthMod and type(wealthMod.IsPlayerSoldProtected) == "function"
-                and wealthMod.IsPlayerSoldProtected(record, recFt)
+            elseif (recFt and wealthMod and type(wealthMod.IsPlayerSoldProtected) == "function"
+                and wealthMod.IsPlayerSoldProtected(record, recFt))
+                or isReservedItem(recFt)
             then
                 protectedSold = protectedSold + 1
             else
@@ -262,6 +277,89 @@ function Restock.Run(record, stock, options)
             now = now,
         })
     end
+    -- 4. Fulfill bounded SocialPromises sourcing request ("keep an eye out") if rolled
+    local sourcingFound = nil
+    local okProm, Promises = pcall(require, "PsychopatzCore/Actors/PsychopatzSocialPromises")
+    if okProm and type(Promises) == "table" and type(Promises.GetSourcingRequest) == "function" then
+        local actorObj = nil
+        local actors = PsychopatzCore and PsychopatzCore.Actors or nil
+        if rvActorID and actors and actors.DefaultRegistry and type(actors.DefaultRegistry.Get) == "function" then
+            local okA, foundA = pcall(actors.DefaultRegistry.Get, actors.DefaultRegistry, rvActorID)
+            if okA and type(foundA) == "table" then actorObj = foundA end
+        end
+        if not actorObj then
+            record.ca = record.ca or {}
+            actorObj = record.ca
+        end
+        local srcReq = Promises.GetSourcingRequest(actorObj, nil, now)
+        if type(srcReq) == "table" and options.forceSourcingRoll ~= false then
+            local rollHit = options.forceSourcingRoll == true
+            if not rollHit then
+                local hash = 0
+                local sig = tostring(record.id or "tr") .. "|" .. tostring(restockCount) .. "|" .. tostring(srcReq.id or "")
+                for ci = 1, #sig do hash = (hash * 31 + string.byte(sig, ci)) % 1000 end
+                rollHit = (hash % 100) < 25
+            end
+            if rollHit then
+                local foundFt = srcReq.fullType
+                local foundLabel = srcReq.label or srcReq.itemKey or "supplies"
+                local gw = rawget(DTCommon, "MarketSenseGateway")
+                if not foundFt and gw and type(gw.ListAll) == "function" then
+                    local all = gw.ListAll() or {}
+                    for i = 1, #all do
+                        local e = all[i]
+                        local ft = e and e.fullType
+                        if ft and ((srcReq.cat and e.category == srcReq.cat)
+                            or (srcReq.itemKey and string.find(string.lower(tostring(ft) .. " " .. tostring(e.displayName or "")), srcReq.itemKey, 1, true)))
+                        then
+                            foundFt = ft
+                            foundLabel = (gw.GetDisplayName and gw.GetDisplayName(ft)) or e.displayName or foundLabel
+                            break
+                        end
+                    end
+                end
+                if foundFt and stockMod and type(stockMod.EncodeItem) == "function" and type(stock.add) == "function" then
+                    local curCnt = (type(stock.count) == "function") and (tonumber(stock:count(foundFt)) or 0) or 0
+                    if curCnt < 1 then
+                        local enc = stockMod.EncodeItem(foundFt, 1)
+                        if enc then stock:add(enc); added = added + 1 end
+                    end
+                    Promises.FulfillSourcingRequest(actorObj, srcReq.playerKey, {
+                        nowHours = now, foundFullType = foundFt, foundLabel = foundLabel,
+                    })
+                    record.ca = record.ca or {}
+                    record.ca.pendingReservedItems = {
+                        playerKey = srcReq.playerKey,
+                        items = { { fullType = foundFt, displayName = foundLabel, qty = 1 } },
+                        atHours = now,
+                    }
+                    local okInc, Incoming = pcall(require, "PsychopatzCore/Radio/PsychopatzRadioIncomingCall")
+                    if okInc and type(Incoming) == "table" and type(Incoming.DispatchToPlayer) == "function" then
+                        local tid = tostring(record.id or rvActorID or "")
+                        local freqKhz = DTCommon and DTCommon.RadioOS and type(DTCommon.RadioOS.GetFrequencyKhz) == "function"
+                            and DTCommon.RadioOS.GetFrequencyKhz(tid) or 0
+                        Incoming.DispatchToPlayer(srcReq.playerKey, {
+                            callType = "dt.sourcing_found",
+                            dedupeKey = "dt.sourcing_found:" .. tostring(srcReq.id or tid),
+                            actorID = tostring(rvActorID or tid),
+                            targetID = tid,
+                            callerLabel = "Unknown Trader",
+                            subtitle = "SOURCING FOUND",
+                            freqKhz = tonumber(freqKhz) or 0,
+                            meta = {
+                                traderID = tid,
+                                itemFullType = foundFt,
+                                itemLabel = foundLabel,
+                                requestID = srcReq.id,
+                            },
+                        })
+                    end
+                    sourcingFound = { fullType = foundFt, label = foundLabel, playerKey = srcReq.playerKey }
+                end
+            end
+        end
+    end
+
     record.lastRestockAt = now
     record.ca.lastRestockAt = now
     return {
@@ -271,6 +369,7 @@ function Restock.Run(record, stock, options)
         protectedSold = protectedSold,
         cashDelta = cashDelta,
         crewRecruited = crewRecruited,
+        sourcingFound = sourcingFound,
         nextAt = record.ca.restock.nextAt,
         count = restockCount,
     }

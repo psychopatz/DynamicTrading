@@ -244,8 +244,17 @@ function M.HandleHaggleDealOffer(player, args)
         return true
     end
     local ca = type(record) == "table" and record.ca or nil
+    local traderActor = nil
+    local rvActorID = (ca and ca.actorID) or traderID
+    local coreActors = PsychopatzCore and PsychopatzCore.Actors or nil
+    if rvActorID and coreActors and coreActors.DefaultRegistry and type(coreActors.DefaultRegistry.Get) == "function" then
+        local okA, foundA = pcall(coreActors.DefaultRegistry.Get, coreActors.DefaultRegistry, rvActorID)
+        if okA and type(foundA) == "table" then traderActor = foundA end
+    end
+    if not traderActor then traderActor = ca end
     local res = haggle.Attempt({
         traderID = traderID,
+        traderActor = traderActor,
         playerKey = pKey,
         playerName = pKey,
         requestedDiscount = reqDisc,
@@ -261,6 +270,10 @@ function M.HandleHaggleDealOffer(player, args)
         specialtySellCount = tonumber(args.specialtySellCount) or 0,
         wantedItemName = type(args.wantedItemName) == "string" and args.wantedItemName or nil,
         marketPressure = type(args.marketPressure) == "string" and args.marketPressure or nil,
+        argumentTag = type(args.argumentTag) == "string" and args.argumentTag or nil,
+        wantedArgument = args.wantedArgument == true,
+        bulkArgument = args.bulkArgument == true,
+        conditionPushback = args.conditionPushback == true,
         traderBudget = record and tonumber(record.b) or nil,
         targetBudget = record and tonumber(record.tb) or nil,
         timeWasterCount = ca and tonumber(ca.timeWasterCount) or 0,

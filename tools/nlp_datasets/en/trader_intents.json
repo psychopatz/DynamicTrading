@@ -2,7 +2,7 @@
   "version": 1,
   "language": "EN",
   "capabilitiesRequired": ["dt.trade"],
-  "description": "Curated colloquial trader & caravan intent dataset for DynamicTrading Tier-3 IntentClassifier.",
+  "description": "Curated colloquial 1993 Knox Country trader, commerce Q&A, barter, hold, sourcing, and caravan intent dataset for DynamicTrading Tier-3 IntentClassifier.",
   "intents": [
     {
       "id": "dt_stock_browse",
@@ -16,14 +16,51 @@
         "got any supplies to trade",
         "got anything good for sale",
         "got anything for sale",
+        "got anything in stock",
         "what ya selling",
         "what are you selling today",
+        "what items do you sell",
+        "what kind of stuff do you sell",
         "what do you have for sale",
         "what do you got for sale",
+        "what are you carrying",
+        "list what you got",
         "show me what you got",
+        "do you sell bandages",
+        "need a sledgehammer",
         "any ammo or bandages",
         "got spare gear to barter",
         "what kind of stock you hauling"
+      ]
+    },
+    {
+      "id": "dt_stock_comparison",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "topic": "stock_query",
+      "examples": [
+        "whats your cheapest gun",
+        "what is your cheapest firearm",
+        "what is your best melee weapon",
+        "got a better backpack",
+        "cheapest medical supplies you got",
+        "best firearm in your pack",
+        "got anything cheaper for food",
+        "strongest melee weapon you carry"
+      ]
+    },
+    {
+      "id": "dt_stock_exclusion",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "topic": "stock_query",
+      "examples": [
+        "got any food besides canned beans",
+        "any medical gear except bandages",
+        "got any drinks other than soda",
+        "any weapons besides knives",
+        "got any food not canned",
+        "anything to eat except canned food"
       ]
     },
     {
@@ -63,6 +100,21 @@
       ]
     },
     {
+      "id": "dt_counter_haggle_leverage",
+      "intent": "REQUEST",
+      "speechAct": "REQUEST",
+      "action": "HAGGLE",
+      "topic": "haggle",
+      "examples": [
+        "im giving you antibiotics you wanted cut me 15 percent",
+        "that jacket is beat up knock 20 off",
+        "im taking the whole lot give me a break",
+        "knock 15 bucks off for worn gear",
+        "meet me halfway on this counter",
+        "throw a regular customer a 10 percent break"
+      ]
+    },
+    {
       "id": "dt_sell_barter_offer",
       "intent": "OFFER",
       "speechAct": "OFFER",
@@ -87,6 +139,151 @@
         "what do you pay best for",
         "what supplies are you looking for",
         "anything you refuse to buy"
+      ]
+    },
+    {
+      "id": "dt_item_price_check",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "topic": "item_price_check",
+      "examples": [
+        "how much for a shotgun",
+        "how much for all 4",
+        "how much for all of them",
+        "what is the price of bandages",
+        "how much are shotgun shells",
+        "what do you charge for antibiotics",
+        "how much per liter for petrol",
+        "how much for a couple cans of food"
+      ]
+    },
+    {
+      "id": "dt_fluid_refill",
+      "intent": "REQUEST",
+      "speechAct": "REQUEST",
+      "topic": "fluid_refill",
+      "examples": [
+        "can you refill my gas can",
+        "top off my canteen with water",
+        "fill up my jerrycan with petrol",
+        "got any fuel reserve to pour",
+        "can you refill clean water",
+        "selling gasoline by the liter"
+      ]
+    },
+    {
+      "id": "dt_barter_swap_check",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "topic": "barter_swap_check",
+      "examples": [
+        "will you trade those shells for canned food",
+        "swap my axe for bandages",
+        "what in my bag pays best",
+        "what will even this out",
+        "trade my spare food for ammo",
+        "anything in my pack worth swapping",
+        "what from my bag covers the difference"
+      ]
+    },
+    {
+      "id": "dt_price_explain",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "topic": "price_explain",
+      "examples": [
+        "why are bandages so expensive",
+        "why is ammo so pricey",
+        "why did food prices spike",
+        "why is fuel so steep here",
+        "why are meds so cheap here",
+        "what drove prices up around here"
+      ]
+    },
+    {
+      "id": "dt_arbitrage_intel",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "topic": "arbitrage_intel",
+      "examples": [
+        "where pays best for meds",
+        "wheres paying best for ammo",
+        "which town pays top dollar for food",
+        "where should i sell my tools",
+        "best settlement to offload medical supplies",
+        "where are guns selling high"
+      ]
+    },
+    {
+      "id": "dt_trader_finances",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "topic": "trader_finances",
+      "examples": [
+        "how much cash do you have",
+        "got enough cash to buy my haul",
+        "got room for heavy loot",
+        "how much weight can you carry",
+        "how full is your pack",
+        "what is your cash budget looking like"
+      ]
+    },
+    {
+      "id": "dt_crew_expertise",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "topic": "crew_expertise",
+      "examples": [
+        "whats your crew running",
+        "what is your crew running",
+        "what specialties does your crew cover",
+        "who has what skills in your caravan",
+        "tell me about your caravan crew",
+        "what does your crew specialize in"
+      ]
+    },
+    {
+      "id": "dt_business_status",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "topic": "business_status",
+      "examples": [
+        "how is business going",
+        "how is the caravan holding up",
+        "how is trade going lately",
+        "how is the trading post doing",
+        "do you need a bigger backpack",
+        "need a cooler for perishables"
+      ]
+    },
+    {
+      "id": "dt_radio_hold",
+      "intent": "REQUEST",
+      "speechAct": "REQUEST",
+      "action": "RADIO_HOLD",
+      "topic": "radio_hold",
+      "examples": [
+        "hold those bandages and head my way",
+        "set aside those shells for me",
+        "save that shotgun until we meet",
+        "put those meds on hold for me",
+        "reserve those antibiotics and swing by",
+        "hold that sledgehammer while you head over"
+      ]
+    },
+    {
+      "id": "dt_sourcing_request",
+      "intent": "REQUEST",
+      "speechAct": "REQUEST",
+      "action": "SOURCING_REQUEST",
+      "topic": "sourcing_request",
+      "examples": [
+        "keep an eye out for a sledgehammer",
+        "let me know if you find a generator magazine",
+        "can you source some antibiotics for me",
+        "watch out for a crowbar on your next run",
+        "ring my radio if you spot shotgun shells",
+        "keep an eye out for a propane tank"
       ]
     },
     {
@@ -164,7 +361,7 @@
       "intent": "REQUEST",
       "speechAct": "REQUEST",
       "action": "CANCEL_RENDEZVOUS",
-      "topic": "rendezvous",
+      "topic": "cancel_rendezvous",
       "examples": [
         "call off the meet",
         "cancel the rendezvous",
@@ -179,7 +376,7 @@
       "intent": "REQUEST",
       "speechAct": "REQUEST",
       "action": "DELAY_RENDEZVOUS",
-      "topic": "rendezvous",
+      "topic": "delay_rendezvous",
       "examples": [
         "push the meet back",
         "i am running late for the meet",
@@ -206,13 +403,13 @@
       "intent": "INFORM",
       "speechAct": "INFORM",
       "action": "RADIO_CHECKIN",
-      "topic": "rendezvous",
+      "topic": "radio_checkin",
       "examples": [
         "i am on my way",
         "headed to your pin now",
-        "where are you right now",
         "still holding at the meet spot",
-        "coming to your coordinates"
+        "coming to your coordinates",
+        "checking in on our meet"
       ]
     },
     {

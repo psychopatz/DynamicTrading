@@ -138,7 +138,23 @@ function Haggle.EvaluateLeverage(spec, session)
     local twCount = math.max(0, math.floor(tonumber(spec.timeWasterCount) or 0))
     if twCount > 0 then addFactor("low_trust", -math.min(24, twCount * 10)) end
 
-    return { bonus = bonus, positiveReason = bestPosTag, negativeReason = bestNegTag }
+    -- Bounded chat argument rewards (strictly backed by live basket facts, anti-exploit)
+    if spec.wantedArgument == true and wantedCount > 0 then addFactor("wanted_argument", 4) end
+    if spec.bulkArgument == true and normGross >= 100 then addFactor("bulk_argument", 4) end
+    if spec.conditionPushback == true and buyTotal > 0 then addFactor("condition_pushback", 4) end
+
+    -- Fulfilled PsychopatzSocialPromises micro-favor credit grants real leverage
+    local favorBonus = tonumber(spec.favorDiscountBonus) or 0
+    if favorBonus <= 0 and type(spec.traderActor) == "table" then
+        local okP, Promises = pcall(require, "PsychopatzCore/Actors/PsychopatzSocialPromises")
+        if okP and type(Promises) == "table" and type(Promises.GetFavorDiscount) == "function" then
+            local rawFavor = Promises.GetFavorDiscount(spec.traderActor, spec.playerKey, spec.now)
+            favorBonus = tonumber(rawFavor) or 0
+        end
+    end
+    if favorBonus > 0 then addFactor("favor_kept", 12) end
+
+    return { bonus = bonus, positiveReason = bestPosTag, negativeReason = bestNegTag, favorBonus = favorBonus }
 end
 
 function Haggle.BuildGraphContext(discount, traderTraits, playerTraits, session)
@@ -168,6 +184,22 @@ function Haggle.ParseChatOffer(rawText, totals, hasActiveCounter)
     local text = string.lower(tostring(rawText or ""))
     text = string.gsub(string.gsub(text, "^%s+", ""), "%s+$", "")
 
+    if string.find(text, "even this out", 1, true)
+        or string.find(text, "cover the difference", 1, true)
+        or string.find(text, "covers the difference", 1, true)
+        or string.find(text, "make up the difference", 1, true)
+        or string.find(text, "close the gap", 1, true)
+    then
+        return { kind = "barter_gap" }
+    end
+
+    if string.find(text, "refill ", 1, true)
+        or string.find(text, "top off ", 1, true)
+        or string.find(text, "fill up ", 1, true)
+    then
+        return { kind = "fluid_refill" }
+    end
+
     if hasActiveCounter == true then
         if text == "deal" or text == "ok" or text == "okay" or text == "sure"
             or text == "yes" or text == "fine" or text == "alright"
@@ -180,10 +212,48 @@ function Haggle.ParseChatOffer(rawText, totals, hasActiveCounter)
         end
     end
 
+    local wantedArg = string.find(text, "you wanted", 1, true) ~= nil
+        or string.find(text, "you're looking for", 1, true) ~= nil
+        or string.find(text, "you need", 1, true) ~= nil
+        or string.find(text, "what you wanted", 1, true) ~= nil
+    local condPush = string.find(text, "beat up", 1, true) ~= nil
+        or string.find(text, "worn out", 1, true) ~= nil
+        or string.find(text, "busted", 1, true) ~= nil
+        or string.find(text, "rough shape", 1, true) ~= nil
+        or string.find(text, "damaged", 1, true) ~= nil
+        or string.find(text, "scratched", 1, true) ~= nil
+    local bulkArg = string.find(text, "whole lot", 1, true) ~= nil
+        or string.find(text, "all of it", 1, true) ~= nil
+        or string.find(text, "in bulk", 1, true) ~= nil
+        or string.find(text, "big order", 1, true) ~= nil
+    local argTag = (wantedArg and "wanted") or (condPush and "condition") or (bulkArg and "bulk") or nil
+
+    local function withArgs(tbl)
+        tbl.wantedArgument = wantedArg
+        tbl.conditionPushback = condPush
+        tbl.bulkArgument = bulkArg
+        tbl.argumentTag = argTag
+        return tbl
+    end
+
     local pctNum = tonumber(string.match(text, "(%d+)%s*%%"))
         or tonumber(string.match(text, "(%d+)%s*percent"))
     if pctNum and pctNum > 0 then
-        return { kind = "offer", discount = clamp(pctNum / 100, 0.03, Haggle.MAX_DISCOUNT), explicitPct = true }
+        return withArgs({ kind = "offer", discount = clamp(pctNum / 100, 0.03, Haggle.MAX_DISCOUNT), explicitPct = true })
+    end
+
+    -- Explicit dollar reduction ("knock $20 off", "$15 off", "take 10 bucks off")
+    local offNum = tonumber(string.match(text, "%$%s*(%d+)%s+off"))
+        or tonumber(string.match(text, "knock%s+%$?%s*(%d+)%s+off"))
+        or tonumber(string.match(text, "take%s+%$?%s*(%d+)%s+off"))
+        or tonumber(string.match(text, "(%d+)%s+bucks%s+off"))
+        or tonumber(string.match(text, "(%d+)%s+dollars%s+off"))
+    if offNum and offNum > 0 and type(totals) == "table" then
+        local rawNet = math.abs(tonumber(totals.netTotal) or 0)
+        if rawNet > 0 then
+            local implied = offNum / rawNet
+            return withArgs({ kind = "offer", discount = clamp(implied, 0.03, Haggle.MAX_DISCOUNT), explicitDollarOff = offNum })
+        end
     end
 
     local dollarNum = tonumber(string.match(text, "%$%s*(%d+)"))
@@ -197,11 +267,11 @@ function Haggle.ParseChatOffer(rawText, totals, hasActiveCounter)
         local rawNet = tonumber(totals.netTotal) or 0
         if rawNet > 0 and dollarNum < rawNet then
             local implied = (rawNet - dollarNum) / rawNet
-            return { kind = "offer", discount = clamp(implied, 0.03, Haggle.MAX_DISCOUNT), explicitDollar = dollarNum }
+            return withArgs({ kind = "offer", discount = clamp(implied, 0.03, Haggle.MAX_DISCOUNT), explicitDollar = dollarNum })
         elseif rawNet < 0 and dollarNum > math.abs(rawNet) then
             local basePay = math.abs(rawNet)
             local implied = (dollarNum - basePay) / basePay
-            return { kind = "offer", discount = clamp(implied, 0.03, Haggle.MAX_DISCOUNT), explicitDollar = dollarNum }
+            return withArgs({ kind = "offer", discount = clamp(implied, 0.03, Haggle.MAX_DISCOUNT), explicitDollar = dollarNum })
         end
     end
 
@@ -215,7 +285,7 @@ function Haggle.ParseChatOffer(rawText, totals, hasActiveCounter)
     then
         discount = 0.15
     end
-    return { kind = "offer", discount = discount }
+    return withArgs({ kind = "offer", discount = discount })
 end
 
 return Haggle

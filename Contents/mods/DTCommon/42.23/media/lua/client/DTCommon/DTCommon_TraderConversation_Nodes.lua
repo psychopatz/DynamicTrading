@@ -74,6 +74,26 @@ function M.ResolveDefaultGreeting(params)
         end
     end
 
+    local function formatHeldSummary(list)
+        if type(list) ~= "table" or #list == 0 then return nil end
+        local names = {}
+        for i = 1, math.min(3, #list) do
+            local r = list[i]
+            if type(r) == "table" and (r.displayName or r.fullType) then
+                local lbl = tostring(r.displayName or r.fullType)
+                local q = math.max(1, math.floor(tonumber(r.qty) or 1))
+                names[#names + 1] = q > 1 and (tostring(q) .. " " .. lbl) or lbl
+            end
+        end
+        return #names > 0 and table.concat(names, ", ") or nil
+    end
+    if isWaitingRendezvous and type(defaultGreeting) == "string" then
+        local heldTxt = formatHeldSummary(ca.route and ca.route.reservedItems)
+        if heldTxt then
+            defaultGreeting = defaultGreeting .. " Still got " .. heldTxt .. " tucked aside for you."
+        end
+    end
+
     local landingAnim = isInterceptedRendezvous and "thumbsup"
         or (isWaitingRendezvous and "comehere"
             or ((role == "guard" or role == "caravan_guard") and "salute" or "wavehi"))
@@ -108,6 +128,16 @@ function M.AttachNodes(landing, params)
             return Choices.BuildAboutYouSubmenu(liveCtx or conversationContext,
                 (type(liveCtx) == "table" and liveCtx.knowledge) or knowledge,
                 canonicalName, canonicalParts, canonicalFaction, options)
+        end,
+    }
+    landing.nodes.trade_intel = {
+        npc = "What do you want to check on the ledger or the roads?",
+        portraitAnimation = "shrug",
+        choices = function(liveCtx)
+            return Choices.BuildTradeIntelSubmenu(liveCtx or conversationContext, {
+                traderID = traderID, actorID = actorID, role = role, mode = effectiveMode,
+                relationship = relationship, knowledge = knowledge, context = conversationContext,
+            })
         end,
     }
     landing.nodes.identity_exchange = {
@@ -411,9 +441,17 @@ function M.ApplyRadioAndCallOverrides(landing, params)
                 return out
             end
         elseif callType == "dt.rendezvous_arrived" then
-            landing.nodes.landing.npc = type(DialogueLines.RendezvousCallArrived) == "function"
+            local arrLine = type(DialogueLines.RendezvousCallArrived) == "function"
                 and DialogueLines.RendezvousCallArrived(incMeta, relationship, actorID .. ":rv_arr")
                 or "We're right outside your coordinates with the packs ready. Come meet us before we roll out."
+            if type(incMeta.reservedItems) == "table" and #incMeta.reservedItems > 0 then
+                local firstHeld = incMeta.reservedItems[1]
+                local hName = type(firstHeld) == "table" and tostring(firstHeld.displayName or firstHeld.fullType or "") or ""
+                if hName ~= "" then
+                    arrLine = arrLine .. " Still holding that " .. hName .. " off the shelf for you."
+                end
+            end
+            landing.nodes.landing.npc = arrLine
             local prevChoices = landing.nodes.landing.choices
             landing.nodes.landing.choices = function(liveCtx, session)
                 local list = type(prevChoices) == "function" and prevChoices(liveCtx, session) or (prevChoices or {})
@@ -451,6 +489,45 @@ function M.ApplyRadioAndCallOverrides(landing, params)
                         variant = "danger",
                         order = 4,
                         response = function() return Topics.CancelRendezvous(traderID) end,
+                    },
+                }
+                for i = 1, #list do out[#out + 1] = list[i] end
+                return out
+            end
+        elseif callType == "dt.sourcing_found" then
+            local itemLabel = tostring(incMeta.itemLabel or "that gear")
+            landing.nodes.landing.npc = "Good news over the airwaves - managed to source " .. itemLabel
+                .. " for you at my last stop. Want me to hold it and head your way?"
+            local prevChoices = landing.nodes.landing.choices
+            landing.nodes.landing.choices = function(liveCtx, session)
+                local list = type(prevChoices) == "function" and prevChoices(liveCtx, session) or (prevChoices or {})
+                local out = {
+                    {
+                        id = "dt.src_call.hold_and_head",
+                        text = "Hold it & head my way",
+                        utterance = "Hold " .. itemLabel .. " and head my way.",
+                        variant = "warning",
+                        order = 2,
+                        response = "Keeping " .. itemLabel .. " tucked aside - checking my map for your coordinates.",
+                        afterResponse = function()
+                            return Topics.DispatchRendezvousQuote(traderID) == true
+                        end,
+                    },
+                    {
+                        id = "dt.src_call.where_are_you",
+                        text = "Where are you right now?",
+                        utterance = "Where are you right now?",
+                        order = 3,
+                        response = function()
+                            return Topics.WhereaboutsResponse(traderID, record, { relationship = relationship })
+                        end,
+                    },
+                    {
+                        id = "dt.src_call.catch_next_stop",
+                        text = "Save it - I'll catch you at your next stop",
+                        utterance = "Hold onto it for now - I'll catch you at your next stop.",
+                        order = 4,
+                        response = "Copy that - keeping " .. itemLabel .. " in the side pack until we cross paths.",
                     },
                 }
                 for i = 1, #list do out[#out + 1] = list[i] end

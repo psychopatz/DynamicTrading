@@ -145,6 +145,30 @@ function SocialSlice.ResolveGiftOffer(traderID, ir, context, mode, sigInfo)
         }
     end
 
+    -- Fulfill active SocialPromises quirk micro-favor if the gifted item matches!
+    local favorReply = nil
+    local okProm, Promises = pcall(require, "PsychopatzCore/Actors/PsychopatzSocialPromises")
+    if okProm and type(Promises) == "table" and type(Promises.GetActivePromise) == "function" then
+        local rec = Context.RecordFor(traderID)
+        local actorObj = (type(context and context.actor) == "table" and context.actor) or (rec and rec.ca) or nil
+        local pKey = (context and (context.playerKey or context.targetKey)) or "player:local"
+        local activeProm = actorObj and Promises.GetActivePromise(actorObj, pKey) or nil
+        if type(activeProm) == "table" and activeProm.itemTag then
+            local hay = string.lower(tostring(ev.fullType or "") .. " " .. tostring(ev.displayName or "") .. " " .. rawText)
+            local tag = string.lower(tostring(activeProm.itemTag))
+            local matched = string.find(hay, tag, 1, true) ~= nil
+                or (tag == "cigarettes" and (string.find(hay, "smoke", 1, true) or string.find(hay, "cigar", 1, true)))
+                or (tag == "candy" and (string.find(hay, "chocolate", 1, true) or string.find(hay, "pop", 1, true) or string.find(hay, "soda", 1, true)))
+                or (tag == "book" and (string.find(hay, "magazine", 1, true) or string.find(hay, "novel", 1, true)))
+            if matched then
+                local okF, fRes = Promises.FulfillPromise(actorObj, pKey, { nowHours = (context and context.worldAgeHours) or 0 })
+                if okF and type(fRes) == "table" and type(fRes.text) == "string" then
+                    favorReply = fRes.text .. " I'll knock a fair cut off your next deal at my counter."
+                end
+            end
+        end
+    end
+
     local socialClient = PsychopatzCore and PsychopatzCore.ActorSocialClient or nil
     if socialClient and type(socialClient.SubmitGiftOffer) == "function" and actorID ~= "" then
         local accepted = socialClient.SubmitGiftOffer(actorID, ev.fullType, {
@@ -160,13 +184,13 @@ function SocialSlice.ResolveGiftOffer(traderID, ir, context, mode, sigInfo)
         })
         if accepted == true then
             return {
-                text = nil, branch = "GIFT_SUBMITTED",
+                text = favorReply, branch = favorReply and "FAVOR_PROMISE_FULFILLED" or "GIFT_SUBMITTED",
                 stockStatus = ev.status, acceptedQty = ev.acceptedQty, requestedQty = ev.requestedQty,
             }
         end
     end
     return {
-        text = ev.reply, branch = "GIFT_SUBMITTED",
+        text = favorReply or ev.reply, branch = favorReply and "FAVOR_PROMISE_FULFILLED" or "GIFT_SUBMITTED",
         stockStatus = ev.status, acceptedQty = ev.acceptedQty, requestedQty = ev.requestedQty,
         feeling = "grateful", feelingFamily = "positive",
     }

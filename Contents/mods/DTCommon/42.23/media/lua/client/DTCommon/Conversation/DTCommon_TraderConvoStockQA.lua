@@ -1,6 +1,6 @@
--- Natural item/category stock, buy-interest, price-explanation, and haggle Q&A
--- for DynamicTrading conversations. Powered by MarketSense's live catalog,
--- DTCommon.TraderAppetite, DTCommon.SettlementMarket, and Core social standing.
+-- Natural item/category stock Q&A facade, Core Autocomplete registration, and
+-- proactive MixedInitiative commerce hooks for DynamicTrading (<= 305 LOC).
+-- Cohesive slices: _Catalog.lua, _Match.lua, _Buying.lua, _Commerce.lua, _Intel.lua.
 -- Kahlua2-safe Lua 5.1.
 
 DTCommon = DTCommon or {}
@@ -8,740 +8,325 @@ DTCommon.TraderConvoStockQA = DTCommon.TraderConvoStockQA or {}
 
 local StockQA = DTCommon.TraderConvoStockQA
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
+local Match = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Match"
+local Buying = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Buying"
+local Commerce = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Commerce"
+local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
+local SurfaceLexicon = require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
+local WM = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory"
 
-local CATEGORY_SYNONYMS = {
-    food        = { cat = "Food", label = "food" },
-    eat         = { cat = "Food", label = "food" },
-    hungry      = { cat = "Food", label = "food", urgent = "food" },
-    starving    = { cat = "Food", label = "food", urgent = "food" },
-    snacks      = { cat = "Food", label = "food" },
-    seafood     = { cat = "Food", label = "seafood", perishable = true },
-    fish        = { cat = "Food", label = "fish", perishable = true },
-    fishes      = { cat = "Food", label = "fish", perishable = true },
-    cod         = { cat = "Food", label = "cod fish", perishable = true },
-    salmon      = { cat = "Food", label = "salmon", perishable = true },
-    trout       = { cat = "Food", label = "trout", perishable = true },
-    meat        = { cat = "Food", label = "meat", perishable = true },
-    produce     = { cat = "Food", label = "fresh produce", perishable = true },
-    vegetables  = { cat = "Food", label = "vegetables", perishable = true },
-    fruit       = { cat = "Food", label = "fruit", perishable = true },
-    canned      = { cat = "Food", tag = "FoodNonPerishable", label = "canned food" },
-    meds        = { cat = "Medical", label = "medical supplies" },
-    medical     = { cat = "Medical", label = "medical supplies" },
-    medicine    = { cat = "Medical", label = "medical supplies" },
-    firstaid    = { cat = "Medical", label = "medical supplies" },
-    bleeding    = { cat = "Medical", label = "bandages", urgent = "medical" },
-    injured     = { cat = "Medical", label = "medical supplies", urgent = "medical" },
-    hurt        = { cat = "Medical", label = "medical supplies", urgent = "medical" },
-    bandages    = { cat = "Medical", label = "medical supplies" },
-    bandage     = { cat = "Medical", label = "bandages" },
-    painkillers = { cat = "Medical", label = "painkillers" },
-    antibiotics = { cat = "Medical", label = "antibiotics" },
-    guns        = { cat = "Weapon", sub = "Ranged", label = "firearms" },
-    firearms    = { cat = "Weapon", sub = "Ranged", label = "firearms" },
-    weapons     = { cat = "Weapon", label = "weapons" },
-    ammo        = { cat = "Weapon", sub = "Ammo", label = "ammo" },
-    bullets     = { cat = "Weapon", sub = "Ammo", label = "ammo" },
-    tools       = { cat = "Tool", label = "tools" },
-    clothes     = { cat = "Clothing", label = "clothing" },
-    clothing    = { cat = "Clothing", label = "clothing" },
-    armor       = { cat = "Clothing", tag = "Protection.Armored", label = "armor" },
-    winter      = { cat = "Clothing", tag = "Theme.Winter", label = "winter gear" },
-    bags        = { cat = "Container", sub = "Bag", label = "bags" },
-    bag         = { cat = "Container", sub = "Bag", label = "bags" },
-    backpack    = { cat = "Container", sub = "Bag", label = "backpacks" },
-    backpacks   = { cat = "Container", sub = "Bag", label = "backpacks" },
-    coolers     = { cat = "Container", sub = "Cooler", label = "coolers" },
-    cooler      = { cat = "Container", sub = "Cooler", label = "coolers" },
-    books       = { cat = "Literature", label = "books" },
-    magazines   = { cat = "Literature", label = "magazines" },
-    drinks      = { cat = "Liquid", label = "drinks" },
-    water       = { cat = "Liquid", tag = "LiquidWater", label = "water" },
-    thirsty     = { cat = "Liquid", tag = "LiquidWater", label = "water", urgent = "water" },
-    parched     = { cat = "Liquid", tag = "LiquidWater", label = "water", urgent = "water" },
-    alcohol     = { tag = "Theme.Alcohol", label = "alcohol" },
-    booze       = { tag = "Theme.Alcohol", label = "alcohol" },
-    liquor      = { tag = "Theme.Alcohol", label = "liquor" },
-    smokes      = { tag = "Theme.Smoking", label = "cigarettes" },
-    cigarettes  = { tag = "Theme.Smoking", label = "cigarettes" },
-    fuel        = { tag = "Theme.Fuel", label = "fuel" },
-    gas         = { tag = "Theme.Fuel", label = "fuel" },
-    electronics = { cat = "Electronics", label = "electronics" },
-    building    = { cat = "Building", label = "building supplies" },
-}
+pcall(require, "DTCommon/Dialogue/Social/trader_stock_qa")
 
-local STOP_WORDS = {
-    ["a"] = true, ["an"] = true, ["i"] = true, ["im"] = true, ["super"] = true,
-    ["really"] = true, ["very"] = true, ["so"] = true, ["too"] = true, ["meant"] = true, ["ment"] = true,
-    ["ive"] = true, ["wanna"] = true, ["just"] = true, ["maybe"] = true, ["why"] = true,
-    ["please"] = true, ["hey"] = true, ["well"] = true, ["here"] = true, ["expensive"] = true,
-    ["cheap"] = true, ["price"] = true, ["prices"] = true, ["cost"] = true, ["much"] = true,
-    ["with"] = true, ["from"] = true, ["off"] = true, ["hands"] = true, ["are"] = true,
-    ["do"] = true, ["you"] = true, ["have"] = true, ["got"] = true, ["any"] = true,
-    ["some"] = true, ["the"] = true, ["what"] = true, ["selling"] = true, ["how"] = true,
-    ["sell"] = true, ["buying"] = true, ["buy"] = true, ["will"] = true, ["take"] = true,
-    ["want"] = true, ["need"] = true, ["your"] = true, ["stock"] = true, ["inventory"] = true,
-    ["goods"] = true, ["supplies"] = true, ["for"] = true, ["sale"] = true, ["on"] = true,
-    ["hand"] = true, ["right"] = true, ["now"] = true, ["there"] = true, ["me"] = true,
-    ["my"] = true, ["can"] = true, ["could"] = true, ["would"] = true, ["show"] = true,
-    ["tell"] = true, ["about"] = true, ["in"] = true, ["of"] = true, ["to"] = true,
-    ["is"] = true, ["it"] = true, ["this"] = true, ["that"] = true, ["looking"] = true,
-    ["interested"] = true, ["policy"] = true, ["accepting"] = true, ["accept"] = true,
-    ["grab"] = true, ["one"] = true, ["those"] = true, ["these"] = true,
-    ["kind"] = true, ["carrying"] = true, ["hauling"] = true, ["stuff"] = true,
-    ["things"] = true, ["items"] = true, ["item"] = true, ["anything"] = true,
-}
+StockQA.HumanizeItemName = Match.HumanizeItemName
+StockQA.AnswerSpecificBuyingQuery = Buying.AnswerSpecificBuyingQuery
+StockQA.ExplainPrice = Buying.ExplainPrice
+StockQA.QuoteItemOrFluid = Commerce.QuoteItemOrFluid
+StockQA.EvaluateBarterSwap = Commerce.EvaluateBarterSwap
+StockQA.ScanArbitrageIntel = Commerce.ScanArbitrageIntel
+StockQA.EvaluateFinancesAndCapacity = Commerce.EvaluateFinancesAndCapacity
+StockQA.DescribeCrewExpertise = Commerce.DescribeCrewExpertise
 
-local NUMBER_WORDS = {
-    [1] = "a", [2] = "a couple of", [3] = "three", [4] = "four", [5] = "five",
-}
-
-local function marketSenseGateway()
-    local gw = DTCommon and DTCommon.MarketSenseGateway or nil
-    if gw then return gw end
-    local ok, loaded = pcall(require, "DTCommon/DTCommon_MarketSenseGateway")
-    return (ok and type(loaded) == "table") and loaded or nil
+local function isRadioMode(ctx)
+    if type(ctx) ~= "table" then return false end
+    local m = string.lower(tostring(ctx.conversationMode or ctx.mode or ctx.channel or ctx.channelMedium or ""))
+    return m == "radio" or m == "remote"
 end
 
--- Turn raw PZ script identifiers (e.g. "Jacket_Padded_HuntingCamoDOWN",
--- "Bag_SWAT", "Needle_Bone", "SmallSaw") into clean spoken English.
-function StockQA.HumanizeItemName(rawName, fullType)
-    local text = tostring(rawName or "")
-    local ft = tostring(fullType or "")
-    if text == "" or text == ft then
-        text = string.gsub(ft, "^[^%.]+%.", "")
+local function writeTradeFocus(ctx, meta, cat)
+    if type(ctx) == "table" and type(ctx.workingMemory) == "table" and type(WM.SetTradeFocus) == "function" then
+        WM.SetTradeFocus(ctx.workingMemory, meta or (cat and { category = cat } or nil))
     end
-    -- Already clean display name with spaces and no underscores? Keep it natural.
-    if not string.find(text, "_", 1, true) and string.find(text, " ", 1, true) then
-        return text
+end
+
+local function selectStockQALine(topic, ctx, tokens, fallback, salt)
+    local dCtx = type(ctx) == "table" and {
+        topic = topic, voiceRegister = ctx.voiceRegister,
+        feelingFamily = ctx.feelingFamily, feeling = ctx.feeling,
+        bondClass = ctx.bondClass, isEstranged = ctx.isEstranged == true,
+        channel = isRadioMode(ctx) and "radio" or "in_person",
+    } or { topic = topic }
+    if Dialogue and type(Dialogue.Select) == "function" and Dialogue.HasPool("dt.trader.stock_qa") then
+        local line = Dialogue.Select("dt.trader.stock_qa", dCtx, tokens, salt)
+        if type(line) == "string" and line ~= "" then return line end
     end
-    text = string.gsub(text, "DOWN$", "")
-    text = string.gsub(text, "UP$", "")
-    text = string.gsub(text, "OPEN$", "")
-    text = string.gsub(text, "CLOSED$", "")
-    -- Flip common PZ "Prefix_Noun" patterns into English word order
-    local bagRest = string.match(text, "^Bag_(.+)$")
-    if bagRest then
-        text = bagRest .. " Bag"
-    else
-        local jacketRest = string.match(text, "^Jacket_(.+)$")
-        if jacketRest then
-            text = jacketRest .. " Jacket"
+    if SurfaceLexicon and type(SurfaceLexicon.Expand) == "function" then
+        return SurfaceLexicon.Expand(fallback, dCtx, tokens, { salt = salt })
+    end
+    return fallback
+end
+
+local function buildPostAnswerChips(ctx, meta, outOfStockLabel)
+    local chips = {}
+    if meta and meta.inStock ~= false then
+        if isRadioMode(ctx) then
+            chips[#chips + 1] = {
+                id = "ctx_hold_head_way", label = "Hold & Head My Way",
+                utterance = "Hold " .. tostring(meta.displayName) .. " and head my way",
+                topic = "radio_hold", variant = "warning",
+            }
         else
-            local needleRest = string.match(text, "^Needle_(.+)$")
-            if needleRest then
-                text = needleRest .. " Needle"
-            else
-                local hatRest = string.match(text, "^Hat_(.+)$")
-                if hatRest then text = hatRest .. " Hat" end
-            end
+            chips[#chips + 1] = {
+                id = "ctx_open_trade", label = "Open Trade",
+                utterance = "Let's trade.", topic = "trade", variant = "warning",
+            }
         end
-    end
-    text = string.gsub(text, "_", " ")
-    text = string.gsub(text, "(%l)(%u)", "%1 %2")
-    text = string.gsub(text, "ALICEpack", "ALICE Pack")
-    text = string.gsub(text, "%s+", " ")
-    text = string.gsub(text, "^%s+", "")
-    text = string.gsub(text, "%s+$", "")
-    return text ~= "" and text or "item"
-end
-
-local function indefiniteArticle(noun)
-    local first = string.lower(string.sub(tostring(noun or ""), 1, 1))
-    if first == "a" or first == "e" or first == "i" or first == "o" or first == "u" then
-        return "an"
-    end
-    return "a"
-end
-
-local function pluralizeSimple(noun)
-    local s = tostring(noun or "item")
-    local lower = string.lower(s)
-    if string.sub(lower, -1) == "s" then return s end
-    if string.sub(lower, -1) == "y" and not string.match(lower, "[aeiou]y$") then
-        return string.sub(s, 1, -2) .. "ies"
-    end
-    return s .. "s"
-end
-
-local function formatSpokenChip(displayName, qty, unitPrice)
-    local name = StockQA.HumanizeItemName(displayName)
-    local q = math.max(1, math.floor(tonumber(qty) or 1))
-    local price = tonumber(unitPrice)
-    local qtyPhrase
-    if q == 1 then
-        qtyPhrase = indefiniteArticle(name) .. " " .. name
-    elseif NUMBER_WORDS[q] then
-        qtyPhrase = NUMBER_WORDS[q] .. " " .. pluralizeSimple(name)
-    else
-        qtyPhrase = tostring(q) .. " " .. pluralizeSimple(name)
-    end
-    if price and price > 0 then
-        local rounded = math.floor(price + 0.5)
-        if q == 1 then
-            return string.format("%s (around $%d)", qtyPhrase, rounded)
+        if (tonumber(meta.unitPrice) or 0) >= 35 then
+            chips[#chips + 1] = {
+                id = "ctx_why_expensive", label = "Why so expensive?",
+                utterance = "Why is " .. tostring(meta.displayName) .. " so expensive?",
+                topic = "price_explain", variant = "quiet",
+            }
         end
-        return string.format("%s (about $%d each)", qtyPhrase, rounded)
+    elseif outOfStockLabel and outOfStockLabel ~= "" then
+        chips[#chips + 1] = {
+            id = "ctx_ask_source", label = "Ask to Source",
+            utterance = "Keep an eye out for " .. tostring(outOfStockLabel),
+            topic = "sourcing_request", variant = "primary",
+        }
     end
-    return qtyPhrase
+    return #chips > 0 and chips or nil
 end
 
-local function detectUrgentNeed(rawText)
-    local lower = string.lower(tostring(rawText or ""))
-    if string.find(lower, "thirst", 1, true) or string.find(lower, "parched", 1, true)
-        or string.find(lower, "dehydrat", 1, true)
-    then
-        return "water"
-    end
-    if string.find(lower, "starv", 1, true) or string.find(lower, "hungry", 1, true)
-        or string.find(lower, "famish", 1, true)
-    then
-        return "food"
-    end
-    if string.find(lower, "bleed", 1, true) or string.find(lower, "wound", 1, true)
-        or string.find(lower, "injur", 1, true) or string.find(lower, "hurt", 1, true)
-        or string.find(lower, "bitten", 1, true)
-    then
-        return "medical"
-    end
-    return nil
-end
-
-local function extractSubject(rawText)
-    local lower = string.lower(tostring(rawText or ""))
-    lower = lower:gsub("[^%w%s%-]", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
-    if lower == "" then return nil, {}, nil end
-    local words = {}
-    local qty = nil
-    for w in string.gmatch(lower, "[%w%-]+") do
-        if string.match(w, "^%d+$") then
-            qty = qty or tonumber(w)
-        elseif #w >= 2 and not STOP_WORDS[w] then
-            words[#words + 1] = w
-        end
-    end
-    if #words == 0 then return nil, {}, qty end
-    return table.concat(words, " "), words, qty
-end
-
-local function factHasTag(fact, tag)
-    if type(fact) ~= "table" or type(fact.tags) ~= "table" then return false end
-    for i = 1, #fact.tags do
-        if tostring(fact.tags[i]) == tag then return true end
-    end
-    return false
-end
-
-local function matchesFilter(fact, filter)
-    if type(fact) ~= "table" or type(filter) ~= "table" then return false end
-    if filter.cat and tostring(fact.category or "") ~= filter.cat then return false end
-    if filter.sub and tostring(fact.subcategory or "") ~= filter.sub then return false end
-    if filter.tag and not factHasTag(fact, filter.tag) then return false end
-    return true
-end
-
-local function matchesSubjectWords(words, rawType, displayName, fact)
-    local shortName = string.lower(string.gsub(tostring(rawType or ""), "^[^%.]+%.", ""))
-    local humanL = string.lower(StockQA.HumanizeItemName(displayName, rawType))
-    local dispL = string.lower(tostring(displayName or ""))
-    local catL = string.lower(tostring(type(fact) == "table" and fact.category or ""))
-    local subL = string.lower(tostring(type(fact) == "table" and fact.subcategory or ""))
-    local leafL = string.lower(tostring(type(fact) == "table" and (fact.leaf or fact.primary) or ""))
-    local matched = 0
-    for i = 1, #words do
-        local w = words[i]
-        local singular = (#w > 3 and string.sub(w, -1) == "s") and string.sub(w, 1, -2) or w
-        if string.find(humanL, w, 1, true) or string.find(humanL, singular, 1, true)
-            or string.find(dispL, w, 1, true) or string.find(dispL, singular, 1, true)
-            or string.find(shortName, w, 1, true) or string.find(shortName, singular, 1, true)
-            or catL == w or catL == singular
-            or subL == w or subL == singular
-            or string.find(leafL, singular, 1, true)
-        then
-            matched = matched + 1
-        end
-    end
-    return matched > 0 and matched >= #words
-end
-
-local function lookupCatalogSample(subject, words, gateway)
-    local ms = _G.MarketSense
-    local catalog = ms and ms.ItemsRegistry and ms.ItemsRegistry.state and ms.ItemsRegistry.state.catalog or nil
-    if type(catalog) ~= "table" or type(catalog.items) ~= "table" then
-        return nil, nil, nil
-    end
-    local bestFT, bestEntry, bestDisp = nil, nil, nil
-    for fullType, entry in pairs(catalog.items) do
-        local disp = (gateway and type(gateway.GetDisplayName) == "function")
-            and gateway.GetDisplayName(fullType)
-            or (type(entry) == "table" and entry.displayName)
-            or string.gsub(tostring(fullType), "^[^%.]+%.", "")
-        if matchesSubjectWords(words, fullType, disp, entry) then
-            local dispL = string.lower(StockQA.HumanizeItemName(disp, fullType))
-            if dispL == subject then
-                return fullType, entry, disp
-            end
-            if not bestFT or #dispL < #tostring(bestDisp or "") then
-                bestFT, bestEntry, bestDisp = fullType, entry, disp
-            end
-        end
-    end
-    return bestFT, bestEntry, bestDisp
-end
-
-local function resolveCategorySynonym(words)
-    if type(words) ~= "table" then return nil end
-    for i = 1, #words do
-        local syn = CATEGORY_SYNONYMS[words[i]]
-        if syn then return syn end
-    end
-    return nil
-end
-
--- Real grounded referral: finds a specialist archetype and/or surplus settlement
--- that actually carries the category the player is looking for.
-local function buildRealReferral(categoryName, tagName, excludeArchID)
-    local archReg = rawget(DTCommon, "TraderArchetypes")
-    local specialistLabel = nil
-    if archReg and type(archReg.List) == "function" then
-        local list = archReg.List() or {}
-        for i = 1, #list do
-            local a = list[i]
-            if a and a.excludeFromMerchantPool ~= true and a.id ~= excludeArchID
-                and a.id ~= "general" and a.id ~= "scavenger"
-            then
-                local sp = a.stockPolicy or {}
-                local hit = false
-                if categoryName then
-                    for _, c in ipairs(sp.categories or {}) do
-                        if c == categoryName then hit = true; break end
-                    end
-                end
-                if not hit and tagName then
-                    for _, t in ipairs(sp.tags or {}) do
-                        if tostring(t) == tagName or tostring(t) == ("tag:" .. tagName) then
-                            hit = true; break
-                        end
-                    end
-                end
-                if hit then
-                    specialistLabel = tostring(a.label or a.id)
-                    break
-                end
-            end
-        end
-    end
-
-    local townName = nil
-    local mSvc = rawget(DTCommon, "SettlementMarket")
-    local dir = rawget(DTCommon, "SettlementDirectory")
-    if categoryName and mSvc and type(mSvc.List) == "function" then
-        local bestSupply = 0.55
-        for _, m in ipairs(mSvc.List(32) or {}) do
-            local c = m.categories and m.categories[categoryName] or nil
-            local sup = c and tonumber(c.supply) or 0
-            if sup > bestSupply then
-                bestSupply = sup
-                local entry = dir and type(dir.Get) == "function" and dir.Get(m.settlementID) or nil
-                townName = (entry and entry.name) or Context.PlaceName(m.settlementID) or nil
-            end
-        end
-    end
-
-    if specialistLabel and townName then
-        return "your best bet is catching a " .. specialistLabel .. " or checking over at " .. townName .. "."
-    elseif specialistLabel then
-        return "your best bet is tracking down a " .. specialistLabel .. "."
-    elseif townName then
-        return "folks over at " .. townName .. " usually keep a better stock of that."
-    end
-    return "you'll want to check another caravan or a nearby trading post."
-end
-
--- Inspect the player's actual inventory for matching items (for bag-aware Q&A).
-local function inspectPlayerBagForItem(fullType, words, gateway)
-    local getter = rawget(_G, "getSpecificPlayer") or rawget(_G, "getPlayer")
-    local player = type(getter) == "function" and getter(0) or nil
-    local inv = player and type(player.getInventory) == "function" and player:getInventory() or nil
-    if not inv or type(inv.getItems) ~= "function" then return nil end
-    local okList, list = pcall(inv.getItems, inv)
-    if not okList or not list or type(list.size) ~= "function" then return nil end
-    local size = tonumber(list:size()) or 0
-    local found = { count = 0, good = 0, spoiled = 0, damaged = 0, fullType = nil, displayName = nil }
-    for i = 0, size - 1 do
-        local item = list:get(i)
-        if item and type(item.getFullType) == "function" then
-            local ft = tostring(item:getFullType() or "")
-            local disp = type(item.getDisplayName) == "function" and tostring(item:getDisplayName() or "") or ft
-            local hit = (fullType and ft == fullType)
-                or (not fullType and words and #words > 0 and matchesSubjectWords(words, ft, disp, nil))
-            if hit then
-                found.count = found.count + 1
-                found.fullType = found.fullType or ft
-                found.displayName = found.displayName or StockQA.HumanizeItemName(disp, ft)
-                local isRot = (type(item.isRotten) == "function" and item:isRotten() == true)
-                    or (type(item.isTainted) == "function" and item:isTainted() == true)
-                    or (type(item.isPoison) == "function" and item:isPoison() == true)
-                local cond = type(item.getCondition) == "function" and tonumber(item:getCondition()) or nil
-                local condMax = type(item.getConditionMax) == "function" and tonumber(item:getConditionMax()) or nil
-                local isDmg = (cond and condMax and condMax > 0 and (cond / condMax) < 0.15)
-                if isRot then
-                    found.spoiled = found.spoiled + 1
-                elseif isDmg then
-                    found.damaged = found.damaged + 1
-                else
-                    found.good = found.good + 1
-                end
-            end
-        end
-    end
-    return found.count > 0 and found or nil
-end
-
-local function collectStockRows(traderID)
+local function answerSingleStockClause(traderID, queryText, context)
     local rec = Context.RecordFor(traderID)
-    local storage = DTCommon and DTCommon.Storage or nil
-    if not rec or not storage or type(storage.LoadInventory) ~= "function" then return {} end
-    local ok, store = pcall(storage.LoadInventory, rec)
-    if not ok or type(store) ~= "table" then return {} end
-    local gateway = marketSenseGateway()
-    local rows = {}
-    if type(store.iterate) == "function" then
-        local invMod = PsychopatzCore and PsychopatzCore.Inventory or nil
-        local iter = store:iterate()
-        local itemRec = iter()
-        while itemRec do
-            local ft = nil
-            if type(itemRec) == "table" and type(itemRec.fullType) == "string" and itemRec.fullType ~= "" then
-                ft = itemRec.fullType
-            elseif type(itemRec) == "table" and tonumber(itemRec[1]) and invMod and type(invMod.getItemFullType) == "function" then
-                ft = invMod.getItemFullType(itemRec[1])
-            end
-            if ft and ft ~= "" then
-                local rawDisp = (gateway and type(gateway.GetDisplayName) == "function")
-                    and gateway.GetDisplayName(ft) or string.gsub(ft, "^[^%.]+%.", "")
-                rows[#rows + 1] = {
-                    fullType = tostring(ft),
-                    name = StockQA.HumanizeItemName(rawDisp, ft),
-                    qty = math.max(1, math.floor(tonumber(itemRec[2] or itemRec.qty or itemRec.count) or 1)),
-                }
-            end
-            itemRec = iter()
-        end
+    local stockRows = Match.CollectStockRows(traderID)
+    local urgentNeed = Match.DetectUrgentNeed(queryText)
+    local cleanQuery, exclText = Match.ExtractExclusion(queryText)
+    local comparator = Match.DetectComparator(cleanQuery)
+    local subject, words = Match.ExtractSubject(cleanQuery)
+    local slot = Match.ResolveCommerceSlot(words, cleanQuery)
+    if not slot and urgentNeed then
+        slot = Match.ResolveCommerceSlot({ urgentNeed }, urgentNeed)
     end
-    return rows
-end
-
-function StockQA.AnswerStockQuery(traderID, queryText)
-    local rec = Context.RecordFor(traderID)
-    local storage = DTCommon and DTCommon.Storage or nil
-    local urgentNeed = detectUrgentNeed(queryText)
-    if not rec or not storage or type(storage.LoadInventory) ~= "function" then
-        local subject, words = extractSubject(queryText)
-        if subject then
-            local syn = resolveCategorySynonym(words)
-            local label = (syn and syn.label) or subject
-            return "Let me check my packs for " .. label .. " - open trade and I'll show you what I've got left.", nil
+    if #stockRows == 0 and not rec then
+        if subject or slot then
+            local lbl = (slot and slot.label) or subject
+            if slot and slot.cat and not string.find(string.lower(lbl), string.lower(slot.cat), 1, true) then
+                lbl = lbl .. " (" .. string.lower(slot.cat) .. " supplies)"
+            end
+            return "Let me check my packs for " .. lbl .. " - open trade and I'll show you what I've got left.", nil, nil
         end
-        return "I've got a few supplies packed, come meet me if you want to look.", nil
+        return "I've got a few supplies packed, come meet me if you want to look.", nil, nil
     end
 
-    local stockRows = collectStockRows(traderID)
-    local gateway = marketSenseGateway()
-    local subject, words = extractSubject(queryText)
-    local catFilter = nil
-    if #words >= 1 then
-        for i = 1, #words do
-            if CATEGORY_SYNONYMS[words[i]] then
-                catFilter = CATEGORY_SYNONYMS[words[i]]
-                break
-            end
-        end
+    local gateway = Match.MarketSenseGateway()
+    local exclWords = {}
+    if exclText then
+        local _, ew = Match.ExtractSubject(exclText)
+        exclWords = ew
     end
-    if not catFilter and urgentNeed then
-        if urgentNeed == "water" then catFilter = CATEGORY_SYNONYMS.water
-        elseif urgentNeed == "food" then catFilter = CATEGORY_SYNONYMS.food
-        elseif urgentNeed == "medical" then catFilter = CATEGORY_SYNONYMS.meds end
-    end
+    local exclSlot = exclText and Match.ResolveCommerceSlot(exclWords, exclText) or nil
 
     local fallbackCat, fallbackCatLabel = nil, nil
-    if subject and not catFilter then
-        local _, sampleEntry = lookupCatalogSample(subject, words, gateway)
+    if subject and not slot then
+        local _, sampleEntry = Match.LookupCatalogSample(subject, words, gateway)
         if type(sampleEntry) == "table" and sampleEntry.category then
             fallbackCat = tostring(sampleEntry.category)
             fallbackCatLabel = string.lower(fallbackCat)
         end
     end
 
-    local exactMatches, catMatches, allChips, seen = {}, {}, {}, {}
-    local firstExactMeta, firstCatMeta = nil, nil
+    local exactEntries, catEntries, allEntries, seen = {}, {}, {}, {}
     for _, item in ipairs(stockRows) do
         local rawType = tostring(item.fullType or "")
         local shortName = string.gsub(rawType, "^[^%.]+%.", "")
         if shortName ~= "" and not seen[shortName] then
             seen[shortName] = true
             local fact = (gateway and type(gateway.Get) == "function") and gateway.Get(rawType) or nil
-            local price = (type(fact) == "table" and tonumber(fact.price))
+            if not fact and (item.category or item.subcategory) then
+                fact = { category = item.category, subcategory = item.subcategory }
+            end
+            local price = tonumber(item.unitPrice)
+                or (type(fact) == "table" and tonumber(fact.price))
                 or (gateway and type(gateway.GetPrice) == "function" and tonumber(gateway.GetPrice(rawType)))
                 or nil
             local qty = math.max(1, math.floor(tonumber(item.qty) or 1))
-            local humanName = StockQA.HumanizeItemName(item.name, rawType)
-            local chip = formatSpokenChip(humanName, qty, price)
-            local entryMeta = {
-                side = "buy",
-                fullType = rawType,
-                displayName = humanName,
-                qty = qty,
-                unitPrice = price and math.floor(price + 0.5) or nil,
-            }
-            allChips[#allChips + 1] = chip
-            if subject or catFilter then
-                if catFilter and matchesFilter(fact, catFilter) then
-                    -- Avoid classifying utensils like plastic forks as real workshop tools
-                    if not (catFilter.cat == "Tool" and fact and tostring(fact.subcategory or "") == "Kitchen") then
-                        exactMatches[#exactMatches + 1] = chip
-                        if not firstExactMeta then firstExactMeta = entryMeta end
+            local humanName = Match.HumanizeItemName(item.name, rawType)
+            local excluded = false
+            if exclText then
+                local slotExclHit = exclSlot and #exclWords <= 1 and Match.MatchesFilter(fact, exclSlot)
+                    and (not exclSlot.itemHint or string.find(string.lower(humanName .. " " .. rawType), exclSlot.itemHint, 1, true))
+                if slotExclHit or (#exclWords > 0 and Match.MatchesSubjectWords(exclWords, rawType, humanName, fact)) then
+                    excluded = true
+                end
+            end
+            if not excluded then
+                local entry = {
+                    side = "buy", fullType = rawType, displayName = humanName, qty = qty,
+                    unitPrice = price and math.floor(price + 0.5) or nil,
+                    category = fact and fact.category or item.category,
+                    chip = Match.FormatSpokenChip(humanName, qty, price),
+                    inStock = true,
+                }
+                allEntries[#allEntries + 1] = entry
+                if subject or slot then
+                    local slotHit = slot and Match.MatchesFilter(fact, slot)
+                        and not (slot.cat == "Tool" and fact and tostring(fact.subcategory or "") == "Kitchen")
+                    if slotHit and slot.itemHint then
+                        local hay = string.lower(humanName .. " " .. rawType)
+                        if string.find(hay, slot.itemHint, 1, true) then
+                            exactEntries[#exactEntries + 1] = entry
+                        else
+                            catEntries[#catEntries + 1] = entry
+                        end
+                    elseif slotHit then
+                        exactEntries[#exactEntries + 1] = entry
+                    elseif subject and Match.MatchesSubjectWords(words, rawType, humanName, fact) then
+                        exactEntries[#exactEntries + 1] = entry
+                    elseif fallbackCat and type(fact) == "table" and tostring(fact.category or "") == fallbackCat then
+                        catEntries[#catEntries + 1] = entry
                     end
-                elseif subject and matchesSubjectWords(words, rawType, humanName, fact) then
-                    exactMatches[#exactMatches + 1] = chip
-                    if not firstExactMeta then firstExactMeta = entryMeta end
-                elseif fallbackCat and type(fact) == "table" and tostring(fact.category or "") == fallbackCat then
-                    catMatches[#catMatches + 1] = chip
-                    if not firstCatMeta then firstCatMeta = entryMeta end
                 end
             end
         end
     end
 
-    if #allChips == 0 then
-        return "I'm running light right now - mostly just looking to buy.", nil
+    if #allEntries == 0 then
+        return "I'm running light right now - mostly just looking to buy.", nil, nil
     end
-    if subject or catFilter then
-        if #exactMatches > 0 then
+
+    local salt = tostring(traderID) .. ":" .. tostring(queryText or "browse")
+    if subject or slot then
+        if #exactEntries > 0 then
+            Match.SortByComparator(exactEntries, comparator)
+            local firstMeta = exactEntries[1]
+            writeTradeFocus(context, firstMeta, firstMeta.category or (slot and slot.cat))
+            local limit = comparator and 2 or 4
             local shown = {}
-            for i = 1, math.min(4, #exactMatches) do shown[i] = exactMatches[i] end
-            local tail = #exactMatches > 4 and ", plus a few more." or "."
-            if urgentNeed == "water" then
-                return "You look parched - I've got " .. table.concat(shown, ", ") .. " right here. Say the word if you want to grab one.", firstExactMeta
+            for i = 1, math.min(limit, #exactEntries) do shown[i] = exactEntries[i].chip end
+            local listStr = table.concat(shown, ", ") .. (#exactEntries > limit and ", plus a few more" or "")
+            local chips = buildPostAnswerChips(context, firstMeta, nil)
+            if comparator == "cheapest" then
+                return "Cheapest I've got is " .. listStr .. ".", firstMeta, chips
+            elseif comparator == "best" then
+                return "Best I'm hauling is " .. listStr .. ".", firstMeta, chips
+            elseif urgentNeed == "water" then
+                return "You look parched - I've got " .. listStr .. " right here. Say the word if you want to grab one.", firstMeta, chips
             elseif urgentNeed == "food" then
-                return "Rough stretch out there - I've got " .. table.concat(shown, ", ") .. " ready to go if you need a bite.", firstExactMeta
+                return "Rough stretch out there - I've got " .. listStr .. " ready to go if you need a bite.", firstMeta, chips
             elseif urgentNeed == "medical" then
-                return "Hold still - I've got " .. table.concat(shown, ", ") .. " on me right now. Want me to hand one over?", firstExactMeta
+                return "Hold still - I've got " .. listStr .. " on me right now. Want me to hand one over?", firstMeta, chips
             end
-            return "Yeah, I've got " .. table.concat(shown, ", ") .. tail, firstExactMeta
+            local line = selectStockQALine("in_stock", context, { ["market.items"] = listStr }, "Yeah, I've got " .. listStr .. ".", salt)
+            return line, firstMeta, chips
         end
-        if #catMatches > 0 then
+        if #catEntries > 0 then
+            Match.SortByComparator(catEntries, comparator)
+            local firstCat = catEntries[1]
+            writeTradeFocus(context, firstCat, firstCat.category or fallbackCat or (slot and slot.cat))
             local shown = {}
-            for i = 1, math.min(3, #catMatches) do shown[i] = catMatches[i] end
-            return "No " .. tostring(subject) .. " on me right now - closest "
-                .. tostring(fallbackCatLabel or "gear") .. " I've got is "
-                .. table.concat(shown, ", ") .. ".", firstCatMeta
+            for i = 1, math.min(3, #catEntries) do shown[i] = catEntries[i].chip end
+            local qLabel = (slot and slot.label) or subject or "that"
+            local line = selectStockQALine("close_match", context, {
+                ["market.query"] = qLabel, ["market.items"] = table.concat(shown, ", "),
+            }, "No " .. qLabel .. " on me right now - closest " .. tostring(fallbackCatLabel or "gear") .. " I've got is " .. table.concat(shown, ", ") .. ".", salt)
+            return line, firstCat, buildPostAnswerChips(context, firstCat, qLabel)
         end
-        local what = (catFilter and catFilter.label) or subject or "that"
-        local refCat = (catFilter and catFilter.cat) or fallbackCat
-        local refTag = catFilter and catFilter.tag or nil
-        local referral = buildRealReferral(refCat, refTag, rec.sp)
+        local what = (slot and slot.label) or subject or "that"
+        local refCat = (slot and slot.cat) or fallbackCat
+        local refTag = slot and slot.tag or nil
+        writeTradeFocus(context, { displayName = what, category = refCat, inStock = false }, refCat)
+        local referral = Buying.BuildRealReferral(refCat, refTag, rec and rec.sp or nil)
+        local chips = buildPostAnswerChips(context, nil, what)
         if urgentNeed then
-            return "Wish I could help, but I'm fresh out of " .. what .. " right now - " .. referral, nil
+            return "Wish I could help, but I'm fresh out of " .. what .. " right now - " .. referral, nil, chips
         end
-        return "Fresh out of " .. what .. " right now - " .. referral, nil
+        local line = selectStockQALine("out_of_stock", context, {
+            ["market.query"] = what, ["market.referral"] = referral,
+        }, "Fresh out of " .. what .. " right now - " .. referral, salt)
+        return line, nil, chips
     end
 
+    Match.SortByComparator(allEntries, comparator)
     local shown = {}
-    for i = 1, math.min(4, #allChips) do shown[i] = allChips[i] end
-    local suffix = #allChips > 4 and ", plus a few other things." or "."
-    return "Right now I'm hauling " .. table.concat(shown, ", ") .. suffix, nil
+    for i = 1, math.min(4, #allEntries) do shown[i] = allEntries[i].chip end
+    local listStr = table.concat(shown, ", ") .. (#allEntries > 4 and ", plus a few other things" or "")
+    writeTradeFocus(context, allEntries[1], allEntries[1] and allEntries[1].category or nil)
+    local line = selectStockQALine("browse", context, { ["market.items"] = listStr }, "Right now I'm hauling " .. listStr .. ".", salt)
+    return line, allEntries[1], buildPostAnswerChips(context, allEntries[1], nil)
 end
 
-function StockQA.AnswerSpecificBuyingQuery(traderID, context, rawText)
-    local subject, words, qty = extractSubject(rawText)
-    if not subject then return nil, nil end
-
-    local rec = Context.RecordFor(traderID)
-    local gateway = marketSenseGateway()
-    local fullType, entry, displayName = lookupCatalogSample(subject, words, gateway)
-    local humanName = StockQA.HumanizeItemName(displayName or subject, fullType)
-    local bagInfo = inspectPlayerBagForItem(fullType, words, gateway)
-    if not fullType and bagInfo and bagInfo.fullType then
-        fullType = bagInfo.fullType
-        humanName = bagInfo.displayName or humanName
-        entry = gateway and type(gateway.GetItemMeta) == "function" and gateway.GetItemMeta(fullType) or entry
+function StockQA.AnswerStockQuery(traderID, queryText, context)
+    local clauses = Match.SplitConjunctionQueries(queryText)
+    if #clauses <= 1 then
+        return answerSingleStockClause(traderID, queryText, context)
     end
-
-    local appetite = rawget(DTCommon, "TraderAppetite")
-    if rec and fullType and appetite and type(appetite.Evaluate) == "function" then
-        local storage = DTCommon and DTCommon.Storage or nil
-        local store = nil
-        if storage and type(storage.LoadInventory) == "function" then
-            local okS, loadedS = pcall(storage.LoadInventory, rec)
-            if okS and type(loadedS) == "table" then store = loadedS end
-        end
-
-        local okE, eval = pcall(appetite.Evaluate, rec, store, fullType, nil, nil, {})
-        if okE and type(eval) == "table" then
-            local basePrice = (type(entry) == "table" and tonumber(entry.price))
-                or (gateway and type(gateway.GetPrice) == "function" and tonumber(gateway.GetPrice(fullType)))
-                or 0
-            local mult = tonumber(eval.buybackMult) or 0.45
-            local est = math.max(1, math.floor(basePrice * mult + 0.5))
-
-            if eval.accepted == false then
-                local quirk = type(appetite.ResolveQuirk) == "function" and appetite.ResolveQuirk(rec) or "none"
-                if quirk == "teetotaler" and factHasTag(entry, "Theme.Alcohol") then
-                    return "Not buying " .. humanName .. " - I don't touch booze. Save your pack weight.", nil
-                end
-                local ref = buildRealReferral(entry and entry.category or nil, nil, rec.sp)
-                return "Not really buying " .. pluralizeSimple(humanName) .. " right now - " .. ref, nil
-            end
-
-            -- Bag-aware condition reaction!
-            if bagInfo then
-                if bagInfo.good == 0 and bagInfo.spoiled > 0 then
-                    return string.format(
-                        "Normally I'd buy %s for around $%d each, though what you've got on you looks spoiled - I can't take that.",
-                        pluralizeSimple(humanName), est
-                    ), nil
-                end
-                if bagInfo.good == 0 and bagInfo.damaged > 0 then
-                    return string.format(
-                        "Normally I'd take %s, though yours looks too busted up to resell.",
-                        humanName
-                    ), nil
-                end
-                if bagInfo.good > 0 then
-                    local sellMeta = {
-                        side = "sell",
-                        fullType = fullType,
-                        displayName = humanName,
-                        qty = math.min(bagInfo.good, eval.maxAcceptQty or bagInfo.good),
-                        unitPrice = est,
-                    }
-                    if bagInfo.good == 1 then
-                        return string.format(
-                            "Yeah, I see you've got %s %s on you - I'd give you about $%d for it. Want to sell?",
-                            indefiniteArticle(humanName), humanName, est
-                        ), sellMeta
-                    end
-                    return string.format(
-                        "Yeah, I see you've got %d %s on you - I'd pay around $%d apiece. Want to offload them?",
-                        bagInfo.good, pluralizeSimple(humanName), est
-                    ), sellMeta
-                end
-            end
-
-            local sellMeta = { side = "sell", fullType = fullType, displayName = humanName, qty = qty or 1, unitPrice = est }
-            if eval.tier == "PREFERRED" or eval.tier == "WANTED" then
-                return string.format(
-                    "Definitely - I pay top dollar for %s (around $%d each in good shape).",
-                    pluralizeSimple(humanName), est
-                ), sellMeta
-            end
-            if basePrice > 0 then
-                return string.format(
-                    "Yeah, I'll buy %s - probably around $%d each depending on condition.",
-                    pluralizeSimple(humanName), est
-                ), sellMeta
-            end
-            return "Yeah, I can take " .. pluralizeSimple(humanName) .. " off your hands if it's in decent shape.", sellMeta
-        end
+    local parts, firstMeta, firstChips = {}, nil, nil
+    for i = 1, math.min(2, #clauses) do
+        local text, meta, chips = answerSingleStockClause(traderID, clauses[i], context)
+        if type(text) == "string" and text ~= "" then parts[#parts + 1] = text end
+        if not firstMeta and meta then firstMeta = meta end
+        if not firstChips and chips then firstChips = chips end
     end
-
-    local syn = resolveCategorySynonym(words)
-    local label = (qty and qty > 1)
-        and (tostring(qty) .. " " .. subject)
-        or ((syn and syn.label) or subject)
-    if syn and syn.perishable then
-        if qty and qty > 1 then
-            return "If those " .. label .. " are still fresh, yeah - I can take them off your hands. Let's open trade and take a look.", nil
-        end
-        return "If " .. label .. " is still fresh, yeah - I can take it off your hands. Let's open trade and take a look.", nil
-    end
-    if qty and qty > 1 then
-        return "Bring those " .. label .. " up when we trade - if they're in decent shape, I'll make you a fair offer.", nil
-    end
-    return "Bring that " .. label .. " up when we trade - if it's in decent shape, I'll make you a fair offer.", nil
+    return table.concat(parts, " "), firstMeta, firstChips
 end
 
--- Explain why an item or category is expensive/cheap using REAL SettlementMarket & MarketEvents!
-function StockQA.ExplainPrice(traderID, rawText, context)
-    local rec = Context.RecordFor(traderID)
-    local sid = (type(context) == "table" and context.settlementID)
-        or (rec and rec.ca and (rec.ca.currentSettlementID or rec.ca.homeSettlementID))
-        or nil
-    local mSvc = rawget(DTCommon, "SettlementMarket")
-    local evSvc = rawget(DTCommon, "MarketEvents")
-    local market = sid and mSvc and type(mSvc.Get) == "function" and mSvc.Get(sid) or nil
-    if not market then
-        return "Prices out here just depend on what's been moving along the highway lately."
-    end
-
-    local subject, words = extractSubject(rawText)
-    local gateway = marketSenseGateway()
-    local fullType, entry, disp = nil, nil, nil
-    if subject then
-        fullType, entry, disp = lookupCatalogSample(subject, words, gateway)
-    end
-    local syn = resolveCategorySynonym(words)
-    local targetCat = (entry and entry.category) or (syn and syn.cat) or nil
-    local targetLabel = (disp and StockQA.HumanizeItemName(disp, fullType)) or (syn and syn.label) or subject or "supplies"
-
-    -- 1. Check active market events (gluts / shortages / windfalls) first
-    if evSvc and type(evSvc.ListActive) == "function" then
-        local active = evSvc.ListActive(sid, nil, {}) or {}
-        for i = 1, #active do
-            local ev = active[i]
-            local p = ev and ev.params or {}
-            local hitItem = fullType and p.targetKey == fullType
-            local hitCat = targetCat and (p.targetKey == targetCat or string.find(tostring(ev.eventID or ""), targetCat, 1, true))
-            if hitItem or hitCat then
-                local who = p.actorHint and tostring(p.actorHint) or "some traveler"
-                if ev.type == "item_glut" then
-                    return string.format("Market's flooded with %s right now - %s dumped a huge haul here recently, so prices tanked.", pluralizeSimple(targetLabel), who)
-                elseif ev.type == "item_shortage" then
-                    return string.format("Folks have been buying out %s left and right - %s cleared half the shelves, so prices spiked.", pluralizeSimple(targetLabel), who)
-                elseif ev.type == "category_shortage" then
-                    return string.format("%s has been running scarce around here lately - supply's thin, so everyone's charging more.", targetCat or targetLabel)
-                end
-            end
-        end
-    end
-
-    -- 2. Fall back to live SettlementMarket category supply/demand pressure
-    if targetCat and market.categories and market.categories[targetCat] then
-        local c = market.categories[targetCat]
-        local sup = tonumber(c.supply) or 0.5
-        local dem = tonumber(c.demand) or 0.5
-        if dem - sup >= 0.25 then
-            return string.format("Demand for %s is sky-high around here and shelves are thin - that's why prices are steep.", string.lower(targetCat))
-        elseif sup - dem >= 0.25 then
-            return string.format("There's plenty of %s floating around this stop right now - surplus keeps prices low.", string.lower(targetCat))
-        end
-    end
-    return "Prices on " .. targetLabel .. " are holding pretty close to normal right now - nothing unusual moving the market."
-end
-
--- Plug trader stock into Core's reusable NPC inventory autocomplete provider.
+-- Plug live trader stock into Core's reusable NLU Autocomplete provider
 do
     local ac = PsychopatzCore and PsychopatzCore.ConvoEngine
-        and PsychopatzCore.ConvoEngine.Semantics
-        and PsychopatzCore.ConvoEngine.Semantics.Autocomplete or nil
+        and PsychopatzCore.ConvoEngine.NLU
+        and PsychopatzCore.ConvoEngine.NLU.Autocomplete or nil
     if ac and type(ac.RegisterNpcInventoryProvider) == "function" then
         ac.RegisterNpcInventoryProvider("dtcommon.trader_stock", function(options)
             local ctx = type(options) == "table" and options.context or nil
             local traderID = (type(ctx) == "table" and (ctx.traderID or ctx.targetID))
                 or (type(options) == "table" and options.traderID) or nil
             if not traderID or tostring(traderID) == "" then return nil end
-            local rows = collectStockRows(tostring(traderID))
+            local rows = Match.CollectStockRows(tostring(traderID))
             if type(rows) ~= "table" or #rows == 0 then return nil end
             local out = {}
             for i = 1, #rows do
                 local name = rows[i] and rows[i].name
-                if name and tostring(name) ~= "" then
-                    out[#out + 1] = tostring(name)
-                end
+                if name and tostring(name) ~= "" then out[#out + 1] = tostring(name) end
             end
             return out
         end)
+    end
+end
+
+-- Plug trader proactive commerce hooks (CaravanWealth + WantedOrders) into Core MixedInitiative
+do
+    local MI = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.MixedInitiative or nil
+    if MI and type(MI.RegisterProvider) == "function" then
+        MI.RegisterProvider("dt.commerce_proactive", {
+            owner = "DynamicTrading",
+            priority = 62,
+            evaluate = function(wm, _, ctx)
+                if type(ctx) ~= "table" or ctx.isTrader ~= true or not ctx.traderID then return nil end
+                if wm.lastProactiveCommerceTag then return nil end
+                local rec = Context.RecordFor(ctx.traderID)
+                local wealthMod = rawget(DTCommon, "CaravanWealth")
+                if rec and wealthMod and type(wealthMod.CarryBreakdown) == "function" then
+                    local carry = wealthMod.CarryBreakdown(rec)
+                    if carry and #(carry.wornBags or {}) == 0 then
+                        wm.lastProactiveCommerceTag = "needs_bag"
+                        return {
+                            question = "By the way - if you've got a spare backpack or duffel, I'll pay strong for it to haul more stock.",
+                            qud = { kind = "YES_NO", topic = "buying_policy", ttlTurns = 2 },
+                        }
+                    elseif carry and carry.coldStorage ~= true then
+                        wm.lastProactiveCommerceTag = "needs_cooler"
+                        return {
+                            question = "Side note - if you ever run across a cooler, bring it my way so I can haul fresh food.",
+                            qud = { kind = "YES_NO", topic = "buying_policy", ttlTurns = 2 },
+                        }
+                    end
+                end
+                local sid = ctx.settlementID or (rec and rec.ca and (rec.ca.currentSettlementID or rec.ca.homeSettlementID))
+                local wanted = sid and rawget(DTCommon, "WantedOrders") or nil
+                if wanted and type(wanted.GenerateForSettlement) == "function" and type(wanted.FormatSummary) == "function" then
+                    local wText = wanted.FormatSummary(wanted.GenerateForSettlement(sid, { limit = 1 }))
+                    if type(wText) == "string" and wText ~= "" then
+                        wm.lastProactiveCommerceTag = "wanted"
+                        return {
+                            question = "Heads up - folks here are paying extra for " .. wText .. " if you've got any to offload.",
+                            qud = { kind = "YES_NO", topic = "buying_policy", ttlTurns = 2 },
+                        }
+                    end
+                end
+                return nil
+            end,
+        })
     end
 end
 

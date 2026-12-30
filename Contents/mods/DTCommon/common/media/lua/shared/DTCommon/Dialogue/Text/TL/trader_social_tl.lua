@@ -410,4 +410,31 @@ Dialogue.RegisterOverlay("TL", {
     dt_gift_default = {
         "Salamat - bihira na ang nagbibigay nang libre sa Knox Country.",
     },
+    dt_sqa_in_stock_default = {
+        "Oo, may dala akong {market.items} ngayon.",
+    },
+    dt_sqa_out_default = {
+        "Ubos na ang {market.query} ngayon - {market.referral}",
+    },
+    dt_sqa_browse_default = {
+        "Heto ang mga dala ko ngayon: {market.items}.",
+    },
+    dt_hs_hold_ok_default = {
+        "Sige - itatabi ko ang {market.item} hanggang magkita tayo.",
+    },
+    dt_hs_source_ok_default = {
+        "Copy - hahanapin ko ang {market.item} sa susunod kong hinto at tatawagan kita sa radyo.",
+    },
+    dt_hs_default = {
+        "Sabihin mo lang kung anong gamit ang gusto mong ipatabi o ipahanap.",
+    },
+    dt_fin_opsec_default = {
+        "Hindi ako nagbabanggit ng dala kong pera sa radyo - mag-usap tayo nang personal.",
+    },
+    dt_fin_open_default = {
+        "May dala akong mga ${market.cash} na pera at mga {market.room} pang puwang sa bag.",
+    },
+    dt_fin_default = {
+        "Sapat pa ang pera at espasyo ko para sa maayos na palitan.",
+    },
 })

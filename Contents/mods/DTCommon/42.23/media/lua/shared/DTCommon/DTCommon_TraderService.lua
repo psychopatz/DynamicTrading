@@ -334,6 +334,22 @@ function Service.ExecuteTradeBasket(player, request)
     Internal.applyCaravanCapacity(record, stock)
     pricingContext.traderRecord = record
     pricingContext.traderStore = stock
+    pricingContext.playerKey = playerKey(player)
+    if Policy and type(Policy.PlayerKeys) == "function" then
+        local pKeys = Policy.PlayerKeys(player)
+        if type(pKeys) == "table" and pKeys[1] then
+            pricingContext.socialPlayerKey = tostring(pKeys[1])
+        end
+    end
+    if not pricingContext.socialPlayerKey then
+        if player and type(player.getUsername) == "function" then
+            local okU, uname = pcall(player.getUsername, player)
+            if okU and uname and tostring(uname) ~= "" then
+                pricingContext.socialPlayerKey = "player:user:" .. tostring(uname)
+            end
+        end
+        pricingContext.socialPlayerKey = pricingContext.socialPlayerKey or "player:local"
+    end
     if not player or type(player.getInventory) ~= "function" then
         return failure(traderID, "BASKET", "player_inventory_unavailable")
     end
@@ -350,12 +366,31 @@ function Service.ExecuteTradeBasket(player, request)
     if not sellSelections then return failure(traderID, "BASKET", reason) end
     local haggleSvc = rawget(DTCommon, "Haggle")
     local appliedHaggleDiscount = 0
+    local appliedFavorDiscount = 0
     local haggleSavings = 0
     local netTotal = buyTotal - sellTotal
+    local traderActorObj = nil
+    local rvActorID = (record.ca and record.ca.actorID) or traderID
+    local coreActors = PsychopatzCore and PsychopatzCore.Actors or nil
+    if rvActorID and coreActors and coreActors.DefaultRegistry and type(coreActors.DefaultRegistry.Get) == "function" then
+        local okA, foundA = pcall(coreActors.DefaultRegistry.Get, coreActors.DefaultRegistry, rvActorID)
+        if okA and type(foundA) == "table" then traderActorObj = foundA end
+    end
+    if not traderActorObj then traderActorObj = record.ca end
+    local okProm, Promises = pcall(require, "PsychopatzCore/Actors/PsychopatzSocialPromises")
+    local signals = PsychopatzCore and PsychopatzCore.EngineSignals or nil
+    local nowHoursForDeal = (signals and type(signals.GetWorldAgeHours) == "function")
+        and (tonumber(signals.GetWorldAgeHours()) or 0) or 0
+    if okProm and type(Promises) == "table" and type(Promises.GetFavorDiscount) == "function" and type(traderActorObj) == "table" then
+        local rawFavor = Promises.GetFavorDiscount(traderActorObj, pricingContext.socialPlayerKey, nowHoursForDeal)
+        appliedFavorDiscount = tonumber(rawFavor) or 0
+    end
     if haggleSvc and type(haggleSvc.GetActiveDiscount) == "function"
         and type(haggleSvc.ComputeDealAdjustment) == "function"
     then
-        appliedHaggleDiscount = haggleSvc.GetActiveDiscount(traderID, player)
+        local baseDisc = haggleSvc.GetActiveDiscount(traderID, player)
+        local maxD = tonumber(haggleSvc.MAX_DISCOUNT) or 0.30
+        appliedHaggleDiscount = math.min(maxD, (tonumber(baseDisc) or 0) + appliedFavorDiscount)
         if appliedHaggleDiscount > 0 then
             netTotal, haggleSavings = haggleSvc.ComputeDealAdjustment(
                 buyTotal, sellTotal, appliedHaggleDiscount
@@ -509,6 +544,32 @@ function Service.ExecuteTradeBasket(player, request)
             progResult = resW
         end
     end
+    -- Record CaravanWealth bag/cooler upgrades into Core actor memoryBank for ConvoHooks callbacks
+    if type(progResult) == "table" and type(traderActorObj) == "table" then
+        local upgradeItem = nil
+        if type(progResult.equippedBags) == "table" and #progResult.equippedBags > 0 then
+            local b = progResult.equippedBags[1]
+            upgradeItem = type(b) == "table" and tostring(b.displayName or b.name or b.fullType or "that pack") or tostring(b)
+        elseif type(progResult.unlockedUpgrades) == "table" and #progResult.unlockedUpgrades > 0 then
+            local u = progResult.unlockedUpgrades[1]
+            upgradeItem = (tostring(u) == "coldStorage") and "that cooler" or tostring(u)
+        end
+        if upgradeItem and upgradeItem ~= "" then
+            traderActorObj.social = type(traderActorObj.social) == "table" and traderActorObj.social or {}
+            traderActorObj.social.memoryBank = type(traderActorObj.social.memoryBank) == "table" and traderActorObj.social.memoryBank or {}
+            local bank = traderActorObj.social.memoryBank
+            while #bank >= 12 do table.remove(bank, 1) end
+            bank[#bank + 1] = {
+                id = "caravan_upgrade:" .. tostring(traderID) .. ":" .. tostring(math.floor(nowHoursForDeal)),
+                kind = "caravan_upgrade",
+                tag = "caravan_upgrade",
+                item = upgradeItem,
+                targetKey = pricingContext.socialPlayerKey or "player:local",
+                playerKey = pricingContext.socialPlayerKey or "player:local",
+                atHours = nowHoursForDeal,
+            }
+        end
+    end
     stockMod.SaveAndTransmit()
     Internal.applyPostTradeEffects(
         traderID, record, player, requestID, pricingContext,
@@ -555,6 +616,11 @@ function Service.ExecuteTradeBasket(player, request)
     end
     if appliedHaggleDiscount > 0 and haggleSvc and type(haggleSvc.ConsumeActiveDiscount) == "function" then
         haggleSvc.ConsumeActiveDiscount(traderID, player)
+    end
+    if appliedFavorDiscount > 0 and okProm and type(Promises) == "table"
+        and type(Promises.ConsumeFavorDiscount) == "function" and type(traderActorObj) == "table"
+    then
+        Promises.ConsumeFavorDiscount(traderActorObj, pricingContext.socialPlayerKey, nowHoursForDeal)
     end
     local snapshot, snapshotReason = Service.Snapshot(traderID, player)
     return {

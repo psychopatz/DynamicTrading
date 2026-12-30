@@ -784,16 +784,32 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "unknown Core trader does not leak canonical displayName")
         T.equal(spec.context.factionName, nil,
             "unknown Core trader does not leak canonical factionName")
-        T.equal(#landingChoices, 14,
-            "Core radio trader conversation hides DT.trade while exposing where_are_you, ask-name, ask-occupation, stock_query, summon_trader, market_rumors, buying_policy, and trader stories")
+        T.equal(#landingChoices, 13,
+            "Core radio trader conversation hides DT.trade and groups secondary intel under dt.hub.trade_intel while exposing core landing topics and trader stories")
         T.truthy(choiceByID("where_are_you"),
             "Core radio trader conversation exposes where_are_you location choice")
         T.truthy(choiceByID("dt.story.market_talk"),
             "Core trader conversation exposes dt.story.market_talk story choice")
         T.truthy(choiceByID("dt.story.road_checkin"),
             "Core trader conversation exposes dt.story.road_checkin story choice")
-        T.truthy(choiceByID("dt.trader.buying_policy"),
-            "Core trader conversation exposes buying_policy choice")
+        T.truthy(choiceByID("dt.hub.trade_intel"),
+            "Core trader conversation exposes nested Trade & Road Intel hub")
+        local intelNode = spec.nodes.trade_intel
+        T.truthy(intelNode, "Core trader conversation exposes nested trade_intel submenu node")
+        local intelChoices = type(intelNode.choices) == "function"
+            and intelNode.choices(spec.context) or (intelNode.choices or {})
+        local function intelChoiceByID(id)
+            for _, choice in ipairs(intelChoices) do
+                if choice.id == id then return choice end
+            end
+            return nil
+        end
+        T.truthy(intelChoiceByID("dt.trader.buying_policy"),
+            "Core trader trade_intel hub exposes buying_policy choice")
+        T.truthy(intelChoiceByID("dt.intel.crew"),
+            "Core trader trade_intel hub exposes crew expertise choice")
+        T.truthy(intelChoiceByID("dt.intel.finances"),
+            "Core trader trade_intel hub exposes cash & capacity choice")
         T.truthy(choiceByID("core.question.identity_occupation"),
             "unknown Core trader exposes ask-occupation choice")
         T.falsy(choiceByID("DT.trade"),

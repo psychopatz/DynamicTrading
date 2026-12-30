@@ -110,6 +110,7 @@ local function dispatchRendezvousRadioCall(callType, traderID, record, policy, c
         traderID = tostring(traderID),
         minQuota = math.max(0, math.floor(tonumber((contract and contract.minExpectedValue) or route.minQuota or 0))),
         promisedFee = math.max(0, math.floor(tonumber((contract and contract.promisedFee) or route.promisedFee or 0))),
+        reservedItems = (contract and contract.reservedItems) or route.reservedItems,
     }
     if type(extraMeta) == "table" then
         for k, v in pairs(extraMeta) do meta[k] = v end
@@ -212,6 +213,9 @@ function World.MarkRendezvousArrived(traderID, now, opts)
         end
     elseif contract and contract.minExpectedValue ~= nil then
         policy.route.minQuota = math.max(0, math.floor(tonumber(contract.minExpectedValue) or 0))
+    end
+    if type(contract) == "table" and type(contract.reservedItems) == "table" and #contract.reservedItems > 0 then
+        policy.route.reservedItems = contract.reservedItems
     end
 
     I.savePolicy(record, policy)
@@ -330,6 +334,7 @@ function World.CancelRendezvous(traderID, spec)
     policy.journeyKind = nil
     policy.route = nil
     policy.destinationSettlementID = nil
+    if type(record.ca) == "table" then record.ca.pendingReservedItems = nil end
     I.savePolicy(record, policy)
     local prov = I.activeProvider(record)
     if prov and type(prov.releaseRendezvous) == "function" then
@@ -419,6 +424,17 @@ function World.RouteToPosition(traderID, position, spec)
     policy.journeyState = type(moved) == "table" and moved.status or "en_route"
     policy.destinationSettlementID = nil
     policy.cooldownUntil = 0
+    local heldItems = type(spec.reservedItems) == "table" and #spec.reservedItems > 0 and spec.reservedItems or nil
+    if not heldItems and type(record.ca) == "table" and type(record.ca.pendingReservedItems) == "table" then
+        local pend = record.ca.pendingReservedItems
+        if type(pend.items) == "table" and #pend.items > 0
+            and (pend.playerKey == nil or pend.playerKey == pKey or pend.playerKey == "player:local")
+        then
+            heldItems = pend.items
+        end
+        record.ca.pendingReservedItems = nil
+    end
+
     local etaHours = alreadyWaiting and 0 or ctx.etaHours
     policy.route = {
         active = true,
@@ -433,6 +449,7 @@ function World.RouteToPosition(traderID, position, spec)
         promisedItemSelector = promisedItemSel,
         promisedItemLabel = promisedItemLbl,
         feePaid = (promisedFee <= 0 and promisedItemSel == nil),
+        reservedItems = heldItems,
     }
     I.savePolicy(record, policy)
     if rv and type(rv.StartContract) == "function" and spec.preserveContract ~= true then
@@ -450,6 +467,7 @@ function World.RouteToPosition(traderID, position, spec)
             promisedFee = promisedFee,
             promisedItemSelector = promisedItemSel,
             promisedItemLabel = promisedItemLbl,
+            reservedItems = heldItems,
             force = spec.force == true,
         })
         if alreadyWaiting and type(rv.MarkArrived) == "function" then

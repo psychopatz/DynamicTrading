@@ -1,0 +1,289 @@
+-- DynamicTrading vertical slice: price explanations, business status, specialty,
+-- arbitrage intel, cash/capacity (Radio OpSec gated), crew expertise (merchants & guards),
+-- radio item holds, sourcing requests, and nested Trade & Road Intel hub.
+-- Kahlua2-safe Lua 5.1; <= 280 LOC.
+
+local OWNER = "DynamicTrading"
+
+local function commerceTopics()
+    local mod = DTCommon and DTCommon.TraderConvoTopicsCommerce or nil
+    if mod then return mod end
+    local ok, loaded = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
+    return (ok and type(loaded) == "table") and loaded or nil
+end
+
+local function stockQA()
+    local mod = DTCommon and DTCommon.TraderConvoStockQA or nil
+    if mod then return mod end
+    local ok, loaded = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoStockQA")
+    return (ok and type(loaded) == "table") and loaded or nil
+end
+
+return function(TopicRegistry)
+    local P = TopicRegistry.PRIORITY or { TOPIC = 90, DOMAIN = 100 }
+
+    -- Nested secondary intel hub (keeps landing pills tight at 5-6 while every
+    -- child topic remains directly typeable from landing).
+    if type(TopicRegistry.RegisterHub) == "function" then
+        TopicRegistry.RegisterHub("dt.hub.trade_intel", {
+            owner = OWNER,
+            hubID = "dt.hub.trade_intel",
+            label = "Trade & Road Intel >",
+            order = 60,
+            band = "utility",
+            salience = 52,
+            roles = { "merchant", "trader", "merchant_trader" },
+        })
+    end
+
+    TopicRegistry.Register({
+        id = "dt.price_explain",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "price_explain",
+        factClass = "price_explain",
+        branch = "PRICE_EXPLAIN_RECEIVED",
+        priority = P.DOMAIN + 3,
+        keywords = { "expensive", "pricey", "steep", "spike", "cheap", "prices" },
+        utterances = {
+            "Why are bandages so expensive?",
+            "Why is ammo so pricey?",
+            "Why so expensive?",
+            "Why did prices spike?",
+            "What drove prices up?",
+            "Why is fuel so steep?",
+        },
+        prefixUtterances = {
+            "Why are prices",
+            "Why is the price",
+            "Why did prices",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx, ir)
+            local qa = stockQA()
+            if qa and type(qa.ExplainPrice) == "function" then
+                return qa.ExplainPrice(ctx.traderID, ir and ir.rawText, ctx)
+            end
+            return "Prices out here depend on what's moving along the highway lately."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.business_status",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "business_status",
+        factClass = "business_status",
+        branch = "BUSINESS_STATUS_RECEIVED",
+        priority = P.TOPIC + 5,
+        keywords = { "business", "caravan", "post", "cooler", "backpack" },
+        utterances = {
+            "How's business?",
+            "How is business going?",
+            "How's trade going?",
+            "How is the caravan holding up?",
+            "How is the trading post doing?",
+            "Do you need a bigger backpack?",
+            "Need a cooler?",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx)
+            local Topics = DTCommon and DTCommon.TraderConvoTopics or nil
+            if Topics and type(Topics.BusinessStatusResponse) == "function" then
+                return Topics.BusinessStatusResponse(ctx.traderID, ctx)
+            end
+            return "Keeping the shelves turning one stop at a time."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.specialty",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "specialty",
+        factClass = "specialty",
+        branch = "SPECIALTY_RECEIVED",
+        priority = P.TOPIC + 6,
+        keywords = { "specialize", "specialty", "specialties", "trader" },
+        utterances = {
+            "What kind of trader are you?",
+            "What do you specialize in?",
+            "What are you known for hauling?",
+            "What trade do you specialize in?",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx)
+            local ct = commerceTopics()
+            return ct and ct.SpecialtyResponse(ctx.traderID, ctx)
+                or "I haul whatever solid supplies move along the Knox roads."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.arbitrage_intel",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "arbitrage_intel",
+        factClass = "arbitrage_intel",
+        branch = "ARBITRAGE_INTEL_RECEIVED",
+        priority = P.DOMAIN + 2,
+        keywords = { "pays", "paying", "settlement", "town", "sell" },
+        utterances = {
+            "Where's paying best for meds?",
+            "Where pays best for meds?",
+            "Where pays best for ammo?",
+            "Which town pays top dollar?",
+            "Where should I sell my supplies?",
+            "Best town to sell food?",
+        },
+        prefixUtterances = {
+            "Where pays best for",
+            "Where's paying best for",
+            "Where is paying best for",
+            "Which town pays best for",
+            "Where should I sell",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx, ir)
+            local qa = stockQA()
+            if qa and type(qa.ScanArbitrageIntel) == "function" then
+                return qa.ScanArbitrageIntel(ctx.traderID, ir and ir.rawText, ctx)
+            end
+            return "Hard to call which settlement is paying best without fresh road tallies."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.trader_finances",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "trader_finances",
+        factClass = "trader_finances",
+        branch = "TRADER_FINANCES_RECEIVED",
+        priority = P.TOPIC + 7,
+        parentHub = "dt.hub.trade_intel",
+        keywords = { "cash", "budget", "money", "room", "capacity", "weight" },
+        utterances = {
+            "How much cash do you have?",
+            "Got enough cash to buy my haul?",
+            "Got room for heavy loot?",
+            "How much weight can you carry?",
+            "How full is your pack?",
+            "What's your budget?",
+        },
+        choice = { id = "dt.intel.finances", label = "Cash & pack space?", order = 30, parentHub = "dt.hub.trade_intel" },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx)
+            local qa = stockQA()
+            if qa and type(qa.EvaluateFinancesAndCapacity) == "function" then
+                return qa.EvaluateFinancesAndCapacity(ctx.traderID, ctx)
+            end
+            return "Got enough cash and pack space for steady trading."
+        end,
+    })
+
+    -- Accessible to BOTH merchants AND role-authentic caravan guards!
+    TopicRegistry.Register({
+        id = "dt.crew_expertise",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "crew_expertise",
+        factClass = "crew_expertise",
+        branch = "CREW_EXPERTISE_RECEIVED",
+        priority = P.TOPIC + 7,
+        parentHub = "dt.hub.trade_intel",
+        keywords = { "crew", "specialties", "outfit", "running", "team" },
+        utterances = {
+            "What's your crew running?",
+            "What is your crew running?",
+            "What specialties does your crew cover?",
+            "Tell me about your caravan crew.",
+            "Who has what skills in your caravan?",
+        },
+        choice = { id = "dt.intel.crew", label = "What's your crew running?", order = 25, parentHub = "dt.hub.trade_intel" },
+        handler = function(ctx)
+            local qa = stockQA()
+            if qa and type(qa.DescribeCrewExpertise) == "function" then
+                return qa.DescribeCrewExpertise(ctx.traderID, ctx)
+            end
+            return "Got a steady crew covering the haul and watch."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.radio_hold",
+        owner = OWNER,
+        intent = "REQUEST",
+        speechAct = "REQUEST",
+        topic = "radio_hold",
+        factClass = "radio_hold",
+        branch = "RADIO_HOLD_ACCEPTED",
+        priority = P.DOMAIN + 6,
+        keywords = { "hold", "save", "reserve", "aside" },
+        utterances = {
+            "Hold those bandages and head my way",
+            "Hold that for me",
+            "Set that aside for me",
+            "Save those until we meet",
+            "Reserve that and head my way",
+        },
+        prefixUtterances = {
+            "Hold those",
+            "Hold that",
+            "Hold the",
+            "Hold some",
+            "Set aside",
+            "Save those",
+            "Save that",
+            "Reserve",
+            "Put aside",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx, ir)
+            local ct = commerceTopics()
+            return ct and ct.RequestRadioHold(ctx.traderID, ir and ir.rawText, ctx)
+                or "Let me know which item you want me to set aside."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.sourcing_request",
+        owner = OWNER,
+        intent = "REQUEST",
+        speechAct = "REQUEST",
+        topic = "sourcing_request",
+        factClass = "sourcing_request",
+        branch = "SOURCING_REQUEST_ACCEPTED",
+        priority = P.DOMAIN + 5,
+        keywords = { "source", "eye", "spot", "find", "watch" },
+        utterances = {
+            "Keep an eye out for a sledgehammer",
+            "Let me know if you find a generator magazine",
+            "Can you source some antibiotics?",
+            "Watch out for a crowbar on your next run",
+            "Ring my radio if you spot shotgun shells",
+        },
+        prefixUtterances = {
+            "Keep an eye out for",
+            "Watch out for",
+            "Let me know if you find",
+            "Can you source",
+            "Source me",
+            "Ring me if you find",
+            "Call me if you spot",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx, ir)
+            local ct = commerceTopics()
+            return ct and ct.RequestSourcing(ctx.traderID, ir and ir.rawText, ctx)
+                or "Tell me what gear you want me to keep an eye out for."
+        end,
+    })
+end

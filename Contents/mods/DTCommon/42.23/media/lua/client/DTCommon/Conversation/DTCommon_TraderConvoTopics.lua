@@ -303,9 +303,9 @@ function Topics.BuyingPolicyResponse(traderID, context, queryText)
     if type(queryText) == "string" and queryText ~= "" then
         local okQA, StockQA = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoStockQA")
         if okQA and type(StockQA) == "table" and type(StockQA.AnswerSpecificBuyingQuery) == "function" then
-            local specific = StockQA.AnswerSpecificBuyingQuery(traderID, context, queryText)
+            local specific, sellMeta = StockQA.AnswerSpecificBuyingQuery(traderID, context, queryText)
             if type(specific) == "string" and specific ~= "" then
-                return specific
+                return specific, sellMeta
             end
         end
     end
@@ -447,12 +447,12 @@ local function itemMatchesQuery(lowerQuery, rawType, displayName, fact)
     return false
 end
 
-function Topics.SummarizeTraderStock(traderID, queryText)
+function Topics.SummarizeTraderStock(traderID, queryText, context)
     local okQA, StockQA = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoStockQA")
     if okQA and type(StockQA) == "table" and type(StockQA.AnswerStockQuery) == "function" then
-        return StockQA.AnswerStockQuery(traderID, queryText)
+        return StockQA.AnswerStockQuery(traderID, queryText, context)
     end
-    return "I've got a few supplies packed, come meet me if you want to look."
+    return "I've got a few supplies packed, come meet me if you want to look.", nil, nil
 end
 
 local function resolvePlayerCoords()

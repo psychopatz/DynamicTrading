@@ -12,6 +12,7 @@ local ActorPersonality = require "PsychopatzCore/Actors/PsychopatzActorPersonali
 local Feeling = require "PsychopatzCore/Actors/PsychopatzFeeling"
 local SocialRouter = require "PsychopatzCore/ConvoEngine/SocialDefaultRouter"
 local TurnPipeline = require "PsychopatzCore/ConvoEngine/TurnPipeline"
+local MissedCollector = require "PsychopatzCore/ConvoEngine/NLU/MissedUtteranceCollector"
 
 pcall(require, "PsychopatzCore/Definitions/SurfaceLexicons/LoadBuiltins")
 pcall(require, "PsychopatzCore/Dialogue/Social/social_action_out_of_scope")
@@ -189,6 +190,13 @@ function Realization.ResolveCompositionalFallback(traderID, ir, rawText, hydrate
         end
     end
 
+    if MissedCollector and MissedCollector.Enabled == true and rawText ~= "" then
+        MissedCollector.Record(rawText, {
+            role = hydratedCtx.role or "trader",
+            channel = hydratedCtx.channel or "radio",
+            branch = "TRADER_UNHANDLED",
+        })
+    end
     local body = (hydratedCtx.channel == "radio")
         and "{lex.clarify.prompt}, {listener.vocative} - static or not, let me know what {lex.supply.gear} you're looking to buy or swap."
         or "{lex.clarify.prompt}, {listener.vocative} - tell me what {lex.supply.gear} you want on the ledger."

@@ -87,6 +87,19 @@ if not Mod._registered then
             return openIncomingTraderCall(call, player, ctx)
         end,
     })
+
+    Incoming.RegisterCallType("dt.sourcing_found", {
+        priority = 72,
+        ringDurationSec = 28,
+        ringIntervalMs = 2400,
+        requireRFLink = true,
+        soundName = "WalkieTalkieClick",
+        resolveCallerLabel = resolveIncomingTraderLabel,
+        resolveFrequencyKhz = resolveIncomingTraderFreq,
+        buildConversation = function(call, player, ctx)
+            return openIncomingTraderCall(call, player, ctx)
+        end,
+    })
 end
 
 return Mod

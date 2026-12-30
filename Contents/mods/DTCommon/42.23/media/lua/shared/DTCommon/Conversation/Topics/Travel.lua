@@ -413,4 +413,146 @@ return function(TopicRegistry)
             return { text = ref and ref.text or "Talk to our merchant.", branch = "GUARD_REFERRAL", action = action }
         end,
     })
+
+    -- Road danger intel: accessible to BOTH merchants AND role-authentic caravan guards!
+    TopicRegistry.Register({
+        id = "dt.road_danger",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "road_danger",
+        subject = "THREAT",
+        factClass = "road_danger",
+        branch = "ROAD_DANGER_RECEIVED",
+        priority = P.TOPIC + 7,
+        parentHub = "dt.hub.trade_intel",
+        keywords = { "bandits", "raiders", "ambushes", "looters", "highway", "safe" },
+        utterances = {
+            "Any bandits on the highway?",
+            "Are the roads safe ahead?",
+            "See any raiders on your route?",
+            "Any trouble on the main road?",
+            "Looters near the junction?",
+            "Heard about any ambushes?",
+        },
+        choice = { id = "dt.intel.road_danger", label = "Any road danger ahead?", order = 40, parentHub = "dt.hub.trade_intel" },
+        handler = function(ctx)
+            local okC, ct = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
+            if okC and type(ct) == "table" and type(ct.RoadDangerResponse) == "function" then
+                return ct.RoadDangerResponse(ctx.traderID, ctx)
+            end
+            return "Watch the tree line on the highway and stay off main roads after dusk."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.trade_window",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "trade_window",
+        factClass = "trade_window",
+        branch = "TRADE_WINDOW_RECEIVED",
+        priority = P.TOPIC + 5,
+        parentHub = "dt.hub.trade_intel",
+        keywords = { "staying", "packing", "departure", "roll", "open" },
+        utterances = {
+            "How long are you staying here?",
+            "When are you packing up?",
+            "Still open for trading?",
+            "When do you roll out?",
+        },
+        choice = { id = "dt.intel.trade_window", label = "When do you roll out?", order = 35, parentHub = "dt.hub.trade_intel" },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx)
+            local okC, ct = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
+            if okC and type(ct) == "table" and type(ct.TradeWindowResponse) == "function" then
+                return ct.TradeWindowResponse(ctx.traderID, ctx)
+            end
+            return "Packs are open for trading right now."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.cancel_rendezvous",
+        owner = OWNER,
+        intent = "REQUEST",
+        speechAct = "REQUEST",
+        topic = "cancel_rendezvous",
+        factClass = "cancel_rendezvous",
+        branch = "RENDEZVOUS_CANCEL_REQUESTED",
+        priority = P.TOPIC + 9,
+        keywords = { "cancel", "scrub", "call" },
+        utterances = {
+            "Call off the meet",
+            "Cancel the rendezvous",
+            "Forget the meetup",
+            "Never mind meeting up",
+            "Scrub the trade meet",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx)
+            local Topics = DTCommon and DTCommon.TraderConvoTopics or nil
+            if Topics and type(Topics.CancelRendezvous) == "function" then
+                return Topics.CancelRendezvous(ctx.traderID)
+            end
+            return "Copy that - scrubbing the rendezvous."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.delay_rendezvous",
+        owner = OWNER,
+        intent = "REQUEST",
+        speechAct = "REQUEST",
+        topic = "delay_rendezvous",
+        factClass = "delay_rendezvous",
+        branch = "RENDEZVOUS_DELAYED",
+        priority = P.TOPIC + 8,
+        keywords = { "delay", "late", "hour", "later" },
+        utterances = {
+            "Push the meet back",
+            "I'm running late for the meet",
+            "Give me an extra hour",
+            "Can we meet later instead?",
+            "Hold on I got delayed",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx)
+            local okC, ct = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
+            if okC and type(ct) == "table" and type(ct.DelayRendezvousResponse) == "function" then
+                return ct.DelayRendezvousResponse(ctx.traderID, ctx)
+            end
+            return "Copy that - I can hold a little longer at the meet spot."
+        end,
+    })
+
+    TopicRegistry.Register({
+        id = "dt.radio_checkin",
+        owner = OWNER,
+        intent = "INFORM",
+        speechAct = "INFORM",
+        topic = "radio_checkin",
+        factClass = "radio_checkin",
+        branch = "RADIO_CHECKIN_RECEIVED",
+        priority = P.TOPIC + 8,
+        keywords = { "checkin", "pin", "coordinates", "way" },
+        utterances = {
+            "I'm on my way",
+            "Headed to your pin now",
+            "Still holding at the meet spot?",
+            "Coming to your coordinates",
+            "Checking in on our meet",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx)
+            local okC, ct = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
+            if okC and type(ct) == "table" and type(ct.RadioCheckinResponse) == "function" then
+                return ct.RadioCheckinResponse(ctx.traderID, ctx)
+            end
+            return "Copy, loud and clear - keeping my signal live."
+        end,
+    })
 end

@@ -221,6 +221,10 @@ function M.SubmitHaggleOffer(traderID, spec)
         specialtySellCount = tonumber(spec.specialtySellCount) or 0,
         wantedItemName = spec.wantedItemName,
         marketPressure = spec.marketPressure,
+        argumentTag = spec.argumentTag,
+        wantedArgument = spec.wantedArgument == true,
+        bulkArgument = spec.bulkArgument == true,
+        conditionPushback = spec.conditionPushback == true,
         mode = access.accessMode or access.mode or "nearby",
         actorID = access.actorID or access.npcID,
     }, current) then

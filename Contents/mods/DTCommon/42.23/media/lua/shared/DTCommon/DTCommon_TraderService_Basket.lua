@@ -156,6 +156,27 @@ local function prepareBuyRows(stock, rows, pricingContext)
         if seenTypes[row.fullType] then return nil, nil, "duplicate_stock_identity" end
         seenTypes[row.fullType] = true
         if stock:count(row.fullType) < row.quantity then return nil, nil, "insufficient_stock" end
+        local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
+        local tRec = type(pricingContext) == "table" and pricingContext.traderRecord or nil
+        local rvActorID = (tRec and ((tRec.ca and tRec.ca.actorID) or tRec.id)) or nil
+        local buyerKey = type(pricingContext) == "table" and (pricingContext.socialPlayerKey or pricingContext.playerKey) or nil
+        local otherReserved = (rvActorID and rv and type(rv.GetReservedQty) == "function")
+            and rv.GetReservedQty(rvActorID, row.fullType, buyerKey) or 0
+        if tRec and type(tRec.ca) == "table" and type(tRec.ca.pendingReservedItems) == "table" then
+            local pend = tRec.ca.pendingReservedItems
+            local ownerKey = tostring(pend.playerKey or "")
+            local bKey = tostring(buyerKey or "")
+            if ownerKey ~= "" and ownerKey ~= bKey and ownerKey ~= string.gsub(bKey, "^player:", "") and ("player:" .. ownerKey) ~= bKey then
+                for _, h in ipairs(pend.items or {}) do
+                    if type(h) == "table" and h.fullType == row.fullType then
+                        otherReserved = otherReserved + math.max(1, math.floor(tonumber(h.qty) or 1))
+                    end
+                end
+            end
+        end
+        if otherReserved > 0 and (stock:count(row.fullType) - otherReserved) < row.quantity then
+            return nil, nil, "item_reserved_for_other_buyer"
+        end
         local quote
         if type(stockMod.QuoteBatch) == "function" then
             quote = stockMod.QuoteBatch(row.fullType, DTCommon.OP_BUY, row.quantity, nil, pricingContext)

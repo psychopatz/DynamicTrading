@@ -5,6 +5,7 @@ local Client = DTCommon.Client
 local Presentations = DTCommon.TradePresentations
     or require "DTCommon/DTCommon_TradePresentationRegistry"
 Client.Snapshots = Client.Snapshots or {}
+Client.StockSummaries = Client.StockSummaries or {}
 Client.PendingOpen = Client.PendingOpen or {}
 Client.AccessContext = Client.AccessContext or {}
 Client.InFlightSnapshotAt = Client.InFlightSnapshotAt or {}
@@ -69,6 +70,7 @@ Client.Internal = {
 
 local Trade = require "DTCommon/DTCommon_Client_Trade"
 local Rendezvous = require "DTCommon/DTCommon_Client_Rendezvous"
+local StockSummary = require "DTCommon/DTCommon_Client_StockSummary"
 
 Client.RequestSnapshot = Trade.RequestSnapshot
 Client.OpenTrader = Trade.OpenTrader
@@ -91,6 +93,12 @@ Client.HandleRouteToPlayerResult = Rendezvous.HandleRouteToPlayerResult
 Client.HandleRendezvousBidResult = Rendezvous.HandleRendezvousBidResult
 Client.HandleRendezvousOutbidAlert = Rendezvous.HandleRendezvousOutbidAlert
 Client.HandleRendezvousFeeResult = Rendezvous.HandleRendezvousFeeResult
+Client.RequestStockSummary = StockSummary.RequestStockSummary
+Client.HandleStockSummaryResult = StockSummary.HandleStockSummaryResult
+Client.ReserveRendezvousItems = StockSummary.ReserveRendezvousItems
+Client.HandleReserveItemsResult = StockSummary.HandleReserveItemsResult
+Client.RegisterSourcingRequest = StockSummary.RegisterSourcingRequest
+Client.HandleSourcingRequestResult = StockSummary.HandleSourcingRequestResult
 
 local function onServerCommand(module, command, args)
     if module ~= DTCommon.MOD_ID then return end
@@ -188,6 +196,12 @@ local function onServerCommand(module, command, args)
         Client.HandleRendezvousOutbidAlert(args)
     elseif command == "RendezvousFeeResult" then
         Client.HandleRendezvousFeeResult(args)
+    elseif command == "StockSummaryResult" then
+        Client.HandleStockSummaryResult(args)
+    elseif command == "ReserveItemsResult" then
+        Client.HandleReserveItemsResult(args)
+    elseif command == "SourcingRequestResult" then
+        Client.HandleSourcingRequestResult(args)
     end
 end
 

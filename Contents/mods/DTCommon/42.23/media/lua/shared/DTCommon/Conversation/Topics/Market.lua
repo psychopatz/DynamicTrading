@@ -42,6 +42,7 @@ return function(TopicRegistry)
         factClass = "market_rumors",
         branch = "MARKET_RUMORS_RECEIVED",
         priority = P.TOPIC + 6,
+        parentHub = "dt.hub.trade_intel",
         keywords = { "market", "prices", "economy", "shortage", "demand" },
         utterances = {
             "How's the market looking?",
@@ -55,7 +56,7 @@ return function(TopicRegistry)
             "Demand",
             "Shortage",
         },
-        choice = { id = "core.small_talk.market_rumors", label = "How's the market looking?", order = 65 },
+        choice = { id = "core.small_talk.market_rumors", label = "How's the market looking?", order = 15, parentHub = "dt.hub.trade_intel" },
         choiceRepeat = {
             scope = "pair",
             cooldownHours = 24,

@@ -124,8 +124,21 @@ function Candidates.PlanDisposals(plan, store, context)
             then
                 local unitPrice = quote(fullType, DTCommon.OP_SELL, context)
                 local maxSell = plan.needsLiquidity == true and 2 or 1
-                local quantity = type(store.count) == "function"
-                    and math.min(maxSell, store:count(fullType)) or 1
+                local rawCount = type(store.count) == "function" and store:count(fullType) or 1
+                local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
+                local tRec = type(context) == "table" and context.traderRecord or nil
+                local rvActorID = (tRec and ((tRec.ca and tRec.ca.actorID) or tRec.id)) or (plan and plan.traderID)
+                local reservedQty = (rvActorID and rv and type(rv.GetReservedQty) == "function")
+                    and rv.GetReservedQty(rvActorID, fullType) or 0
+                if tRec and type(tRec.ca) == "table" and type(tRec.ca.pendingReservedItems) == "table" then
+                    for _, h in ipairs(tRec.ca.pendingReservedItems.items or {}) do
+                        if type(h) == "table" and h.fullType == fullType then
+                            reservedQty = reservedQty + math.max(1, math.floor(tonumber(h.qty) or 1))
+                        end
+                    end
+                end
+                local availCount = math.max(0, rawCount - reservedQty)
+                local quantity = math.min(maxSell, availCount)
                 if unitPrice and quantity > 0 then
                     candidates[#candidates + 1] = {
                         category = fact.category,

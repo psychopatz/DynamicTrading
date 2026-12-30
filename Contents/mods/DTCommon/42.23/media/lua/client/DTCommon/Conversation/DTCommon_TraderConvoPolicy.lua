@@ -13,6 +13,8 @@ local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Identity = require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
 local SocialSlice = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy_Social"
 local Realization = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy_Realization"
+local WorkingMemory = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory"
+local SocialPromises = require "PsychopatzCore/Actors/PsychopatzSocialPromises"
 require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
 require "DTCommon/Conversation/DTFactProviders"
 require "PsychopatzCore/ConvoEngine/TurnPipeline"
@@ -47,11 +49,41 @@ function Policy.ResponseFor(traderID, ir, context)
     local role = string.lower(tostring(context and context.traderRole or "merchant"))
     local mode = tostring(context and context.conversationMode or "radio")
     local rawText = tostring((context and context.rawText) or (ir and ir.rawText) or "")
+    local wm = (type(context) == "table" and type(context.workingMemory) == "table") and context.workingMemory or nil
+    if not wm and type(context) == "table" and type(WorkingMemory.New) == "function" then
+        wm = WorkingMemory.New()
+        context.workingMemory = wm
+    end
     local hydratedCtx, hydratedTokens = Realization.HydrateTraderContext(traderID, context, mode, role, approval)
+    hydratedCtx.workingMemory = wm
+
+    local effectiveIR = ir
+    if wm and rawText ~= "" and type(WorkingMemory.PreResolve) == "function" then
+        local pre = WorkingMemory.PreResolve(wm, rawText, hydratedCtx)
+        if type(pre) == "table" and type(pre.topic) == "string" and pre.topic ~= "" then
+            effectiveIR = {
+                rawText = pre.rewrittenText or rawText,
+                intent = (pre.topic == "radio_hold" or pre.topic == "sourcing_request") and "REQUEST" or "QUESTION",
+                speechAct = (pre.topic == "radio_hold" or pre.topic == "sourcing_request") and "REQUEST" or "QUESTION",
+                topic = pre.topic,
+                confidence = 0.90,
+            }
+        end
+    end
 
     if TopicRegistry and type(TopicRegistry.Dispatch) == "function" then
-        local dispatched = TopicRegistry.Dispatch(ir, hydratedCtx, { owner = "DynamicTrading" })
-        if dispatched ~= nil then return dispatched end
+        local dispatched = TopicRegistry.Dispatch(effectiveIR, hydratedCtx, { owner = "DynamicTrading" })
+        if dispatched ~= nil then
+            if wm and type(WorkingMemory.RecordTurn) == "function" then
+                WorkingMemory.RecordTurn(wm, {
+                    topic = (effectiveIR and effectiveIR.topic) or (ir and ir.topic),
+                    branch = type(dispatched) == "table" and dispatched.branch or nil,
+                    intent = effectiveIR and effectiveIR.intent or nil,
+                    item = type(dispatched) == "table" and type(dispatched.itemMeta) == "table" and dispatched.itemMeta.displayName or nil,
+                })
+            end
+            return dispatched
+        end
     end
 
     local oosRes = Realization.ResolveOutOfScope(traderID, ir, rawText, hydratedCtx, hydratedTokens, sigInfo)
@@ -59,6 +91,27 @@ function Policy.ResponseFor(traderID, ir, context)
 
     local introducedName = Identity.ExtractPlayerSelfIntro(ir)
     if introducedName then
+        -- Cross-caravan alias contradiction check via Core PsychopatzSocialPromises
+        if SocialPromises and type(SocialPromises.CheckAliasContradiction) == "function" then
+            local rec = Context.RecordFor(traderID)
+            local peerEnv, peerIDs = Identity.BuildCaravanPeerEnv(rec, hydratedCtx.roster or (context and context.roster))
+            local actorID = tostring(context and context.actorID or "")
+            local actorStub = (actorID ~= "" and peerEnv.actorsByID[actorID])
+                or (type(hydratedCtx.actor) == "table" and hydratedCtx.actor)
+                or (rec and rec.ca) or nil
+            if type(actorStub) == "table" then
+                local contr = SocialPromises.CheckAliasContradiction(actorStub, hydratedCtx.playerKey or "player:local", introducedName, {
+                    roster = peerIDs,
+                    nowHours = hydratedCtx.worldAgeHours or 0,
+                }, peerEnv)
+                if type(contr) == "table" and contr.contradicted == true and type(contr.line) == "string" and contr.line ~= "" then
+                    return { text = contr.line, branch = "ALIAS_CONTRADICTION_CAUGHT", chips = contr.choices, feeling = "suspicious", feelingFamily = "aversive" }
+                end
+                if type(SocialPromises.RecordPlayerClaim) == "function" then
+                    SocialPromises.RecordPlayerClaim(actorStub, hydratedCtx.playerKey or "player:local", introducedName, false, hydratedCtx.worldAgeHours or 0)
+                end
+            end
+        end
         local knowledge = type(context and context.knowledge) == "table" and context.knowledge or nil
         local actorID = tostring(context and context.actorID or "")
         if knowledge and knowledge.nameKnown ~= true and CoreClient
@@ -113,6 +166,10 @@ function Policy.BuildPolicy(traderID, defaultContext)
                 if effectiveContext.knowledge == nil then effectiveContext.knowledge = defaultContext.knowledge end
                 if effectiveContext.npcName == nil then effectiveContext.npcName = defaultContext.npcName end
                 if effectiveContext.signalInfo == nil then effectiveContext.signalInfo = defaultContext.signalInfo end
+                if effectiveContext.workingMemory == nil then
+                    defaultContext.workingMemory = defaultContext.workingMemory or WorkingMemory.New()
+                    effectiveContext.workingMemory = defaultContext.workingMemory
+                end
             end
             local response = Policy.ResponseFor(traderID, ir, effectiveContext)
             local sigInfo = type(effectiveContext) == "table" and effectiveContext.signalInfo or nil
@@ -196,7 +253,7 @@ function Policy.ContextFor(traderID, actorID, name, projection, record, options,
         identity = identity, knownNickname = knowledge and knowledge.knownNickname,
         knownSurname = knowledge and knowledge.knownSurname, roleKnown = knowledge and knowledge.roleKnown == true,
         knownRoleID = knowledge and knowledge.knownRoleID, knownRoleLabel = knowledge and knowledge.knownRoleLabel,
-        knowledge = knowledge,
+        knowledge = knowledge, workingMemory = options.workingMemory or WorkingMemory.New(),
     }
 end
 

@@ -92,6 +92,7 @@ DTCommon.ServerInternal = {
 
 local Rendezvous = require "DTCommon/DTCommon_Server_Rendezvous"
 local HaggleAndDebug = require "DTCommon/DTCommon_Server_HaggleAndDebug"
+local StockSummary = require "DTCommon/DTCommon_Server_StockSummary"
 
 local function buildSingleTradeBasket(args)
     local request = {}
@@ -117,6 +118,9 @@ DTCommon.Server.HandleSubmitRendezvousBid = Rendezvous.HandleSubmitRendezvousBid
 DTCommon.Server.HandleHaggleRendezvousBid = Rendezvous.HandleHaggleRendezvousBid
 DTCommon.Server.HandleDeclineRendezvousOutbid = Rendezvous.HandleDeclineRendezvousOutbid
 DTCommon.Server.HandleSettleRendezvousFee = Rendezvous.HandleSettleRendezvousFee
+DTCommon.Server.HandleQueryStockSummary = StockSummary.HandleQueryStockSummary
+DTCommon.Server.HandleReserveRendezvousItems = StockSummary.HandleReserveRendezvousItems
+DTCommon.Server.HandleRegisterSourcingRequest = StockSummary.HandleRegisterSourcingRequest
 
 -- Register ONE unified Core ActorInteraction server policy for ALL DynamicTrading
 -- traders (both DTAbstract and DTLive, READY and AWAY, materialized and abstract).
@@ -191,6 +195,12 @@ local function onClientCommand(module, command, player, args)
         Rendezvous.HandleDeclineRendezvousOutbid(player, args)
     elseif command == "SettleRendezvousFee" then
         Rendezvous.HandleSettleRendezvousFee(player, args)
+    elseif command == "QueryStockSummary" then
+        StockSummary.HandleQueryStockSummary(player, args)
+    elseif command == "ReserveRendezvousItems" then
+        StockSummary.HandleReserveRendezvousItems(player, args)
+    elseif command == "RegisterSourcingRequest" then
+        StockSummary.HandleRegisterSourcingRequest(player, args)
     elseif command == "RequestTrader" then
         log("INFO", "snapshot_request trader=" .. tostring(args.traderID))
         local snapshot, reason = svc.Snapshot(

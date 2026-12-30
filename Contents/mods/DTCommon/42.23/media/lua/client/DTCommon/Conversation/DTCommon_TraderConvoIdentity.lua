@@ -9,6 +9,7 @@ local Identity = DTCommon.TraderConvoIdentity
 local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
 local DialogueLines = require "DTCommon/DTCommon_TraderDialogueLines"
 local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
+local SocialPromises = require "PsychopatzCore/Actors/PsychopatzSocialPromises"
 
 local FACET_TO_DISCLOSURE_TOPIC = {
     IDENTITY_NICKNAME = "identity_nickname",
@@ -156,9 +157,77 @@ function Identity.PublishKnowledgeSnapshot(context, knowledge)
     end
 end
 
+function Identity.BuildCaravanPeerEnv(record, roster)
+    local actorsByID = {}
+    local peerIDs = {}
+    local seen = {}
+    local actors = PsychopatzCore and PsychopatzCore.Actors or nil
+    local reg = actors and actors.DefaultRegistry or nil
+    local function addMember(entry)
+        local id, actorObj = nil, nil
+        if type(entry) == "table" then
+            id = tostring(entry.actorID or entry.actorId or entry.id or "")
+            if entry.social ~= nil or entry.identity ~= nil then actorObj = entry end
+        elseif type(entry) == "string" and entry ~= "" then
+            id = entry
+        end
+        if not id or id == "" or seen[id] then return end
+        seen[id] = true
+        if not actorObj and reg and type(reg.Get) == "function" then
+            local ok, found = pcall(reg.Get, reg, id)
+            if ok and type(found) == "table" then actorObj = found end
+        end
+        if type(actorObj) == "table" then
+            actorsByID[id] = actorObj
+            peerIDs[#peerIDs + 1] = id
+        end
+    end
+    if type(record) == "table" then
+        if type(record.ca) == "table" then
+            local lid = tostring(record.ca.actorID or record.l or "")
+            if lid ~= "" then
+                addMember(lid)
+                if not actorsByID[lid] then
+                    actorsByID[lid] = record.ca
+                    peerIDs[#peerIDs + 1] = lid
+                end
+            end
+        end
+        if type(record.m) == "table" then
+            for i = 1, #record.m do addMember(record.m[i]) end
+        end
+    end
+    if type(roster) == "table" then
+        for i = 1, #roster do addMember(roster[i]) end
+    end
+    return { actorsByID = actorsByID }, peerIDs
+end
+
 function Identity.SubmitExchange(context, knowledge, canonicalName, canonicalParts, options)
     options = type(options) == "table" and options or {}
     local actorID = tostring(context and context.actorID or "")
+    local claimedForCheck = tostring(options.claimedName or "")
+    if claimedForCheck ~= "" and SocialPromises and type(SocialPromises.CheckAliasContradiction) == "function" then
+        local ctxMod = DTCommon and DTCommon.TraderConvoContext or nil
+        local rec = (ctxMod and type(ctxMod.RecordFor) == "function" and context and context.traderID)
+            and ctxMod.RecordFor(context.traderID) or nil
+        local peerEnv, peerIDs = Identity.BuildCaravanPeerEnv(rec, context and context.roster)
+        local speakerActor = (actorID ~= "" and peerEnv.actorsByID[actorID])
+            or (type(context and context.actor) == "table" and context.actor)
+            or (rec and rec.ca) or nil
+        if type(speakerActor) == "table" then
+            local pKey = (context and context.playerKey) or "player:local"
+            local contr = SocialPromises.CheckAliasContradiction(speakerActor, pKey, claimedForCheck, {
+                roster = peerIDs, nowHours = (context and context.worldAgeHours) or 0,
+            }, peerEnv)
+            if type(contr) == "table" and contr.contradicted == true and type(contr.line) == "string" and contr.line ~= "" then
+                return contr.line, false, contr
+            end
+            if type(SocialPromises.RecordPlayerClaim) == "function" then
+                SocialPromises.RecordPlayerClaim(speakerActor, pKey, claimedForCheck, options.claimMode == "generated", (context and context.worldAgeHours) or 0)
+            end
+        end
+    end
     if CoreClient and type(CoreClient.SubmitActorIdentityClaim) == "function" and actorID ~= "" then
         local rel = type(context and context.relationship) == "table" and context.relationship or {}
         local accepted, res = CoreClient.SubmitActorIdentityClaim(actorID, {
