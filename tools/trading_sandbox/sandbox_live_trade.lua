@@ -9,6 +9,15 @@ local _nextItemId = 1000
 local _nextTraderSeq = 1
 local _simWorldAgeHours = 48
 
+function M.GetSimWorldAgeHours()
+    return _simWorldAgeHours
+end
+
+function M.AdvanceSimHours(delta)
+    _simWorldAgeHours = _simWorldAgeHours + (tonumber(delta) or 0)
+    return _simWorldAgeHours
+end
+
 local SETTLEMENT_META = {
     { id = "sb_refugee", profile = "refugee", name = "Dixie Refugee Camp", mode = "camped" },
     { id = "sb_farm", profile = "farm", name = "Riverside Farmlands", mode = "settled" },
@@ -682,9 +691,9 @@ function M.GetTradeState(traderID)
             crewSummary = pSnap and pSnap.crewSummary or "",
             wornBags = wState.wornBags or {},
             coldStorage = wState.coldStorage == true,
-            lastRouteProfile = prog.lastRouteProfile,
-            secondaryBias = prog.secondaryBias,
-            playerSold = prog.playerSold,
+            lastRouteProfile = wState.lastRouteProfile,
+            secondaryBias = wState.secondaryBias,
+            playerSold = wState.playerSold,
         },
         items = snap.items or {},
         sellRows = snap.sellRows or {},

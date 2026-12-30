@@ -50,6 +50,11 @@ function M.Init(coreRepo, dtRepo)
     pcall(require, "PsychopatzCore/ConvoEngine/Foundation")
     pcall(require, "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic")
     pcall(require, "PsychopatzCore/ConvoEngine/NLU/Social/PsychopatzSocialNLU")
+    pcall(require, "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory")
+    pcall(require, "PsychopatzCore/Definitions/SurfaceLexicons/LoadBuiltins")
+    pcall(require, "PsychopatzCore/Radio/PsychopatzRadioEphemeralSignals")
+    pcall(require, "PsychopatzCore/Actors/PsychopatzActorRendezvous")
+    pcall(require, "PsychopatzCore/Actors/PsychopatzSocialPromises")
 
     local dialogueDirs = {
         coreRepo .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/PsychopatzCore/Dialogue/Social",
@@ -71,7 +76,10 @@ function M.Init(coreRepo, dtRepo)
     pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoContext")
     pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoTopics")
     pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoStockQA")
+    pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Match")
     pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoIdentity")
+    pcall(require, "DTCommon/DTCommon_TraderAdvertiser")
+    pcall(require, "DTCommon/DTCommon_TraderConversation_Nodes")
     return true
 end
 
@@ -106,21 +114,40 @@ local function buildLiveConvoContext(traderID, rec, session)
             session.relationship = rel
         end
     end
+    local DemMod = DTCommon and DTCommon.TraderDemeanor or nil
+    local demInfo = DemMod and type(DemMod.Resolve) == "function" and DemMod.Resolve(rec, player) or nil
+    local wmMod = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU
+        and PsychopatzCore.ConvoEngine.NLU.WorkingMemory or nil
+    if not session.workingMemory and wmMod and type(wmMod.New) == "function" then
+        session.workingMemory = wmMod.New()
+    end
+    local chan = session.channel == "radio" and "radio" or "in_person"
+    local app = tonumber(rel and rel.approval) or 0
+    local bondClass = (app >= 35 and "friend") or (app >= 10 and "acquaintance") or (app <= -15 and "hostile") or "stranger"
     return {
         traderID = traderID,
         actorID = (rec.ca and rec.ca.actorID) or traderID,
         record = rec,
+        isTrader = true,
         traderRole = "merchant",
         role = "merchant",
         worldRole = rec.ca and rec.ca.worldRole or "roaming",
-        conversationMode = "in_person",
-        mode = "nearby",
+        conversationMode = chan,
+        mode = chan,
+        channel = chan,
+        surface = chan == "radio" and "radio" or "full",
         settlementID = sid,
         settlementName = placeNames[sid] or "Knox Country",
         archetypeID = rec.sp or "general",
         archetypeLabel = arch and arch.label or "Merchant",
         knowledge = session.knowledge,
         relationship = rel,
+        workingMemory = session.workingMemory,
+        player = player,
+        voiceRegister = demInfo and demInfo.voiceRegister or "mercantile",
+        feelingFamily = demInfo and demInfo.feelingFamily or "baseline",
+        feeling = demInfo and demInfo.feeling or "calm",
+        bondClass = bondClass,
         canonicalName = rec.n or traderID,
         displayName = session.knowledge.nameKnown and (rec.n or traderID) or "Stranger",
     }
@@ -266,14 +293,43 @@ local function buildChoicesForSession(traderID, rec, session)
         end
     end
 
+    -- Contextual chips returned by StockQA or Ad Callback (Hold, Ask to Source, Why so expensive?, Price check)
+    if type(session.contextualChoices) == "table" then
+        for i = 1, math.min(3, #session.contextualChoices) do
+            local cc = session.contextualChoices[i]
+            if type(cc) == "table" and (cc.label or cc.text) and cc.utterance then
+                local cid = "ctx_chip_" .. tostring(i)
+                local utt = tostring(cc.utterance)
+                choices[#choices + 1] = {
+                    id = cid,
+                    label = tostring(cc.label or cc.text),
+                    utterance = utt,
+                    routeAsSay = true,
+                }
+            end
+        end
+    end
+
+    choices[#choices + 1] = {
+        id = "trader_deals",
+        label = "What's on special?",
+        utterance = "What are you advertising today?",
+        routeAsSay = true,
+    }
+
     choices[#choices + 1] = {
         id = "stock_query",
         label = "What do you have in stock?",
-        utterance = "What kind of goods are you carrying right now?",
+        utterance = "What items do you sell?",
         handler = function()
-            if Topics and type(Topics.SummarizeTraderStock) == "function" then
-                local ok, reply = pcall(Topics.SummarizeTraderStock, traderID, nil)
-                if ok and type(reply) == "string" and reply ~= "" then return reply end
+            local StockQA = DTCommon.TraderConvoStockQA
+            if StockQA and type(StockQA.AnswerStockQuery) == "function" then
+                local ok, reply, meta, chips = pcall(StockQA.AnswerStockQuery, traderID, "What items do you sell?", ctx)
+                if ok and type(reply) == "string" and reply ~= "" then
+                    if type(meta) == "table" and meta.fullType then session.lastDiscussedItem = meta end
+                    session.contextualChoices = type(chips) == "table" and chips or {}
+                    return reply, "StockQA.AnswerStockQuery"
+                end
             end
             return "I've got a mix of " .. tostring(ctx.archetypeLabel) .. " gear in the pack."
         end,
@@ -510,6 +566,9 @@ function M.Choose(traderID, choiceID)
         end
     end
     if not chosen then return nil, "choice_not_found:" .. tostring(choiceID) end
+    if chosen.routeAsSay == true then
+        return M.Say(traderID, chosen.utterance or chosen.label)
+    end
     local reply, src = chosen.handler()
     local nextChoices = buildChoicesForSession(traderID, rec, session)
     local dtMs = math.floor((os.clock() - t0) * 10000) / 10
@@ -564,8 +623,34 @@ function M.Say(traderID, rawText)
     local lower = string.lower(text)
     local ctx = buildLiveConvoContext(traderID, rec, session)
     local StockQA = DTCommon.TraderConvoStockQA
+    local Match = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Match")
+        and require("DTCommon/Conversation/DTCommon_TraderConvoStockQA_Match") or nil
+    local WM = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU
+        and PsychopatzCore.ConvoEngine.NLU.WorkingMemory or nil
+    local Advertiser = DTCommon and DTCommon.TraderAdvertiser or nil
     local reply = nil
     local source = "fallback"
+    local extraTraces = {}
+    session.contextualChoices = {}
+
+    -- -1. WorkingMemory multi-turn carryover ("how many left?", "how much for all of them?",
+    --     "why so expensive?", "what about 9mm?", "swap my axe for it?", "hold those", "keep an eye out for one")
+    local effText = text
+    local preTopic = nil
+    if WM and type(WM.PreResolve) == "function" and type(session.workingMemory) == "table" then
+        local okPre, pre = pcall(WM.PreResolve, session.workingMemory, text, ctx)
+        if okPre and type(pre) == "table" then
+            effText = tostring(pre.rewrittenText or text)
+            preTopic = pre.topic
+            extraTraces[#extraTraces + 1] = {
+                kind = "WM",
+                label = "WorkingMemory.PreResolve -> " .. tostring(pre.kind or preTopic),
+                detail = 'rewritten="' .. effText .. '"',
+                ms = 0,
+            }
+        end
+    end
+    local effLower = string.lower(effText)
 
     -- 0. Social speech acts (insults, threats, apologies, compliments, thanks, smalltalk)
     local socialAct, socialSrc = classifySocialAct(text)
@@ -697,56 +782,258 @@ function M.Say(traderID, rawText)
         }
     end
 
-    -- 0b. Price explanation ("why is water so expensive / cheap?")
-    local looksLikeWhyPrice = (string.find(lower, "why", 1, true) ~= nil)
-        and (string.find(lower, "expens", 1, true) or string.find(lower, "cheap", 1, true)
-            or string.find(lower, "price", 1, true) or string.find(lower, "cost", 1, true)
-            or string.find(lower, "steep", 1, true) or string.find(lower, "high", 1, true))
-    if looksLikeWhyPrice and StockQA and type(StockQA.ExplainPrice) == "function" then
-        local okP, pRes = pcall(StockQA.ExplainPrice, traderID, text, ctx)
+    -- 0b. Trader Deals / Live Advertising pitch ("what are you advertising?", "got any specials?", "any deals today?")
+    local looksLikeDeals = string.find(effLower, "advertis", 1, true)
+        or string.find(effLower, "special", 1, true)
+        or string.find(effLower, "clearance", 1, true)
+        or string.find(effLower, "best deal", 1, true)
+        or string.find(effLower, "any deal", 1, true)
+        or string.find(effLower, "sales going", 1, true)
+        or string.find(effLower, "deals are you", 1, true)
+    if not reply and looksLikeDeals and Advertiser and type(Advertiser.BuildAdPitch) == "function" then
+        local pitch = Advertiser.BuildAdPitch(traderID, rec, { context = ctx })
+        if pitch then
+            reply = pitch.dealsLine
+            source = "TraderAdvertiser.BuildAdPitch(dt.trader_deals)"
+            if type(pitch.featuredItem) == "table" then
+                session.lastDiscussedItem = {
+                    side = "buy", fullType = pitch.featuredItem.fullType,
+                    displayName = pitch.featuredItem.displayName,
+                    qty = pitch.featuredItem.qty, unitPrice = pitch.featuredItem.unitPrice,
+                }
+                if WM and type(WM.SetTradeFocus) == "function" and session.workingMemory then
+                    WM.SetTradeFocus(session.workingMemory, pitch.featuredItem)
+                end
+                session.contextualChoices = {
+                    { label = "How much for " .. tostring(pitch.featuredItem.displayName) .. "?", utterance = "How much for " .. tostring(pitch.featuredItem.displayName) .. "?" },
+                    ctx.channel == "radio"
+                        and { label = "Hold " .. tostring(pitch.featuredItem.displayName) .. " & head my way", utterance = "Hold " .. tostring(pitch.featuredItem.displayName) .. " and head my way" }
+                        or { label = "Why is " .. tostring(pitch.featuredItem.displayName) .. " priced like that?", utterance = "Why is " .. tostring(pitch.featuredItem.displayName) .. " so expensive?" },
+                }
+            end
+            extraTraces[#extraTraces + 1] = {
+                kind = "ADVERT",
+                label = "dt.trader_deals (" .. tostring(pitch.kind) .. ")",
+                detail = "featured=" .. tostring(pitch.itemsText) .. (pitch.wantedText and (" | wanted=" .. tostring(pitch.wantedText)) or ""),
+                ms = 0,
+            }
+        end
+    end
+
+    -- 0c. Radio Item Hold ("hold those bandages and head my way", "set aside ...", "reserve ...")
+    local looksLikeHold = (preTopic == "radio_hold")
+        or string.find(effLower, "hold ", 1, true)
+        or string.find(effLower, "set aside", 1, true)
+        or string.find(effLower, "reserve ", 1, true)
+        or string.find(effLower, "save that", 1, true)
+    if not reply and looksLikeHold then
+        local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
+        local focus = session.workingMemory and session.workingMemory.activeItemFocus or session.lastDiscussedItem
+        if not focus or not focus.fullType then
+            if StockQA and type(StockQA.AnswerStockQuery) == "function" then
+                local _, fMeta = pcall(StockQA.AnswerStockQuery, traderID, effText, ctx)
+                if type(fMeta) == "table" and fMeta.fullType then focus = fMeta end
+            end
+        end
+        if type(focus) == "table" and focus.fullType and rv and type(rv.StartContract) == "function" then
+            local holdQty = math.max(1, math.min(3, tonumber(focus.qty) or 1))
+            local actorID = (rec.ca and rec.ca.actorID) or traderID
+            rv.StartContract({
+                actorID = actorID, targetID = actorID, playerKey = "player:sandbox", nowHours = 48,
+                reservedItems = { { fullType = focus.fullType, displayName = focus.displayName or focus.fullType, qty = holdQty } },
+            })
+            reply = "Got " .. tostring(holdQty) .. "x " .. tostring(focus.displayName or focus.fullType)
+                .. " tucked aside for you while I route over. It won't be sold or advertised to anyone else until we meet."
+            source = "ActorRendezvous.StartContract(reservedItems)"
+            extraTraces[#extraTraces + 1] = {
+                kind = "HOLD",
+                label = "ActorRendezvous.ReservedItems",
+                detail = "locked=" .. tostring(focus.fullType) .. " x" .. tostring(holdQty) .. " (excluded from ads & other buyers)",
+                ms = 0,
+            }
+        else
+            reply = "Tell me which item in my pack you want held first, and I'll tuck it aside for our meet."
+            source = "RadioHold(needs_item)"
+        end
+    end
+
+    -- 0d. Sourcing Request ("keep an eye out for a sledgehammer", "can you source ...", "let me know if you find ...")
+    local looksLikeSource = (preTopic == "sourcing_request")
+        or string.find(effLower, "keep an eye out", 1, true)
+        or string.find(effLower, "can you source", 1, true)
+        or string.find(effLower, "let me know if you find", 1, true)
+        or string.find(effLower, "watch out for", 1, true)
+        or string.find(effLower, "ring my radio if", 1, true)
+    if not reply and looksLikeSource then
+        local Promises = PsychopatzCore and PsychopatzCore.SocialPromises or nil
+        local app = tonumber(ctx.relationship and ctx.relationship.approval) or 0
+        local wState = DTCommon.CaravanWealth and DTCommon.CaravanWealth.Get and DTCommon.CaravanWealth.Get(rec) or nil
+        local trades = tonumber(wState and wState.turnover) or 0
+        if app < 10 and trades < 1 then
+            reply = "I only run special sourcing errands for folks I've traded with or trust a bit more. Do a deal or two with me first."
+            source = "SocialPromises(SOURCING_TRUST_REQUIRED)"
+            extraTraces[#extraTraces + 1] = {
+                kind = "SOURCE", label = "TrustGate", detail = "approval=" .. tostring(app) .. " (<10) -> set Regular/Favorite standing or execute 1 trade", ms = 0,
+            }
+        else
+            local subj = Match and select(1, Match.ExtractSubject(effText)) or nil
+            local label = (subj and subj ~= "" and subj) or (session.workingMemory and session.workingMemory.activeItemFocus and session.workingMemory.activeItemFocus.displayName) or "rare supplies"
+            local slot = Match and Match.ResolveCommerceSlot(select(2, Match.ExtractSubject(effText)), effText) or nil
+            if Promises and type(Promises.RegisterSourcingRequest) == "function" then
+                local actorObj = { actorID = ctx.actorID, social = { relationships = {} } }
+                Promises.RegisterSourcingRequest(actorObj, "player:sandbox", {
+                    label = label, cat = slot and slot.cat or nil, tag = slot and slot.tag or nil, nowHours = 48,
+                })
+            end
+            reply = "Noted - I'll keep an eye out for " .. tostring(label) .. " on my next restock run and ring your radio if I turn one up."
+            source = "SocialPromises.RegisterSourcingRequest"
+            extraTraces[#extraTraces + 1] = {
+                kind = "SOURCE", label = "SourcingRequestAccepted", detail = "target=" .. tostring(label) .. " | cat=" .. tostring(slot and slot.cat or "any"), ms = 0,
+            }
+        end
+    end
+
+    -- 0e. Price explanation ("why is water so expensive / cheap?", "why so expensive?")
+    local looksLikeWhyPrice = (preTopic == "price_explain")
+        or ((string.find(effLower, "why", 1, true) ~= nil)
+            and (string.find(effLower, "expens", 1, true) or string.find(effLower, "cheap", 1, true)
+                or string.find(effLower, "price", 1, true) or string.find(effLower, "cost", 1, true)
+                or string.find(effLower, "steep", 1, true) or string.find(effLower, "high", 1, true)
+                or string.find(effLower, "spike", 1, true)))
+    if not reply and looksLikeWhyPrice and StockQA and type(StockQA.ExplainPrice) == "function" then
+        local okP, pRes = pcall(StockQA.ExplainPrice, traderID, effText, ctx)
         if okP and type(pRes) == "string" and pRes ~= "" then
             reply = pRes
             source = "StockQA.ExplainPrice"
         end
     end
 
-    -- 0c. Relationship-backed haggling ("that's steep", "can you do better?", "discount")
-    local looksLikeHaggle = string.find(lower, "discount", 1, true)
-        or string.find(lower, "do better", 1, true)
-        or string.find(lower, "cut me a break", 1, true)
-        or string.find(lower, "lower the price", 1, true)
-        or string.find(lower, "haggle", 1, true)
-        or (string.find(lower, "steep", 1, true) and not looksLikeWhyPrice)
-        or (string.find(lower, "too much", 1, true) and not looksLikeWhyPrice)
-    if not reply and looksLikeHaggle and StockQA and type(StockQA.EvaluateHaggle) == "function" then
-        local okH, hRes = pcall(StockQA.EvaluateHaggle, traderID, session.lastDiscussedItem, ctx.relationship, ctx)
-        if okH and type(hRes) == "string" and hRes ~= "" then
-            reply = hRes
-            source = "StockQA.EvaluateHaggle"
+    -- 0f. Trader Finances & Capacity (with live Radio OpSec gating!)
+    local looksLikeFinances = string.find(effLower, "how much cash", 1, true)
+        or string.find(effLower, "cash budget", 1, true)
+        or string.find(effLower, "enough cash", 1, true)
+        or string.find(effLower, "room for heavy", 1, true)
+        or string.find(effLower, "how much weight", 1, true)
+        or string.find(effLower, "how full is your pack", 1, true)
+    if not reply and looksLikeFinances and StockQA and type(StockQA.EvaluateFinancesAndCapacity) == "function" then
+        local okF, fRes = pcall(StockQA.EvaluateFinancesAndCapacity, traderID, ctx)
+        if okF and type(fRes) == "table" and type(fRes.text) == "string" then
+            reply = fRes.text
+            source = "StockQA.EvaluateFinancesAndCapacity(" .. tostring(fRes.branch or "OK") .. ")"
         end
     end
 
-    -- 1. Route specific buy / stock Q&A directly through real DTCommon_TraderConvoStockQA!
-    local Topics = DTCommon.TraderConvoTopics
-    local looksLikeBuyQ = string.find(lower, "buy", 1, true)
-        or string.find(lower, "take", 1, true)
-        or string.find(lower, "want", 1, true)
-        or string.find(lower, "accept", 1, true)
-        or string.find(lower, "sell you", 1, true)
-        or string.find(lower, "off my hands", 1, true)
-    local looksLikeStockQ = string.find(lower, "have", 1, true)
-        or string.find(lower, "got", 1, true)
-        or string.find(lower, "sell", 1, true)
-        or string.find(lower, "carry", 1, true)
-        or string.find(lower, "stock", 1, true)
-        or string.find(lower, "how much", 1, true)
-        or string.find(lower, "thirst", 1, true)
-        or string.find(lower, "starv", 1, true)
-        or string.find(lower, "hungry", 1, true)
-        or string.find(lower, "bleed", 1, true)
+    -- 0g. Crew Expertise ("what's your crew running?", "crew specialties")
+    local looksLikeCrew = string.find(effLower, "crew running", 1, true)
+        or string.find(effLower, "crew specialt", 1, true)
+        or string.find(effLower, "caravan crew", 1, true)
+        or string.find(effLower, "skills in your caravan", 1, true)
+    if not reply and looksLikeCrew and StockQA and type(StockQA.DescribeCrewExpertise) == "function" then
+        local okC, cRes = pcall(StockQA.DescribeCrewExpertise, traderID, ctx)
+        if okC and type(cRes) == "table" and type(cRes.text) == "string" then
+            reply = cRes.text
+            source = "StockQA.DescribeCrewExpertise"
+        end
+    end
+
+    -- 0h. Arbitrage Intel ("where pays best for meds?", "which town pays top dollar")
+    local looksLikeArb = string.find(effLower, "where pays best", 1, true)
+        or string.find(effLower, "where's paying best", 1, true)
+        or string.find(effLower, "wheres paying best", 1, true)
+        or string.find(effLower, "which town pays", 1, true)
+        or string.find(effLower, "top dollar", 1, true)
+    if not reply and looksLikeArb and StockQA and type(StockQA.ScanArbitrageIntel) == "function" then
+        local okA, aRes = pcall(StockQA.ScanArbitrageIntel, traderID, effText, ctx)
+        if okA and type(aRes) == "table" and type(aRes.text) == "string" then
+            reply = aRes.text
+            source = "StockQA.ScanArbitrageIntel"
+        end
+    end
+
+    -- 0i. Barter Swap Check ("swap my axe for bandages", "what in my bag pays best?", "what will even this out?")
+    local looksLikeSwap = (preTopic == "barter_swap_check")
+        or string.find(effLower, "swap ", 1, true)
+        or string.find(effLower, "trade my ", 1, true)
+        or string.find(effLower, "in my bag pays best", 1, true)
+        or string.find(effLower, "even this out", 1, true)
+        or string.find(effLower, "worth swapping", 1, true)
+        or string.find(effLower, "covers the difference", 1, true)
+    if not reply and looksLikeSwap and StockQA and type(StockQA.EvaluateBarterSwap) == "function" then
+        local okSw, swRes = pcall(StockQA.EvaluateBarterSwap, traderID, effText, ctx)
+        if okSw and type(swRes) == "table" and type(swRes.text) == "string" then
+            reply = swRes.text
+            source = "StockQA.EvaluateBarterSwap"
+        end
+    end
+
+    -- 0j. Item Price / Batch Slippage Quote / Fluid Refill ("how much for ...", "how many left?", "refill my gas can")
+    local looksLikePriceOrFluid = (preTopic == "item_price_check")
+        or string.find(effLower, "how much", 1, true)
+        or string.find(effLower, "price of", 1, true)
+        or string.find(effLower, "what do you charge", 1, true)
+        or string.find(effLower, "refill", 1, true)
+        or string.find(effLower, "top off", 1, true)
+        or string.find(effLower, "fill up", 1, true)
+        or string.find(effLower, "per liter", 1, true)
+    if not reply and looksLikePriceOrFluid and StockQA and type(StockQA.QuoteItemOrFluid) == "function" then
+        local okPr, prRes = pcall(StockQA.QuoteItemOrFluid, traderID, effText, ctx)
+        if okPr and type(prRes) == "table" and type(prRes.text) == "string" then
+            reply = prRes.text
+            source = "StockQA.QuoteItemOrFluid(" .. tostring(prRes.branch or "OK") .. ")"
+            if type(prRes.meta) == "table" and prRes.meta.fullType then
+                session.lastDiscussedItem = prRes.meta
+            end
+        end
+    end
+
+    -- 0k. Relationship-backed haggling ("that's steep", "can you do better?", "discount")
+    local looksLikeHaggle = string.find(effLower, "discount", 1, true)
+        or string.find(effLower, "do better", 1, true)
+        or string.find(effLower, "cut me a break", 1, true)
+        or string.find(effLower, "lower the price", 1, true)
+        or string.find(effLower, "haggle", 1, true)
+        or (string.find(effLower, "steep", 1, true) and not looksLikeWhyPrice)
+        or (string.find(effLower, "too much", 1, true) and not looksLikeWhyPrice)
+    if not reply and looksLikeHaggle then
+        if ctx.channel == "radio" then
+            reply = "I don't haggle over open static - bring your trade to the counter and we'll talk numbers."
+            source = "Haggle(HAGGLE_RADIO_BLOCKED)"
+        elseif StockQA and type(StockQA.EvaluateHaggle) == "function" then
+            local okH, hRes = pcall(StockQA.EvaluateHaggle, traderID, session.lastDiscussedItem, ctx.relationship, ctx)
+            if okH and type(hRes) == "string" and hRes ~= "" then
+                reply = hRes
+                source = "StockQA.EvaluateHaggle"
+            end
+        end
+    end
+
+    -- 1. Route specific buy / stock Q&A directly through real DTCommon_TraderConvoStockQA (WITH full ctx + WorkingMemory + contextual chips!)
+    local looksLikeBuyQ = string.find(effLower, "buy", 1, true)
+        or string.find(effLower, "take my", 1, true)
+        or string.find(effLower, "want my", 1, true)
+        or string.find(effLower, "accept", 1, true)
+        or string.find(effLower, "sell you", 1, true)
+        or string.find(effLower, "offload", 1, true)
+        or string.find(effLower, "off my hands", 1, true)
+    local looksLikeStockQ = (preTopic == "stock_query")
+        or string.find(effLower, "have", 1, true)
+        or string.find(effLower, "got", 1, true)
+        or string.find(effLower, "sell", 1, true)
+        or string.find(effLower, "carry", 1, true)
+        or string.find(effLower, "stock", 1, true)
+        or string.find(effLower, "need", 1, true)
+        or string.find(effLower, "looking for", 1, true)
+        or string.find(effLower, "cheapest", 1, true)
+        or string.find(effLower, "best ", 1, true)
+        or string.find(effLower, "list what", 1, true)
+        or string.find(effLower, "show me", 1, true)
+        or string.find(effLower, "thirst", 1, true)
+        or string.find(effLower, "starv", 1, true)
+        or string.find(effLower, "hungry", 1, true)
+        or string.find(effLower, "bleed", 1, true)
 
     if not reply and looksLikeBuyQ and StockQA and type(StockQA.AnswerSpecificBuyingQuery) == "function" then
-        local okQ, qRes, qMeta = pcall(StockQA.AnswerSpecificBuyingQuery, traderID, ctx, text)
+        local okQ, qRes, qMeta = pcall(StockQA.AnswerSpecificBuyingQuery, traderID, ctx, effText)
         if okQ and type(qRes) == "string" and qRes ~= "" then
             reply = qRes
             source = "StockQA.AnswerSpecificBuyingQuery"
@@ -756,12 +1043,33 @@ function M.Say(traderID, rawText)
         end
     end
     if not reply and looksLikeStockQ and StockQA and type(StockQA.AnswerStockQuery) == "function" then
-        local okQ, qRes, qMeta = pcall(StockQA.AnswerStockQuery, traderID, text)
+        if Match and type(Match.ExtractSubject) == "function" and type(Match.ResolveCommerceSlot) == "function" then
+            local cleanQ = Match.ExtractExclusion and select(1, Match.ExtractExclusion(effText)) or effText
+            local subj, words = Match.ExtractSubject(cleanQ)
+            local slot = Match.ResolveCommerceSlot(words, cleanQ)
+            if slot then
+                local tagDesc = slot.tag or (type(slot.anyTag) == "table" and table.concat(slot.anyTag, "|")) or "none"
+                extraTraces[#extraTraces + 1] = {
+                    kind = "CONVO",
+                    label = "CommerceSlot -> " .. tostring(slot.id),
+                    detail = "cat=" .. tostring(slot.cat or "any") .. " | tag=" .. tostring(tagDesc) .. " | sub=" .. tostring(slot.sub or "any"),
+                    ms = 0,
+                }
+            elseif subj then
+                extraTraces[#extraTraces + 1] = {
+                    kind = "CONVO", label = "ItemQuery", detail = 'subject="' .. tostring(subj) .. '"', ms = 0,
+                }
+            end
+        end
+        local okQ, qRes, qMeta, qChips = pcall(StockQA.AnswerStockQuery, traderID, effText, ctx)
         if okQ and type(qRes) == "string" and qRes ~= "" then
             reply = qRes
             source = "StockQA.AnswerStockQuery"
             if type(qMeta) == "table" and qMeta.fullType then
                 session.lastDiscussedItem = qMeta
+            end
+            if type(qChips) == "table" and #qChips > 0 then
+                session.contextualChoices = qChips
             end
         end
     end
@@ -804,18 +1112,219 @@ function M.Say(traderID, rawText)
 
     local nextChoices = buildChoicesForSession(traderID, rec, session)
     local dtMs = math.floor((os.clock() - t0) * 10000) / 10
+    local traceList = {}
+    for i = 1, #extraTraces do traceList[#traceList + 1] = extraTraces[i] end
+    traceList[#traceList + 1] = {
+        kind = "CONVO",
+        label = "FreeText:" .. tostring(source),
+        detail = 'channel=' .. tostring(ctx.channel) .. ' | query="' .. tostring(text) .. '"',
+        ms = dtMs,
+    }
     return {
         traderID = traderID,
         playerSay = text,
         npcSay = tostring(reply),
         source = source,
+        channel = ctx.channel,
         speaker = session.knowledge.nameKnown and (rec.n or traderID) or "Stranger",
         choices = serializeChoices(nextChoices),
+        trace = traceList,
+    }
+end
+
+function M.SetChannel(traderID, channel)
+    local Service = DTCommon.TraderService
+    local rec = Service and Service.GetRecord(traderID) or nil
+    if not rec then return nil, "trader_not_found" end
+    local session = _sessions[traderID]
+    if not session then
+        M.Open(traderID)
+        session = _sessions[traderID]
+    end
+    local ch = (string.lower(tostring(channel or "")) == "radio") and "radio" or "in_person"
+    session.channel = ch
+    local choices = buildChoicesForSession(traderID, rec, session)
+    return {
+        traderID = traderID,
+        channel = ch,
+        choices = serializeChoices(choices),
         trace = {
             {
-                kind = "CONVO",
-                label = "FreeText:" .. tostring(source),
-                detail = 'query="' .. tostring(text) .. '"',
+                kind = "CHANNEL",
+                label = "Channel -> " .. string.upper(ch),
+                detail = ch == "radio"
+                    and "Radio mode active: Radio OpSec, Radio Item Holds, and Radio Ad Callbacks enabled"
+                    or "In-Person mode active: face-to-face haggling & counter trading enabled",
+                ms = 0,
+            },
+        },
+    }
+end
+
+function M.ListRadioAds()
+    local Ephemeral = PsychopatzCore and PsychopatzCore.RadioEphemeralSignals or nil
+    local list = (Ephemeral and type(Ephemeral.List) == "function") and Ephemeral.List(48) or {}
+    local out = {}
+    for i = 1, #list do
+        local sig = list[i]
+        if sig and sig.category == "trader_ad" then
+            out[#out + 1] = {
+                id = sig.id,
+                traderID = sig.payload and sig.payload.traderID or nil,
+                title = sig.title,
+                headline = sig.summary,
+                radioLine = sig.lines and sig.lines[1] or "",
+                adKind = sig.payload and sig.payload.adKind or "radio_broadcast",
+                freqKhz = sig.freqKhz,
+            }
+        end
+    end
+    return out
+end
+
+function M.BroadcastAd(traderID, force)
+    local t0 = os.clock()
+    local Service = DTCommon.TraderService
+    local rec = Service and Service.GetRecord(traderID) or nil
+    if not rec then return nil, "trader_not_found" end
+    local session = _sessions[traderID]
+    if not session then
+        M.Open(traderID)
+        session = _sessions[traderID]
+    end
+    local Advertiser = DTCommon and DTCommon.TraderAdvertiser or nil
+    if not Advertiser or type(Advertiser.PublishRadioAd) ~= "function" then
+        return nil, "advertiser_unavailable"
+    end
+    local sig, pitchOrErr = Advertiser.PublishRadioAd(traderID, rec, 48, { force = force ~= false })
+    if not sig then return nil, tostring(pitchOrErr or "ad_failed") end
+    local pitch = type(pitchOrErr) == "table" and pitchOrErr or Advertiser.LatestAds[traderID]
+    session.activeAd = pitch
+    local dtMs = math.floor((os.clock() - t0) * 10000) / 10
+    local activeAds = M.ListRadioAds()
+    return {
+        traderID = traderID,
+        speaker = rec.n or traderID,
+        adKind = pitch and pitch.kind or "radio_broadcast",
+        headline = pitch and pitch.headline or sig.summary,
+        radioLine = pitch and pitch.radioLine or (sig.lines and sig.lines[1] or ""),
+        itemsText = pitch and pitch.itemsText or "",
+        wantedText = pitch and pitch.wantedText or nil,
+        activeAdCount = #activeAds,
+        maxConcurrentAds = Advertiser.MAX_CONCURRENT_ADS or 3,
+        trace = {
+            {
+                kind = "ADVERT",
+                label = "TraderAdvertiser.PublishRadioAd (" .. tostring(pitch and pitch.kind or "radio_broadcast") .. ")",
+                detail = "RadioOS: AD: " .. tostring(pitch and pitch.headline or "")
+                    .. " | activeAds=" .. tostring(#activeAds) .. "/" .. tostring(Advertiser.MAX_CONCURRENT_ADS or 3),
+                ms = dtMs,
+            },
+        },
+    }
+end
+
+function M.StreetBark(traderID)
+    local t0 = os.clock()
+    local Service = DTCommon.TraderService
+    local rec = Service and Service.GetRecord(traderID) or nil
+    if not rec then return nil, "trader_not_found" end
+    local Advertiser = DTCommon and DTCommon.TraderAdvertiser or nil
+    if not Advertiser or type(Advertiser.BuildAdPitch) ~= "function" then
+        return nil, "advertiser_unavailable"
+    end
+    local pitch, err = Advertiser.BuildAdPitch(traderID, rec, { nowHours = 48 })
+    if not pitch then return nil, tostring(err or "no_pitch") end
+    local dtMs = math.floor((os.clock() - t0) * 10000) / 10
+    return {
+        traderID = traderID,
+        speaker = rec.n or traderID,
+        barkLine = pitch.barkLine,
+        headline = pitch.headline,
+        itemsText = pitch.itemsText,
+        trace = {
+            {
+                kind = "ADVERT",
+                label = "TraderAdvertiser.ProximityBark (3..14 tiles)",
+                detail = 'liveBody:Say("' .. tostring(pitch.barkLine) .. '")',
+                ms = dtMs,
+            },
+        },
+    }
+end
+
+function M.AnswerRadioAd(traderID)
+    local t0 = os.clock()
+    local Service = DTCommon.TraderService
+    local rec = Service and Service.GetRecord(traderID) or nil
+    if not rec then return nil, "trader_not_found" end
+    local session = _sessions[traderID]
+    if not session then
+        M.Open(traderID)
+        session = _sessions[traderID]
+    end
+    local Advertiser = DTCommon and DTCommon.TraderAdvertiser or nil
+    local Nodes = DTCommon and DTCommon.TraderConversationNodes
+        or (pcall(require, "DTCommon/DTCommon_TraderConversation_Nodes") and require("DTCommon/DTCommon_TraderConversation_Nodes"))
+    local pitch = session.activeAd or (Advertiser and Advertiser.LatestAds and Advertiser.LatestAds[traderID])
+    if not pitch and Advertiser and type(Advertiser.BuildAdPitch) == "function" then
+        pitch = Advertiser.BuildAdPitch(traderID, rec, { nowHours = 48 })
+        session.activeAd = pitch
+    end
+    if not pitch then return nil, "no_active_ad" end
+
+    session.channel = "radio"
+    local ctx = buildLiveConvoContext(traderID, rec, session)
+    local landing = { nodes = { landing = { npc = "", choices = {} } } }
+    if Nodes and type(Nodes.ApplyRadioAndCallOverrides) == "function" then
+        Nodes.ApplyRadioAndCallOverrides(landing, {
+            channel = { isRemote = true, nearbyLive = false },
+            options = { adBroadcast = pitch },
+            traderID = traderID,
+            actorID = ctx.actorID,
+            leaderID = ctx.actorID,
+            record = rec,
+            relationship = ctx.relationship,
+            semanticOptions = {},
+            conversationContext = ctx,
+        })
+    end
+    local cbGreeting = (landing.nodes.landing.npc ~= "" and landing.nodes.landing.npc)
+        or ("Copy that - calling about my broadcast? Still packing " .. tostring(pitch.itemsText) .. ".")
+    local rawChoices = type(landing.nodes.landing.choices) == "function" and landing.nodes.landing.choices({}, {}) or {}
+    session.contextualChoices = {}
+    for i = 1, math.min(2, #rawChoices) do
+        local rc = rawChoices[i]
+        if type(rc) == "table" and rc.utterance then
+            session.contextualChoices[#session.contextualChoices + 1] = {
+                label = rc.text or rc.label or rc.utterance,
+                utterance = rc.utterance,
+            }
+        end
+    end
+    if type(pitch.featuredItem) == "table" then
+        session.lastDiscussedItem = {
+            side = "buy", fullType = pitch.featuredItem.fullType,
+            displayName = pitch.featuredItem.displayName,
+            qty = pitch.featuredItem.qty, unitPrice = pitch.featuredItem.unitPrice,
+        }
+    end
+    local choices = buildChoicesForSession(traderID, rec, session)
+    local dtMs = math.floor((os.clock() - t0) * 10000) / 10
+    local focusName = session.workingMemory and session.workingMemory.activeItemFocus
+        and session.workingMemory.activeItemFocus.displayName or tostring(pitch.featuredItem and pitch.featuredItem.displayName or "none")
+    return {
+        traderID = traderID,
+        channel = "radio",
+        speaker = session.knowledge.nameKnown and (rec.n or traderID) or "Stranger",
+        archetypeLabel = ctx.archetypeLabel,
+        greeting = cbGreeting,
+        choices = serializeChoices(choices),
+        trace = {
+            {
+                kind = "ADVERT",
+                label = "RadioAdCallback (dt.trader_ad -> TraderConversation)",
+                detail = "ad=" .. tostring(pitch.headline) .. " | WorkingMemory.activeItemFocus=" .. focusName,
                 ms = dtMs,
             },
         },

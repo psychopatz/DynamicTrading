@@ -186,8 +186,14 @@ function Match.FactHasTag(fact, tag)
     return false
 end
 
-function Match.MatchesFilter(fact, filter)
+function Match.MatchesFilter(fact, filter, rawType, humanName)
     if type(fact) ~= "table" or type(filter) ~= "table" then return false end
+    if filter.id == "canned_food" and tostring(fact.category or "") == "Food" and (rawType or humanName) then
+        local hay = string.lower(tostring(humanName or "") .. " " .. tostring(rawType or ""))
+        if string.find(hay, "canned", 1, true) or string.find(hay, "tinned", 1, true) or string.find(hay, "tunatin", 1, true) then
+            return true
+        end
+    end
     local subHit = filter.sub ~= nil and tostring(fact.subcategory or "") == filter.sub
     local anyTagHit = false
     if type(filter.anyTag) == "table" and #filter.anyTag > 0 then

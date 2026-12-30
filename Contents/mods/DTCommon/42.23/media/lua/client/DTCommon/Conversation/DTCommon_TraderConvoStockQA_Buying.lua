@@ -59,13 +59,13 @@ function Buying.BuildRealReferral(categoryName, tagName, excludeArchID)
         end
     end
     if specialistLabel and townName then
-        return "your best bet is catching a " .. specialistLabel .. " or checking over at " .. townName .. "."
+        return "Your best bet is catching " .. Match.IndefiniteArticle(specialistLabel) .. " " .. specialistLabel .. " or checking over at " .. townName .. "."
     elseif specialistLabel then
-        return "your best bet is tracking down a " .. specialistLabel .. "."
+        return "Your best bet is tracking down " .. Match.IndefiniteArticle(specialistLabel) .. " " .. specialistLabel .. "."
     elseif townName then
-        return "folks over at " .. townName .. " usually keep a better stock of that."
+        return "Folks over at " .. townName .. " usually keep a better stock of that."
     end
-    return "you'll want to check another caravan or a nearby trading post."
+    return "You'll want to check another caravan or a nearby trading post."
 end
 
 local function inspectPlayerBagForItem(fullType, words, context)

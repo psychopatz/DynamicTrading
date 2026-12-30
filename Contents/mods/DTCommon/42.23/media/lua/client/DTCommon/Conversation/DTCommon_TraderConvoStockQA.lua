@@ -164,7 +164,7 @@ local function answerSingleStockClause(traderID, queryText, context)
                 }
                 allEntries[#allEntries + 1] = entry
                 if subject or slot then
-                    local slotHit = slot and Match.MatchesFilter(fact, slot)
+                    local slotHit = slot and fact and Match.MatchesFilter(fact, slot, rawType, humanName)
                         and not (slot.cat == "Tool" and fact and tostring(fact.subcategory or "") == "Kitchen")
                     if slotHit and slot.itemHint then
                         local hay = string.lower(humanName .. " " .. rawType)

@@ -112,8 +112,9 @@ function Commerce.QuoteItemOrFluid(traderID, rawText, context)
     end
 
     if targetRow then
+        local isCountAsk = string.find(rawLow, "how many", 1, true) ~= nil
         local availQty = math.max(1, tonumber(targetRow.qty) or 1)
-        local reqQty = wantAll and availQty or math.max(1, math.min(availQty, tonumber(qty) or 1))
+        local reqQty = (wantAll or isCountAsk) and availQty or math.max(1, math.min(availQty, tonumber(qty) or 1))
         local stockMod = rawget(DTCommon, "TraderStock")
         local totalPrice, unitPrice = nil, tonumber(targetRow.unitPrice)
         if stockMod and type(stockMod.QuoteBatch) == "function" then
@@ -132,7 +133,6 @@ function Commerce.QuoteItemOrFluid(traderID, rawText, context)
             fullType = targetRow.fullType, displayName = targetRow.name, side = "buy",
             qty = availQty, unitPrice = unitPrice, category = targetRow.category, inStock = true,
         })
-        local isCountAsk = string.find(rawLow, "how many", 1, true) ~= nil
         local chips = {}
         if isRadioMode(context) then
             chips[#chips + 1] = { id = "ctx_hold_item", label = "Hold & Head My Way", utterance = "Hold " .. targetRow.name .. " and head my way", topic = "radio_hold", variant = "warning" }

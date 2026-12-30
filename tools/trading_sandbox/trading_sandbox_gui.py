@@ -98,6 +98,7 @@ class TradingSandboxGUI:
         self.search_result_var = tk.StringVar()
         self.item_cond_var = tk.StringVar(value="Pristine")
         self.chat_input_var = tk.StringVar()
+        self.convo_channel_var = tk.StringVar(value="In-Person")
 
         self.rolls_var = tk.IntVar(value=5)
         self.trace_item_var = tk.StringVar(value="Base.HairDyeRare")
@@ -417,10 +418,20 @@ class TradingSandboxGUI:
         # Top: Conversation (pack Ask bar & 2-col Choices at BOTTOM first so NEVER clipped!)
         convo_box = ttk.Frame(self.right_split, style="Panel.TFrame", padding=(5, 0, 0, 4))
         c_hdr = ttk.Frame(convo_box, style="Panel.TFrame")
-        c_hdr.pack(side=tk.TOP, fill=tk.X, pady=(0, 4))
+        c_hdr.pack(side=tk.TOP, fill=tk.X, pady=(0, 3))
         self.convo_title_lbl = ttk.Label(c_hdr, text="Conversation", style="Title.TLabel")
         self.convo_title_lbl.pack(side=tk.LEFT)
         ttk.Button(c_hdr, text="Re-open", command=self._reopen_convo).pack(side=tk.RIGHT)
+        ch_cb = ttk.Combobox(c_hdr, textvariable=self.convo_channel_var, values=("In-Person", "Radio"), state="readonly", width=9)
+        ch_cb.pack(side=tk.RIGHT, padx=(0, 4))
+        ch_cb.bind("<<ComboboxSelected>>", self._on_channel_change)
+
+        ad_bar = ttk.Frame(convo_box, style="Panel.TFrame")
+        ad_bar.pack(side=tk.TOP, fill=tk.X, pady=(0, 4))
+        ttk.Label(ad_bar, text="Live Ads:", style="Muted.TLabel").pack(side=tk.LEFT, padx=(0, 4))
+        ttk.Button(ad_bar, text="Radio Ad", style="Chip.TButton", command=self._broadcast_radio_ad).pack(side=tk.LEFT, padx=(0, 3))
+        ttk.Button(ad_bar, text="Street Bark", style="Chip.TButton", command=self._trigger_street_bark).pack(side=tk.LEFT, padx=(0, 3))
+        ttk.Button(ad_bar, text="Answer Ad", style="Chip.TButton", command=self._answer_radio_ad).pack(side=tk.LEFT)
 
         say_row = ttk.Frame(convo_box, style="Panel.TFrame")
         say_row.pack(side=tk.BOTTOM, fill=tk.X, pady=(4, 0))
@@ -463,6 +474,12 @@ class TradingSandboxGUI:
         self.trace_text.tag_configure("TRADE", foreground=ACCENT, font=("Monospace", 9, "bold"))
         self.trace_text.tag_configure("CONVO", foreground=MUTED, font=("Monospace", 9, "bold"))
         self.trace_text.tag_configure("BENCH", foreground=GREEN, font=("Monospace", 9, "bold"))
+        self.trace_text.tag_configure("ADVERT", foreground=AMBER, font=("Monospace", 9, "bold"))
+        self.trace_text.tag_configure("WM", foreground=TEAL, font=("Monospace", 9, "bold"))
+        self.trace_text.tag_configure("HOLD", foreground=PURPLE, font=("Monospace", 9, "bold"))
+        self.trace_text.tag_configure("SOURCE", foreground=ACCENT, font=("Monospace", 9, "bold"))
+        self.trace_text.tag_configure("FEELING", foreground=GREEN, font=("Monospace", 9, "bold"))
+        self.trace_text.tag_configure("CHANNEL", foreground=TEAL, font=("Monospace", 9, "bold"))
         self.trace_text.tag_configure("detail", foreground=TEXT, font=("Monospace", 9))
         self.trace_text.tag_configure("ms", foreground=MUTED, font=("Monospace", 8))
         trace_sb = ttk.Scrollbar(tr_wrap, orient=tk.VERTICAL, command=self.trace_text.yview)
@@ -1013,6 +1030,47 @@ class TradingSandboxGUI:
             "CONVO_REPLY",
         )
 
+    def _on_channel_change(self, _evt: Any = None) -> None:
+        if not self.client or not self.active_trader_id:
+            return
+        tid = self.active_trader_id
+        chan = "radio" if self.convo_channel_var.get() == "Radio" else "in_person"
+        self._run_bg(
+            f"Switching channel -> {chan}...",
+            lambda: self.client.send({"cmd": "CONVO_SET_CHANNEL", "traderID": tid, "channel": chan})["result"],  # type: ignore[union-attr]
+            "CHANNEL_DONE",
+        )
+
+    def _broadcast_radio_ad(self) -> None:
+        if not self.client or not self.active_trader_id:
+            return
+        tid = self.active_trader_id
+        self._run_bg(
+            "Publishing live RadioEphemeralSignals trader ad...",
+            lambda: self.client.send({"cmd": "AD_BROADCAST", "traderID": tid, "force": True})["result"],  # type: ignore[union-attr]
+            "AD_BROADCAST_DONE",
+        )
+
+    def _trigger_street_bark(self) -> None:
+        if not self.client or not self.active_trader_id:
+            return
+        tid = self.active_trader_id
+        self._run_bg(
+            "Triggering physical proximity street bark...",
+            lambda: self.client.send({"cmd": "AD_BARK", "traderID": tid})["result"],  # type: ignore[union-attr]
+            "AD_BARK_DONE",
+        )
+
+    def _answer_radio_ad(self) -> None:
+        if not self.client or not self.active_trader_id:
+            return
+        tid = self.active_trader_id
+        self._run_bg(
+            "Answering trader radio broadcast (dt.trader_ad)...",
+            lambda: self.client.send({"cmd": "AD_ANSWER", "traderID": tid})["result"],  # type: ignore[union-attr]
+            "AD_ANSWER_DONE",
+        )
+
     def _send_chat_text(self) -> None:
         if not self.client or not self.active_trader_id:
             return
@@ -1105,7 +1163,7 @@ class TradingSandboxGUI:
             label = str(e.get("label") or "")
             detail = str(e.get("detail") or "")
             ms = float(e.get("ms") or 0)
-            tag = kind if kind in ("SOCIAL", "CARAVAN", "SETTLEMENT", "GOSSIP", "ECONOMY", "TRADE", "CONVO", "BENCH") else "detail"
+            tag = kind if kind in ("SOCIAL", "CARAVAN", "SETTLEMENT", "GOSSIP", "ECONOMY", "TRADE", "CONVO", "BENCH", "ADVERT", "WM", "HOLD", "SOURCE", "FEELING", "CHANNEL") else "detail"
             self.trace_text.insert(tk.END, f"[{kind:10s}] ", tag)
             self.trace_text.insert(tk.END, f"{label}", "detail")
             if ms > 0:
@@ -1526,6 +1584,36 @@ class TradingSandboxGUI:
                     self._render_convo_choices(data.get("choices") or [])
                     self._append_trace(data.get("trace") or [])
                     self.status_var.set("Conversation reopened.")
+                elif tag == "CHANNEL_DONE":
+                    ch = str(data.get("channel") or "in_person")
+                    self.convo_channel_var.set("Radio" if ch == "radio" else "In-Person")
+                    self._render_convo_choices(data.get("choices") or [])
+                    self._append_trace(data.get("trace") or [])
+                    self._append_chat(data["traderID"], "system", f"Switched channel to {ch.upper()}")
+                    self.status_var.set(f"Conversation channel: {ch}.")
+                elif tag == "AD_BROADCAST_DONE":
+                    tid = data["traderID"]
+                    self._append_chat(
+                        tid,
+                        "system",
+                        f"RADIO AD [{data.get('adKind')}] (RadioOS: AD: {data.get('headline')}) — {data.get('speaker')}: \"{data.get('radioLine')}\"",
+                    )
+                    self._append_trace(data.get("trace") or [])
+                    self.status_var.set(f"Published Radio Ad ({data.get('activeAdCount')}/{data.get('maxConcurrentAds')} active) — click 'Answer Ad' to break in.")
+                elif tag == "AD_BARK_DONE":
+                    tid = data["traderID"]
+                    self._append_chat(tid, "system", f"OVERHEAD STREET BARK (3..14 tiles) — {data.get('speaker')}: \"{data.get('barkLine')}\"")
+                    self._append_trace(data.get("trace") or [])
+                    self.status_var.set("Triggered physical proximity street bark.")
+                elif tag == "AD_ANSWER_DONE":
+                    tid = data["traderID"]
+                    self.convo_channel_var.set("Radio")
+                    self.convo_title_lbl.config(text=f"Radio Ad Call: {data['speaker']} ({data['archetypeLabel']})")
+                    self._append_chat(tid, "system", "Broke in on Trader Broadcast (dt.trader_ad -> Radio Conversation)")
+                    self._append_chat(tid, data["speaker"], data["greeting"])
+                    self._render_convo_choices(data.get("choices") or [])
+                    self._append_trace(data.get("trace") or [])
+                    self.status_var.set("Radio ad callback opened with WorkingMemory focus pre-loaded.")
                 elif tag == "CONVO_REPLY":
                     tid = data["traderID"]
                     if data.get("playerSay"):
