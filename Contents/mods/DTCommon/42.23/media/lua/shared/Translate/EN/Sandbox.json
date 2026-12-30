@@ -20,5 +20,7 @@
     "Sandbox_DTCommon.TraderBuyStrictness_option2": "Lenient",
     "Sandbox_DTCommon.TraderBuyStrictness_option3": "Open",
     "Sandbox_DTCommon.EnforceRendezvousWillingness": "Trader Summon Willingness & Refusal",
-    "Sandbox_DTCommon.EnforceRendezvousWillingness_tooltip": "When enabled (default), traders evaluate your relationship, route distance, and past wasted trips before agreeing to detour to your location, and negative approval declines outright. Disable to let any available trader accept radio summons."
+    "Sandbox_DTCommon.EnforceRendezvousWillingness_tooltip": "When enabled (default), traders evaluate your relationship, route distance, and past wasted trips before agreeing to detour to your location, and negative approval declines outright. Disable to let any available trader accept radio summons.",
+    "Sandbox_DTLive.CaravanMemberCount": "Trading Caravan Members",
+    "Sandbox_DTLive.CaravanMemberCount_tooltip": "How many members a trading caravan travels with: one trader followed by guards. The same number drives the debug spawn, the roaming caravans in the world, and the caravan's carrying capacity, so a larger caravan also carries more stock."
 }

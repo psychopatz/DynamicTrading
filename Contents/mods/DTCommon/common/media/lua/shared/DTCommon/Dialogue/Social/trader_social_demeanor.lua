@@ -353,10 +353,24 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_gift_bag_upgrade_fallback",
+                when = { topic = "gift_bag_upgrade" },
+                lines = {
+                    "Now that's a proper pack - I can haul a lot more stock with this. Thanks!",
+                },
+            },
+            {
                 id = "dt_gift_cooler_upgrade",
                 when = { topic = "gift_cooler_upgrade", feeling = "grateful" },
                 lines = {
                     "A working cooler, on the house?! Now I can haul fresh food down the highway - thank you!",
+                },
+            },
+            {
+                id = "dt_gift_cooler_upgrade_fallback",
+                when = { topic = "gift_cooler_upgrade" },
+                lines = {
+                    "A cooler? That'll keep perishables fresh on the road. Much appreciated!",
                 },
             },
             {
@@ -365,6 +379,13 @@ Dialogue.Define({
                 lines = {
                     "Hold on - how'd you know I've been dying for one of these? You just made my whole week.",
                     "On the house? Damn, you've got a customer for life after that.",
+                },
+            },
+            {
+                id = "dt_gift_quirk_fallback",
+                when = { topic = "gift_quirk" },
+                lines = {
+                    "Hey, how'd you know I was looking for one of these? Really appreciate it.",
                 },
             },
             {
@@ -383,11 +404,25 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_gift_peace_insufficient_fallback",
+                when = { topic = "gift_peace_insufficient" },
+                lines = {
+                    "That's a start, but it's going to take more than that to square things.",
+                },
+            },
+            {
                 id = "dt_gift_preferred",
                 when = { topic = "gift_preferred", feeling = "grateful" },
                 lines = {
                     "You're spoiling me out here - this is right up my alley. Next deal's getting my best rate.",
                     "Good gear like this on the house? I'll make sure you get treated right next time we deal.",
+                },
+            },
+            {
+                id = "dt_gift_preferred_fallback",
+                when = { topic = "gift_preferred" },
+                lines = {
+                    "Good eye - this is actually useful out here. Thanks!",
                 },
             },
             {
@@ -399,6 +434,13 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_gift_useful_fallback",
+                when = { topic = "gift_useful" },
+                lines = {
+                    "Hey, appreciate the gesture. I'll put this to good use.",
+                },
+            },
+            {
                 id = "dt_gift_rotten_backfire",
                 when = { topic = "gift_rotten_backfire", feeling = "disgust" },
                 lines = {
@@ -407,10 +449,24 @@ Dialogue.Define({
                 },
             },
             {
+                id = "dt_gift_rotten_backfire_fallback",
+                when = { topic = "gift_rotten_backfire" },
+                lines = {
+                    "Are you kidding me? Trying to hand me spoiled junk? Get out of here.",
+                },
+            },
+            {
                 id = "dt_gift_junk_backfire",
                 when = { topic = "gift_junk_backfire", feeling = "disgust" },
                 lines = {
                     "What am I supposed to do with broken junk? Keep your trash to yourself.",
+                },
+            },
+            {
+                id = "dt_gift_junk_backfire_fallback",
+                when = { topic = "gift_junk_backfire" },
+                lines = {
+                    "What am I supposed to do with garbage like that? Keep it.",
                 },
             },
             {

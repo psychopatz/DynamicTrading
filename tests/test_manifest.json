@@ -416,6 +416,10 @@
       "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
+    "DTCommon_TraderGifts": [
+      "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua"
+    ],
     "DTCommon_TraderPresentation": [
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
@@ -1426,8 +1430,8 @@
     "dtlive_aggro_source_has_zero_global_hostile_any_player": [
       {
         "file": "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
-        "start": 212,
-        "end": 235
+        "start": 213,
+        "end": 236
       }
     ],
     "dtlive_provider_enforces_abstract_start_and_anti_popin_distance": [
@@ -1973,7 +1977,7 @@
       {
         "file": "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
         "start": 326,
-        "end": 487
+        "end": 488
       }
     ],
     "settlement_visit_contract": [
@@ -2057,7 +2061,7 @@
       {
         "file": "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
         "start": 162,
-        "end": 210
+        "end": 211
       }
     ],
     "standalone_trader_choices_1st_person_and_nearby_live_radio_openings": [

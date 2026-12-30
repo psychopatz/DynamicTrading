@@ -1008,14 +1008,14 @@ end
 function M.GiveGift(traderID, fullType)
     local t0 = os.clock()
     local Service = DTCommon.TraderService
-    local DemMod = DTCommon.TraderDemeanor
+    local GiftsMod = DTCommon.TraderGifts or require "DTCommon/DTCommon_TraderGifts"
     local rec = Service and Service.GetRecord(traderID) or nil
     if not rec then return nil, "trader_not_found" end
     ensureSandboxActor((rec.ca and rec.ca.actorID) or traderID, rec.n, rec.r)
-    if not DemMod or type(DemMod.GiveGift) ~= "function" then
-        return nil, "demeanor_service_unavailable"
+    if not GiftsMod or type(GiftsMod.GiveGift) ~= "function" then
+        return nil, "gift_service_unavailable"
     end
-    local gRes, err = DemMod.GiveGift(rec, M.player, fullType)
+    local gRes, err = GiftsMod.GiveGift(rec, M.player, fullType)
     if not gRes then return nil, err or "gift_failed" end
 
     local StockQA = DTCommon and DTCommon.TraderConvoStockQA or nil

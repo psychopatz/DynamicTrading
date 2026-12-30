@@ -423,10 +423,10 @@ function M.Open(traderID)
     local okDL, DL = pcall(require, "DTCommon/DTCommon_TraderDialogueLines")
     if standInfo and standInfo.lockedOut and okDL and type(DL.FormatSocialReaction) == "function" then
         greeting = DL.FormatSocialReaction({ outcome = "insult_fed_up", demeanor = demInfo, fedUp = true }, standInfo, traderID .. ":open_cut")
-        poolUsed = "dt.trader.demeanor_social(cutoff)"
+        poolUsed = "social.act.insult(cutoff)"
     elseif standInfo and standInfo.id == "favorite" and okDL and type(DL.FormatSocialReaction) == "function" then
         greeting = DL.FormatSocialReaction({ outcome = "favorite_greeting", demeanor = demInfo }, standInfo, traderID .. ":open_fav")
-        poolUsed = "dt.trader.demeanor_social(favorite)"
+        poolUsed = "actor.opening.lead(favorite)"
     end
     local Progression = DTCommon and DTCommon.TraderProgression or nil
     local prog = Progression and type(Progression.Get) == "function" and Progression.Get(rec) or nil

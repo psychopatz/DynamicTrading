@@ -23,16 +23,6 @@ local function getChannel()
     return Channel or nil
 end
 
-local function hashPick(list, seed)
-    if type(list) ~= "table" or #list == 0 then return nil end
-    local text = tostring(seed or "")
-    local hash = 0
-    for i = 1, #text do
-        hash = (hash * 31 + string.byte(text, i)) % 2147483647
-    end
-    return list[(hash % #list) + 1]
-end
-
 function Lines.RegisterProvider(provider)
     if type(provider) == "table" then
         Lines._provider = provider
@@ -165,9 +155,14 @@ local function selectFromDialogue(poolID, role, mode, relationship, seed, signal
 end
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
+pcall(require, "PsychopatzCore/Dialogue/Social/opening")
+pcall(require, "PsychopatzCore/Dialogue/Social/social_acts")
+pcall(require, "DTCommon/Dialogue/Social/trader_opening")
 pcall(require, "DTCommon/Dialogue/Social/trader_trade_ops")
 pcall(require, "DTCommon/Dialogue/Social/trader_trade_exchange")
 pcall(require, "DTCommon/Dialogue/Social/trader_social_demeanor")
+pcall(require, "DTCommon/Dialogue/Social/trader_rendezvous")
+pcall(require, "DTCommon/Dialogue/Social/trader_haggle")
 
 local function selectFromDialogueDirect(poolID, role, mode, relationship, seed, signalInfo, extra)
     if Dialogue and type(Dialogue.HasPool) == "function" and Dialogue.HasPool(poolID) then
@@ -195,10 +190,7 @@ function Lines.OpeningReply(role, mode, relationship, seed, signalInfo, traits, 
     if composed and type(composed.reply) == "string" and composed.reply ~= "" then
         return composed.reply
     end
-    if tostring(mode or "") == "radio" then
-        return "Copy, you're coming through. Looking to trade?"
-    end
-    return "Looking to trade, or just passing through?"
+    return selectFromDialogueDirect("actor.opening.lead", role, mode, relationship, seed, signalInfo, extra) or ""
 end
 
 function Lines.TradeChoice(role, mode, relationship, seed)
@@ -207,9 +199,7 @@ function Lines.TradeChoice(role, mode, relationship, seed)
         local ok, text = pcall(p.TradeChoice, role, mode, relationship, seed)
         if ok and type(text) == "string" and text ~= "" then return text end
     end
-    local fromDlg = selectFromDialogue("dt.trader.trade_choice", role, mode, relationship, seed)
-    if fromDlg then return fromDlg end
-    return "I'd like to see what you're selling."
+    return selectFromDialogue("dt.trader.trade_choice", role, mode, relationship, seed) or ""
 end
 
 function Lines.TradeReply(role, mode, relationship, personality, seed, signalInfo)
@@ -218,11 +208,7 @@ function Lines.TradeReply(role, mode, relationship, personality, seed, signalInf
         local ok, text = pcall(p.TradeReply, role, mode, relationship, personality, seed)
         if ok and type(text) == "string" and text ~= "" then return text end
     end
-    local fromDSL = selectFromDialogue("dt.trader.trade_reply", role, mode, relationship, seed, signalInfo)
-    if fromDSL then return fromDSL end
-    return tostring(mode or "") == "radio"
-        and "Can't trade over the radio. Want me to swing your way?"
-        or "Sure, take a look at what I've got."
+    return selectFromDialogue("dt.trader.trade_reply", role, mode, relationship, seed, signalInfo) or ""
 end
 
 function Lines.OccupationReply(role, relationship, seed, mode, signalInfo)
@@ -231,15 +217,11 @@ function Lines.OccupationReply(role, relationship, seed, mode, signalInfo)
         local ok, text = pcall(p.OccupationReply, role, relationship, seed, mode)
         if ok and type(text) == "string" and text ~= "" then return text end
     end
-    local fromDSL = selectFromDialogue("dt.trader.occupation", role, mode, relationship, seed, signalInfo)
-    if fromDSL then return fromDSL end
-    return "Just pulling my weight out here, same as everyone else."
+    return selectFromDialogue("dt.trader.occupation", role, mode, relationship, seed, signalInfo) or ""
 end
 
 function Lines.GuardWatchReply(relationship, seed, mode, signalInfo)
-    local fromDSL = selectFromDialogue("dt.trader.guard_watch", "guard", mode, relationship, seed, signalInfo)
-    if fromDSL then return fromDSL end
-    return "Nothing I can't handle so far. Stay sharp out there."
+    return selectFromDialogue("dt.trader.guard_watch", "guard", mode, relationship, seed, signalInfo) or ""
 end
 
 function Lines.GuardToMerchantReferral(relationship, merchantName, revealName, seed, mode)
@@ -249,12 +231,10 @@ function Lines.GuardToMerchantReferral(relationship, merchantName, revealName, s
         if ok and type(text) == "string" and text ~= "" then return text end
     end
     local hasName = revealName == true and type(merchantName) == "string" and merchantName ~= ""
-    local fromDlg = selectFromDialogue("dt.trader.guard_referral", "guard", mode, relationship, seed, nil, {
+    return selectFromDialogue("dt.trader.guard_referral", "guard", mode, relationship, seed, nil, {
         revealName = hasName,
         tokens = hasName and { ["target.name"] = merchantName } or nil,
-    })
-    if fromDlg then return fromDlg end
-    return "I just watch the perimeter. Talk to the merchant over there if you want to deal."
+    }) or ""
 end
 
 function Lines.MerchantToGuardReferral(relationship, guardName, revealName, seed, mode)
@@ -264,12 +244,10 @@ function Lines.MerchantToGuardReferral(relationship, guardName, revealName, seed
         if ok and type(text) == "string" and text ~= "" then return text end
     end
     local hasName = revealName == true and type(guardName) == "string" and guardName ~= ""
-    local fromDlg = selectFromDialogue("dt.trader.merchant_referral", "trader", mode, relationship, seed, nil, {
+    return selectFromDialogue("dt.trader.merchant_referral", "trader", mode, relationship, seed, nil, {
         revealName = hasName,
         tokens = hasName and { ["target.name"] = guardName } or nil,
-    })
-    if fromDlg then return fromDlg end
-    return "One of my guards handles security."
+    }) or ""
 end
 
 function Lines.HandoffChoiceLabel(targetName, nameKnown, roleKnown, roleID)
@@ -409,10 +387,10 @@ function Lines.FormatTradeBeat(request, result, relationship, context)
     if #buyRows == 0 and #sellRows == 0 and result.walkAway == true then
         local pLine = selectFromDialogueDirect("dt.trader.trade_exchange", "trader", "in_person", relationship, seed .. ":pw", nil, {
             topic = "player_walk_away", tokens = tokens,
-        }) or "Nothing I need right now."
+        }) or ""
         local nLine = selectFromDialogueDirect("dt.trader.trade_exchange", "trader", "in_person", relationship, seed .. ":nw", nil, {
             topic = "trader_walk_away", tokens = tokens,
-        }) or "Fair enough - catch me on the next run if that changes."
+        }) or ""
         return { playerLine = pLine, npcLine = nLine, topic = "walk_away", pool = "dt.trader.trade_exchange" }
     end
 
@@ -433,16 +411,7 @@ function Lines.FormatTradeBeat(request, result, relationship, context)
     end
     local playerLine = selectFromDialogueDirect("dt.trader.trade_exchange", "trader", "in_person", relationship, seed .. ":p", nil, {
         topic = pTopic, tokens = tokens,
-    })
-    if not playerLine then
-        if #buyRows > 0 and #sellRows > 0 then
-            playerLine = "How about " .. sellSummary .. " for " .. buySummary .. "?"
-        elseif #sellRows > 0 then
-            playerLine = "Got " .. sellSummary .. " if you're buying."
-        else
-            playerLine = "I'll take " .. buySummary .. " - here's $" .. tostring(netAbs) .. "."
-        end
-    end
+    }) or ""
 
     -- 3. Accepted deal -> trader spoken response (prioritizing physical upgrades & gifts!)
     if result.accepted == true then
@@ -474,7 +443,7 @@ function Lines.FormatTradeBeat(request, result, relationship, context)
             or selectFromDialogueDirect("dt.trader.trade_exchange", "trader", "in_person", relationship, seed .. ":n", nil, {
                 topic = nTopic, tokens = tokens,
             })
-            or "Deal's done. Anything else while my pack's open?"
+            or ""
         return {
             playerLine = playerLine,
             npcLine = npcLine,
@@ -526,7 +495,7 @@ function Lines.FormatTradeBeat(request, result, relationship, context)
 
     local npcLine = selectFromDialogueDirect("dt.trader.trade_refusal", "trader", "in_person", relationship, seed .. ":r", nil, {
         topic = refTopic, tokens = tokens,
-    }) or "Can't close that deal as it stands - let's adjust the offer and try again."
+    }) or ""
 
     return {
         playerLine = playerLine,
@@ -560,22 +529,25 @@ function Lines.FormatSocialReaction(actResult, relationship, seed)
         return actResult.responseText
     end
     local topic = tostring(actResult.outcome or actResult.actType or "default")
+    local actKey = string.lower(tostring(actResult.actType or ""))
+    local fallbackPool = (topic == "favorite_greeting") and "actor.opening.lead"
+        or (actKey ~= "" and ("social.act." .. actKey))
+        or "social.act.insult"
     local poolID = (type(actResult.poolID) == "string" and actResult.poolID ~= "")
-        and actResult.poolID or "dt.trader.demeanor_social"
+        and actResult.poolID or fallbackPool
     local overrides = attachFeelingOverrides({ topic = topic }, actResult)
     local line = selectFromDialogueDirect(poolID, "trader", "in_person", relationship, tostring(seed or topic), nil, overrides)
-    if (not line or line == "") and poolID ~= "dt.trader.demeanor_social" then
-        line = selectFromDialogueDirect("dt.trader.demeanor_social", "trader", "in_person", relationship, tostring(seed or topic), nil, overrides)
+    if (not line or line == "") and poolID ~= "social.act.insult" then
+        line = selectFromDialogueDirect("social.act.insult", "trader", "in_person", relationship, tostring(seed or topic), nil, overrides)
     end
-    return line or "Watch how you talk out here."
+    return line or ""
 end
 
 function Lines.FormatGiftReaction(giftResult, relationship, seed)
     giftResult = type(giftResult) == "table" and giftResult or {}
     local topic = tostring(giftResult.outcome or "gift_useful")
     local overrides = attachFeelingOverrides({ topic = topic }, giftResult)
-    local line = selectFromDialogueDirect("dt.trader.gift_reaction", "trader", "in_person", relationship, tostring(seed or topic), nil, overrides)
-    return line or "Appreciate the gesture - rare to see that out here."
+    return selectFromDialogueDirect("dt.trader.gift_reaction", "trader", "in_person", relationship, tostring(seed or topic), nil, overrides) or ""
 end
 
 function Lines.PostTradeReaction(relationship, stats, seed)
@@ -588,11 +560,9 @@ function Lines.PostTradeReaction(relationship, stats, seed)
     local buys = type(stats) == "table" and (tonumber(stats.buys) or 0) or 0
     local sells = type(stats) == "table" and (tonumber(stats.sells) or 0) or 0
     local didTrade = (trades > 0 or buys > 0 or sells > 0)
-    local fromDlg = selectFromDialogue("dt.trader.post_trade", "trader", "in_person", relationship, seed, nil, {
+    return selectFromDialogue("dt.trader.post_trade", "trader", "in_person", relationship, seed, nil, {
         didTrade = didTrade,
-    })
-    if fromDlg then return fromDlg end
-    return didTrade and "Good deal. Anything else while we're here?" or "Changed your mind? Just let me know if you need something."
+    }) or ""
 end
 
 function Lines.RadioGuardPickup(relationship, merchantName, revealName, seed)
@@ -602,12 +572,10 @@ function Lines.RadioGuardPickup(relationship, merchantName, revealName, seed)
         if ok and type(text) == "string" and text ~= "" then return text end
     end
     local hasName = revealName == true and type(merchantName) == "string" and merchantName ~= ""
-    local fromDlg = selectFromDialogue("dt.trader.radio_guard_pickup", "guard", "radio", relationship, seed, nil, {
+    return selectFromDialogue("dt.trader.radio_guard_pickup", "guard", "radio", relationship, seed, nil, {
         revealName = hasName,
         tokens = hasName and { ["target.name"] = merchantName } or nil,
-    })
-    if fromDlg then return fromDlg end
-    return "I'm watching the perimeter right now. Hold on, I'll get the merchant."
+    }) or ""
 end
 
 local function formatEtaText(etaHours)
@@ -638,19 +606,14 @@ function Lines.RendezvousQuote(quote, relationship, seed)
     elseif personality == "friendly" then
         topic = "rv_quote_friendly"
     end
-    local fromDlg = selectFromDialogue("dt.trader.rendezvous_quote", "trader", "radio", relationship, seed or "rv_quote", nil, {
+    return selectFromDialogue("dt.trader.rendezvous_quote", "trader", "radio", relationship, seed or "rv_quote", nil, {
         topic = topic,
         tokens = {
             dist = tostring(dist),
             eta = etaStr,
             quota = tostring(quota),
         },
-    })
-    if fromDlg then return fromDlg end
-    if waived then
-        return string.format("Since we know each other, I can swing by (~%dm, ETA %s) - no minimum trade needed. Want me to head over?", dist, etaStr)
-    end
-    return string.format("I can swing your way - about %dm out, ETA %s. Just make it at least $%d in trade or barter so it's worth the detour. Want me to head over?", dist, etaStr, quota)
+    }) or ""
 end
 
 local RV_REFUSE_TOPICS = {
@@ -684,57 +647,59 @@ local RV_DEAD_CHANNEL_REASONS = {
 function Lines.RendezvousRefuse(reason, relationship, seed, intel)
     local r = tostring(reason or "route_failed")
     if RV_DEAD_CHANNEL_REASONS[r] == true then
-        return "*static* ...no signal on this frequency."
+        return selectFromDialogue("dt.trader.rendezvous_refuse", "trader", "radio", relationship, seed or ("rv_dead:" .. r), nil, {
+            topic = "rv_refuse_dead_channel",
+        }) or ""
     end
     if RV_SIGNAL_REFUSE_REASONS[r] == true then
-        return "Static's too thick to lock a route right now - hail me again once we're back in range."
+        return selectFromDialogue("dt.trader.rendezvous_refuse", "trader", "radio", relationship, seed or ("rv_sig:" .. r), nil, {
+            topic = "rv_refuse_signal_lost",
+        }) or ""
     end
     local topic = RV_REFUSE_TOPICS[r] or "rv_refuse_default"
     local base = selectFromDialogue("dt.trader.rendezvous_refuse", "trader", "radio", relationship, seed or ("rv_refuse:" .. r), nil, {
         topic = topic,
-    }) or "Can't swing your way right now - catch us on the road."
+    }) or ""
     if type(intel) ~= "table" then return base end
     local extra = {}
     local loc = type(intel.currentLocation) == "string" and intel.currentLocation ~= "" and intel.currentLocation or nil
     local dest = type(intel.destinationName) == "string" and intel.destinationName ~= "" and intel.destinationName or nil
-    if loc and dest then
-        extra[#extra + 1] = string.format("I'm %s headed toward %s - you can catch us on the road.", loc, dest)
-    elseif dest then
-        extra[#extra + 1] = string.format("Headed toward %s right now if you want to catch us on the road.", dest)
-    elseif loc then
-        extra[#extra + 1] = string.format("I'm %s right now if you want to catch up.", loc)
+    if loc or dest then
+        local routeTopic = (loc and dest and "loc_and_dest") or (dest and "dest_only") or "loc_only"
+        local routeLine = selectFromDialogue("dt.trader.rv_intel_route", "trader", "radio", relationship, seed or ("rv_route:" .. r), nil, {
+            topic = routeTopic,
+            tokens = { loc = loc or "", dest = dest or "" },
+        })
+        if routeLine and routeLine ~= "" then extra[#extra + 1] = routeLine end
     end
     if intel.canBid == true and (tonumber(intel.startingBid) or 0) > 0 then
         local bid = math.floor(tonumber(intel.startingBid))
-        if intel.isOutbid == true then
-            extra[#extra + 1] = string.format("Or put up at least $%d cash on arrival to outbid my current buyer.", bid)
-        elseif type(intel.wantedItemLabel) == "string" and intel.wantedItemLabel ~= "" then
-            extra[#extra + 1] = string.format("Or promise $%d cash on arrival (or %s waiting for me) and I'll swing over.",
-                bid, intel.wantedItemLabel)
-        else
-            extra[#extra + 1] = string.format("Or promise $%d cash in hand when I pull up to make the detour worth my while.", bid)
-        end
+        local wanted = type(intel.wantedItemLabel) == "string" and intel.wantedItemLabel ~= "" and intel.wantedItemLabel or nil
+        local bidTopic = (intel.isOutbid == true and "outbid") or (wanted and "wanted_item") or "cash_only"
+        local bidLine = selectFromDialogue("dt.trader.rv_intel_bid", "trader", "radio", relationship, seed or ("rv_bid:" .. r), nil, {
+            topic = bidTopic,
+            tokens = { bid = tostring(bid), wanted_item = wanted or "" },
+        })
+        if bidLine and bidLine ~= "" then extra[#extra + 1] = bidLine end
     end
     if #extra > 0 then
-        return base .. " " .. table.concat(extra, " ")
+        return base ~= "" and (base .. " " .. table.concat(extra, " ")) or table.concat(extra, " ")
     end
     return base
 end
 
 function Lines.RendezvousBidAccepted(fee, dist, relationship, seed)
     local f = math.max(0, math.floor(tonumber(fee) or 0))
-    local line = selectFromDialogue("dt.trader.rendezvous_bid_accepted", "trader", "radio", relationship, seed or "rv_bid_acc", nil, {
+    return selectFromDialogue("dt.trader.rendezvous_bid_accepted", "trader", "radio", relationship, seed or "rv_bid_acc", nil, {
         tokens = { fee = tostring(f) },
-    })
-    return line or string.format("Money talks. Have $%d cash ready when I pull up - heading your way now.", f)
+    }) or ""
 end
 
 function Lines.RendezvousBidHaggle(outcome, fee, relationship, seed)
     local f = math.max(0, math.floor(tonumber(fee) or 0))
-    local line = selectFromDialogue("dt.trader.rendezvous_bid_haggle", "trader", "radio", relationship, seed or "rv_bid_hag", nil, {
+    return selectFromDialogue("dt.trader.rendezvous_bid_haggle", "trader", "radio", relationship, seed or "rv_bid_hag", nil, {
         tokens = { fee = tostring(f) },
-    })
-    return line or string.format("Alright, I can come down to $%d cash when I pull up. Deal or not?", f)
+    }) or ""
 end
 
 function Lines.RendezvousAccept(info, relationship, seed)
@@ -743,36 +708,27 @@ function Lines.RendezvousAccept(info, relationship, seed)
     local etaStr = formatEtaText(info.etaHours)
     local quota = math.max(0, math.floor(tonumber(info.minQuota) or 0))
     local waived = quota <= 0
-    local fromDlg = selectFromDialogue("dt.trader.rendezvous_accept", "trader", "radio", relationship, seed or "rv_accept", nil, {
+    return selectFromDialogue("dt.trader.rendezvous_accept", "trader", "radio", relationship, seed or "rv_accept", nil, {
         topic = waived and "rv_accept_waived" or "rv_accept_quota",
         tokens = {
             dist = tostring(dist),
             eta = etaStr,
             quota = tostring(quota),
         },
-    })
-    if fromDlg then return fromDlg end
-    if waived then
-        return string.format("Copy that - heading your way now (~%dm, ETA %s).", dist, etaStr)
-    end
-    return string.format("Deal - heading your way (~%dm, ETA %s). Have at least $%d in trade or barter ready when I get there.", dist, etaStr, quota)
+    }) or ""
 end
 
 function Lines.RendezvousDecline(relationship, seed)
-    local fromDlg = selectFromDialogue("dt.trader.rendezvous_decline", "trader", "radio", relationship, seed or "rv_decline")
-    if fromDlg then return fromDlg end
-    return "Fair enough - I'll stay on my route. Hail me if you change your mind."
+    return selectFromDialogue("dt.trader.rendezvous_decline", "trader", "radio", relationship, seed or "rv_decline") or ""
 end
 
 function Lines.RendezvousCallApproaching(meta, relationship, seed)
     meta = type(meta) == "table" and meta or {}
     local dist = math.max(10, math.floor((tonumber(meta.distance) or 140) + 0.5))
-    local fromDlg = selectFromDialogue("dt.trader.rv_call_approaching", "trader", "radio", relationship,
+    return selectFromDialogue("dt.trader.rv_call_approaching", "trader", "radio", relationship,
         seed or "rv_call_app", nil, {
             tokens = { dist = tostring(dist) },
-        })
-    if fromDlg then return fromDlg end
-    return string.format("Coming up the road toward your spot - about %dm out. Area clear for us to pull in?", dist)
+        }) or ""
 end
 
 function Lines.RendezvousCallArrived(meta, relationship, seed)
@@ -781,37 +737,25 @@ function Lines.RendezvousCallArrived(meta, relationship, seed)
     local quota = math.max(0, math.floor(tonumber(meta.minQuota) or 0))
     local topic = (fee > 0) and "rv_call_arr_fee"
         or ((quota > 0) and "rv_call_arr_quota" or "rv_call_arr_waived")
-    local fromDlg = selectFromDialogue("dt.trader.rv_call_arrived", "trader", "radio", relationship,
+    return selectFromDialogue("dt.trader.rv_call_arrived", "trader", "radio", relationship,
         seed or "rv_call_arr", nil, {
             topic = topic,
             tokens = {
                 fee = tostring(fee),
                 quota = tostring(quota),
             },
-        })
-    if fromDlg then return fromDlg end
-    if fee > 0 then
-        return string.format("Right outside your coordinates - bring the $%d cash we shook on and come meet us.", fee)
-    elseif quota > 0 then
-        return string.format("We're right outside your coordinates - come meet us for that $%d in business before we roll out.", quota)
-    end
-    return "We're right outside your coordinates with the packs ready. Come meet us before we roll out."
+        }) or ""
 end
 
 function Lines.RendezvousArrival(minQuota, relationship, seed)
     local quota = math.max(0, math.floor(tonumber(minQuota) or 0))
     local waived = quota <= 0
-    local fromDlg = selectFromDialogue("dt.trader.rendezvous_arrival", "trader", "in_person", relationship, seed or "rv_arrival", nil, {
+    return selectFromDialogue("dt.trader.rendezvous_arrival", "trader", "in_person", relationship, seed or "rv_arrival", nil, {
         topic = waived and "rv_arrival_waived" or "rv_arrival_quota",
         tokens = {
             quota = tostring(quota),
         },
-    })
-    if fromDlg then return fromDlg end
-    if waived then
-        return "Made it to your spot right on time. Let's open the packs and see what you need."
-    end
-    return string.format("Made it to your spot. Let's move at least $%d in trade or barter like we agreed so the walk pays off.", quota)
+    }) or ""
 end
 
 function Lines.RendezvousIntercept(route, relationship, seed)
@@ -823,20 +767,13 @@ function Lines.RendezvousIntercept(route, relationship, seed)
     local reduced = (not waived) and (route.quotaReduced == true or quota < origQuota)
     local topic = waived and "rv_intercept_waived"
         or (reduced and "rv_intercept_reduced" or "rv_intercept_quota")
-    local fromDlg = selectFromDialogue("dt.trader.rendezvous_intercept", "trader", "in_person", relationship, seed or "rv_intercept", nil, {
+    return selectFromDialogue("dt.trader.rendezvous_intercept", "trader", "in_person", relationship, seed or "rv_intercept", nil, {
         topic = topic,
         tokens = {
             quota = tostring(quota),
             saved_dist = tostring(savedDist),
         },
-    })
-    if fromDlg then return fromDlg end
-    if waived then
-        return string.format("Good call meeting me out here - saved me about %dm of hauling. Let's trade right here.", savedDist)
-    elseif reduced then
-        return string.format("Didn't expect you to come meet me halfway - saved me about %dm. Let's call it $%d minimum instead and open the packs right here.", savedDist, quota)
-    end
-    return string.format("Saved me the last %dm of the haul. Let's move at least $%d in trade or barter right here.", savedDist, quota)
+    }) or ""
 end
 
 local RV_PROG_TOPICS = {
@@ -853,16 +790,14 @@ function Lines.RendezvousProgress(summary, relationship, seed)
     local fulfilled = math.max(0, math.floor(tonumber(summary.fulfilled) or 0))
     local required = math.max(0, math.floor(tonumber(summary.required) or 0))
     local remaining = math.max(0, math.floor(tonumber(summary.remaining) or math.max(0, required - fulfilled)))
-    local fromDlg = selectFromDialogue("dt.trader.rendezvous_progress", "trader", "in_person", relationship, seed or ("rv_prog:" .. status), nil, {
+    return selectFromDialogue("dt.trader.rendezvous_progress", "trader", "in_person", relationship, seed or ("rv_prog:" .. status), nil, {
         topic = RV_PROG_TOPICS[status] or "rv_prog_default",
         tokens = {
             fulfilled = tostring(fulfilled),
             quota = tostring(required),
             remaining = tostring(remaining),
         },
-    })
-    if fromDlg then return fromDlg end
-    return "Appreciate the business - safe travels out here."
+    }) or ""
 end
 
 local HAGGLE_OUTCOME_POOLS = {
@@ -877,7 +812,6 @@ local HAGGLE_OUTCOME_POOLS = {
 }
 
 function Lines.FormatHaggleReply(result, relationship, seed)
-    pcall(require, "DTCommon/Dialogue/Social/trader_haggle")
     result = type(result) == "table" and result or {}
     local outcome = tostring(result.outcome or "rejected")
     local poolID = HAGGLE_OUTCOME_POOLS[outcome] or "dt.trader.haggle_rejected"
@@ -895,28 +829,16 @@ function Lines.FormatHaggleReply(result, relationship, seed)
     if outcome == "rejected" and result.lastWarning == true then
         topic = (reasonTag == "greedy") and "greedy_warning" or "last_warning"
     end
-    local extra = {
-        topic = topic,
-        tokens = tokens,
-    }
     local line = selectFromDialogue(poolID, "trader", "in_person", relationship,
-        tostring(seed or ("haggle:" .. outcome)), nil, extra)
+        tostring(seed or ("haggle:" .. outcome)), nil, {
+            topic = topic,
+            tokens = tokens,
+        })
     if line and line ~= "" then return line end
     if type(result.replyText) == "string" and result.replyText ~= "" then
         return result.replyText
     end
-    if outcome == "empty_counter" then
-        return "Put something on the table first, then we'll talk numbers."
-    elseif outcome == "radio_blocked" then
-        return "Wait till we're face to face before trying to talk me down."
-    elseif outcome == "accepted" or outcome == "counter_accepted" then
-        return string.format("Alright, %d percent better on this deal.", math.max(1, pct))
-    elseif outcome == "counter" then
-        return string.format("Too steep. Meet me at %d percent and we've got a deal.", math.max(1, cpct))
-    elseif outcome == "walked_away" or outcome == "locked" then
-        return "Prices are final for today - take it or leave it."
-    end
-    return "Can't budge on that. Try a fairer ask or throw in something I'm looking for."
+    return ""
 end
 
 function Lines.FormatRadioCallsign(freqKhz)
@@ -944,11 +866,11 @@ function Lines.ApplySignalFlavor(text, signalInfo, seed)
     if type(text) ~= "string" or text == "" then return text end
     local quality = Lines.SignalStrength(signalInfo)
     if quality >= 0.45 then return text end
-    local suffixes = {
-        " ...*kssht*... copy?",
-        " *static* ...signal's breaking up.",
-    }
-    return text .. (hashPick(suffixes, seed) or " ...*kssht*")
+    local suffix = selectFromDialogue("dt.radio.signal_static", "trader", "radio", nil, seed or "sig_static")
+    if suffix and suffix ~= "" then
+        return text .. " " .. suffix
+    end
+    return text
 end
 
 return Lines

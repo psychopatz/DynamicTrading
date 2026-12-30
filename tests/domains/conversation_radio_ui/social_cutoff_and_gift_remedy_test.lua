@@ -164,6 +164,7 @@ T.suite("conversation_radio_ui.social_cutoff_and_gift_remedy", function()
         require "PsychopatzCore/00_PsychopatzCore_Init"
         require "DTCommon/00_DTCommon_Init"
         local Demeanor = require "DTCommon/DTCommon_TraderDemeanor"
+        local Gifts = require "DTCommon/DTCommon_TraderGifts"
         local Policy = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy"
         local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         local SocialNLU = require "PsychopatzCore/ConvoEngine/NLU/Social/PsychopatzSocialNLU"
@@ -183,19 +184,19 @@ T.suite("conversation_radio_ui.social_cutoff_and_gift_remedy", function()
         })
         T.equal(radioResp.branch, "GIFT_RADIO_BLOCKED", "spoken gift blocked on radio")
 
-        -- Direct Demeanor.GiveGift with rotten item backfires and does NOT clear fedUp
+        -- Direct TraderGifts.GiveGift with rotten item backfires and does NOT clear fedUp
         local rec = {
             id = "trader:g1",
             n = "Hank",
             ca = { actorID = "actor:g1", fedUp = true, refuseTradeUntil = 999 },
         }
-        local rotRes = Demeanor.GiveGift(rec, player, "Base.Apple", { itemID = 803, isPeaceOffering = true })
+        local rotRes = Gifts.GiveGift(rec, player, "Base.Apple", { itemID = 803, isPeaceOffering = true })
         T.equal(rotRes.accepted, false, "rotten gift rejected")
         T.equal(rotRes.reconciled, false, "rotten gift never reconciles")
         T.equal(rec.ca.fedUp, true, "fedUp stays true after rotten gift")
 
         -- Exact itemID 801 (Cranberry Juice) reconciles & clears fedUp + refuseTradeUntil
-        local goodRes = Demeanor.GiveGift(rec, player, "Base.WaterBottleFull", { itemID = 801, isPeaceOffering = true })
+        local goodRes = Gifts.GiveGift(rec, player, "Base.WaterBottleFull", { itemID = 801, isPeaceOffering = true })
         T.equal(goodRes.accepted, true, "cranberry juice peace offering accepted")
         T.equal(goodRes.reconciled, true, "peace offering reconciles cut-off trader")
         T.equal(rec.ca.fedUp, false, "fedUp cleared")

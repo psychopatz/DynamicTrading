@@ -325,8 +325,23 @@ function Settlement.EnsureTraderForFaction(factionID)
     if actorArchetype and (not dtArch or not dtArch.Get(actorArchetype)) then
         actorArchetype = nil
     end
-    local settlementProfileID = residentCommunity
-        and (residentCommunity.profileID or residentCommunity.archetypeID) or "default"
+    local settlementProfileID = "default"
+    local mSvc = DTCommon and DTCommon.SettlementMarket or nil
+    local market = residentCommunity and residentCommunity.id and mSvc
+        and type(mSvc.Get) == "function" and mSvc.Get(residentCommunity.id) or nil
+    if type(market) == "table" and market.profileID then
+        settlementProfileID = tostring(market.profileID)
+    elseif residentCommunity and (residentCommunity.profileID or residentCommunity.archetypeID) then
+        settlementProfileID = tostring(residentCommunity.profileID or residentCommunity.archetypeID)
+    end
+    -- Poor/camped settlements start scrappy (scavenger/barter stall) unless
+    -- Hoomans already assigned a specialist archetype to the resident trader.
+    if not actorArchetype and mSvc and type(mSvc.ResolveMaturity) == "function" then
+        local maturity = mSvc.ResolveMaturity(market, residentCommunity)
+        if maturity and maturity.id == "camp" then
+            actorArchetype = "scavenger"
+        end
+    end
     record, reason = Service.Create({
         traderID = traderID,
         actorID = npcID,

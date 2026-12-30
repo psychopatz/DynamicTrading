@@ -1096,7 +1096,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
 
     T.test("hoomans_player_colonist_isolation", function()
         -- uses shared kernel T
-        local DTLIVE_ROOT = "Contents/mods/DTLive/" .. T.runtime("DTCommon") .. "/media/lua/"
+        local DTLIVE_ROOT = "Contents/mods/DTCommon/" .. T.runtime("DTCommon") .. "/media/lua/"
         local removedTraders = {}
         local roleChanges = {}
         local existingTraders = {

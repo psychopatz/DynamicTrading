@@ -5,6 +5,9 @@ local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 
 Dialogue.Define({
     owner = "DynamicTrading",
+    poolMeta = {
+        ["dt.radio.signal_static"] = { feelingPolicy = "utility" },
+    },
     pools = {
         ["dt.trader.rendezvous_quote"] = {
             {
@@ -144,6 +147,24 @@ Dialogue.Define({
                 lines = {
                     "Don't know you well enough to walk off the highway into your yard. Catch us in town first.",
                     "Can't justify pulling off my route for a stranger right now. Meet us down the road.",
+                },
+            },
+            {
+                id = "dt_rv_refuse_dead_channel",
+                tier = "override",
+                when = { topic = "rv_refuse_dead_channel" },
+                lines = {
+                    "*static* ...no signal on this frequency.",
+                    "*dead air* ...nothing coming back on this band.",
+                },
+            },
+            {
+                id = "dt_rv_refuse_signal_lost",
+                tier = "override",
+                when = { topic = "rv_refuse_signal_lost" },
+                lines = {
+                    "Static's too thick to lock a route right now - hail me again once we're back in range.",
+                    "Too much interference to plot your coordinates - try this frequency again in a bit.",
                 },
             },
             {
@@ -582,6 +603,133 @@ Dialogue.Define({
                 tier = "fallback",
                 lines = {
                     "We're right outside your coordinates - come meet us before we roll out.",
+                },
+            },
+        },
+
+        ["dt.trader.rv_intel_route"] = {
+            {
+                id = "dt_rv_intel_kin_both",
+                when = { topic = "loc_and_dest", bondClass = { "family", "lover" }, isEstranged = false, requiresTokens = { "loc", "dest" } },
+                lines = {
+                    "I'm {loc} right now, {listener.vocative}, heading toward {dest} - catch us along that stretch if you can.",
+                },
+            },
+            {
+                id = "dt_rv_intel_warm_both",
+                when = { topic = "loc_and_dest", feelingFamily = "positive", requiresTokens = { "loc", "dest" } },
+                lines = {
+                    "We're passing {loc} on our way toward {dest}, friend - flag us down on the highway if you're nearby.",
+                    "Right now I'm {loc}, rolling toward {dest}. Always glad to meet you along the road.",
+                },
+            },
+            {
+                id = "dt_rv_intel_aversive_both",
+                when = { topic = "loc_and_dest", feelingFamily = "aversive", requiresTokens = { "loc", "dest" } },
+                lines = {
+                    "I'm {loc}, moving toward {dest}. Catch up yourself if you want to deal.",
+                },
+            },
+            {
+                id = "dt_rv_intel_loc_and_dest",
+                when = { topic = "loc_and_dest", requiresTokens = { "loc", "dest" } },
+                lines = {
+                    "I'm {loc} headed toward {dest} - you can catch us on the road.",
+                    "Currently {loc}, working my way toward {dest} if you want to meet up.",
+                },
+            },
+            {
+                id = "dt_rv_intel_dest_only",
+                when = { topic = "dest_only", requiresTokens = { "dest" } },
+                lines = {
+                    "Headed toward {dest} right now if you want to catch us on the road.",
+                    "Rolling toward {dest} on this leg - meet us along the way if you need stock.",
+                },
+            },
+            {
+                id = "dt_rv_intel_loc_only",
+                when = { topic = "loc_only", requiresTokens = { "loc" } },
+                lines = {
+                    "I'm {loc} right now if you want to catch up.",
+                    "Stopping around {loc} at the moment if you're close enough to walk over.",
+                },
+            },
+            {
+                id = "dt_rv_intel_route_default",
+                tier = "fallback",
+                lines = {
+                    "You can still catch us out on the road.",
+                    "Keep an eye on the highway and flag us down when we pass through.",
+                },
+            },
+        },
+
+        ["dt.trader.rv_intel_bid"] = {
+            {
+                id = "dt_rv_intel_bid_kin",
+                when = { topic = "cash_only", bondClass = { "family", "lover" }, isEstranged = false, requiresTokens = { "bid" } },
+                lines = {
+                    "Have ${bid} ready when I pull up, {listener.vocative}, and I'll bend the route for you.",
+                },
+            },
+            {
+                id = "dt_rv_intel_bid_warm",
+                when = { topic = "cash_only", feelingFamily = "positive", requiresTokens = { "bid" } },
+                lines = {
+                    "Tell you what, friend - promise ${bid} cash on arrival and I'll make the detour work.",
+                    "For you, ${bid} cash in hand when I roll in covers the extra miles.",
+                },
+            },
+            {
+                id = "dt_rv_intel_bid_aversive",
+                when = { topic = "cash_only", feelingFamily = "aversive", requiresTokens = { "bid" } },
+                lines = {
+                    "Unless you've got ${bid} cash waiting when I get there, I'm not turning around.",
+                },
+            },
+            {
+                id = "dt_rv_intel_bid_outbid",
+                when = { topic = "outbid", requiresTokens = { "bid" } },
+                lines = {
+                    "Or put up at least ${bid} cash on arrival to outbid my current buyer.",
+                    "Beat my current buyer with ${bid} cash on arrival and I'll head to your spot instead.",
+                },
+            },
+            {
+                id = "dt_rv_intel_bid_wanted",
+                when = { topic = "wanted_item", requiresTokens = { "bid", "wanted_item" } },
+                lines = {
+                    "Or promise ${bid} cash on arrival (or {wanted_item} waiting for me) and I'll swing over.",
+                    "Have ${bid} cash or {wanted_item} ready when I pull up and I'll make the detour.",
+                },
+            },
+            {
+                id = "dt_rv_intel_bid_cash",
+                when = { topic = "cash_only", requiresTokens = { "bid" } },
+                lines = {
+                    "Or promise ${bid} cash in hand when I pull up to make the detour worth my while.",
+                    "Line up ${bid} cash on arrival and I'll pull off my route for you.",
+                },
+            },
+            {
+                id = "dt_rv_intel_bid_default",
+                tier = "fallback",
+                lines = {
+                    "Put up enough cash on arrival and I can make the detour worth my while.",
+                    "Make the detour worth the shoe leather and I'll swing your way.",
+                },
+            },
+        },
+
+        ["dt.radio.signal_static"] = {
+            {
+                id = "dt_signal_static_default",
+                tier = "fallback",
+                lines = {
+                    "...*kssht*... copy?",
+                    "*static* ...signal's breaking up.",
+                    "...*crackle*... you still on this band?",
+                    "*kssht* ...barely reading you.",
                 },
             },
         },

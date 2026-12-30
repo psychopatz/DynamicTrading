@@ -65,9 +65,9 @@ def validate(image):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--source',
-        default='Contents/mods/DTAbstract/42.20/media/ui/dtabstract/radio/shells/DTA_Walkie_Shells_CompactSource.png')
+        default='Contents/mods/DTCommon/42.23/media/ui/dtabstract/radio/shells/DTA_Walkie_Shells_CompactSource.png')
     p.add_argument('--output',
-        default='Contents/mods/DTAbstract/42.20/media/ui/dtabstract/radio/shells/DTA_Walkie_Shells.png')
+        default='Contents/mods/DTCommon/42.23/media/ui/dtabstract/radio/shells/DTA_Walkie_Shells.png')
     p.add_argument('--preview', default=None)
     args = p.parse_args()
     atlas = compose(args.source)

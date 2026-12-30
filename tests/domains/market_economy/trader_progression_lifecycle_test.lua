@@ -422,6 +422,7 @@ T.suite("market_economy.trader_progression_lifecycle", function()
         -- 7. Demeanor derivation, escalating insult -> cutoff lockout -> apology/gift repair, & rotten backfire
         local Actors = require("PsychopatzCore/Actors/PsychopatzActors")
         local Dem = require("DTCommon/DTCommon_TraderDemeanor")
+        local Gifts = require("DTCommon/DTCommon_TraderGifts")
         Actors.Ensure({ id = "t:dem_actor", actorID = "t:dem_actor", displayName = "Eddie", role = "Merchant", ownerMod = "DynamicTrading" })
         local recDem = { id = "t:dem_actor", n = "Eddie", sp = "outfitter", b = 600, ca = { actorID = "t:dem_actor", worldRole = "roaming" } }
         local bagItems = {
@@ -469,13 +470,13 @@ T.suite("market_economy.trader_progression_lifecycle", function()
         T.equal(ins3.feeling, "angry", "fedUp trader resolves canonical angry feeling")
 
         -- Rotten gift backfires, triggers disgust feeling, and is NOT consumed
-        local gRot = Dem.GiveGift(recDem, fakePlayer, "Base.Apple")
+        local gRot = Gifts.GiveGift(recDem, fakePlayer, "Base.Apple")
         T.equal(gRot.outcome, "gift_rotten_backfire", "rotten apple gift backfires")
         T.equal(gRot.accepted, false, "trader refuses to keep rotten gift")
         T.equal(gRot.feeling, "disgust", "rotten gift transitions trader feeling to disgust")
 
         -- ALICE pack gift equips onto trader, boosts approval, and transitions to grateful
-        local gBag = Dem.GiveGift(recDem, fakePlayer, "Base.Bag_ALICEpack")
+        local gBag = Gifts.GiveGift(recDem, fakePlayer, "Base.Bag_ALICEpack")
         T.equal(gBag.outcome, "gift_bag_upgrade", "gifting ALICE pack triggers bag upgrade")
         T.truthy(gBag.after.approval > gRot.after.approval, "bag gift boosts approval")
         T.equal(gBag.feeling, "grateful", "high-value bag gift transitions trader feeling to grateful")

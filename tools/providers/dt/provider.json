@@ -49,9 +49,9 @@
       "runtimeModules": ["DTAbstract"],
       "runtimeBootstrap": [{
         "id": "DTAbstract.shared",
-        "entrypoint": "${repository}/Contents/mods/DTAbstract/${runtime:DTAbstract}/media/lua/shared/DTAbstract/00_DTAbstract_Init.lua",
+        "entrypoint": "${repository}/Contents/mods/DTCommon/${runtime:DTCommon}/media/lua/shared/DTAbstract/00_DTAbstract_Init.lua",
         "modulePaths": [
-          "${repository}/Contents/mods/DTAbstract/${runtime:DTAbstract}/media/lua/shared/?.lua"
+          "${repository}/Contents/mods/DTCommon/${runtime:DTCommon}/media/lua/shared/?.lua"
         ],
         "required": true
       }]
@@ -76,9 +76,9 @@
       "runtimeModules": ["DTLive"],
       "runtimeBootstrap": [{
         "id": "DTLive.shared",
-        "entrypoint": "${repository}/Contents/mods/DTLive/${runtime:DTLive}/media/lua/shared/DTLive/00_DTLive_Init.lua",
+        "entrypoint": "${repository}/Contents/mods/DTCommon/${runtime:DTCommon}/media/lua/shared/DTLive/00_DTLive_Init.lua",
         "modulePaths": [
-          "${repository}/Contents/mods/DTLive/${runtime:DTLive}/media/lua/shared/?.lua"
+          "${repository}/Contents/mods/DTCommon/${runtime:DTCommon}/media/lua/shared/?.lua"
         ],
         "required": true
       }],
