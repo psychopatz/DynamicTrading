@@ -128,16 +128,78 @@ function Catalog.LookupCatalogSample(subject, words, gateway, matchWordsFn)
     return bestFT, bestEntry, bestDisp
 end
 
-function Catalog.CollectStockRows(traderID)
+local function resolvePricingContext(rec, context)
+    local player = (type(context) == "table" and context.player)
+        or (type(getSpecificPlayer) == "function" and getSpecificPlayer(0))
+        or (type(getPlayer) == "function" and getPlayer())
+        or nil
+    local pricing = rawget(DTCommon, "MarketPricing")
+    if rec and pricing and type(pricing.BuildContext) == "function" then
+        local ok, pCtx = pcall(pricing.BuildContext, rec, player)
+        if ok and type(pCtx) == "table" then
+            pCtx.traderRecord = rec
+            return pCtx
+        end
+    end
+    local policy = rawget(DTCommon, "TraderPolicy")
+    if rec and policy and type(policy.PriceContext) == "function" then
+        local ok, pCtx = pcall(policy.PriceContext, rec, player)
+        if ok and type(pCtx) == "table" then
+            pCtx.traderRecord = rec
+            return pCtx
+        end
+    end
+    return rec and { traderRecord = rec } or nil
+end
+
+Catalog.ResolvePricingContext = resolvePricingContext
+
+local function resolveLiveBuyPrice(ft, itemRec, fact, stockMod, gateway, pCtx)
+    local base = (type(fact) == "table" and tonumber(fact.price))
+        or (gateway and type(gateway.GetPrice) == "function" and tonumber(gateway.GetPrice(ft)))
+        or nil
+    if stockMod and type(stockMod.Quote) == "function" and type(pCtx) == "table" then
+        local okQ, q = pcall(stockMod.Quote, ft, DTCommon.OP_BUY or "BUY", nil, pCtx)
+        if okQ and type(q) == "table" and q.ok and tonumber(q.unitPrice) then
+            local price = tonumber(q.unitPrice)
+            if type(stockMod.ComputeRecordFactor) == "function" and type(itemRec) == "table" then
+                local okF, rf = pcall(stockMod.ComputeRecordFactor, itemRec)
+                if okF and tonumber(rf) and tonumber(rf) ~= 1.0 then
+                    price = math.max(1, math.floor((price * tonumber(rf)) + 0.5))
+                end
+            end
+            return math.max(1, math.floor(price + 0.5))
+        end
+    end
+    return base and math.max(1, math.floor(base + 0.5)) or nil
+end
+
+local function isFactPerishable(fact)
+    if type(fact) ~= "table" then return false end
+    if tostring(fact.subcategory or "") == "Perishable" then return true end
+    local src = fact.expandedTags or fact.tags
+    if type(src) == "table" then
+        for i = 1, #src do
+            local t = tostring(src[i])
+            if t == "Trade.Perishable" or t == "FoodPerishable" then return true end
+        end
+    end
+    return false
+end
+
+function Catalog.CollectStockRows(traderID, context)
     local tid = tostring(traderID or "")
     local rec = Context.RecordFor(tid)
     local storage = DTCommon and DTCommon.Storage or nil
     local gateway = Catalog.MarketSenseGateway()
+    local stockMod = rawget(DTCommon, "TraderStock")
     local rows = {}
     if rec and storage and type(storage.LoadInventory) == "function" then
         local ok, store = pcall(storage.LoadInventory, rec)
         if ok and type(store) == "table" and type(store.iterate) == "function" then
             local invMod = PsychopatzCore and PsychopatzCore.Inventory or nil
+            local pCtx = resolvePricingContext(rec, context)
+            if type(pCtx) == "table" then pCtx.traderStore = store end
             local iter = store:iterate()
             local itemRec = iter()
             while itemRec do
@@ -151,12 +213,17 @@ function Catalog.CollectStockRows(traderID)
                     local fact = gateway and type(gateway.Get) == "function" and gateway.Get(ft) or nil
                     local rawDisp = (gateway and type(gateway.GetDisplayName) == "function")
                         and gateway.GetDisplayName(ft) or string.gsub(ft, "^[^%.]+%.", "")
+                    local livePrice = resolveLiveBuyPrice(ft, itemRec, fact, stockMod, gateway, pCtx)
                     rows[#rows + 1] = {
                         fullType = tostring(ft),
                         name = Catalog.HumanizeItemName(rawDisp, ft),
                         qty = math.max(1, math.floor(tonumber(itemRec[2] or itemRec.qty or itemRec.count) or 1)),
                         category = type(fact) == "table" and fact.category or nil,
-                        unitPrice = type(fact) == "table" and tonumber(fact.price) or nil,
+                        subcategory = type(fact) == "table" and fact.subcategory or nil,
+                        primary = type(fact) == "table" and fact.primary or nil,
+                        tags = type(fact) == "table" and (fact.expandedTags or fact.tags) or nil,
+                        isPerishable = isFactPerishable(fact),
+                        unitPrice = livePrice,
                     }
                 end
                 itemRec = iter()
@@ -179,6 +246,7 @@ function Catalog.CollectStockRows(traderID)
                         subcategory = s.subcategory,
                         primary = s.primary,
                         tags = type(s.tags) == "table" and s.tags or nil,
+                        isPerishable = tostring(s.subcategory or "") == "Perishable",
                     }
                 end
             end

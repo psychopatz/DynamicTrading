@@ -11,6 +11,8 @@ local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Match = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Match"
 local Buying = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Buying"
 local Commerce = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Commerce"
+local Recommend = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Recommend"
+local ListNav = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_ListNav"
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 local SurfaceLexicon = require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
 local WM = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory"
@@ -25,6 +27,7 @@ StockQA.EvaluateBarterSwap = Commerce.EvaluateBarterSwap
 StockQA.ScanArbitrageIntel = Commerce.ScanArbitrageIntel
 StockQA.EvaluateFinancesAndCapacity = Commerce.EvaluateFinancesAndCapacity
 StockQA.DescribeCrewExpertise = Commerce.DescribeCrewExpertise
+StockQA.RankAlternatives = Recommend.RankAlternatives
 
 local function isRadioMode(ctx)
     if type(ctx) ~= "table" then return false end
@@ -55,9 +58,26 @@ local function selectStockQALine(topic, ctx, tokens, fallback, salt)
     return fallback
 end
 
-local function buildPostAnswerChips(ctx, meta, outOfStockLabel)
+local function writeActiveList(ctx, spec)
+    if type(ctx) == "table" and type(ctx.workingMemory) == "table" and type(WM.SetActiveList) == "function" then
+        WM.SetActiveList(ctx.workingMemory, spec)
+    end
+end
+
+local function buildPostAnswerChips(ctx, meta, outOfStockLabel, remainingCount, listLabel)
     local chips = {}
-    if meta and meta.inStock ~= false then
+    local moreChip = Recommend.BuildMoreChip(remainingCount, listLabel)
+    if moreChip then chips[#chips + 1] = moreChip end
+    if outOfStockLabel and outOfStockLabel ~= "" then
+        local niceLbl = tostring(outOfStockLabel)
+        niceLbl = string.upper(string.sub(niceLbl, 1, 1)) .. string.sub(niceLbl, 2)
+        chips[#chips + 1] = {
+            id = "ctx_ask_source", label = "Ask to Source " .. niceLbl,
+            utterance = "Keep an eye out for " .. tostring(outOfStockLabel),
+            topic = "sourcing_request", variant = "primary",
+        }
+    end
+    if meta and meta.inStock ~= false and meta.matchTier ~= "broad" then
         if isRadioMode(ctx) then
             chips[#chips + 1] = {
                 id = "ctx_hold_head_way", label = "Hold & Head My Way",
@@ -70,19 +90,17 @@ local function buildPostAnswerChips(ctx, meta, outOfStockLabel)
                 utterance = "Let's trade.", topic = "trade", variant = "warning",
             }
         end
-        if (tonumber(meta.unitPrice) or 0) >= 35 then
+        if (tonumber(meta.unitPrice) or 0) >= 35 and #chips < 3 then
             chips[#chips + 1] = {
                 id = "ctx_why_expensive", label = "Why so expensive?",
                 utterance = "Why is " .. tostring(meta.displayName) .. " so expensive?",
                 topic = "price_explain", variant = "quiet",
             }
         end
-    end
-    if outOfStockLabel and outOfStockLabel ~= "" and #chips < 2 then
+    elseif not isRadioMode(ctx) and #chips < 3 then
         chips[#chips + 1] = {
-            id = "ctx_ask_source", label = "Ask to Source",
-            utterance = "Keep an eye out for " .. tostring(outOfStockLabel),
-            topic = "sourcing_request", variant = "primary",
+            id = "ctx_open_trade", label = "Open Trade",
+            utterance = "Let's trade.", topic = "trade", variant = "warning",
         }
     end
     return #chips > 0 and chips or nil
@@ -90,7 +108,7 @@ end
 
 local function answerSingleStockClause(traderID, queryText, context)
     local rec = Context.RecordFor(traderID)
-    local stockRows = Match.CollectStockRows(traderID)
+    local stockRows = Match.CollectStockRows(traderID, context)
     local urgentNeed = Match.DetectUrgentNeed(queryText)
     local cleanQuery, exclText = Match.ExtractExclusion(queryText)
     local comparator = Match.DetectComparator(cleanQuery)
@@ -118,16 +136,16 @@ local function answerSingleStockClause(traderID, queryText, context)
     end
     local exclSlot = exclText and Match.ResolveCommerceSlot(exclWords, exclText) or nil
 
-    local fallbackCat, fallbackCatLabel = nil, nil
+    local sampleEntry, fallbackCat = nil, nil
     if subject and not slot then
-        local _, sampleEntry = Match.LookupCatalogSample(subject, words, gateway)
-        if type(sampleEntry) == "table" and sampleEntry.category then
-            fallbackCat = tostring(sampleEntry.category)
-            fallbackCatLabel = string.lower(fallbackCat)
+        local _, foundEntry = Match.LookupCatalogSample(subject, words, gateway)
+        if type(foundEntry) == "table" then
+            sampleEntry = foundEntry
+            if foundEntry.category then fallbackCat = tostring(foundEntry.category) end
         end
     end
 
-    local exactEntries, catEntries, allEntries, seen = {}, {}, {}, {}
+    local exactEntries, allEntries, seen = {}, {}, {}
     for _, item in ipairs(stockRows) do
         local rawType = tostring(item.fullType or "")
         local shortName = string.gsub(rawType, "^[^%.]+%.", "")
@@ -159,6 +177,10 @@ local function answerSingleStockClause(traderID, queryText, context)
                     side = "buy", fullType = rawType, displayName = humanName, qty = qty,
                     unitPrice = price and math.floor(price + 0.5) or nil,
                     category = fact and fact.category or item.category,
+                    subcategory = fact and fact.subcategory or item.subcategory,
+                    primary = fact and fact.primary or item.primary,
+                    tags = (type(fact) == "table" and (fact.expandedTags or fact.tags)) or item.tags,
+                    isPerishable = item.isPerishable == true or tostring((fact and fact.subcategory) or "") == "Perishable",
                     chip = Match.FormatSpokenChip(humanName, qty, price),
                     inStock = true,
                 }
@@ -170,8 +192,6 @@ local function answerSingleStockClause(traderID, queryText, context)
                         local hay = string.lower(humanName .. " " .. rawType)
                         if string.find(hay, slot.itemHint, 1, true) then
                             exactEntries[#exactEntries + 1] = entry
-                        else
-                            catEntries[#catEntries + 1] = entry
                         end
                     elseif slotHit then
                         exactEntries[#exactEntries + 1] = entry
@@ -184,12 +204,6 @@ local function answerSingleStockClause(traderID, queryText, context)
                         and subject and Match.MatchesSubjectWords(words, rawType, humanName, nil)
                     then
                         exactEntries[#exactEntries + 1] = entry
-                    elseif slot and slot.cat and (slot.tag or slot.anyTag or slot.sub)
-                        and type(fact) == "table" and tostring(fact.category or "") == slot.cat
-                    then
-                        catEntries[#catEntries + 1] = entry
-                    elseif fallbackCat and type(fact) == "table" and tostring(fact.category or "") == fallbackCat then
-                        catEntries[#catEntries + 1] = entry
                     end
                 end
             end
@@ -205,12 +219,21 @@ local function answerSingleStockClause(traderID, queryText, context)
         if #exactEntries > 0 then
             Match.SortByComparator(exactEntries, comparator)
             local firstMeta = exactEntries[1]
-            writeTradeFocus(context, firstMeta, firstMeta.category or (slot and slot.cat))
+            local catName = firstMeta.category or (slot and slot.cat)
+            local lbl = (slot and slot.label) or subject
+            writeTradeFocus(context, firstMeta, catName)
             local limit = comparator and 2 or 4
+            local shownCount = math.min(limit, #exactEntries)
             local shown = {}
-            for i = 1, math.min(limit, #exactEntries) do shown[i] = exactEntries[i].chip end
-            local listStr = table.concat(shown, ", ") .. (#exactEntries > limit and ", plus a few more" or "")
-            local chips = buildPostAnswerChips(context, firstMeta, nil)
+            for i = 1, shownCount do shown[i] = exactEntries[i].chip end
+            local remaining = math.max(0, #exactEntries - shownCount)
+            writeActiveList(context, {
+                kind = slot and "category" or "stock",
+                label = lbl, category = catName, items = exactEntries,
+                shownCount = shownCount, pageSize = 4,
+            })
+            local listStr = table.concat(shown, ", ") .. Recommend.FormatRemainingTail(remaining, slot and lbl or nil)
+            local chips = buildPostAnswerChips(context, firstMeta, nil, remaining, lbl)
             if comparator == "cheapest" then
                 return "Cheapest I've got is " .. listStr .. ".", firstMeta, chips
             elseif comparator == "best" then
@@ -225,24 +248,59 @@ local function answerSingleStockClause(traderID, queryText, context)
             local line = selectStockQALine("in_stock", context, { ["market.items"] = listStr }, "Yeah, I've got " .. listStr .. ".", salt)
             return line, firstMeta, chips
         end
-        if #catEntries > 0 then
-            Match.SortByComparator(catEntries, comparator)
-            local firstCat = catEntries[1]
-            writeTradeFocus(context, firstCat, firstCat.category or fallbackCat or (slot and slot.cat))
-            local shown = {}
-            for i = 1, math.min(3, #catEntries) do shown[i] = catEntries[i].chip end
-            local qLabel = (slot and slot.label) or subject or "that"
-            local line = selectStockQALine("close_match", context, {
-                ["market.query"] = qLabel, ["market.items"] = table.concat(shown, ", "),
-            }, "No " .. qLabel .. " on me right now - closest " .. tostring(fallbackCatLabel or "gear") .. " I've got is " .. table.concat(shown, ", ") .. ".", salt)
-            return line, firstCat, buildPostAnswerChips(context, firstCat, qLabel)
-        end
+
+        -- Tiered ESCI recommendation ranking (Close Substitute vs Broad Category Pitch vs Honest Out-of-Stock)
         local what = (slot and slot.label) or subject or "that"
         local refCat = (slot and slot.cat) or fallbackCat
         local refTag = slot and slot.tag or nil
-        writeTradeFocus(context, { displayName = what, category = refCat, inStock = false }, refCat)
         local referral = Buying.BuildRealReferral(refCat, refTag, rec and rec.sp or nil)
-        local chips = buildPostAnswerChips(context, nil, what)
+        local ranked = Recommend.RankAlternatives({
+            category = refCat,
+            subcategory = sampleEntry and sampleEntry.subcategory or nil,
+            primary = sampleEntry and sampleEntry.primary or nil,
+            sampleFact = sampleEntry,
+            words = words,
+            slot = slot,
+        }, allEntries)
+
+        if ranked.tier == "close" or ranked.tier == "broad" then
+            local recList = ranked.entries
+            if comparator then Match.SortByComparator(recList, comparator) end
+            local shownCount = math.min(3, #recList)
+            local shown = {}
+            for i = 1, shownCount do shown[i] = recList[i].chip end
+            local remaining = math.max(0, #recList - shownCount)
+            local groupLabel = ranked.groupLabel or "supplies"
+            local listStr = table.concat(shown, ", ") .. Recommend.FormatRemainingTail(remaining, nil)
+            local firstRec = recList[1]
+            local recMeta = {
+                side = "buy", fullType = firstRec.fullType, displayName = firstRec.displayName,
+                qty = firstRec.qty, unitPrice = firstRec.unitPrice, category = firstRec.category,
+                inStock = true, isRecommendation = true, matchTier = ranked.tier, requestedQuery = what,
+            }
+            if ranked.tier == "close" then
+                writeTradeFocus(context, recMeta, firstRec.category or refCat)
+            else
+                -- Keep sourcing/hold focus on what the player actually asked for ("apple"), not an unrelated meat pie!
+                writeTradeFocus(context, { displayName = what, category = refCat, inStock = false }, refCat)
+            end
+            writeActiveList(context, {
+                kind = "recommend", label = groupLabel, category = refCat,
+                requestedQuery = what, referral = referral,
+                items = recList, shownCount = shownCount, pageSize = 4,
+            })
+            local topic = (ranked.tier == "close") and "close_match" or "broad_pitch"
+            local fallbackLine = (ranked.tier == "close")
+                and ("No " .. what .. " on me right now - closest " .. groupLabel .. " I've got is " .. listStr .. ".")
+                or ("No " .. what .. " on me right now. If you're just looking for other " .. groupLabel .. ", I've got " .. listStr .. ".")
+            local line = selectStockQALine(topic, context, {
+                ["market.query"] = what, ["market.group"] = groupLabel, ["market.items"] = listStr,
+            }, fallbackLine, salt)
+            return line, recMeta, buildPostAnswerChips(context, recMeta, what, remaining, groupLabel)
+        end
+
+        writeTradeFocus(context, { displayName = what, category = refCat, inStock = false }, refCat)
+        local chips = buildPostAnswerChips(context, nil, what, 0, nil)
         if urgentNeed then
             return "Wish I could help, but I'm fresh out of " .. what .. " right now - " .. referral, nil, chips
         end
@@ -253,12 +311,22 @@ local function answerSingleStockClause(traderID, queryText, context)
     end
 
     Match.SortByComparator(allEntries, comparator)
+    local shownCount = math.min(4, #allEntries)
     local shown = {}
-    for i = 1, math.min(4, #allEntries) do shown[i] = allEntries[i].chip end
-    local listStr = table.concat(shown, ", ") .. (#allEntries > 4 and ", plus a few other things" or "")
+    for i = 1, shownCount do shown[i] = allEntries[i].chip end
+    local remaining = math.max(0, #allEntries - shownCount)
+    writeActiveList(context, {
+        kind = "stock", label = "items", items = allEntries,
+        shownCount = shownCount, pageSize = 4,
+    })
+    local listStr = table.concat(shown, ", ") .. Recommend.FormatRemainingTail(remaining, nil)
     writeTradeFocus(context, allEntries[1], allEntries[1] and allEntries[1].category or nil)
     local line = selectStockQALine("browse", context, { ["market.items"] = listStr }, "Right now I'm hauling " .. listStr .. ".", salt)
-    return line, allEntries[1], buildPostAnswerChips(context, allEntries[1], nil)
+    return line, allEntries[1], buildPostAnswerChips(context, allEntries[1], nil, remaining, nil)
+end
+
+function StockQA.ContinueActiveList(traderID, rawText, context, ir)
+    return ListNav.ContinueActiveList(traderID, rawText, context, ir, StockQA.AnswerStockQuery)
 end
 
 function StockQA.AnswerStockQuery(traderID, queryText, context)
@@ -276,83 +344,6 @@ function StockQA.AnswerStockQuery(traderID, queryText, context)
     return table.concat(parts, " "), firstMeta, firstChips
 end
 
--- Plug live trader stock into Core's reusable NLU Autocomplete provider
-do
-    local ac = PsychopatzCore and PsychopatzCore.ConvoEngine
-        and PsychopatzCore.ConvoEngine.NLU
-        and PsychopatzCore.ConvoEngine.NLU.Autocomplete or nil
-    if ac and type(ac.RegisterNpcInventoryProvider) == "function" then
-        ac.RegisterNpcInventoryProvider("dtcommon.trader_stock", function(options)
-            local ctx = type(options) == "table" and options.context or nil
-            local traderID = (type(ctx) == "table" and (ctx.traderID or ctx.targetID))
-                or (type(options) == "table" and options.traderID) or nil
-            if not traderID or tostring(traderID) == "" then return nil end
-            local rows = Match.CollectStockRows(tostring(traderID))
-            if type(rows) ~= "table" or #rows == 0 then return nil end
-            local out = {}
-            for i = 1, #rows do
-                local r = rows[i]
-                local name = r and r.name
-                if name and tostring(name) ~= "" then
-                    out[#out + 1] = {
-                        label = tostring(name),
-                        fullType = r.fullType,
-                        iconFullType = r.fullType,
-                        category = r.category,
-                        qty = r.qty,
-                        unitPrice = r.unitPrice,
-                    }
-                end
-            end
-            return out
-        end)
-    end
-end
-
--- Plug trader proactive commerce hooks (CaravanWealth + WantedOrders) into Core MixedInitiative
-do
-    local MI = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.MixedInitiative or nil
-    if MI and type(MI.RegisterProvider) == "function" then
-        MI.RegisterProvider("dt.commerce_proactive", {
-            owner = "DynamicTrading",
-            priority = 62,
-            evaluate = function(wm, _, ctx)
-                if type(ctx) ~= "table" or ctx.isTrader ~= true or not ctx.traderID then return nil end
-                if wm.lastProactiveCommerceTag then return nil end
-                local rec = Context.RecordFor(ctx.traderID)
-                local wealthMod = rawget(DTCommon, "CaravanWealth")
-                if rec and wealthMod and type(wealthMod.CarryBreakdown) == "function" then
-                    local carry = wealthMod.CarryBreakdown(rec)
-                    if carry and #(carry.wornBags or {}) == 0 then
-                        wm.lastProactiveCommerceTag = "needs_bag"
-                        return {
-                            question = "By the way - if you've got a spare backpack or duffel, I'll pay strong for it to haul more stock.",
-                            qud = { kind = "YES_NO", topic = "buying_policy", ttlTurns = 2 },
-                        }
-                    elseif carry and carry.coldStorage ~= true then
-                        wm.lastProactiveCommerceTag = "needs_cooler"
-                        return {
-                            question = "Side note - if you ever run across a cooler, bring it my way so I can haul fresh food.",
-                            qud = { kind = "YES_NO", topic = "buying_policy", ttlTurns = 2 },
-                        }
-                    end
-                end
-                local sid = ctx.settlementID or (rec and rec.ca and (rec.ca.currentSettlementID or rec.ca.homeSettlementID))
-                local wanted = sid and rawget(DTCommon, "WantedOrders") or nil
-                if wanted and type(wanted.GenerateForSettlement) == "function" and type(wanted.FormatSummary) == "function" then
-                    local wText = wanted.FormatSummary(wanted.GenerateForSettlement(sid, { limit = 1 }))
-                    if type(wText) == "string" and wText ~= "" then
-                        wm.lastProactiveCommerceTag = "wanted"
-                        return {
-                            question = "Heads up - folks here are paying extra for " .. wText .. " if you've got any to offload.",
-                            qud = { kind = "YES_NO", topic = "buying_policy", ttlTurns = 2 },
-                        }
-                    end
-                end
-                return nil
-            end,
-        })
-    end
-end
+require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Hooks"
 
 return StockQA

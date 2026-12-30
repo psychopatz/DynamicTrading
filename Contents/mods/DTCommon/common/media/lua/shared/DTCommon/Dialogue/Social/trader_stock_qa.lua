@@ -65,11 +65,107 @@ Dialogue.Define({
                 },
             },
             {
-                id = "dt_sqa_close_match",
-                when = { topic = "close_match", requiresTokens = { "market.query", "market.items" } },
+                id = "dt_sqa_close_match_pos",
+                when = { topic = "close_match", feelingFamily = "positive", requiresTokens = { "market.query", "market.group", "market.items" } },
                 lines = {
-                    "{lex.trade.out_of_stock_close} {market.items}.",
-                    "No {market.query} in my pack right now - closest match is {market.items}.",
+                    "Fresh out of {market.query} right now, though closest {market.group} I've got is {market.items} if that'll work.",
+                    "No {market.query} left in this haul - nearest {market.group} I'm packing is {market.items}.",
+                },
+            },
+            {
+                id = "dt_sqa_close_match_neg",
+                when = { topic = "close_match", feelingFamily = "aversive", requiresTokens = { "market.query", "market.group", "market.items" } },
+                lines = {
+                    "Out of {market.query}. Closest {market.group} I've got is {market.items}.",
+                    "No {market.query} on me - nearest {market.group} in the pack is {market.items}.",
+                },
+            },
+            {
+                id = "dt_sqa_close_match",
+                when = { topic = "close_match", requiresTokens = { "market.query", "market.group", "market.items" } },
+                lines = {
+                    "No {market.query} on me right now - closest {market.group} I've got is {market.items}.",
+                    "Fresh out of {market.query} - nearest {market.group} in my pack is {market.items}.",
+                },
+            },
+            {
+                id = "dt_sqa_broad_pitch_kin",
+                when = { topic = "broad_pitch", bondClass = { "family", "lover", "friend" }, isEstranged = false, requiresTokens = { "market.query", "market.group", "market.items" } },
+                lines = {
+                    "Fresh out of {market.query} on this run, friend - {lex.trade.out_of_stock_broad_pitch} {market.group}, I've got {market.items}.",
+                    "No {market.query} left for you today - if you just want other {market.group}, I'm hauling {market.items}.",
+                },
+            },
+            {
+                id = "dt_sqa_broad_pitch_pos",
+                when = { topic = "broad_pitch", feelingFamily = "positive", requiresTokens = { "market.query", "market.group", "market.items" } },
+                lines = {
+                    "No {market.query} in this haul - {lex.trade.out_of_stock_broad_pitch} {market.group}, I've got {market.items}.",
+                    "Fresh out of {market.query} today, though if other {market.group} will do, I've got {market.items}.",
+                },
+            },
+            {
+                id = "dt_sqa_broad_pitch_neg",
+                when = { topic = "broad_pitch", feelingFamily = "aversive", requiresTokens = { "market.query", "market.group", "market.items" } },
+                lines = {
+                    "No {market.query} on me. {lex.trade.out_of_stock_broad_pitch} {market.group}, I've got {market.items}.",
+                    "Out of {market.query}. Got {market.items} if you just need other {market.group}.",
+                },
+            },
+            {
+                id = "dt_sqa_broad_pitch_default",
+                when = { topic = "broad_pitch", requiresTokens = { "market.query", "market.group", "market.items" } },
+                lines = {
+                    "No {market.query} on me right now - {lex.trade.out_of_stock_broad_pitch} {market.group}, I've got {market.items}.",
+                    "Fresh out of {market.query} today. If you're after other {market.group}, I'm hauling {market.items}.",
+                },
+            },
+            {
+                id = "dt_sqa_list_more_pos",
+                when = { topic = "list_more", feelingFamily = "positive", requiresTokens = { "market.items" } },
+                lines = {
+                    "{lex.trade.list_more} {market.items} - plenty more where that came from.",
+                    "Still got solid stock left - {market.items}.",
+                },
+            },
+            {
+                id = "dt_sqa_list_more_neg",
+                when = { topic = "list_more", feelingFamily = "aversive", requiresTokens = { "market.items" } },
+                lines = {
+                    "{lex.trade.list_more} {market.items}. Pick quick.",
+                    "Next batch: {market.items}.",
+                },
+            },
+            {
+                id = "dt_sqa_list_more_default",
+                when = { topic = "list_more", requiresTokens = { "market.items" } },
+                lines = {
+                    "{lex.trade.list_more} {market.items}.",
+                    "Further down the pack I've got {market.items}.",
+                },
+            },
+            {
+                id = "dt_sqa_list_end_default",
+                when = { topic = "list_end", requiresTokens = { "market.items" } },
+                lines = {
+                    "{lex.trade.list_end} {market.items}.",
+                    "Last of what I'm hauling: {market.items}.",
+                },
+            },
+            {
+                id = "dt_sqa_list_exhausted",
+                when = { topic = "list_exhausted" },
+                lines = {
+                    "{lex.trade.list_exhausted}",
+                    "That's everything in the pack right now - nothing else tucked away.",
+                },
+            },
+            {
+                id = "dt_sqa_recommend_decline",
+                when = { topic = "recommend_decline", requiresTokens = { "market.query", "market.referral" } },
+                lines = {
+                    "{lex.trade.recommend_decline} {market.referral} Want me to keep an eye out for {market.query} on my next run?",
+                    "Fair enough - sticking strictly to {market.query}. {market.referral}",
                 },
             },
             {

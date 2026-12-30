@@ -389,6 +389,79 @@ T.suite("conversation_radio_ui.trader_commerce_convo_and_mp_loop", function()
         PsychopatzCore.Actors.DefaultRegistry = savedReg
         PsychopatzCore.Actors = savedActors
     end)
+
+    T.test("tiered_recommendations_exact_pricing_and_list_pagination", function()
+        setupPaths()
+        local StockQA = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA"
+        local Recommend = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Recommend"
+        local WM = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory"
+
+        -- 1. ESCI 4-tier recommendation ranking: Apple vs (Orange close) vs (Pie/TurkeyFillet/JuiceLemon broad, Violets filtered!)
+        local appleFact = {
+            category = "Food", subcategory = "Perishable", primary = "FoodPerishableFruits",
+            expandedTags = { "FoodPerishableFruits", "FoodPerishable", "FoodFruits", "Food", "Trade.Perishable" },
+        }
+        local closeEntries = {
+            { fullType = "Base.Pie", displayName = "Pie", qty = 5, unitPrice = 17, category = "Food", subcategory = "Perishable", primary = "FoodPerishableMeat", tags = { "FoodPerishableMeat", "FoodMeat", "Food" } },
+            { fullType = "Base.Orange", displayName = "Orange", qty = 3, unitPrice = 13, category = "Food", subcategory = "Perishable", primary = "FoodPerishableFruits", tags = { "FoodPerishableFruits", "FoodFruits", "Food" } },
+            { fullType = "Base.Violets", displayName = "Violets", qty = 8, unitPrice = 7, category = "Food", subcategory = "Preserved", primary = "FoodPreservedPickled", tags = { "FoodPreservedPickled", "Food" } },
+        }
+        local closeRes = Recommend.RankAlternatives({ category = "Food", subcategory = "Perishable", primary = "FoodPerishableFruits", sampleFact = appleFact, words = { "apple" } }, closeEntries)
+        T.equal(closeRes.tier, "close", "same-primary Orange ranks as close substitute for Apple")
+        T.equal(closeRes.groupLabel, "fruit", "close substitute uses friendly 'fruit' label (never 'gear')")
+        T.equal(closeRes.entries[1].fullType, "Base.Orange", "Orange ranked #1 close substitute")
+
+        local broadEntries = {
+            { fullType = "Base.Violets", displayName = "Violets", qty = 8, unitPrice = 7, category = "Food", subcategory = "Preserved", primary = "FoodPreservedPickled", tags = { "FoodPreservedPickled", "Food" } },
+            { fullType = "Base.Pie", displayName = "Pie", qty = 5, unitPrice = 17, category = "Food", subcategory = "Perishable", primary = "FoodPerishableMeat", tags = { "FoodPerishableMeat", "FoodMeat", "Food" } },
+            { fullType = "Base.TurkeyFillet", displayName = "Turkey Fillet", qty = 2, unitPrice = 14, category = "Food", subcategory = "Perishable", primary = "FoodPerishableMeat", tags = { "FoodPerishableMeat", "FoodMeat", "Food" } },
+            { fullType = "Base.JuiceLemon", displayName = "Juice Lemon", qty = 3, unitPrice = 23, category = "Liquid", subcategory = "Juice", primary = "LiquidJuice", tags = { "LiquidJuice", "Liquid" } },
+        }
+        local broadRes = Recommend.RankAlternatives({ category = "Food", subcategory = "Perishable", primary = "FoodPerishableFruits", sampleFact = appleFact, words = { "apple" } }, broadEntries)
+        T.equal(broadRes.tier, "broad", "no fruit in stock -> broad category recommendation")
+        T.equal(broadRes.groupLabel, "food", "broad recommendation uses 'food' label")
+        T.equal(#broadRes.entries, 3, "Violets forage/pickled noise excluded from Apple broad recommendation")
+        T.equal(broadRes.entries[1].fullType, "Base.Pie", "Perishable food ranked #1")
+
+        -- 2. End-to-end StockQA pagination + broad pitch + recommendation decline using cached MP stock summary
+        local prevClient = DTCommon.Client
+        DTCommon.Client = DTCommon.Client or {}
+        local prevSums = DTCommon.Client.StockSummaries
+        DTCommon.Client.StockSummaries = {
+            tr_pg_1 = {
+                items = {
+                    { fullType = "Base.Pie", name = "Pie", qty = 5, unitPrice = 17, category = "Food", subcategory = "Perishable", primary = "FoodPerishableMeat", tags = { "FoodPerishableMeat", "Food" } },
+                    { fullType = "Base.TurkeyFillet", name = "Turkey Fillet", qty = 2, unitPrice = 14, category = "Food", subcategory = "Perishable", primary = "FoodPerishableMeat", tags = { "FoodPerishableMeat", "Food" } },
+                    { fullType = "Base.Hammer", name = "Hammer", qty = 1, unitPrice = 22, category = "Tool", subcategory = "Carpentry", primary = "ToolCarpentry", tags = { "ToolCarpentry", "Tool" } },
+                    { fullType = "Base.Saw", name = "Saw", qty = 1, unitPrice = 28, category = "Tool", subcategory = "Carpentry", primary = "ToolCarpentry", tags = { "ToolCarpentry", "Tool" } },
+                    { fullType = "Base.Bandage", name = "Bandage", qty = 4, unitPrice = 9, category = "Medical", subcategory = "FirstAid", primary = "MedicalBandage", tags = { "MedicalBandage", "Medical" } },
+                    { fullType = "Base.Antibiotics", name = "Antibiotics", qty = 2, unitPrice = 34, category = "Medical", subcategory = "Medicine", primary = "MedicalMedicine", tags = { "MedicalMedicine", "Medical" } },
+                },
+            },
+        }
+        local wm = WM.New()
+        local ctx = { isTrader = true, traderID = "tr_pg_1", conversationMode = "in_person", workingMemory = wm }
+        local txt1, meta1, chips1 = StockQA.AnswerStockQuery("tr_pg_1", "what do you got?", ctx)
+        T.truthy(string.find(txt1, "and 2 more", 1, true), "browse lists exact remaining count ('and 2 more'): " .. tostring(txt1))
+        T.truthy(chips1 and chips1[1] and chips1[1].id == "ctx_list_more", "surfaces 'What else? (2 more)' chip")
+        T.equal(meta1 and meta1.unitPrice, 17, "live summary price preserved ($17)")
+
+        local page2 = StockQA.ContinueActiveList("tr_pg_1", "what more?", ctx, { topic = "stock_more" })
+        T.equal(page2.branch, "STOCK_LIST_END", "page 2 reaches final page cleanly")
+        T.truthy(string.find(page2.text, "Bandage", 1, true) and string.find(page2.text, "Antibiotics", 1, true), "page 2 lists remaining items")
+
+        local page3 = StockQA.ContinueActiveList("tr_pg_1", "what else?", ctx, { topic = "stock_more" })
+        T.equal(page3.branch, "STOCK_LIST_EXHAUSTED", "asking again cleanly exhausts without repeating")
+
+        -- 3. In-list refinement ("anything cheaper?") sorts cheapest first
+        StockQA.AnswerStockQuery("tr_pg_1", "what do you got?", ctx)
+        local cheapRes = StockQA.ContinueActiveList("tr_pg_1", "anything cheaper?", ctx, { topic = "stock_more", listRefine = "cheapest" })
+        T.truthy(string.find(cheapRes.text, "Cheapest in this batch", 1, true), "cheapest refinement uses tailored lead-in")
+        T.equal(cheapRes.itemMeta and cheapRes.itemMeta.fullType, "Base.Bandage", "cheapest refinement puts Bandage ($9) first")
+
+        DTCommon.Client.StockSummaries = prevSums
+        DTCommon.Client = prevClient
+    end)
 end)
 
 T.finish()

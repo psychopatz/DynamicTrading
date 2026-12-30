@@ -451,6 +451,24 @@
         "any sales going on",
         "what deals are you running"
       ]
+    },
+    {
+      "id": "dt_stock_more",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "topic": "stock_more",
+      "examples": [
+        "what else do you have",
+        "what else you got",
+        "what else are you selling",
+        "what else are you carrying",
+        "show me the rest",
+        "list the rest",
+        "what are the other ones",
+        "what else is in your pack",
+        "got anything else for sale",
+        "show other options"
+      ]
     }
   ]
 }

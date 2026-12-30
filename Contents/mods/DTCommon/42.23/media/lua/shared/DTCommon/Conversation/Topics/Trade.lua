@@ -364,6 +364,43 @@ return function(TopicRegistry)
     })
 
     TopicRegistry.Register({
+        id = "dt.stock_more",
+        owner = OWNER,
+        intent = "QUESTION",
+        topic = "stock_more",
+        factClass = "stock_more",
+        branch = "STOCK_LIST_MORE",
+        priority = P.DOMAIN + 6,
+        keywords = { "more", "else", "rest", "other", "next" },
+        utterances = {
+            "What else do you have?",
+            "What else you got?",
+            "What else are you selling?",
+            "Show me the rest",
+            "List the rest",
+            "What are the other ones?",
+            "What else is in your pack?",
+            "Got anything else?",
+            "What more?",
+            "What else?",
+        },
+        roles = { "merchant", "trader", "merchant_trader" },
+        onBlocked = "dt.guard_referral",
+        handler = function(ctx, ir)
+            local qa = stockQA()
+            if qa and type(qa.ContinueActiveList) == "function" then
+                return qa.ContinueActiveList(ctx.traderID, ir and ir.rawText, ctx, ir)
+            end
+            local Topics = DTCommon and DTCommon.TraderConvoTopics
+            if Topics and type(Topics.SummarizeTraderStock) == "function" then
+                local text, meta, chips = Topics.SummarizeTraderStock(ctx.traderID, nil, ctx)
+                return { text = text, branch = "STOCK_QUERY_RECEIVED", itemMeta = meta, chips = chips }
+            end
+            return "Open trade and I'll show you the rest of my pack."
+        end,
+    })
+
+    TopicRegistry.Register({
         id = "dt.buying_policy",
         owner = OWNER,
         intent = "QUESTION",

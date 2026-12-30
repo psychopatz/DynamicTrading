@@ -67,6 +67,10 @@ function Policy.ResponseFor(traderID, ir, context)
                 speechAct = (pre.topic == "radio_hold" or pre.topic == "sourcing_request") and "REQUEST" or "QUESTION",
                 topic = pre.topic,
                 confidence = 0.90,
+                listRefine = pre.refine,
+                declineRecommend = pre.declineRecommend == true,
+                pickedItem = pre.pickedItem,
+                listKind = pre.listKind,
             }
         end
     end

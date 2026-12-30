@@ -94,6 +94,15 @@ function M.HandleQueryStockSummary(player, args)
     local store = storage and type(storage.LoadInventory) == "function" and storage.LoadInventory(record) or nil
     local gw = rawget(DTCommon, "MarketSenseGateway")
     local stockMod = rawget(DTCommon, "TraderStock")
+    local pricingMod = rawget(DTCommon, "MarketPricing")
+    local pCtx = nil
+    if pricingMod and type(pricingMod.BuildContext) == "function" then
+        local okP, built = pcall(pricingMod.BuildContext, record, player)
+        if okP and type(built) == "table" then pCtx = built end
+    end
+    pCtx = pCtx or {}
+    pCtx.traderRecord = record
+    pCtx.traderStore = store
     local invMod = PsychopatzCore and PsychopatzCore.Inventory or nil
     local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
     local rvActorID = (record.ca and record.ca.actorID) or traderID
@@ -120,9 +129,15 @@ function M.HandleQueryStockSummary(player, args)
                         or (gw and type(gw.GetPrice) == "function" and tonumber(gw.GetPrice(ft)))
                         or 10
                     if stockMod and type(stockMod.Quote) == "function" then
-                        local okQ, q = pcall(stockMod.Quote, ft, DTCommon.OP_BUY or "BUY", nil, { traderRecord = record })
+                        local okQ, q = pcall(stockMod.Quote, ft, DTCommon.OP_BUY or "BUY", nil, pCtx)
                         if okQ and type(q) == "table" and q.ok and tonumber(q.unitPrice) then
                             price = tonumber(q.unitPrice)
+                            if type(stockMod.ComputeRecordFactor) == "function" then
+                                local okF, rf = pcall(stockMod.ComputeRecordFactor, itemRec)
+                                if okF and tonumber(rf) and tonumber(rf) ~= 1.0 then
+                                    price = math.max(1, math.floor((price * tonumber(rf)) + 0.5))
+                                end
+                            end
                         end
                     end
                     local compactTags = nil

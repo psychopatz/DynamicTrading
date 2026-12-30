@@ -281,17 +281,22 @@ local function buildLiveChoices(traderID, rec, session)
     end
 
     -- 1. Live in-person Quick-Buy chip for the active WorkingMemory item focus
+    --    (Suppresses hijack on broad out-of-stock recommendations; clearly labels close substitutes "instead".)
     if ctx.channel == "in_person" and ctx.role ~= "guard" and not ctx.isTradeLockedOut
         and session.activeHub == nil
         and type(session.lastDiscussedItem) == "table" and session.lastDiscussedItem.fullType
         and session.lastDiscussedItem.inStock ~= false
+        and session.lastDiscussedItem.matchTier ~= "broad"
     then
         local ld = session.lastDiscussedItem
-        local priceStr = ld.unitPrice and (" (~$" .. tostring(ld.unitPrice) .. ")") or ""
+        local priceStr = ld.unitPrice and (" ($" .. tostring(ld.unitPrice) .. ")") or ""
         if ld.side == "buy" then
+            local buyLabel = (ld.isRecommendation == true)
+                and ("Try " .. tostring(ld.displayName) .. " instead" .. priceStr)
+                or ("I'll take one " .. tostring(ld.displayName) .. priceStr)
             push({
                 id = "quick_buy_discussed",
-                label = "I'll take one " .. tostring(ld.displayName) .. priceStr,
+                label = buyLabel,
                 utterance = "I'll take one " .. tostring(ld.displayName) .. ".",
                 executesQuickTrade = true,
             })
@@ -767,22 +772,27 @@ function M.Say(traderID, rawText)
         session.dynamicChips = dec.chips
     end
     local wmFocus = session.workingMemory and session.workingMemory.activeItemFocus or nil
-    if type(wmFocus) == "table" and wmFocus.fullType then
+    if type(wmFocus) == "table" and wmFocus.fullType and wmFocus.inStock ~= false then
         session.lastDiscussedItem = {
             side = wmFocus.side or "buy",
             fullType = wmFocus.fullType,
             displayName = wmFocus.displayName or wmFocus.fullType,
             qty = wmFocus.qty or 1,
             unitPrice = wmFocus.unitPrice,
-            inStock = wmFocus.inStock ~= false,
+            inStock = true,
+            isRecommendation = wmFocus.isRecommendation == true,
+            matchTier = wmFocus.matchTier,
         }
         traceOut[#traceOut + 1] = {
             kind = "WM",
             label = "WorkingMemory.activeItemFocus",
             detail = tostring(wmFocus.displayName or wmFocus.fullType)
-                .. " (qty=" .. tostring(wmFocus.qty or "?") .. ", inStock=" .. tostring(wmFocus.inStock ~= false) .. ")",
+                .. " (qty=" .. tostring(wmFocus.qty or "?") .. ", inStock=true"
+                .. (wmFocus.isRecommendation and (", rec=" .. tostring(wmFocus.matchTier or "close")) or "") .. ")",
             ms = 0,
         }
+    elseif type(wmFocus) == "table" and wmFocus.inStock == false then
+        session.lastDiscussedItem = nil
     end
 
     -- Real MixedInitiative channel-aware follow-up (identical to live game!)

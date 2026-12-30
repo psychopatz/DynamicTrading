@@ -43,17 +43,15 @@ local function writeFocus(ctx, meta, cat)
 end
 
 local function resolvePricingContext(rec, ctx)
+    if type(Match.ResolvePricingContext) == "function" then
+        local built = Match.ResolvePricingContext(rec, ctx)
+        if type(built) == "table" then return built end
+    end
     local sid = (type(ctx) == "table" and ctx.settlementID)
         or (rec and rec.ca and (rec.ca.currentSettlementID or rec.ca.homeSettlementID or rec.ca.lastSettlementID))
     local mSvc = rawget(DTCommon, "SettlementMarket")
     local market = sid and mSvc and type(mSvc.Get) == "function" and mSvc.Get(sid) or nil
-    local pCtx = { settlementID = sid, categories = market and market.categories or nil, traderRecord = rec }
-    local evSvc = rawget(DTCommon, "MarketEvents")
-    if sid and evSvc and type(evSvc.GetModifiers) == "function" then
-        local ok, mods = pcall(evSvc.GetModifiers, sid)
-        if ok and type(mods) == "table" then pCtx.eventModifiers = mods end
-    end
-    return pCtx
+    return { settlementID = sid, categories = market and market.categories or nil, traderRecord = rec }
 end
 
 function Commerce.QuoteItemOrFluid(traderID, rawText, context)
@@ -96,7 +94,7 @@ function Commerce.QuoteItemOrFluid(traderID, rawText, context)
         end
     end
 
-    local rows = Match.CollectStockRows(traderID)
+    local rows = Match.CollectStockRows(traderID, context)
     local gateway = Match.MarketSenseGateway()
     local targetRow = nil
     local explicitQuery = (slot ~= nil) or (#words > 0)

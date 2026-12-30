@@ -19,6 +19,7 @@ Match.PluralizeSimple = Catalog.PluralizeSimple
 Match.FormatSpokenChip = Catalog.FormatSpokenChip
 Match.CollectStockRows = Catalog.CollectStockRows
 Match.SortByComparator = Catalog.SortByComparator
+Match.ResolvePricingContext = Catalog.ResolvePricingContext
 
 local _slotsMod = nil
 function Match.GetSlots()
