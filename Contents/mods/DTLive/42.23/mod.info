@@ -1,6 +1,6 @@
 name=Dynamic Trading Live
 id=DTLive
-description=Project Hoomans physical trader and caravan integration.
+description=Project Hoomans live physical trader, settlement exchange, and caravan integration for Dynamic Trading.
 author=Psychopatz
 category=features
 version=0.1.0
