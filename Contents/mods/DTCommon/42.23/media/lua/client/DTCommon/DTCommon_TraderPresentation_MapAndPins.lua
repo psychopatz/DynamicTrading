@@ -2,6 +2,7 @@
 -- Responsibility: World map actor decorator, live/abstract position & portrait metadata provider, and rendezvous pin reconciliation.
 -- Public API: Attach(Presentation, helpers) attaches ReconcileActiveRendezvousPins and registers ActorMap & MapTracking hooks.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Module = {}
 
 local function traderStatusLabel(record)
@@ -53,8 +54,8 @@ local function getPHPortraitSpec()
     if not phPortraitResolved then
         phPortraitResolved = true
         if PH ~= nil then
-            local okPH, loaded = pcall(require, "PH/UI/PH_ClientPortraitSpec")
-            if okPH and type(loaded) == "table" and type(loaded.Build) == "function" then
+            local loaded = PC_Util.optionalRequire("PH/UI/PH_ClientPortraitSpec")
+            if type(loaded) == "table" and type(loaded.Build) == "function" then
                 phPortraitMod = loaded
             end
         end
@@ -202,8 +203,8 @@ function Module.Attach(Presentation, helpers)
         return nil, nil, nil, "unknown", npcID
     end
 
-    local trackingOK, MapTracking = pcall(require, "PsychopatzCore/World/PC_MapTracking")
-    if trackingOK and type(MapTracking) == "table"
+    local MapTracking = PC_Util.optionalRequire("PsychopatzCore/World/PC_MapTracking")
+    if type(MapTracking) == "table"
         and type(MapTracking.RegisterMetadataProvider) == "function"
     then
         MapTracking.RegisterMetadataProvider("DynamicTrading:Trader", {
@@ -246,7 +247,7 @@ function Module.Attach(Presentation, helpers)
     -- Self-healing client pin sync: ensures any active rendezvous trader (en route
     -- or waiting) is always pinned on Core MapTracking across restarts/reloads.
     function Presentation.ReconcileActiveRendezvousPins()
-        if not (trackingOK and type(MapTracking) == "table" and type(MapTracking.Pin) == "function") then
+        if not (type(MapTracking) == "table" and type(MapTracking.Pin) == "function") then
             return 0
         end
         local service = DTCommon and DTCommon.TraderService or nil

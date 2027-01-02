@@ -5,6 +5,7 @@
 -- Core SocialInquiry primitive.
 -- Kahlua2-safe Lua 5.1.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.SocialInquiryAdapter = DTCommon.SocialInquiryAdapter or {}
 
@@ -13,8 +14,8 @@ local Adapter = DTCommon.SocialInquiryAdapter
 local function getSocialInquiry()
     local mod = PsychopatzCore and PsychopatzCore.SocialInquiry or nil
     if type(mod) == "table" then return mod end
-    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_SocialInquiry")
-    return (ok and type(loaded) == "table") and loaded or nil
+    local loaded = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_SocialInquiry")
+    return (type(loaded) == "table") and loaded or nil
 end
 
 local function extractID(actor)

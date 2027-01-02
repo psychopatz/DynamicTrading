@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 if DTAbstract and DTAbstract.Enabled == false then return end
 -- Nearby notification/hysteresis for canonical SurvivorWorld trader actors.
@@ -47,8 +48,8 @@ end
 local function coreDistance()
     local d = PsychopatzCore and PsychopatzCore.Distance or nil
     if d and type(d.GetCached) == "function" then return d end
-    local ok, loaded = pcall(require, "PsychopatzCore/Spatial/PC_Distance")
-    if ok and type(loaded) == "table" then return loaded end
+    local loaded = PC_Util.optionalRequire("PsychopatzCore/Spatial/PC_Distance")
+    if type(loaded) == "table" then return loaded end
     return nil
 end
 

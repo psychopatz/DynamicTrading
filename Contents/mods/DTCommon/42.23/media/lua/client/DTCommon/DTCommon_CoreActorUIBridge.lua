@@ -5,6 +5,7 @@
 -- stay inside the debug Relationship / Monitor windows.
 -- Kahlua2-safe Lua 5.1, zero bare table.sort.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.CoreActorUIBridge = DTCommon.CoreActorUIBridge or {}
 
@@ -120,11 +121,11 @@ local function traderPlayerInfoRows(rec)
 end
 
 local function normalizeTraits(raw, seed)
-    pcall(require, "DTCommon/DTCommon_TradeTraits")
+    require "DTCommon/DTCommon_TradeTraits"
     local coreTraits = PsychopatzCore and PsychopatzCore.ActorTraits or nil
     if not coreTraits then
-        local okT, loadedT = pcall(require, "PsychopatzCore/Actors/PC_ActorTraits")
-        if okT and type(loadedT) == "table" then coreTraits = loadedT end
+        local loadedT = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_ActorTraits")
+        if type(loadedT) == "table" then coreTraits = loadedT end
     end
     if type(raw) ~= "table" and coreTraits and type(coreTraits.Generate) == "function" and seed and seed ~= "" then
         -- Deterministically unfold traits for older saved abstract traders.
@@ -159,8 +160,8 @@ end
 local function buildMarketGossipSections(rec)
     local dtGossip = DTCommon and DTCommon.Gossip or nil
     if not dtGossip then
-        local okG, loadedG = pcall(require, "DTCommon/DTCommon_GossipDefinitions")
-        if okG and type(loadedG) == "table" then dtGossip = loadedG end
+        local loadedG = require "DTCommon/DTCommon_GossipDefinitions"
+        if type(loadedG) == "table" then dtGossip = loadedG end
     end
     if not dtGossip or type(dtGossip.GetRecentMarketRumors) ~= "function" then return nil end
     local ca = type(rec) == "table" and type(rec.ca) == "table" and rec.ca or {}
@@ -186,8 +187,8 @@ end
 function Bridge.OpenCharacter(actorID, seedContext)
     local cw = PsychopatzCore and PsychopatzCore.CharacterWindow or nil
     if not cw then
-        local ok, loaded = pcall(require, "PsychopatzCore/UI/CharacterWindow/PC_CharacterWindow")
-        if ok then cw = loaded end
+        local loaded = PC_Util.optionalRequire("PsychopatzCore/UI/CharacterWindow/PC_CharacterWindow")
+        if loaded then cw = loaded end
     end
     if cw and type(cw.Open) == "function" then
         return cw.Open(actorID, "Info", seedContext)
@@ -198,8 +199,8 @@ end
 function Bridge.OpenRelationships(actorID)
     local rui = PsychopatzCore and PsychopatzCore.RelationshipDebugUI or nil
     if not rui then
-        local ok, loaded = pcall(require, "PsychopatzCore/UI/Relationships/PC_RelationshipDebugWindow")
-        if ok then rui = loaded end
+        local loaded = PC_Util.optionalRequire("PsychopatzCore/UI/Relationships/PC_RelationshipDebugWindow")
+        if loaded then rui = loaded end
     end
     if rui and type(rui.Open) == "function" then
         return rui.Open(actorID)
@@ -214,8 +215,8 @@ function Bridge.Install()
 
     local cw = core.CharacterWindow
     if not cw then
-        local ok, loaded = pcall(require, "PsychopatzCore/UI/CharacterWindow/PC_CharacterWindow")
-        if ok then cw = loaded end
+        local loaded = PC_Util.optionalRequire("PsychopatzCore/UI/CharacterWindow/PC_CharacterWindow")
+        if loaded then cw = loaded end
     end
     if cw and type(cw.RegisterDataProvider) == "function" then
         cw.RegisterDataProvider("DynamicTrading", function(actorID)
@@ -225,8 +226,8 @@ function Bridge.Install()
             local portraitSpec = nil
             local coreClient = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
             if not coreClient then
-                local ok, loaded = pcall(require, "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient")
-                if ok then coreClient = loaded end
+                local loaded = PC_Util.optionalRequire("PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient")
+                if loaded then coreClient = loaded end
             end
             if coreClient and type(coreClient.GetActor) == "function" and type(coreClient.GetPortraitSpec) == "function" then
                 local proj = coreClient.GetActor(actorID)
@@ -263,8 +264,8 @@ function Bridge.Install()
 
     local rui = core.RelationshipDebugUI
     if not rui then
-        local ok, loaded = pcall(require, "PsychopatzCore/UI/Relationships/PC_RelationshipDebugWindow")
-        if ok then rui = loaded end
+        local loaded = PC_Util.optionalRequire("PsychopatzCore/UI/Relationships/PC_RelationshipDebugWindow")
+        if loaded then rui = loaded end
     end
     if rui and type(rui.RegisterSection) == "function" then
         rui.RegisterSection("dt.trader", "Dynamic Trading", 40, function(snapshot)
@@ -277,8 +278,8 @@ function Bridge.Install()
 
     local debugClient = core.ActorDebugClient
     if not debugClient then
-        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_ActorDebugClient")
-        if ok then debugClient = loaded end
+        local loaded = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_ActorDebugClient")
+        if loaded then debugClient = loaded end
     end
     if debugClient and type(debugClient.RegisterRosterProvider) == "function" then
         debugClient.RegisterRosterProvider("DynamicTrading", function()

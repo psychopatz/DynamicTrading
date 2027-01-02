@@ -1,11 +1,11 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 
-local ok, manager = pcall(require,
-    "PsychopatzCore/Translation/PC_CustomTranslationManager")
+local manager = PC_Util.optionalRequire("PsychopatzCore/Translation/PC_CustomTranslationManager")
 local handle
 local convoHandle
 
-if ok and manager and type(manager.registerSystem) == "function" then
+if manager and type(manager.registerSystem) == "function" then
     handle = manager.registerSystem({
         modID = "DTCommon",
         systemName = "Trading",

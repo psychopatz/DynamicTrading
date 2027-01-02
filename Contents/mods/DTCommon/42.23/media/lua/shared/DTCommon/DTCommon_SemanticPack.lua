@@ -358,11 +358,11 @@ local function registerPack()
         PC_Log.Raw("[DT][WARN] semantic_pack_registration_failed reason=" .. tostring(reason))
         return false, reason
     end
-    local okConvo, convoPack = pcall(require, "DTCommon/Conversation/Pack")
-    if okConvo and type(convoPack) == "table" and type(convoPack.Register) == "function" then
+    local convoPack = require "DTCommon/Conversation/Pack"
+    if type(convoPack) == "table" and type(convoPack.Register) == "function" then
         convoPack.Register({ force = true })
     end
-    pcall(require, "DTCommon/Conversation/IntentDataset_EN")
+    require "DTCommon/Conversation/IntentDataset_EN"
     PC_Log.Raw("[DT][INFO] semantic_pack_registered id=" .. Pack.PACK_ID)
     Pack._registered = true
     return true
@@ -379,8 +379,8 @@ function Pack.Unregister()
         return false, "core_semantics_unavailable"
     end
     local ok, err = Semantics.PackRegistry.UnregisterPack(Pack.PACK_ID)
-    local okConvo, convoPack = pcall(require, "DTCommon/Conversation/Pack")
-    if okConvo and type(convoPack) == "table" and type(convoPack.Unregister) == "function" then
+    local convoPack = require "DTCommon/Conversation/Pack"
+    if type(convoPack) == "table" and type(convoPack.Unregister) == "function" then
         convoPack.Unregister()
     end
     if ok then

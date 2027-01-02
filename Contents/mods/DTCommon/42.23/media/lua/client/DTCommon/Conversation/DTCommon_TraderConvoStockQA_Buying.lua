@@ -2,6 +2,7 @@
 -- referrals, and causal price explanations for DTCommon.TraderConvoStockQA (<= 220 LOC).
 -- Kahlua2-safe Lua 5.1.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 
 local Buying = {}
@@ -17,7 +18,7 @@ end
 
 function Buying.BuildRealReferral(categoryName, tagName, excludeArchID, context)
     local sc = rawget(DTCommon, "TraderSocialCommerce")
-        or (pcall(require, "DTCommon/DTCommon_TraderSocialCommerce") and DTCommon.TraderSocialCommerce)
+        or PC_Util.optionalRequire("DTCommon/DTCommon_TraderSocialCommerce")
     if sc and type(sc.FindLiveTraderReferral) == "function" and type(context) == "table" then
         local liveLine = sc.FindLiveTraderReferral(categoryName, tagName, context.traderID, excludeArchID, context)
         if type(liveLine) == "string" and liveLine ~= "" then

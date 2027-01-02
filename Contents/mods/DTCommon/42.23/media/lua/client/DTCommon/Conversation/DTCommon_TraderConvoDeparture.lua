@@ -3,6 +3,7 @@
 -- wrappers retiring split dt.trade_window / dt.delay_rendezvous / dt.cancel_rendezvous.
 -- Kahlua2-safe Lua 5.1 (zero bare table.sort, zero next(), <= 210 LOC).
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderConvoDeparture = DTCommon.TraderConvoDeparture or {}
 
@@ -11,7 +12,7 @@ local Departure = require "PsychopatzCore/Actors/PC_ActorDeparture"
 local Format = require "PsychopatzCore/Actors/PC_ActorDeparture_Format"
 local CoreTopics = require "PsychopatzCore/ConvoEngine/Topics/CoreDepartureTopics"
 
-pcall(require, "DTCommon/Dialogue/Social/trader_departure")
+PC_Util.optionalRequire("DTCommon/Dialogue/Social/trader_departure")
 
 local function resolveSchedule(traderID, actorID, ctx)
     local targetID = tostring(actorID or traderID or "")

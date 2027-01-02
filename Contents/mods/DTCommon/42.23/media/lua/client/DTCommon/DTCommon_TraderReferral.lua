@@ -4,6 +4,7 @@
 -- guards, friends, and future refugees.
 -- Kahlua2-safe Lua 5.1.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderReferral = DTCommon.TraderReferral or {}
 
@@ -14,8 +15,8 @@ local Referral = DTCommon.TraderReferral
 local function exchangeModule()
     local mod = PsychopatzCore and PsychopatzCore.ActorIdentityExchange or nil
     if mod then return mod end
-    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_ActorIdentityExchange")
-    return ok and type(loaded) == "table" and loaded or nil
+    local loaded = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_ActorIdentityExchange")
+    return type(loaded) == "table" and loaded or nil
 end
 
 local function knowledgeClient()

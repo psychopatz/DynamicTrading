@@ -2,6 +2,7 @@
 -- Cohesive internal slice attached directly onto DTCommon.TraderConvoContext.
 -- Kahlua2-safe Lua 5.1 (DT_STANDALONE + DT_EXPANDED parity).
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Channel = require "PsychopatzCore/Conversation/PC_ConversationChannel"
 
 return function(Context)
@@ -10,8 +11,8 @@ return function(Context)
         tokens = type(tokens) == "table" and tokens or (type(ctx.tokens) == "table" and ctx.tokens or {})
         local ActorPers = PsychopatzCore and PsychopatzCore.ActorPersonality or nil
         if not ActorPers then
-            local okP, modP = pcall(require, "PsychopatzCore/Actors/PC_ActorPersonality")
-            if okP and type(modP) == "table" then ActorPers = modP end
+            local modP = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_ActorPersonality")
+            if type(modP) == "table" then ActorPers = modP end
         end
         if ActorPers and type(ActorPers.ApplyToDialogueContext) == "function" then
             ActorPers.ApplyToDialogueContext(ctx, ctx.speakerActor or ctx.actor or {
@@ -24,8 +25,8 @@ return function(Context)
         local EpiRef = PsychopatzCore and PsychopatzCore.ConvoEngine
             and PsychopatzCore.ConvoEngine.EpistemicReference or nil
         if not EpiRef then
-            local okE, modE = pcall(require, "PsychopatzCore/ConvoEngine/EpistemicReference")
-            if okE and type(modE) == "table" then EpiRef = modE end
+            local modE = PC_Util.optionalRequire("PsychopatzCore/ConvoEngine/EpistemicReference")
+            if type(modE) == "table" then EpiRef = modE end
         end
         if EpiRef and type(EpiRef.HydrateTurnTokens) == "function" then
             return EpiRef.HydrateTurnTokens(ctx, tokens)
@@ -37,8 +38,8 @@ return function(Context)
     function Context.ResolveTraderFeeling(projection, record, relationship, options)
         local Feeling = PsychopatzCore and PsychopatzCore.Feeling or nil
         if not Feeling then
-            local okF, modF = pcall(require, "PsychopatzCore/Actors/PC_Feeling")
-            if okF and type(modF) == "table" then Feeling = modF end
+            local modF = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_Feeling")
+            if type(modF) == "table" then Feeling = modF end
         end
         local rel = type(relationship) == "table" and relationship or {}
         local actorID = (options and options.actorID)
@@ -119,7 +120,7 @@ return function(Context)
         local perfPipe = PsychopatzCore and PsychopatzCore.Performance
             and PsychopatzCore.Performance.Pipeline or nil
         if not (perfPipe and type(perfPipe.SyncRestingMood) == "function") then
-            pcall(require, "PsychopatzCore/Performance/PC_PerformancePipeline_MoodSync")
+            PC_Util.optionalRequire("PsychopatzCore/Performance/PC_PerformancePipeline_MoodSync")
             perfPipe = PsychopatzCore and PsychopatzCore.Performance
                 and PsychopatzCore.Performance.Pipeline or nil
         end

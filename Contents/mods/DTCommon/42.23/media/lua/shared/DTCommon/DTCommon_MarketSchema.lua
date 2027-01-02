@@ -6,8 +6,7 @@ local function _sortAsc(a, b) return a < b end
 local function sortWithCore(list, comp)
     local util = PsychopatzCore and PsychopatzCore.Util
     if not (util and type(util.sort) == "function") then
-        local ok, loaded = pcall(require, "PsychopatzCore/Collections/PC_Util")
-        util = ok and loaded or nil
+        util = require "PsychopatzCore/Collections/PC_Util"
     end
     if util and type(util.sort) == "function" then
         util.sort(list, comp)

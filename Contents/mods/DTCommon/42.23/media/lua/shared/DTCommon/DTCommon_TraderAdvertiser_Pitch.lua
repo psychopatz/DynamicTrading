@@ -12,7 +12,7 @@ local Pitch = DTCommon.TraderAdvertiserPitch
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 local SurfaceLexicon = require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
-pcall(require, "DTCommon/Dialogue/Social/trader_advertise")
+PC_Util.optionalRequire("DTCommon/Dialogue/Social/trader_advertise")
 
 local function humanizeName(rawName, fullType)
     local text = tostring(rawName or "")

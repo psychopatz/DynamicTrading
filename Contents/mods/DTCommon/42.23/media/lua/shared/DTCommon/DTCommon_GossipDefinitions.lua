@@ -2,9 +2,10 @@
 -- PsychopatzCore.Gossip (inflation, deflation, and player market-crash rumors).
 -- Kahlua2-safe Lua 5.1, zero bare table.sort.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
-local okGossip, Gossip = pcall(require, "PsychopatzCore/WorldKnowledge/PC_Gossip")
-if not okGossip or type(Gossip) ~= "table" then
+local Gossip = PC_Util.optionalRequire("PsychopatzCore/WorldKnowledge/PC_Gossip")
+if type(Gossip) ~= "table" then
     Gossip = PsychopatzCore and PsychopatzCore.Gossip or nil
 end
 
@@ -51,8 +52,7 @@ local function installDefinitions()
     if DTGossip._installed or not Gossip or type(Gossip.RegisterTemplate) ~= "function" then
         return DTGossip._installed == true
     end
-    local okDef = pcall(require, "DTCommon/Definitions/Gossip/MarketGossip")
-    DTGossip._installed = okDef == true
+    DTGossip._installed = PC_Util.optionalRequire("DTCommon/Definitions/Gossip/MarketGossip") ~= nil
     return DTGossip._installed
 end
 

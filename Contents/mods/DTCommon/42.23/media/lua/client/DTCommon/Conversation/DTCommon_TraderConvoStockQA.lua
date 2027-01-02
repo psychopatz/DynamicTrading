@@ -3,6 +3,7 @@
 -- Cohesive slices: _Catalog.lua, _Match.lua, _Buying.lua, _Commerce.lua, _Intel.lua.
 -- Kahlua2-safe Lua 5.1.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderConvoStockQA = DTCommon.TraderConvoStockQA or {}
 
@@ -18,7 +19,7 @@ local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 local SurfaceLexicon = require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
 local WM = require "PsychopatzCore/ConvoEngine/NLU/PC_ConvoWorkingMemory"
 
-pcall(require, "DTCommon/Dialogue/Social/trader_stock_qa")
+PC_Util.optionalRequire("DTCommon/Dialogue/Social/trader_stock_qa")
 
 StockQA.HumanizeItemName = Match.HumanizeItemName
 StockQA.AnswerSpecificBuyingQuery = Buying.AnswerSpecificBuyingQuery

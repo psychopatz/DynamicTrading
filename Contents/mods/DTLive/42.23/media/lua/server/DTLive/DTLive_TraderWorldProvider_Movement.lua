@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 if DTLive and DTLive.Enabled == false then return end
 
 -- Owner: DTLive.TraderWorldProvider
@@ -206,8 +207,8 @@ function Module.Attach(Provider, I)
         local at = worldAge(now)
         if group then
             if group.journey then
-                local okBridge, CoreGroupTravel = pcall(require, "PH/Core/Director/PH_CoreGroupTraversalBridge")
-                if okBridge and CoreGroupTravel and type(CoreGroupTravel.Cancel) == "function" then
+                local CoreGroupTravel = PC_Util.optionalRequire("PH/Core/Director/PH_CoreGroupTraversalBridge")
+                if CoreGroupTravel and type(CoreGroupTravel.Cancel) == "function" then
                     pcall(CoreGroupTravel.Cancel, group, "rendezvous_intercepted")
                 end
             end
@@ -272,8 +273,8 @@ function Module.Attach(Provider, I)
                 and string.lower(tostring(group.targetLocation.type or "")) == "rendezvous"
             if group.state == "WAITING" or isRendezvousTarget then
                 if group.journey then
-                    local okBridge, CoreGroupTravel = pcall(require, "PH/Core/Director/PH_CoreGroupTraversalBridge")
-                    if okBridge and CoreGroupTravel and type(CoreGroupTravel.Cancel) == "function" then
+                    local CoreGroupTravel = PC_Util.optionalRequire("PH/Core/Director/PH_CoreGroupTraversalBridge")
+                    if CoreGroupTravel and type(CoreGroupTravel.Cancel) == "function" then
                         pcall(CoreGroupTravel.Cancel, group, "rendezvous_" .. tostring(outcomeKind or "released"))
                     end
                 end

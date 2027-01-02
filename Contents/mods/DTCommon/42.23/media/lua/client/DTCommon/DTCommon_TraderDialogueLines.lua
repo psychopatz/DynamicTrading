@@ -3,6 +3,7 @@
 -- (in_person / radio / weak signal) with safe fallback literals for offline
 -- tests and unindexed pools. Kahlua2-safe Lua 5.1.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderDialogueLines = DTCommon.TraderDialogueLines or {}
 
@@ -62,8 +63,8 @@ local function buildTraderDialogueContext(role, mode, relationship, seed, signal
     local timeBand = snap and tostring(snap.timeBand or "") or ""
     local SocialBonds = PsychopatzCore and PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds
     if not SocialBonds then
-        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_SocialBonds")
-        if ok and type(loaded) == "table" then SocialBonds = loaded end
+        local loaded = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_SocialBonds")
+        if type(loaded) == "table" then SocialBonds = loaded end
     end
     local envSpec = {
         timeBand = timeBand ~= "" and timeBand or nil,
@@ -134,14 +135,14 @@ local function selectFromDialogue(poolID, role, mode, relationship, seed, signal
 end
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
-pcall(require, "PsychopatzCore/Dialogue/Social/opening")
-pcall(require, "PsychopatzCore/Dialogue/Social/social_acts")
-pcall(require, "DTCommon/Dialogue/Social/trader_opening")
-pcall(require, "DTCommon/Dialogue/Social/trader_trade_ops")
-pcall(require, "DTCommon/Dialogue/Social/trader_trade_exchange")
-pcall(require, "DTCommon/Dialogue/Social/trader_social_demeanor")
-pcall(require, "DTCommon/Dialogue/Social/trader_rendezvous")
-pcall(require, "DTCommon/Dialogue/Social/trader_haggle")
+PC_Util.optionalRequire("PsychopatzCore/Dialogue/Social/opening")
+PC_Util.optionalRequire("PsychopatzCore/Dialogue/Social/social_acts")
+PC_Util.optionalRequire("DTCommon/Dialogue/Social/trader_opening")
+PC_Util.optionalRequire("DTCommon/Dialogue/Social/trader_trade_ops")
+PC_Util.optionalRequire("DTCommon/Dialogue/Social/trader_trade_exchange")
+PC_Util.optionalRequire("DTCommon/Dialogue/Social/trader_social_demeanor")
+PC_Util.optionalRequire("DTCommon/Dialogue/Social/trader_rendezvous")
+PC_Util.optionalRequire("DTCommon/Dialogue/Social/trader_haggle")
 
 local function selectFromDialogueDirect(poolID, role, mode, relationship, seed, signalInfo, extra)
     if Dialogue and type(Dialogue.HasPool) == "function" and Dialogue.HasPool(poolID) then

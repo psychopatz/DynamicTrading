@@ -360,8 +360,8 @@ function World.Arrive(traderID, settlementID, spec)
     if not duplicate then
         local dtGossip = rawget(DTCommon, "Gossip")
         if not dtGossip then
-            local okG, loadedG = pcall(require, "DTCommon/DTCommon_GossipDefinitions")
-            if okG and type(loadedG) == "table" then dtGossip = loadedG end
+            local loadedG = require "DTCommon/DTCommon_GossipDefinitions"
+            if type(loadedG) == "table" then dtGossip = loadedG end
         end
         if dtGossip and type(dtGossip.SpreadOnArrival) == "function" then
             pcall(dtGossip.SpreadOnArrival, traderID, settlementID, now, record)

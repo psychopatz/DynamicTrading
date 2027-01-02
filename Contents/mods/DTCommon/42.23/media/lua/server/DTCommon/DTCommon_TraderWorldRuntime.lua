@@ -4,6 +4,7 @@
 
 DTCommon = DTCommon or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local RuntimeRole = (PsychopatzCore and PsychopatzCore.RuntimeRole)
     or require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local World = DTCommon.TraderWorld
@@ -44,7 +45,7 @@ function Runtime.Tick(force, now, options)
         0.1, tonumber(World.INTERVAL_HOURS) or 1)
     Runtime.LastSummary = World.Tick(force, now, options)
     local adv = rawget(DTCommon, "TraderAdvertiser")
-        or (pcall(require, "DTCommon/DTCommon_TraderAdvertiser") and DTCommon.TraderAdvertiser)
+        or PC_Util.optionalRequire("DTCommon/DTCommon_TraderAdvertiser")
     if adv and type(adv.Tick) == "function" then
         pcall(adv.Tick, now)
     end

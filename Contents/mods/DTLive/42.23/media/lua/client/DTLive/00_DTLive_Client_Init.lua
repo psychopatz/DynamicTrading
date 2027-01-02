@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 if DTLive and DTLive.Enabled == false then return end
 
 require "DTLive/DTLive_Context"
@@ -9,7 +10,7 @@ require "DTLive/DTLive_DebugAdapter"
 -- Project Hoomans owns the learned-identity adapter used by Core's shared
 -- actor-map hover. DTLive may load before the Hoomans map composition root,
 -- so make the one shared adapter available at the provider boundary too.
-pcall(require, "PH/UI/Map/PH_MapCoreActorKnowledge")
+PC_Util.optionalRequire("PH/UI/Map/PH_MapCoreActorKnowledge")
 
 if DTCommon and DTCommon.TraderConversation
     and type(DTCommon.TraderConversation.RegisterProviderTransport)

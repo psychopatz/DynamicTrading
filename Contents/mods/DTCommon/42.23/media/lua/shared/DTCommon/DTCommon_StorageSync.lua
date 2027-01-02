@@ -2,6 +2,7 @@
 -- Replaces whole-store ModData.transmit broadcasts with rate-limited
 -- sendServerCommand projections that omit heavy virtual inventories (record.i).
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 local Sync = DTCommon.StorageSync or {}
 DTCommon.StorageSync = Sync
@@ -26,8 +27,8 @@ local function resolveRuntimeRole()
     if PsychopatzCore and PsychopatzCore.RuntimeRole then
         return PsychopatzCore.RuntimeRole
     end
-    local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_RuntimeRole")
-    if ok and type(mod) == "table" then return mod end
+    local mod = PC_Util.optionalRequire("PsychopatzCore/Runtime/PC_RuntimeRole")
+    if type(mod) == "table" then return mod end
     return nil
 end
 
@@ -35,8 +36,8 @@ local function resolveTransport()
     if PsychopatzCore and PsychopatzCore.Transport then
         return PsychopatzCore.Transport
     end
-    local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
-    if ok and type(mod) == "table" then return mod end
+    local mod = PC_Util.optionalRequire("PsychopatzCore/Runtime/PC_Transport")
+    if type(mod) == "table" then return mod end
     return nil
 end
 
@@ -44,8 +45,8 @@ local function resolvePlayers()
     if PsychopatzCore and PsychopatzCore.Players then
         return PsychopatzCore.Players
     end
-    local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Players")
-    if ok and type(mod) == "table" then return mod end
+    local mod = PC_Util.optionalRequire("PsychopatzCore/Runtime/PC_Players")
+    if type(mod) == "table" then return mod end
     return nil
 end
 

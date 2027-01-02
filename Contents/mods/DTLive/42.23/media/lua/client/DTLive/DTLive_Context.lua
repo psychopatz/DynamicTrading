@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 if DTLive and DTLive.Enabled == false then return end
 DTLive = DTLive or {}
@@ -141,7 +142,7 @@ local function registerProvider()
     if not PH or not PH.ContextHub then
         -- Project Hoomans is an external integration boundary. Its mod.info
         -- load order should make the hub available, but fail closed if not.
-        pcall(require, "PH/UI/Context/PH_ContextHub")
+        PC_Util.optionalRequire("PH/UI/Context/PH_ContextHub")
     end
     if PH and PH.ContextHub
         and type(PH.ContextHub.RegisterProvider) == "function"

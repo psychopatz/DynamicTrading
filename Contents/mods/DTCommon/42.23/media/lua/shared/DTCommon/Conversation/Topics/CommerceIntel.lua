@@ -3,20 +3,21 @@
 -- radio item holds, sourcing requests, and nested Trade & Road Intel hub.
 -- Kahlua2-safe Lua 5.1; <= 280 LOC.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local OWNER = "DynamicTrading"
 
 local function commerceTopics()
     local mod = DTCommon and DTCommon.TraderConvoTopicsCommerce or nil
     if mod then return mod end
-    local ok, loaded = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
-    return (ok and type(loaded) == "table") and loaded or nil
+    local loaded = PC_Util.optionalRequire("DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
+    return (type(loaded) == "table") and loaded or nil
 end
 
 local function stockQA()
     local mod = DTCommon and DTCommon.TraderConvoStockQA or nil
     if mod then return mod end
-    local ok, loaded = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoStockQA")
-    return (ok and type(loaded) == "table") and loaded or nil
+    local loaded = PC_Util.optionalRequire("DTCommon/Conversation/DTCommon_TraderConvoStockQA")
+    return (type(loaded) == "table") and loaded or nil
 end
 
 return function(TopicRegistry)
@@ -273,7 +274,7 @@ return function(TopicRegistry)
         onBlocked = "dt.guard_referral",
         handler = function(ctx)
             local adv = rawget(DTCommon, "TraderAdvertiser")
-                or (pcall(require, "DTCommon/DTCommon_TraderAdvertiser") and DTCommon.TraderAdvertiser)
+                or PC_Util.optionalRequire("DTCommon/DTCommon_TraderAdvertiser")
             if adv and type(adv.BuildAdPitch) == "function" then
                 local pitch = adv.BuildAdPitch(ctx.traderID, nil, { context = ctx })
                 if type(pitch) == "table" and type(pitch.dealsLine) == "string" then
@@ -369,7 +370,7 @@ return function(TopicRegistry)
         onBlocked = "dt.guard_referral",
         handler = function(ctx, ir)
             local sc = rawget(DTCommon, "TraderSocialCommerce")
-                or (pcall(require, "DTCommon/DTCommon_TraderSocialCommerce") and DTCommon.TraderSocialCommerce)
+                or PC_Util.optionalRequire("DTCommon/DTCommon_TraderSocialCommerce")
             if sc and type(sc.RedeemReferralVouch) == "function" then
                 return sc.RedeemReferralVouch(ctx.traderID, ir and ir.rawText, ctx)
             end
@@ -396,9 +397,9 @@ return function(TopicRegistry)
         onBlocked = "dt.guard_referral",
         handler = function(ctx)
             local sc = rawget(DTCommon, "TraderSocialCommerce")
-                or (pcall(require, "DTCommon/DTCommon_TraderSocialCommerce") and DTCommon.TraderSocialCommerce)
+                or PC_Util.optionalRequire("DTCommon/DTCommon_TraderSocialCommerce")
             local adv = rawget(DTCommon, "TraderAdvertiser")
-                or (pcall(require, "DTCommon/DTCommon_TraderAdvertiser") and DTCommon.TraderAdvertiser)
+                or PC_Util.optionalRequire("DTCommon/DTCommon_TraderAdvertiser")
             local pitch = adv and type(adv.BuildAdPitch) == "function" and adv.BuildAdPitch(ctx.traderID, nil, { context = ctx }) or nil
             if sc and type(sc.RecordAdResponse) == "function" then
                 sc.RecordAdResponse(ctx.traderID, ctx.playerKey or "player:local", pitch and pitch.featuredItems or nil)
@@ -441,7 +442,7 @@ return function(TopicRegistry)
         onBlocked = "dt.guard_referral",
         handler = function(ctx, ir)
             local sc = rawget(DTCommon, "TraderSocialCommerce")
-                or (pcall(require, "DTCommon/DTCommon_TraderSocialCommerce") and DTCommon.TraderSocialCommerce)
+                or PC_Util.optionalRequire("DTCommon/DTCommon_TraderSocialCommerce")
             if sc and type(sc.PostPlayerWantAd) == "function" then
                 local res = sc.PostPlayerWantAd(ctx.playerKey or "player:local", ir and ir.rawText or "", nil, { excludeTraderID = ctx.traderID })
                 if res and res.matchedTraderID == tostring(ctx.traderID or "") and res.matchedItem then

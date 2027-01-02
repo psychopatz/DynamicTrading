@@ -1,6 +1,7 @@
 -- DynamicTrading shared NLU policy & Dialogue response dispatch (all surfaces).
 -- Kahlua2-safe Lua 5.1; <= 280 LOC (gifts/social/hooks in DTCommon_TraderConvoPolicy_Social.lua).
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderConvoPolicy = DTCommon.TraderConvoPolicy or {}
 
@@ -28,8 +29,8 @@ if SocialNLU and type(SocialNLU.Register) == "function" then SocialNLU.Register(
 SocialSlice.RegisterHooks()
 
 local function actorService()
-    local loaded, service = pcall(require, "PsychopatzCore/Conversation/PC_ActorConversationService")
-    if not loaded or type(service) ~= "table" or type(service.New) ~= "function" then return nil end
+    local service = PC_Util.optionalRequire("PsychopatzCore/Conversation/PC_ActorConversationService")
+    if type(service) ~= "table" or type(service.New) ~= "function" then return nil end
     return service
 end
 
@@ -134,8 +135,8 @@ function Policy.ResponseFor(traderID, ir, context)
             })
             if accepted == true then return { text = nil, branch = "PLAYER_INTRODUCED" } end
         end
-        local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PC_ActorIntro")
-        if okAI and type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
+        local ActorIntro = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_ActorIntro")
+        if type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
             local composed = ActorIntro.Compose({
                 actorID = actorID, kind = "identity_claim", truthful = true,
                 playerFirst = introducedName,
@@ -303,8 +304,8 @@ function Policy.HandleSemanticResult(traderID, actorID, projection, record, resu
 end
 
 function Policy.SemanticInputFactory(bounds, partOptions)
-    local loaded, input = pcall(require, "PsychopatzCore/UI/Conversation/PC_ActorConversationInput")
-    if not loaded or type(input) ~= "table" or type(input.CreatePart) ~= "function" then return nil end
+    local input = PC_Util.optionalRequire("PsychopatzCore/UI/Conversation/PC_ActorConversationInput")
+    if type(input) ~= "table" or type(input.CreatePart) ~= "function" then return nil end
     partOptions = type(partOptions) == "table" and partOptions or {}
     return input.CreatePart(bounds, { owner = partOptions.owner, definition = partOptions.definition, spec = partOptions.spec })
 end

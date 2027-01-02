@@ -2,6 +2,7 @@
 -- Responsibility: Trader whereabouts callouts, timed map tracking, radio frequency exchange, and rendezvous quote/summon/cancel replies.
 -- Public API: Attach(Topics, Context) attaches ResolveTraderCoords, ExchangeRadioFrequency, WhereaboutsResponse, DispatchRendezvousQuote, RequestRendezvousQuote, DispatchRouteToPlayer, RequestRouteToPlayer, CancelRendezvous.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Module = {}
 
 local function resolvePlayerCoords()
@@ -15,15 +16,15 @@ end
 local function coreLocationCallout()
     local lc = PsychopatzCore and PsychopatzCore.LocationCallout or nil
     if lc then return lc end
-    local ok, loaded = pcall(require, "PsychopatzCore/Spatial/PC_LocationCallout")
-    return (ok and type(loaded) == "table") and loaded or nil
+    local loaded = PC_Util.optionalRequire("PsychopatzCore/Spatial/PC_LocationCallout")
+    return (type(loaded) == "table") and loaded or nil
 end
 
 local function coreWorldClient()
     local swc = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
     if swc then return swc end
-    local ok, loaded = pcall(require, "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient")
-    return (ok and type(loaded) == "table") and loaded or nil
+    local loaded = PC_Util.optionalRequire("PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient")
+    return (type(loaded) == "table") and loaded or nil
 end
 
 local function currentWorldAgeHours()

@@ -4,6 +4,7 @@ if DTAbstract and DTAbstract.Enabled == false then return end
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 
 DTAbstract = DTAbstract or {}
@@ -78,8 +79,8 @@ local function resolveTeleport()
     if PsychopatzCore and PsychopatzCore.Teleport then
         return PsychopatzCore.Teleport
     end
-    local loaded, teleport = pcall(require, "PsychopatzCore/World/PC_Teleport")
-    if loaded and type(teleport) == "table" then return teleport end
+    local teleport = PC_Util.optionalRequire("PsychopatzCore/World/PC_Teleport")
+    if type(teleport) == "table" then return teleport end
     return nil
 end
 

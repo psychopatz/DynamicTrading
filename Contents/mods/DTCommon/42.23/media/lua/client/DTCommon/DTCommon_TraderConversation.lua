@@ -31,8 +31,8 @@ end
 local function presentationModule()
     local pres = DTCommon and DTCommon.TraderPresentation or nil
     if pres then return pres end
-    local ok, loaded = pcall(require, "DTCommon/DTCommon_TraderPresentation")
-    return (ok and type(loaded) == "table") and loaded or nil
+    local loaded = require "DTCommon/DTCommon_TraderPresentation"
+    return (type(loaded) == "table") and loaded or nil
 end
 
 local function resolvePlayerSelfLabel(playerObj)

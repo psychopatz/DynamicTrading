@@ -2,6 +2,7 @@
 -- radio check-in, rendezvous delay, radio item holds, and trust-gated sourcing requests.
 -- Kahlua2-safe Lua 5.1; <= 250 LOC.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderConvoTopicsCommerce = DTCommon.TraderConvoTopicsCommerce or {}
 
@@ -12,7 +13,7 @@ local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 local SurfaceLexicon = require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
 local Promises = require "PsychopatzCore/Actors/PC_SocialPromises"
 
-pcall(require, "DTCommon/Dialogue/Social/trader_stock_qa")
+PC_Util.optionalRequire("DTCommon/Dialogue/Social/trader_stock_qa")
 
 local function pickSurface(key, ctx, fallback)
     local val = SurfaceLexicon and type(SurfaceLexicon.Pick) == "function"
@@ -69,8 +70,8 @@ function M.SpecialtyResponse(traderID, ctx)
 end
 
 function M.TradeWindowResponse(traderID, ctx)
-    local okD, dep = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoDeparture")
-    if okD and type(dep) == "table" and type(dep.AnswerTradeWindow) == "function" then
+    local dep = require "DTCommon/Conversation/DTCommon_TraderConvoDeparture"
+    if type(dep) == "table" and type(dep.AnswerTradeWindow) == "function" then
         return dep.AnswerTradeWindow(traderID, ctx)
     end
     return "Packs are open for business right now - we'll stay put a few hours before moving down the road."
@@ -97,8 +98,8 @@ function M.RoadDangerResponse(traderID, ctx)
 end
 
 function M.DelayRendezvousResponse(traderID, ctx)
-    local okD, dep = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoDeparture")
-    if okD and type(dep) == "table" and type(dep.HandleDelayRendezvous) == "function" then
+    local dep = require "DTCommon/Conversation/DTCommon_TraderConvoDeparture"
+    if type(dep) == "table" and type(dep.HandleDelayRendezvous) == "function" then
         return dep.HandleDelayRendezvous(traderID, ctx)
     end
     return { text = "We don't have a meet locked in right now - hail me when you're ready for me to head your way.", branch = "RENDEZVOUS_DELAY_NO_ACTIVE" }

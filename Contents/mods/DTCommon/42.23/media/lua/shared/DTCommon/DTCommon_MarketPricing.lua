@@ -519,8 +519,8 @@ end
 function Pricing.ComputeTraitPriceMultiplier(traderTraits, playerTraits, side, isRare, isUtility)
     local tradeTraits = rawget(DTCommon, "TradeTraits")
     if not tradeTraits then
-        local ok, loaded = pcall(require, "DTCommon/DTCommon_TradeTraits")
-        if ok and type(loaded) == "table" then tradeTraits = loaded end
+        local loaded = require "DTCommon/DTCommon_TradeTraits"
+        if type(loaded) == "table" then tradeTraits = loaded end
     end
     if not tradeTraits or type(tradeTraits.GetCommerceModifiers) ~= "function" then
         return 1.0

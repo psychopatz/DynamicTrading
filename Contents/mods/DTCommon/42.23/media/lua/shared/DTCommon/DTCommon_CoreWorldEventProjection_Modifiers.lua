@@ -80,8 +80,8 @@ function M.allowsServerCode()
     if storage and type(storage.IsAuthority) == "function" then
         return storage.IsAuthority() == true
     end
-    local ok, coreRole = pcall(require, "PsychopatzCore/Runtime/PC_RuntimeRole")
-    if ok and type(coreRole) == "table" and type(coreRole.HasServerAuthority) == "function" then
+    local coreRole = PC_Util.optionalRequire("PsychopatzCore/Runtime/PC_RuntimeRole")
+    if type(coreRole) == "table" and type(coreRole.HasServerAuthority) == "function" then
         return coreRole.HasServerAuthority() == true
     end
     return true

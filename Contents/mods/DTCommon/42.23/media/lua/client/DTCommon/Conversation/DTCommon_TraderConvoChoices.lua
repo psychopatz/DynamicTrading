@@ -2,6 +2,7 @@
 -- Choices evaluate live against context/knowledge and Core channel capabilities.
 -- Kahlua2-safe Lua 5.1.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderConvoChoices = DTCommon.TraderConvoChoices or {}
 
@@ -11,8 +12,8 @@ local DTConvoPack = require "DTCommon/Conversation/Pack"
 local SocialLines = require "PsychopatzCore/Conversation/PC_ConversationSocialLines"
 local Stories = require "PsychopatzCore/ConvoEngine/DialogueStories"
 local SocialBonds = require "PsychopatzCore/Actors/PC_SocialBonds"
-pcall(require, "PsychopatzCore/Dialogue/Stories/social_core_stories")
-pcall(require, "DTCommon/Dialogue/Stories/trader_social")
+PC_Util.optionalRequire("PsychopatzCore/Dialogue/Stories/social_core_stories")
+PC_Util.optionalRequire("DTCommon/Dialogue/Stories/trader_social")
 
 if DTConvoPack and type(DTConvoPack.Register) == "function" then
     DTConvoPack.Register()

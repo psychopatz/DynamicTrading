@@ -2,6 +2,7 @@
 -- The model and window are provider-neutral; providers register only bounded
 -- authorization/transport actions.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderManager = DTCommon.TraderManager or {}
 
@@ -214,10 +215,10 @@ end
 local function ensureWindowType()
     if Manager.Window then return Manager.Window end
     if type(ISPanel) ~= "table" and type(ISPanel) ~= "function" then
-        pcall(require, "ISUI/ISPanel")
+        PC_Util.optionalRequire("ISUI/ISPanel")
     end
     if type(ISButton) ~= "table" and type(ISButton) ~= "function" then
-        pcall(require, "ISUI/ISButton")
+        PC_Util.optionalRequire("ISUI/ISButton")
     end
     if not ISPanel or not ISButton or type(ISPanel.derive) ~= "function" then
         return nil
@@ -475,6 +476,6 @@ then
     })
 end
 
-pcall(require, "DTCommon/DTCommon_CoreActorUIBridge")
+require "DTCommon/DTCommon_CoreActorUIBridge"
 
 return Manager

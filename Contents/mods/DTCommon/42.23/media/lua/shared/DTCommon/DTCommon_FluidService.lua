@@ -14,8 +14,8 @@ FluidService.NO_ARBITRAGE_RATIO = 0.92
 local function fluidRegistry()
     local reg = rawget(DTCommon, "FluidCommerceRegistry")
     if reg then return reg end
-    local ok, loaded = pcall(require, "DTCommon/Registries/FluidCommerceRegistry")
-    if ok and type(loaded) == "table" then return loaded end
+    local loaded = require "DTCommon/Registries/FluidCommerceRegistry"
+    if type(loaded) == "table" then return loaded end
     return nil
 end
 

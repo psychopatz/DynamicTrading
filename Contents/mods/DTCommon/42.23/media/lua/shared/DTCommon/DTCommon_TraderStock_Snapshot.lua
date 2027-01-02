@@ -40,11 +40,12 @@ local function computeSellUnitPriceFromBuyQuote(buyQuote, recordFactor)
 end
 
 local DisplayState = (Inventory and Inventory.DisplayState)
-    or (pcall(require, "PsychopatzCore/Inventory/PC_InventoryDisplayState")
-        and PsychopatzCore and PsychopatzCore.Inventory and PsychopatzCore.Inventory.DisplayState)
+    or (PsychopatzCore and PsychopatzCore.Inventory and PsychopatzCore.Inventory.DisplayState)
     or nil
-local okInvConst, InvConst = pcall(require, "PsychopatzCore/Inventory/PC_InventoryConstants")
-if not okInvConst or type(InvConst) ~= "table" then InvConst = nil end
+local InvConst = (Inventory and Inventory.Constants)
+    or (PsychopatzCore and PsychopatzCore.Inventory and PsychopatzCore.Inventory.Constants)
+    or nil
+if type(InvConst) ~= "table" then InvConst = nil end
 local DEFAULT_FLUID_STATE_CACHE = {}
 
 local function probeDefaultFluidTooltipState(fullType)

@@ -2,6 +2,7 @@
 -- repeat-ask tracking, and facet disclosure over Core ActorKnowledgeClient.
 -- Kahlua2-safe Lua 5.1.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderConvoIdentity = DTCommon.TraderConvoIdentity or {}
 
@@ -52,8 +53,8 @@ function Identity.RepeatAskReply(context, facetKey, value)
     context.knownFacetAskCounts[facetKey] = count
     if count == 1 then
         if facetKey == "identity" then
-            local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PC_ActorIntro")
-            if okAI and type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
+            local ActorIntro = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_ActorIntro")
+            if type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
                 return ActorIntro.Compose({
                     actorID = context and context.actorID or nil,
                     alreadyDisclosed = true,
@@ -64,8 +65,8 @@ function Identity.RepeatAskReply(context, facetKey, value)
             end
             return "I already told you - it's " .. value .. ". Everything alright?"
         elseif facetKey == "faction" then
-            local okFI, FactionIntro = pcall(require, "PsychopatzCore/Actors/PC_FactionIntro")
-            if okFI and type(FactionIntro) == "table" and type(FactionIntro.Compose) == "function" then
+            local FactionIntro = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_FactionIntro")
+            if type(FactionIntro) == "table" and type(FactionIntro.Compose) == "function" then
                 return FactionIntro.Compose({
                     actorID = context and context.actorID or nil,
                     factionName = value,
@@ -74,7 +75,7 @@ function Identity.RepeatAskReply(context, facetKey, value)
             end
             return "I told you before, I'm with " .. value .. "."
         elseif facetKey == "occupation" then
-            pcall(require, "PsychopatzCore/Dialogue/Social/repeat_topic")
+            PC_Util.optionalRequire("PsychopatzCore/Dialogue/Social/repeat_topic")
             local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
             if dlg and type(dlg.HasPool) == "function" and dlg.HasPool("core.social.occupation_repeat") then
                 local rel = type(context) == "table" and type(context.relationship) == "table" and context.relationship or {}
@@ -250,8 +251,8 @@ function Identity.SubmitExchange(context, knowledge, canonicalName, canonicalPar
         end
     end
     if options.kind == "identity_evasion" then
-        local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PC_ActorIntro")
-        if okAI and type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
+        local ActorIntro = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_ActorIntro")
+        if type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
             return ActorIntro.Compose({
                 actorID = actorID,
                 kind = "identity_evasion",
@@ -281,8 +282,8 @@ function Identity.SubmitExchange(context, knowledge, canonicalName, canonicalPar
         end
         Identity.PublishKnowledgeSnapshot(context, knowledge)
         local claimed = tostring(options.claimedName or "")
-        local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PC_ActorIntro")
-        if okAI and type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
+        local ActorIntro = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_ActorIntro")
+        if type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
             local rel = type(context and context.relationship) == "table" and context.relationship or {}
             return ActorIntro.Compose({
                 actorID = actorID,
@@ -430,8 +431,8 @@ function Identity.DiscloseFacet(context, knowledge, subject, canonicalName, cano
                 context.communityID = canonicalFaction.communityID
             end
             Identity.PublishKnowledgeSnapshot(context, knowledge)
-            local okFI, FactionIntro = pcall(require, "PsychopatzCore/Actors/PC_FactionIntro")
-            if okFI and type(FactionIntro) == "table" and type(FactionIntro.Compose) == "function" then
+            local FactionIntro = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_FactionIntro")
+            if type(FactionIntro) == "table" and type(FactionIntro.Compose) == "function" then
                 local rel = type(context and context.relationship) == "table" and context.relationship or {}
                 return FactionIntro.Compose({
                     actorID = context and context.actorID or nil,

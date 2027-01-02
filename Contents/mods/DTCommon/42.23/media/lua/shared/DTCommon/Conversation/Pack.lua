@@ -3,6 +3,7 @@
 -- PsychopatzCore.ConvoEngine.TopicRegistry (zero monolithic alias lists).
 -- Kahlua2-safe Lua 5.1.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 DTCommon = DTCommon or {}
 DTCommon.ConversationPack = DTCommon.ConversationPack or {}
@@ -20,8 +21,8 @@ Pack.MODULES = {
 local function topicRegistry()
     local eng = PsychopatzCore and PsychopatzCore.ConvoEngine
     if eng and type(eng.TopicRegistry) == "table" then return eng.TopicRegistry end
-    local ok, mod = pcall(require, "PsychopatzCore/ConvoEngine/TopicRegistry")
-    return (ok and type(mod) == "table") and mod or nil
+    local mod = PC_Util.optionalRequire("PsychopatzCore/ConvoEngine/TopicRegistry")
+    return (type(mod) == "table") and mod or nil
 end
 
 function Pack.Register(options)
@@ -42,8 +43,8 @@ function Pack.Register(options)
     local loaded, failed = {}, {}
     for i = 1, #Pack.MODULES do
         local modPath = Pack.MODULES[i]
-        local okReq, loader = pcall(require, modPath)
-        if not okReq then
+        local loader = PC_Util.optionalRequire(modPath)
+        if not loader then
             failed[#failed + 1] = { module = modPath, reason = tostring(loader) }
             if print then
                 PC_Log.Raw("[DT][ERROR] convo_topic_module_require_failed owner=" .. Pack.OWNER

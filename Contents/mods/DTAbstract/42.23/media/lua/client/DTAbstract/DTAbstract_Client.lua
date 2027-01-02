@@ -61,8 +61,8 @@ local function addRadioOption(playerNum, context)
             function()
                 local Bridge = DTAbstract and DTAbstract.CoreConversation or nil
                 if not Bridge then
-                    local ok, loaded = pcall(require, "DTAbstract/DTAbstract_CoreConversation")
-                    if ok and type(loaded) == "table" then Bridge = loaded end
+                    local loaded = require "DTAbstract/DTAbstract_CoreConversation"
+                    if type(loaded) == "table" then Bridge = loaded end
                 end
                 if Bridge and type(Bridge.Request) == "function" then
                     Bridge.Request(candidate.id, "radio", {

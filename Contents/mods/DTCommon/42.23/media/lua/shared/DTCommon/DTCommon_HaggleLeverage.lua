@@ -2,6 +2,7 @@
 -- Cohesive slice extracted from DTCommon_HaggleService.lua (<= 270 LOC).
 -- Kahlua2-safe Lua 5.1 (zero bare table.sort, DT_STANDALONE + DT_EXPANDED safe).
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.Haggle = DTCommon.Haggle or {}
 local Haggle = DTCommon.Haggle
@@ -155,8 +156,8 @@ function Haggle.EvaluateLeverage(spec, session)
     -- Fulfilled PsychopatzSocialPromises micro-favor credit grants real leverage
     local favorBonus = tonumber(spec.favorDiscountBonus) or 0
     if favorBonus <= 0 and type(spec.traderActor) == "table" then
-        local okP, Promises = pcall(require, "PsychopatzCore/Actors/PC_SocialPromises")
-        if okP and type(Promises) == "table" and type(Promises.GetFavorDiscount) == "function" then
+        local Promises = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_SocialPromises")
+        if type(Promises) == "table" and type(Promises.GetFavorDiscount) == "function" then
             local rawFavor = Promises.GetFavorDiscount(spec.traderActor, spec.playerKey, spec.now)
             favorBonus = tonumber(rawFavor) or 0
         end

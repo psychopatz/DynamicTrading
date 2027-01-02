@@ -1,4 +1,5 @@
 -- PsychopatzCore profiler integration for Dynamic Trading.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 
 local Audit = DTCommon.TradeAudit
@@ -41,11 +42,8 @@ local function installProfiler(Profiler)
     end
 end
 
-local ok
-local ProfilerFeatures
-ok, ProfilerFeatures = pcall(require,
-    "PsychopatzCore/Profiler/PC_ProfilerFeatureRegistry")
-if not ok or type(ProfilerFeatures) ~= "table"
+local ProfilerFeatures = PC_Util.optionalRequire("PsychopatzCore/Profiler/PC_ProfilerFeatureRegistry")
+if type(ProfilerFeatures) ~= "table"
     or type(ProfilerFeatures.Register) ~= "function"
 then
     return Audit

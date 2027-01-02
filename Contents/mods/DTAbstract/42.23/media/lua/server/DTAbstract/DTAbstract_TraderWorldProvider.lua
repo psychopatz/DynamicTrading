@@ -9,6 +9,7 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
 then
     return
 end
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 
 DTAbstract = DTAbstract or {}
 DTAbstract.TraderWorldProvider = DTAbstract.TraderWorldProvider or {}
@@ -52,8 +53,8 @@ local function actors()
     if PsychopatzCore and PsychopatzCore.Actors then
         return PsychopatzCore.Actors
     end
-    local ok, value = pcall(require, "PsychopatzCore/Actors/PC_Actors")
-    return ok and value or nil
+    local value = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_Actors")
+    return value or nil
 end
 
 local function registry()

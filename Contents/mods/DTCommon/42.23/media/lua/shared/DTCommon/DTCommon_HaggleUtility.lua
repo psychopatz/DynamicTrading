@@ -5,6 +5,7 @@
 -- Works cleanly in both DT_STANDALONE (PH == nil) and DT_EXPANDED.
 -- Kahlua2-safe Lua 5.1 (zero bare table.sort, zero hot-path closures).
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.Haggle = DTCommon.Haggle or {}
 local Haggle = DTCommon.Haggle
@@ -14,8 +15,8 @@ local function getDialogueFlow()
     if _flowMod ~= nil then return _flowMod or nil end
     local mod = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.DialogueFlow or nil
     if not mod then
-        local ok, loaded = pcall(require, "PsychopatzCore/ConvoEngine/DialogueFlow")
-        mod = (ok and type(loaded) == "table") and loaded or false
+        local loaded = PC_Util.optionalRequire("PsychopatzCore/ConvoEngine/DialogueFlow")
+        mod = (type(loaded) == "table") and loaded or false
     end
     _flowMod = mod
     return mod or nil

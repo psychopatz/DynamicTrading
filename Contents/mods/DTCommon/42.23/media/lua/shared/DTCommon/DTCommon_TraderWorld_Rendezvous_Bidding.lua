@@ -2,6 +2,7 @@
 -- bidding, and Cash-on-Arrival fee settlement for DTCommon.TraderWorld.
 -- Kahlua2-safe Lua 5.1.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 
 local M = {}
@@ -36,8 +37,8 @@ local function resolveRefusalIntel(traderID, record, provider, policy, curPos, d
     local I = getInternal()
     local Callout = PsychopatzCore and PsychopatzCore.LocationCallout or nil
     if not Callout then
-        local okC, loaded = pcall(require, "PsychopatzCore/Spatial/PC_LocationCallout")
-        if okC and type(loaded) == "table" then Callout = loaded end
+        local loaded = PC_Util.optionalRequire("PsychopatzCore/Spatial/PC_LocationCallout")
+        if type(loaded) == "table" then Callout = loaded end
     end
     local currentLoc = nil
     if Callout and type(Callout.Describe) == "function" and type(curPos) == "table"
@@ -207,8 +208,8 @@ function M.EvaluateRendezvousContext(traderID, position, spec)
                 and actorID ~= "" and pKey and pKey ~= ""
             then
                 pcall(disc.SetPhase, swReg, pKey, "actor", actorID, 2, "radio_rendezvous_intel", now)
-                local okSW, swMove = pcall(require, "DTCommon/DTCommon_SurvivorWorldGroupMovement")
-                if okSW and type(swMove) == "table" and type(swMove.FindGroup) == "function" then
+                local swMove = require "DTCommon/DTCommon_SurvivorWorldGroupMovement"
+                if type(swMove) == "table" and type(swMove.FindGroup) == "function" then
                     local grp = swMove.FindGroup(actorID)
                     if type(grp) == "table" and grp.id then
                         pcall(disc.SetPhase, swReg, pKey, "group", grp.id, 2, "radio_rendezvous_intel", now)

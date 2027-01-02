@@ -5,8 +5,9 @@
 -- outcome scoring to DTCommon_HaggleUtility (<= 330 LOC).
 -- Kahlua2-safe Lua 5.1, zero bare table.sort, DT_STANDALONE + DT_EXPANDED safe.
 
-local okGraph, Graph = pcall(require, "PsychopatzCore/Actors/PC_RelationshipGraph")
-if not okGraph or type(Graph) ~= "table" then
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local Graph = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_RelationshipGraph")
+if type(Graph) ~= "table" then
     Graph = PsychopatzCore and PsychopatzCore.RelationshipGraph or nil
 end
 

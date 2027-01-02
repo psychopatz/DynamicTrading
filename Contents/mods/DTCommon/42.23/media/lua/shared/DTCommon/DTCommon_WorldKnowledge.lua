@@ -2,17 +2,18 @@
 -- and BroadcastDigest mechanisms (DT_STANDALONE + DT_EXPANDED parity).
 -- Uses PC_RingCache for Adapter.Trace (zero table.remove shifts) and delegates
 -- fact rendering to DTCommon_WorldKnowledge_Render.lua (<= 290 LOC).
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 
 local Adapter = DTCommon.WorldKnowledge or {}
 DTCommon.WorldKnowledge = Adapter
 
-local loaded, Core = pcall(require, "PsychopatzCore/WorldKnowledge/PC_WorldKnowledge")
-if not loaded or type(Core) ~= "table" then Core = nil end
-local loadedRing, RingCache = pcall(require, "PsychopatzCore/Collections/PC_RingCache")
-if not loadedRing or type(RingCache) ~= "table" then RingCache = nil end
-local loadedDigest, CoreDigest = pcall(require, "PsychopatzCore/WorldKnowledge/PC_BroadcastDigest")
-if not loadedDigest or type(CoreDigest) ~= "table" then CoreDigest = nil end
+local Core = PC_Util.optionalRequire("PsychopatzCore/WorldKnowledge/PC_WorldKnowledge")
+if type(Core) ~= "table" then Core = nil end
+local RingCache = PC_Util.optionalRequire("PsychopatzCore/Collections/PC_RingCache")
+if type(RingCache) ~= "table" then RingCache = nil end
+local CoreDigest = PC_Util.optionalRequire("PsychopatzCore/WorldKnowledge/PC_BroadcastDigest")
+if type(CoreDigest) ~= "table" then CoreDigest = nil end
 local Render = require "DTCommon/DTCommon_WorldKnowledge_Render"
 
 local TraderService = DTCommon.TraderService

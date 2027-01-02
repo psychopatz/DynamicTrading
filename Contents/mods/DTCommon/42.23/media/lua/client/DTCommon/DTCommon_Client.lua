@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 DTCommon = DTCommon or {}
 DTCommon.Client = DTCommon.Client or {}
@@ -33,8 +34,8 @@ local function resolveTransport()
     if PsychopatzCore and PsychopatzCore.Transport then
         return PsychopatzCore.Transport
     end
-    local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
-    if ok and type(mod) == "table" then return mod end
+    local mod = PC_Util.optionalRequire("PsychopatzCore/Runtime/PC_Transport")
+    if type(mod) == "table" then return mod end
     return nil
 end
 
@@ -219,8 +220,8 @@ end
 -- Register ONE unified Core ActorInteraction client opener for ALL DynamicTrading
 -- traders (DTAbstract + DTLive, live + abstract, READY + AWAY) so radio hails
 -- open the exact same Core device-anchored inline UI with zero provider branching.
-local okIXClient, CoreInteraction = pcall(require, "PsychopatzCore/Actors/PC_ActorInteraction")
-if okIXClient and type(CoreInteraction) == "table"
+local CoreInteraction = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_ActorInteraction")
+if type(CoreInteraction) == "table"
     and type(CoreInteraction.RegisterClientOpener) == "function"
 then
     CoreInteraction.RegisterClientOpener("dtcommon:trader", {
@@ -231,8 +232,8 @@ then
                 and (outcome.domain == "dtcommon:trader" or outcome.policyID == "dtcommon:trader")
         end,
         open = function(outcome)
-            local Conv = DTCommon and DTCommon.TraderConversation
-                or (pcall(require, "DTCommon/DTCommon_TraderConversation") and DTCommon.TraderConversation)
+            local Conv = (DTCommon and DTCommon.TraderConversation)
+                or PC_Util.optionalRequire("DTCommon/DTCommon_TraderConversation")
             if not Conv or type(Conv.Open) ~= "function" then
                 return false, "trader_conversation_unavailable"
             end
@@ -257,12 +258,12 @@ then
     })
 end
 
-pcall(require, "DTCommon/DTCommon_IncomingCalls")
+require "DTCommon/DTCommon_IncomingCalls"
 
 -- Register merchant-flavored danger heads-up lines on Core's shared DangerGuard
 -- so DTAbstract and DTLive traders warn in-character during approaching threats.
-local okDG, CoreDangerGuard = pcall(require, "PsychopatzCore/UI/Conversation/PC_ConversationDangerGuard")
-if okDG and type(CoreDangerGuard) == "table"
+local CoreDangerGuard = PC_Util.optionalRequire("PsychopatzCore/UI/Conversation/PC_ConversationDangerGuard")
+if type(CoreDangerGuard) == "table"
     and type(CoreDangerGuard.RegisterWarningLineProvider) == "function"
 then
     local TRADER_WARN_LINES = {

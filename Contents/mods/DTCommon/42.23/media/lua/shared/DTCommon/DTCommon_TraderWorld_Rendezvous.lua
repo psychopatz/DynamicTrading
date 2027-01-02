@@ -1,5 +1,6 @@
 -- Player rendezvous routing, willingness checks, and Core outcome subscription
 -- for DTCommon.TraderWorld. Kahlua2-safe Lua 5.1.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderWorld = DTCommon.TraderWorld or {}
 local World = DTCommon.TraderWorld
@@ -94,8 +95,8 @@ World.RENDEZVOUS_APPROACH_CALL_RADIUS = 180
 local function dispatchRendezvousRadioCall(callType, traderID, record, policy, contract, curPos, extraMeta)
     local incoming = PsychopatzCore and PsychopatzCore.RadioIncomingCall or nil
     if not incoming then
-        local okInc, loaded = pcall(require, "PsychopatzCore/Radio/PC_RadioIncomingCall")
-        if okInc and type(loaded) == "table" then incoming = loaded end
+        local loaded = PC_Util.optionalRequire("PsychopatzCore/Radio/PC_RadioIncomingCall")
+        if type(loaded) == "table" then incoming = loaded end
     end
     if not incoming or type(incoming.DispatchToPlayer) ~= "function" then return false end
     local actorID = tostring((policy and policy.actorID) or (contract and contract.actorID) or traderID)

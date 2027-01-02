@@ -15,8 +15,8 @@ local NUMBER_WORDS = {
 function Catalog.MarketSenseGateway()
     local gw = DTCommon and DTCommon.MarketSenseGateway or nil
     if gw then return gw end
-    local ok, loaded = pcall(require, "DTCommon/DTCommon_MarketSenseGateway")
-    return (ok and type(loaded) == "table") and loaded or nil
+    local loaded = require "DTCommon/DTCommon_MarketSenseGateway"
+    return (type(loaded) == "table") and loaded or nil
 end
 
 function Catalog.HumanizeItemName(rawName, fullType)

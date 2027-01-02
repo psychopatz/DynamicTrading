@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 if DTLive and DTLive.Enabled == false then return end
 
@@ -133,9 +134,8 @@ function Provider.spawnTrader(spec)
         local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
         local gen = sw and sw.Generation or nil
         if not gen then
-            local ok, loaded = pcall(require,
-                "PsychopatzCore/World/SurvivorWorld/Generation/PC_SurvivorWorldGenerationCore")
-            if ok then gen = loaded end
+            local loaded = PC_Util.optionalRequire("PsychopatzCore/World/SurvivorWorld/Generation/PC_SurvivorWorldGenerationCore")
+            if loaded then gen = loaded end
         end
         if gen and type(gen.EntityID) == "function" then
             traderID = gen.EntityID("trader", spec.seed or sequence, "dt", sequence, spec.archetype or "trader")

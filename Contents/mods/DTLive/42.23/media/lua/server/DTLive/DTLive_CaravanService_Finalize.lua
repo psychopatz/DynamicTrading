@@ -7,6 +7,7 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
         or PsychopatzCore.RuntimeRole.AllowsServerCode
         and PsychopatzCore.RuntimeRole.AllowsServerCode())
 then return end
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 
 local TraderGeneration = require "DTCommon/DTCommon_TraderGeneration"
@@ -139,9 +140,8 @@ function Finalize.Commit(pendingSpawns, state, generated)
         local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
         local gen = sw and sw.Generation or nil
         if not gen then
-            local ok, loaded = pcall(require,
-                "PsychopatzCore/World/SurvivorWorld/Generation/PC_SurvivorWorldGenerationCore")
-            if ok then gen = loaded end
+            local loaded = PC_Util.optionalRequire("PsychopatzCore/World/SurvivorWorld/Generation/PC_SurvivorWorldGenerationCore")
+            if loaded then gen = loaded end
         end
         if gen and type(gen.EntityID) == "function" then
             traderID = gen.EntityID("trader", faction.id, "dt", 1, faction.name or "trader")

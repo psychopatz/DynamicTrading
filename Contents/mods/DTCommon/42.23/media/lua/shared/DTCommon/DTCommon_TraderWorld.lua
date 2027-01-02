@@ -2,6 +2,7 @@
 -- DTCommon owns commercial/world intent. Representation providers own only
 -- how a trader is spawned, moved, materialized, and observed.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderWorld = DTCommon.TraderWorld or {}
 
@@ -144,8 +145,8 @@ end
 local function actorRendezvous()
     local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
     if rv then return rv end
-    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_ActorRendezvous")
-    return (ok and type(loaded) == "table") and loaded or nil
+    local loaded = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_ActorRendezvous")
+    return (type(loaded) == "table") and loaded or nil
 end
 
 local Internal = World.Internal or {}
@@ -208,7 +209,7 @@ end
 require "DTCommon/DTCommon_TraderWorld_Population"
 require "DTCommon/DTCommon_TraderWorld_Journey"
 require "DTCommon/DTCommon_TraderWorld_Rendezvous"
-pcall(require, "DTCommon/DTCommon_TraderDepartureProvider")
+require "DTCommon/DTCommon_TraderDepartureProvider"
 
 function World.AdvanceTrader(traderID, now)
     if not authority() then return nil, "server_authority_required" end
@@ -554,8 +555,8 @@ if _rvMod and type(_rvMod.SubscribeOutcomes) == "function" and not World._rvOutc
             if not isPartial then
                 local dtGossip = rawget(DTCommon, "Gossip")
                 if not dtGossip then
-                    local okG, modG = pcall(require, "DTCommon/DTCommon_GossipDefinitions")
-                    if okG and type(modG) == "table" then dtGossip = modG end
+                    local modG = require "DTCommon/DTCommon_GossipDefinitions"
+                    if type(modG) == "table" then dtGossip = modG end
                 end
                 if dtGossip and type(dtGossip.EmitPlayerReputation) == "function" then
                     pcall(dtGossip.EmitPlayerReputation, "player_time_waster", contract.playerName or "a drifter",

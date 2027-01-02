@@ -2,6 +2,7 @@
 -- Uses PsychopatzCore.UI.TradeWindow for ALL providers (DTAbstract and
 -- DTLive) so there is zero split trade UI.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 
 local Presentations = DTCommon.TradePresentations
@@ -152,8 +153,8 @@ local function tradeWindowAPI()
     local core = PsychopatzCore
     local ui = core and core.UI
     if ui and ui.TradeWindow then return ui.TradeWindow end
-    local ok, mod = pcall(require, "PsychopatzCore/UI/Trading/PC_TradeWindow")
-    if ok and type(mod) == "table" then return mod end
+    local mod = PC_Util.optionalRequire("PsychopatzCore/UI/Trading/PC_TradeWindow")
+    if type(mod) == "table" then return mod end
     return nil
 end
 
@@ -267,8 +268,8 @@ Presentations.Register("DTCommon", {
                 end
                 local haggleSvc = rawget(DTCommon, "Haggle")
                 if not haggleSvc then
-                    local okH, loadedH = pcall(require, "DTCommon/DTCommon_HaggleService")
-                    if okH and type(loadedH) == "table" then haggleSvc = loadedH end
+                    local loadedH = require "DTCommon/DTCommon_HaggleService"
+                    if type(loadedH) == "table" then haggleSvc = loadedH end
                 end
                 local lev = (haggleSvc and type(haggleSvc.CollectBasketLeverage) == "function")
                     and haggleSvc.CollectBasketLeverage(win) or {}

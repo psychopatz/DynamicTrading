@@ -2,6 +2,7 @@
 -- Responsibility: Unified trader social projection, canonical Core Feeling/Personality resolution, standing derivation, and crew ripple hub.
 -- Public API: ResolveStanding, Resolve, IsTradeLockedOut (+ _EscalationAndActs: EvaluateEscalationOutcome, ApplySocialAct, SetStandingForTesting, SetFeelingForTesting).
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local EscalationAndActs = require "DTCommon/DTCommon_TraderDemeanor_EscalationAndActs"
 
 DTCommon = DTCommon or {}
@@ -34,22 +35,22 @@ end
 local function getFeelingMod()
     local f = PsychopatzCore and PsychopatzCore.Feeling or nil
     if f and type(f.Resolve) == "function" then return f end
-    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_Feeling")
-    return (ok and type(loaded) == "table") and loaded or nil
+    local loaded = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_Feeling")
+    return (type(loaded) == "table") and loaded or nil
 end
 
 local function getPersonalityMod()
     local p = PsychopatzCore and PsychopatzCore.ActorPersonality or nil
     if p and type(p.Resolve) == "function" then return p end
-    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_ActorPersonality")
-    return (ok and type(loaded) == "table") and loaded or nil
+    local loaded = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_ActorPersonality")
+    return (type(loaded) == "table") and loaded or nil
 end
 
 local function getSocialActRegistry()
     local r = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.SocialActRegistry or nil
     if r and type(r.Get) == "function" then return r end
-    local ok, loaded = pcall(require, "PsychopatzCore/ConvoEngine/Social/SocialActRegistry")
-    return (ok and type(loaded) == "table") and loaded or nil
+    local loaded = PC_Util.optionalRequire("PsychopatzCore/ConvoEngine/Social/SocialActRegistry")
+    return (type(loaded) == "table") and loaded or nil
 end
 
 local function getSocialServer(allowRequire)
@@ -60,8 +61,8 @@ local function getSocialServer(allowRequire)
     if role and type(role.AllowsServerCode) == "function" and not role.AllowsServerCode() then
         return nil
     end
-    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_ActorSocialServer")
-    if ok and type(loaded) == "table" and type(loaded.HandleSocialAct) == "function" then
+    local loaded = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_ActorSocialServer")
+    if type(loaded) == "table" and type(loaded.HandleSocialAct) == "function" then
         return loaded
     end
     return PsychopatzCore and rawget(PsychopatzCore, "ActorSocialServer") or nil
@@ -70,8 +71,8 @@ end
 local function getPolicy()
     local p = DTCommon and DTCommon.CoreActorPolicy or nil
     if p and type(p.QuerySocialProjection) == "function" then return p end
-    local ok, loaded = pcall(require, "DTCommon/DTCommon_CoreActorPolicy")
-    return (ok and type(loaded) == "table") and loaded or p
+    local loaded = require "DTCommon/DTCommon_CoreActorPolicy"
+    return (type(loaded) == "table") and loaded or p
 end
 
 local function worldAge()

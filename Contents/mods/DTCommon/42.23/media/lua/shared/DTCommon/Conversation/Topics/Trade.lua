@@ -2,6 +2,7 @@
 -- Responsibility: Active trade, haggle, barter, fluid refill, quick-trade, and guard referral topic registrations hub.
 -- Public API: Returns function(TopicRegistry) registering active trade topics and delegating read-only queries to Trade_Queries.lua.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local TradeQueries = require "DTCommon/Conversation/Topics/Trade_Queries"
 
 local OWNER = "DynamicTrading"
@@ -57,8 +58,8 @@ end
 local function stockQA()
     local mod = DTCommon and DTCommon.TraderConvoStockQA or nil
     if mod then return mod end
-    local ok, loaded = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoStockQA")
-    return (ok and type(loaded) == "table") and loaded or nil
+    local loaded = PC_Util.optionalRequire("DTCommon/Conversation/DTCommon_TraderConvoStockQA")
+    return (type(loaded) == "table") and loaded or nil
 end
 
 local function handleHaggle(ctx, ir)
@@ -74,8 +75,8 @@ local function handleHaggle(ctx, ir)
     end
     local haggleSvc = rawget(DTCommon, "Haggle")
     if not haggleSvc then
-        local okH, loadedH = pcall(require, "DTCommon/DTCommon_HaggleService")
-        if okH and type(loadedH) == "table" then haggleSvc = loadedH end
+        local loadedH = require "DTCommon/DTCommon_HaggleService"
+        if type(loadedH) == "table" then haggleSvc = loadedH end
     end
     if not haggleSvc or type(haggleSvc.Attempt) ~= "function" then
         return { text = "Prices are firm right now.", branch = "HAGGLE_UNAVAILABLE", portraitAnimation = "no" }
@@ -177,8 +178,8 @@ local function handleHaggle(ctx, ir)
     end
     local replyTxt = formatHaggleText(res, rel, seed .. ":" .. tostring(res.outcome))
     if res.outcome == "rejected" or res.outcome == "counter" then
-        local okC, ct = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
-        if okC and type(ct) == "table" and type(ct.OfferQuirkFavorIfEligible) == "function" then
+        local ct = PC_Util.optionalRequire("DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
+        if type(ct) == "table" and type(ct.OfferQuirkFavorIfEligible) == "function" then
             local prom, favorLine = ct.OfferQuirkFavorIfEligible(ctx.traderID, ctx, "discount")
             if prom and type(favorLine) == "string" and favorLine ~= "" then
                 replyTxt = replyTxt .. " " .. favorLine

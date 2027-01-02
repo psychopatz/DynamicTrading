@@ -2,6 +2,7 @@
 -- Responsibility: Trader conversation informational topic replies (destination, origin, operations, road news, weather, buying policy, market rumors, stock).
 -- Public API: DestinationResponse, OriginResponse, BusinessStatusResponse, FormatRoadNewsTopic, WeatherResponse, BuyingPolicyResponse, MarketRumorResponse, NewsResponse, SummarizeTraderStock (+ _Rendezvous & _Commerce).
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderConvoTopics = DTCommon.TraderConvoTopics or {}
 
@@ -193,8 +194,8 @@ end
 local function detectWeatherTag()
     local envSvc = PsychopatzCore and PsychopatzCore.Environment or nil
     if not envSvc then
-        local ok, loaded = pcall(require, "PsychopatzCore/World/PC_Environment")
-        if ok and type(loaded) == "table" then envSvc = loaded end
+        local loaded = PC_Util.optionalRequire("PsychopatzCore/World/PC_Environment")
+        if type(loaded) == "table" then envSvc = loaded end
     end
     if envSvc and type(envSvc.Get) == "function" then
         local snap = envSvc.Get(false)
@@ -300,8 +301,8 @@ end
 
 function Topics.BuyingPolicyResponse(traderID, context, queryText)
     if type(queryText) == "string" and queryText ~= "" then
-        local okQA, StockQA = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoStockQA")
-        if okQA and type(StockQA) == "table" and type(StockQA.AnswerSpecificBuyingQuery) == "function" then
+        local StockQA = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA"
+        if type(StockQA) == "table" and type(StockQA.AnswerSpecificBuyingQuery) == "function" then
             local specific, sellMeta = StockQA.AnswerSpecificBuyingQuery(traderID, context, queryText)
             if type(specific) == "string" and specific ~= "" then
                 return specific, sellMeta
@@ -414,8 +415,8 @@ function Topics.NewsResponse(traderID)
 end
 
 function Topics.SummarizeTraderStock(traderID, queryText, context)
-    local okQA, StockQA = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoStockQA")
-    if okQA and type(StockQA) == "table" and type(StockQA.AnswerStockQuery) == "function" then
+    local StockQA = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA"
+    if type(StockQA) == "table" and type(StockQA.AnswerStockQuery) == "function" then
         return StockQA.AnswerStockQuery(traderID, queryText, context)
     end
     return "I've got a few supplies packed, come meet me if you want to look.", nil, nil

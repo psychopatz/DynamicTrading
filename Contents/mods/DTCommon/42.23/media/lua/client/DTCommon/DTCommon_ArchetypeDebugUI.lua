@@ -3,6 +3,7 @@
 -- Dynamically lists every registered archetype from DTCommon.TraderArchetypes.List().
 -- Kahlua2-safe Lua 5.1: zero bare table.sort, zero inline sort closures.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.ArchetypeDebugUI = DTCommon.ArchetypeDebugUI or {}
 
@@ -362,7 +363,7 @@ if not (PsychopatzCore and PsychopatzCore.DebugHub) then
     if PsychopatzCore and PsychopatzCore.Require then
         PsychopatzCore.Require("core.debug_hub", "DTCommon")
     else
-        pcall(require, "PsychopatzCore/UI/PC_DebugHubWindow")
+        PC_Util.optionalRequire("PsychopatzCore/UI/PC_DebugHubWindow")
     end
 end
 

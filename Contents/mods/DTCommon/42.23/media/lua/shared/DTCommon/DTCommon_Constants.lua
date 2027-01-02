@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 
 DTCommon.VERSION = 1
@@ -57,8 +58,8 @@ end
 function DTCommon.LogRaw(message)
     local coreLog = PsychopatzCore and PsychopatzCore.Log or nil
     if not coreLog then
-        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Log")
-        if ok and type(mod) == "table" then coreLog = mod end
+        local mod = PC_Util.optionalRequire("PsychopatzCore/Runtime/PC_Log")
+        if type(mod) == "table" then coreLog = mod end
     end
     if coreLog and type(coreLog.Raw) == "function" then
         coreLog.Raw(message)
@@ -68,8 +69,8 @@ end
 function DTCommon.Log(level, message)
     local coreLog = PsychopatzCore and PsychopatzCore.Log or nil
     if not coreLog then
-        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Log")
-        if ok and type(mod) == "table" then coreLog = mod end
+        local mod = PC_Util.optionalRequire("PsychopatzCore/Runtime/PC_Log")
+        if type(mod) == "table" then coreLog = mod end
     end
     if coreLog and type(coreLog.Emit) == "function" then
         coreLog.Emit("DT", tostring(level or "INFO"), tostring(message or ""))

@@ -78,8 +78,8 @@ function Advertiser.PublishRadioAd(traderID, record, nowHours, options)
     local pitch, err = Advertiser.BuildAdPitch(traderID, record, { nowHours = now })
     if not pitch then return nil, err end
 
-    local Ephemeral = PsychopatzCore and PsychopatzCore.RadioEphemeralSignals
-        or (pcall(require, "PsychopatzCore/Radio/PC_RadioEphemeralSignals") and PsychopatzCore.RadioEphemeralSignals)
+    local Ephemeral = (PsychopatzCore and PsychopatzCore.RadioEphemeralSignals)
+        or PC_Util.optionalRequire("PsychopatzCore/Radio/PC_RadioEphemeralSignals")
     if not Ephemeral or type(Ephemeral.Publish) ~= "function" then
         Advertiser.LatestAds[traderID] = pitch
         Advertiser._lastAdAt[traderID] = now

@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 if DTLive and DTLive.Enabled == false then return end
 -- Production physical-provider runtime for canonical DynamicTrading actors.
 -- DTLive owns physical body/provider mechanics; DTCommon requests representation transitions.
@@ -571,8 +572,8 @@ function Runtime.GetPosition(traderID, now)
         local body = PH.Registry.GetLiveZombie(actorID)
         if body then return bodyPosition(body) end
     end
-    local okSW, swMove = pcall(require, "DTCommon/DTCommon_SurvivorWorldGroupMovement")
-    if okSW and type(swMove) == "table" and type(swMove.GetPosition) == "function" then
+    local swMove = PC_Util.optionalRequire("DTCommon/DTCommon_SurvivorWorldGroupMovement")
+    if type(swMove) == "table" and type(swMove.GetPosition) == "function" then
         local swPos = swMove.GetPosition(actorID, now)
         if type(swPos) == "table" and tonumber(swPos.x) ~= nil and tonumber(swPos.y) ~= nil then
             return swPos

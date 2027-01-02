@@ -3,12 +3,13 @@
 -- All spoken gift reactions resolve from DTCommon/Dialogue/Social/trader_social_demeanor.lua.
 -- Kahlua2-safe Lua 5.1; zero bare table.sort; zero next().
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderGifts = DTCommon.TraderGifts or {}
 
 local Gifts = DTCommon.TraderGifts
 local Demeanor = DTCommon.TraderDemeanor or require "DTCommon/DTCommon_TraderDemeanor"
-pcall(require, "DTCommon/Dialogue/Social/trader_social_demeanor")
+PC_Util.optionalRequire("DTCommon/Dialogue/Social/trader_social_demeanor")
 
 local function findGiftItemRecursive(player, itemID, fullType)
     if not player or type(player.getInventory) ~= "function" then return nil, nil end

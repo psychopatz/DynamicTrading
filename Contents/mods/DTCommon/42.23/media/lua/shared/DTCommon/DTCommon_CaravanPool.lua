@@ -45,8 +45,8 @@ end
 local function coreArchetypes()
     local actors = PsychopatzCore and PsychopatzCore.Actors or nil
     if not actors then
-        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_Actors")
-        if ok and type(loaded) == "table" then actors = loaded end
+        local loaded = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_Actors")
+        if type(loaded) == "table" then actors = loaded end
     end
     return actors and actors.Archetypes or nil
 end

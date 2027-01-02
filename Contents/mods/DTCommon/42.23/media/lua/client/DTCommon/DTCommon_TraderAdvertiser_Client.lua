@@ -6,6 +6,7 @@
 --      trader bodies in SP & Dedicated MP (graceful no-op in DT_STANDALONE when PH == nil).
 -- Kahlua2-safe Lua 5.1; <= 135 LOC.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderAdvertiserClient = DTCommon.TraderAdvertiserClient or {}
 
@@ -61,8 +62,8 @@ function ClientAd.OpenAdBroadcastConversation(entry, context, _radioWindow, sigM
     local actorID = tostring(payload.actorID or entry.speakerNPCID or traderID)
     if traderID == "" or actorID == "" then return nil end
 
-    local Conv = DTCommon and DTCommon.TraderConversation
-        or (pcall(require, "DTCommon/DTCommon_TraderConversation") and DTCommon.TraderConversation)
+    local Conv = (DTCommon and DTCommon.TraderConversation)
+        or PC_Util.optionalRequire("DTCommon/DTCommon_TraderConversation")
     if not Conv or type(Conv.Open) ~= "function" then return nil end
     local opened = Conv.Open(traderID, actorID, {
         mode = "radio",
@@ -79,8 +80,8 @@ function ClientAd.OpenAdBroadcastConversation(entry, context, _radioWindow, sigM
 end
 
 function ClientAd.Register()
-    local okE, Ephemeral = pcall(require, "PsychopatzCore/Radio/PC_RadioEphemeralSignals")
-    if okE and type(Ephemeral) == "table" and type(Ephemeral.RegisterInteractiveHandler) == "function" then
+    local Ephemeral = PC_Util.optionalRequire("PsychopatzCore/Radio/PC_RadioEphemeralSignals")
+    if type(Ephemeral) == "table" and type(Ephemeral.RegisterInteractiveHandler) == "function" then
         Ephemeral.RegisterInteractiveHandler("dt.trader_ad", function(entry, context, radioWindow, sigMeta)
             if type(entry) ~= "table" or tostring(entry.kind or "") ~= "dt.trader_ad" then
                 return nil

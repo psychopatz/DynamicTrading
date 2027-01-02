@@ -5,8 +5,9 @@
 --   PsychopatzCore.ActorTraits.RegisterCatalog("<owner>", defs, exclusions)
 -- Kahlua2-safe Lua 5.1, zero bare table.sort.
 
-local okTraits, ActorTraits = pcall(require, "PsychopatzCore/Actors/PC_ActorTraits")
-if not okTraits or type(ActorTraits) ~= "table" then
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local ActorTraits = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_ActorTraits")
+if type(ActorTraits) ~= "table" then
     ActorTraits = PsychopatzCore and PsychopatzCore.ActorTraits or nil
 end
 

@@ -1,5 +1,6 @@
 -- SquadStage composition and roster speaker-switch wiring for TraderConversation.
 -- Kahlua2-safe Lua 5.1.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderConversation = DTCommon.TraderConversation or {}
 local Conversation = DTCommon.TraderConversation
@@ -305,8 +306,8 @@ function M.AttachSquadStage(params)
         if targetID == "" then return false end
         local cw = PsychopatzCore and PsychopatzCore.CharacterWindow or nil
         if not cw then
-            local ok, loaded = pcall(require, "PsychopatzCore/UI/CharacterWindow/PC_CharacterWindow")
-            if ok then cw = loaded end
+            local loaded = PC_Util.optionalRequire("PsychopatzCore/UI/CharacterWindow/PC_CharacterWindow")
+            if loaded then cw = loaded end
         end
         if cw and type(cw.Open) == "function" then
             cw.Open(targetID, "Info", {

@@ -2,6 +2,7 @@
 -- Responsibility: Radio & incoming-call landing overrides (nearby radio, rendezvous calls, sourcing found, ad broadcast, guard pickup).
 -- Public API: Attach(M) attaches M.ApplyRadioAndCallOverrides(landing, params).
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local DialogueLines = require "DTCommon/DTCommon_TraderDialogueLines"
 local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
@@ -222,8 +223,8 @@ function Module.Attach(M)
             local ad = options.adBroadcast
             local itemsTxt = tostring(ad.itemsText or (ad.featuredItem and ad.featuredItem.displayName) or "fresh supplies")
             local featName = tostring((ad.featuredItem and ad.featuredItem.displayName) or itemsTxt)
-            local okWM, wmMod = pcall(require, "PsychopatzCore/ConvoEngine/NLU/PC_ConvoWorkingMemory")
-            if not okWM or type(wmMod) ~= "table" then
+            local wmMod = PC_Util.optionalRequire("PsychopatzCore/ConvoEngine/NLU/PC_ConvoWorkingMemory")
+            if type(wmMod) ~= "table" then
                 wmMod = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU
                     and PsychopatzCore.ConvoEngine.NLU.WorkingMemory or nil
             end

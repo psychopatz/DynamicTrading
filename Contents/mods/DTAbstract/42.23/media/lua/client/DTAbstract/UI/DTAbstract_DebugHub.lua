@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 if DTAbstract and DTAbstract.Enabled == false then return end
 -- Thin DTAbstract authorization/transport adapter for the shared trader
 -- manager. The trader model and window live in DTCommon.
@@ -60,7 +61,7 @@ local function locate(row)
     if not row or not row.position then
         return false, "trader_position_unavailable"
     end
-    pcall(require, "ISUI/Maps/ISWorldMap")
+    PC_Util.optionalRequire("ISUI/Maps/ISWorldMap")
     if ISWorldMap and type(ISWorldMap.ShowWorldMap) == "function" then
         ISWorldMap.ShowWorldMap(
             0, row.position.x, row.position.y, 18.0)

@@ -3,6 +3,7 @@
 -- Retires the flat "Tell me what you need from the road." fallback cleanly in both
 -- DT_STANDALONE (PH == nil) and DT_EXPANDED modes. Kahlua2-safe Lua 5.1; <= 205 LOC.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 local EpistemicRef = require "PsychopatzCore/ConvoEngine/EpistemicReference"
 local MicroPlanner = require "PsychopatzCore/ConvoEngine/MicroPlanner"
@@ -14,9 +15,9 @@ local SocialRouter = require "PsychopatzCore/ConvoEngine/SocialDefaultRouter"
 local TurnPipeline = require "PsychopatzCore/ConvoEngine/TurnPipeline"
 local MissedCollector = require "PsychopatzCore/ConvoEngine/NLU/MissedUtteranceCollector"
 
-pcall(require, "PsychopatzCore/Definitions/SurfaceLexicons/LoadBuiltins")
-pcall(require, "PsychopatzCore/Dialogue/Social/social_action_out_of_scope")
-pcall(require, "DTCommon/Dialogue/Social/trader_out_of_scope")
+PC_Util.optionalRequire("PsychopatzCore/Definitions/SurfaceLexicons/LoadBuiltins")
+PC_Util.optionalRequire("PsychopatzCore/Dialogue/Social/social_action_out_of_scope")
+PC_Util.optionalRequire("DTCommon/Dialogue/Social/trader_out_of_scope")
 
 local Realization = {}
 

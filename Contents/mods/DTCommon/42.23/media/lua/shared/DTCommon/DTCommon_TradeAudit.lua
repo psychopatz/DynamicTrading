@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 DTCommon = DTCommon or {}
 
@@ -242,7 +243,7 @@ local function settingsObject()
     local settings = PsychopatzCore and PsychopatzCore.DebugSettings
     if settings and type(settings.Register) == "function" then return settings end
     if type(require) == "function" then
-        pcall(require, "PsychopatzCore/Debug/PC_DebugSettings")
+        PC_Util.optionalRequire("PsychopatzCore/Debug/PC_DebugSettings")
     end
     return PsychopatzCore and PsychopatzCore.DebugSettings or nil
 end

@@ -2,6 +2,7 @@
 -- Replaces dead static policy.restock.items with organic turnover, perishable
 -- expiration, surplus-biased StockGenerator refills, and treasury reconciliation.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderRestock = DTCommon.TraderRestock or {}
 
@@ -279,8 +280,8 @@ function Restock.Run(record, stock, options)
     end
     -- 4. Fulfill bounded SocialPromises sourcing request ("keep an eye out") if rolled
     local sourcingFound = nil
-    local okProm, Promises = pcall(require, "PsychopatzCore/Actors/PC_SocialPromises")
-    if okProm and type(Promises) == "table" and type(Promises.GetSourcingRequest) == "function" then
+    local Promises = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_SocialPromises")
+    if type(Promises) == "table" and type(Promises.GetSourcingRequest) == "function" then
         local actorObj = nil
         local actors = PsychopatzCore and PsychopatzCore.Actors or nil
         if rvActorID and actors and actors.DefaultRegistry and type(actors.DefaultRegistry.Get) == "function" then
@@ -333,8 +334,8 @@ function Restock.Run(record, stock, options)
                         items = { { fullType = foundFt, displayName = foundLabel, qty = 1 } },
                         atHours = now,
                     }
-                    local okInc, Incoming = pcall(require, "PsychopatzCore/Radio/PC_RadioIncomingCall")
-                    if okInc and type(Incoming) == "table" and type(Incoming.DispatchToPlayer) == "function" then
+                    local Incoming = PC_Util.optionalRequire("PsychopatzCore/Radio/PC_RadioIncomingCall")
+                    if type(Incoming) == "table" and type(Incoming.DispatchToPlayer) == "function" then
                         local tid = tostring(record.id or rvActorID or "")
                         local freqKhz = DTCommon and DTCommon.RadioOS and type(DTCommon.RadioOS.GetFrequencyKhz) == "function"
                             and DTCommon.RadioOS.GetFrequencyKhz(tid) or 0

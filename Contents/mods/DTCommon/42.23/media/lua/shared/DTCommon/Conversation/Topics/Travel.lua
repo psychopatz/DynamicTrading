@@ -2,6 +2,7 @@
 -- summon, guard watch, and companion referral.
 -- Kahlua2-safe Lua 5.1.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local OWNER = "DynamicTrading"
 
 return function(TopicRegistry)
@@ -436,8 +437,8 @@ return function(TopicRegistry)
         },
         choice = { id = "dt.intel.road_danger", label = "Any road danger ahead?", order = 40, parentHub = "dt.hub.trade_intel" },
         handler = function(ctx)
-            local okC, ct = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
-            if okC and type(ct) == "table" and type(ct.RoadDangerResponse) == "function" then
+            local ct = PC_Util.optionalRequire("DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
+            if type(ct) == "table" and type(ct.RoadDangerResponse) == "function" then
                 return ct.RoadDangerResponse(ctx.traderID, ctx)
             end
             return "Watch the tree line on the highway and stay off main roads after dusk."
@@ -461,12 +462,12 @@ return function(TopicRegistry)
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
         handler = function(ctx)
-            local okD, dep = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoDeparture")
-            if okD and type(dep) == "table" and type(dep.AnswerTradeWindow) == "function" then
+            local dep = PC_Util.optionalRequire("DTCommon/Conversation/DTCommon_TraderConvoDeparture")
+            if type(dep) == "table" and type(dep.AnswerTradeWindow) == "function" then
                 return dep.AnswerTradeWindow(ctx.traderID, ctx)
             end
-            local okC, ct = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
-            if okC and type(ct) == "table" and type(ct.TradeWindowResponse) == "function" then
+            local ct = PC_Util.optionalRequire("DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
+            if type(ct) == "table" and type(ct.TradeWindowResponse) == "function" then
                 return ct.TradeWindowResponse(ctx.traderID, ctx)
             end
             return "Packs are open for trading right now."
@@ -491,8 +492,8 @@ return function(TopicRegistry)
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
         handler = function(ctx)
-            local okD, dep = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoDeparture")
-            if okD and type(dep) == "table" and type(dep.HandleCancelRendezvous) == "function" then
+            local dep = PC_Util.optionalRequire("DTCommon/Conversation/DTCommon_TraderConvoDeparture")
+            if type(dep) == "table" and type(dep.HandleCancelRendezvous) == "function" then
                 return dep.HandleCancelRendezvous(ctx.traderID, ctx)
             end
             local Topics = DTCommon and DTCommon.TraderConvoTopics or nil
@@ -521,12 +522,12 @@ return function(TopicRegistry)
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
         handler = function(ctx)
-            local okD, dep = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoDeparture")
-            if okD and type(dep) == "table" and type(dep.HandleDelayRendezvous) == "function" then
+            local dep = PC_Util.optionalRequire("DTCommon/Conversation/DTCommon_TraderConvoDeparture")
+            if type(dep) == "table" and type(dep.HandleDelayRendezvous) == "function" then
                 return dep.HandleDelayRendezvous(ctx.traderID, ctx)
             end
-            local okC, ct = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
-            if okC and type(ct) == "table" and type(ct.DelayRendezvousResponse) == "function" then
+            local ct = PC_Util.optionalRequire("DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
+            if type(ct) == "table" and type(ct.DelayRendezvousResponse) == "function" then
                 return ct.DelayRendezvousResponse(ctx.traderID, ctx)
             end
             return "Copy that - I can hold a little longer at the meet spot."
@@ -553,8 +554,8 @@ return function(TopicRegistry)
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
         handler = function(ctx)
-            local okC, ct = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
-            if okC and type(ct) == "table" and type(ct.RadioCheckinResponse) == "function" then
+            local ct = PC_Util.optionalRequire("DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
+            if type(ct) == "table" and type(ct.RadioCheckinResponse) == "function" then
                 return ct.RadioCheckinResponse(ctx.traderID, ctx)
             end
             return "Copy, loud and clear - keeping my signal live."

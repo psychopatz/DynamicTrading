@@ -4,6 +4,7 @@
 --   3. Player Want Ads on RadioOS (broadcast wanted item -> matching caravan rings back via RadioIncomingCall).
 -- Full SP + MP + DT_STANDALONE + DT_EXPANDED parity; Kahlua2-safe Lua 5.1; <= 320 LOC.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderSocialCommerce = DTCommon.TraderSocialCommerce or {}
 
@@ -269,18 +270,18 @@ function M.PostPlayerWantAd(playerKey, rawQuery, offerPrice, options)
     options = type(options) == "table" and options or {}
     local pKey = tostring(playerKey or "player:local")
     local now = worldAgeHours(options.nowHours)
-    local okM, Match = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Match")
+    local Match = PC_Util.optionalRequire("DTCommon/Conversation/DTCommon_TraderConvoStockQA_Match")
     local subject, words, parsedNum = nil, {}, nil
-    if okM and type(Match) == "table" and type(Match.ExtractSubject) == "function" then
+    if type(Match) == "table" and type(Match.ExtractSubject) == "function" then
         subject, words, parsedNum = Match.ExtractSubject(rawQuery)
     end
     local cleanQuery = (subject and subject ~= "") and subject or tostring(rawQuery or "supplies")
     local offer = tonumber(offerPrice) or tonumber(string.match(tostring(rawQuery or ""), "%$(%d+)")) or parsedNum
-    local slot = (okM and type(Match.ResolveCommerceSlot) == "function") and Match.ResolveCommerceSlot(words, rawQuery) or nil
+    local slot = (Match and type(Match.ResolveCommerceSlot) == "function") and Match.ResolveCommerceSlot(words, rawQuery) or nil
     local gw = rawget(DTCommon, "MarketSenseGateway")
 
-    local Ephemeral = PsychopatzCore and PsychopatzCore.RadioEphemeralSignals
-        or (pcall(require, "PsychopatzCore/Radio/PC_RadioEphemeralSignals") and PsychopatzCore.RadioEphemeralSignals)
+    local Ephemeral = (PsychopatzCore and PsychopatzCore.RadioEphemeralSignals)
+        or PC_Util.optionalRequire("PsychopatzCore/Radio/PC_RadioEphemeralSignals")
     local sigId = "dt:want_ad:" .. pKey .. ":" .. tostring(math.floor(now * 10))
     local summary = offer and string.format("WANTED: %s (paying ~$%d)", cleanQuery, offer) or ("WANTED: " .. cleanQuery)
     if Ephemeral and type(Ephemeral.Publish) == "function" then
@@ -305,11 +306,11 @@ function M.PostPlayerWantAd(playerKey, rawQuery, offerPrice, options)
                     if ft then
                         local fact = gw and type(gw.Get) == "function" and gw.Get(ft) or nil
                         local disp = (gw and type(gw.GetDisplayName) == "function" and gw.GetDisplayName(ft)) or ft
-                        local hit = (slot and fact and okM and Match.MatchesFilter(fact, slot, ft, disp))
-                            or (#words > 0 and okM and Match.MatchesSubjectWords(words, ft, disp, fact))
+                        local hit = (slot and fact and Match.MatchesFilter(fact, slot, ft, disp))
+                            or (#words > 0 and Match.MatchesSubjectWords(words, ft, disp, fact))
                         if hit then
                             matchedTrader = rec
-                            matchedItem = { fullType = ft, displayName = okM and Match.HumanizeItemName(disp, ft) or disp }
+                            matchedItem = { fullType = ft, displayName = Match.HumanizeItemName(disp, ft) or disp }
                             break
                         end
                     end

@@ -25,8 +25,8 @@ end
 local function coreArchetypes()
     local actors = PsychopatzCore and PsychopatzCore.Actors or nil
     if not actors then
-        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_Actors")
-        if ok then actors = loaded end
+        local loaded = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_Actors")
+        if loaded then actors = loaded end
     end
     return actors and actors.Archetypes or nil
 end
@@ -120,8 +120,8 @@ local function generateIdentity(archetypeID, identitySeed, actorID)
     local fullName
     local content = PsychopatzCore and PsychopatzCore.Content or nil
     if not (content and type(content.GenerateName) == "function") then
-        local ok, loaded = pcall(require, "PsychopatzCore/Content/PC_DeterministicContent")
-        if ok and type(loaded) == "table" and type(loaded.GenerateName) == "function" then
+        local loaded = PC_Util.optionalRequire("PsychopatzCore/Content/PC_DeterministicContent")
+        if type(loaded) == "table" and type(loaded.GenerateName) == "function" then
             content = loaded
         end
     end
@@ -169,11 +169,11 @@ function Presets.Resolve(archetypeID, memberIndex, identitySeed, actorID, archet
     end
     local generatedIdentity = generateIdentity(resolvedID, identitySeed, actorID)
     local rolledTraits = nil
-    pcall(require, "DTCommon/DTCommon_TradeTraits")
+    require "DTCommon/DTCommon_TradeTraits"
     local coreTraits = PsychopatzCore and PsychopatzCore.ActorTraits or nil
     if not coreTraits then
-        local okT, loadedT = pcall(require, "PsychopatzCore/Actors/PC_ActorTraits")
-        if okT and type(loadedT) == "table" then coreTraits = loadedT end
+        local loadedT = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_ActorTraits")
+        if type(loadedT) == "table" then coreTraits = loadedT end
     end
     if coreTraits and type(coreTraits.Generate) == "function" then
         rolledTraits = coreTraits.Generate(identitySeed, {

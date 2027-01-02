@@ -165,11 +165,15 @@ function Module.Attach(Service, Internal)
             if okA and type(foundA) == "table" then traderActorObj = foundA end
         end
         if not traderActorObj then traderActorObj = record.ca end
-        local okProm, Promises = pcall(require, "PsychopatzCore/Actors/PC_SocialPromises")
+        local pcUtil = PsychopatzCore and PsychopatzCore.Util or nil
+        local Promises = (PsychopatzCore and PsychopatzCore.SocialPromises)
+            or (pcUtil and type(pcUtil.optionalRequire) == "function"
+                and pcUtil.optionalRequire("PsychopatzCore/Actors/PC_SocialPromises"))
+            or nil
         local signals = PsychopatzCore and PsychopatzCore.EngineSignals or nil
         local nowHoursForDeal = (signals and type(signals.GetWorldAgeHours) == "function")
             and (tonumber(signals.GetWorldAgeHours()) or 0) or 0
-        if okProm and type(Promises) == "table" and type(Promises.GetFavorDiscount) == "function" and type(traderActorObj) == "table" then
+        if type(Promises) == "table" and type(Promises.GetFavorDiscount) == "function" and type(traderActorObj) == "table" then
             appliedFavorDiscount = tonumber(Promises.GetFavorDiscount(traderActorObj, pricingContext.socialPlayerKey, nowHoursForDeal)) or 0
         end
         if haggleSvc and type(haggleSvc.GetActiveDiscount) == "function"

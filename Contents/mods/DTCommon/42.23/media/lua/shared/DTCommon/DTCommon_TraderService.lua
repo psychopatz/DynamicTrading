@@ -279,8 +279,8 @@ function Service.Snapshot(traderID, player, accessOptions)
     end
     local haggleSvc = rawget(DTCommon, "Haggle")
     if not haggleSvc then
-        local okH, loadedH = pcall(require, "DTCommon/DTCommon_HaggleService")
-        if okH and type(loadedH) == "table" then haggleSvc = loadedH end
+        local loadedH = require "DTCommon/DTCommon_HaggleService"
+        if type(loadedH) == "table" then haggleSvc = loadedH end
     end
     if haggleSvc and type(haggleSvc.GetStateSummary) == "function" then
         local traits = record.traits or (record.ca and record.ca.traits) or nil

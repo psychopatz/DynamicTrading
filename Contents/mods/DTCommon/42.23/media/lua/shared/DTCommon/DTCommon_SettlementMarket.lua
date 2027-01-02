@@ -8,8 +8,7 @@ local function sortWithCore(list, comp)
     if type(DTCommon.Sort) == "function" then return DTCommon.Sort(list, comp) end
     local util = PsychopatzCore and PsychopatzCore.Util
     if not (util and type(util.sort) == "function") then
-        local ok, loaded = pcall(require, "PsychopatzCore/Collections/PC_Util")
-        util = ok and loaded or nil
+        util = require "PsychopatzCore/Collections/PC_Util"
     end
     if util and type(util.sort) == "function" then util.sort(list, comp) end
 end

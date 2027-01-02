@@ -2,6 +2,7 @@
 -- Loaded ONLY for in-person/full SquadStage conversations (never on radio calls).
 -- Kahlua2-safe Lua 5.1.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 DTCommon = DTCommon or {}
 DTCommon.TraderConvoSquad = DTCommon.TraderConvoSquad or {}
@@ -27,8 +28,8 @@ local DescriptorSupport = nil
 local function presentationModule()
     local pres = DTCommon and DTCommon.TraderPresentation or nil
     if pres then return pres end
-    local ok, loaded = pcall(require, "DTCommon/DTCommon_TraderPresentation")
-    return (ok and type(loaded) == "table") and loaded or nil
+    local loaded = require "DTCommon/DTCommon_TraderPresentation"
+    return (type(loaded) == "table") and loaded or nil
 end
 
 function Squad.ResolveMemberName(traderID, memberID, record, isLeader, provider)
@@ -45,8 +46,8 @@ end
 
 local function createItemViaCore(fullType)
     if DescriptorSupport == nil then
-        local ok, mod = pcall(require, "PsychopatzCore/UI/Components/PC_PortraitPanel_DescriptorSupport")
-        DescriptorSupport = (ok and type(mod) == "table") and mod or false
+        local mod = PC_Util.optionalRequire("PsychopatzCore/UI/Components/PC_PortraitPanel_DescriptorSupport")
+        DescriptorSupport = (type(mod) == "table") and mod or false
     end
     if DescriptorSupport and type(DescriptorSupport.CreateItem) == "function" then
         local ok, item = pcall(DescriptorSupport.CreateItem, fullType)

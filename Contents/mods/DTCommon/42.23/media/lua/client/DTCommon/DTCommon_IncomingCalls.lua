@@ -4,8 +4,9 @@
 -- appropriate inline conversation and contextual quick replies.
 -- Kahlua2-safe Lua 5.1.
 
-local okInc, Incoming = pcall(require, "PsychopatzCore/Radio/PC_RadioIncomingCall")
-if not okInc or type(Incoming) ~= "table" or type(Incoming.RegisterCallType) ~= "function" then
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local Incoming = PC_Util.optionalRequire("PsychopatzCore/Radio/PC_RadioIncomingCall")
+if type(Incoming) ~= "table" or type(Incoming.RegisterCallType) ~= "function" then
     return nil
 end
 
@@ -14,8 +15,8 @@ DTCommon.IncomingCalls = DTCommon.IncomingCalls or {}
 local Mod = DTCommon.IncomingCalls
 
 local function openIncomingTraderCall(call, player, ctx)
-    local Conv = DTCommon and DTCommon.TraderConversation
-        or (pcall(require, "DTCommon/DTCommon_TraderConversation") and DTCommon.TraderConversation)
+    local Conv = (DTCommon and DTCommon.TraderConversation)
+        or PC_Util.optionalRequire("DTCommon/DTCommon_TraderConversation")
     if not Conv or type(Conv.Open) ~= "function" then return false end
     local traderID = tostring(call.targetID or (call.meta and call.meta.traderID) or "")
     local actorID = tostring(call.actorID or traderID)

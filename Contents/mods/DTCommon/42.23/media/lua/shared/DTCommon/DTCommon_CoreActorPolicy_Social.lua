@@ -9,8 +9,8 @@ local function resolveCompiledSocialPolicy(eventType)
     if type(eventType) ~= "string" or eventType == "" then return nil end
     local dtReg = DTCommon and DTCommon.SocialPolicy and DTCommon.SocialPolicy.Registry
     if not dtReg and type(require) == "function" then
-        local ok, loaded = pcall(require, "DTCommon/SocialPolicy/Registry")
-        if ok and type(loaded) == "table" then dtReg = loaded end
+        local loaded = require "DTCommon/SocialPolicy/Registry"
+        if type(loaded) == "table" then dtReg = loaded end
     end
     if type(dtReg) == "table" and type(dtReg.Resolve) == "function" then
         local spec = dtReg.Resolve(eventType)

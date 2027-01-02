@@ -19,8 +19,8 @@ local function getAppetite()
     if AppetiteCache ~= nil then return AppetiteCache or nil end
     local mod = DTCommon and DTCommon.TraderAppetite or nil
     if not mod then
-        local ok, loaded = pcall(require, "DTCommon/DTCommon_TraderAppetite")
-        mod = (ok and type(loaded) == "table") and loaded or false
+        local loaded = require "DTCommon/DTCommon_TraderAppetite"
+        mod = (type(loaded) == "table") and loaded or false
     end
     AppetiteCache = mod
     return mod or nil

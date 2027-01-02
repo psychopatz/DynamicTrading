@@ -6,6 +6,7 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
 then
     return
 end
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 
 local M = {}
 
@@ -13,9 +14,8 @@ local function generateTraderID(seed, serial, factionHint)
     local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
     local gen = sw and sw.Generation or nil
     if not gen then
-        local ok, loaded = pcall(require,
-            "PsychopatzCore/World/SurvivorWorld/Generation/PC_SurvivorWorldGenerationCore")
-        if ok then gen = loaded end
+        local loaded = PC_Util.optionalRequire("PsychopatzCore/World/SurvivorWorld/Generation/PC_SurvivorWorldGenerationCore")
+        if loaded then gen = loaded end
     end
     if gen and type(gen.EntityID) == "function" then
         return gen.EntityID("trader", seed, "dt", serial, factionHint)

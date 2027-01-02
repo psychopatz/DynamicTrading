@@ -8,13 +8,13 @@
 -- Routes all hails straight through PsychopatzCore.ActorInteraction.
 -- Kahlua2-safe Lua 5.1 (zero bare table.sort).
 
-local loaded, OS = pcall(require,
-    "PsychopatzCore/UI/Radio/OS/PC_RadioOS")
-if not loaded or type(OS) ~= "table" then
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local OS = PC_Util.optionalRequire("PsychopatzCore/UI/Radio/OS/PC_RadioOS")
+if type(OS) ~= "table" then
     return nil
 end
 
-pcall(require, "PsychopatzCore/UI/Radio/OS/PC_RadioOSActorBridge")
+PC_Util.optionalRequire("PsychopatzCore/UI/Radio/OS/PC_RadioOSActorBridge")
 
 DTCommon = DTCommon or {}
 DTCommon.RadioOS = DTCommon.RadioOS or {}
@@ -30,9 +30,8 @@ if type(OS.UnregisterApp) == "function" then
     OS.UnregisterApp(LEGACY_APP_ID)
 end
 
-local coreLoaded, CoreClient = pcall(require,
-    "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient")
-if not coreLoaded or type(CoreClient) ~= "table" then
+local CoreClient = PC_Util.optionalRequire("PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient")
+if type(CoreClient) ~= "table" then
     CoreClient = nil
 end
 
@@ -424,9 +423,8 @@ local function listUnifiedTraders(context, opts)
 end
 
 local function hailTrader(entry, freqKhz, sigMeta, context)
-    local coreIX = PsychopatzCore and PsychopatzCore.ActorInteraction
-        or (pcall(require, "PsychopatzCore/Actors/PC_ActorInteraction")
-            and PsychopatzCore and PsychopatzCore.ActorInteraction)
+    local coreIX = (PsychopatzCore and PsychopatzCore.ActorInteraction)
+        or PC_Util.optionalRequire("PsychopatzCore/Actors/PC_ActorInteraction")
     if not coreIX or type(coreIX.Request) ~= "function" then
         return false, "actor_interaction_unavailable"
     end

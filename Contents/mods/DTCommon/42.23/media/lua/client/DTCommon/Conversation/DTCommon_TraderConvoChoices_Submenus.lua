@@ -2,6 +2,7 @@
 -- shared RepeatHistory/cutoff helpers for DTCommon.TraderConvoChoices.
 -- Kahlua2-safe Lua 5.1.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 
 local M = {}
@@ -73,8 +74,8 @@ end
 function M.getRepeatHistory()
     local conv = PsychopatzCore and PsychopatzCore.Conversation or nil
     if conv and type(conv.RepeatHistory) == "table" then return conv.RepeatHistory end
-    local ok, mod = pcall(require, "PsychopatzCore/Conversation/PC_ConversationRepeatHistory")
-    return (ok and type(mod) == "table") and mod or nil
+    local mod = PC_Util.optionalRequire("PsychopatzCore/Conversation/PC_ConversationRepeatHistory")
+    return (type(mod) == "table") and mod or nil
 end
 
 function M.marketRevisionInvalidateKey(ctx)

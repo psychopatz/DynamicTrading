@@ -1,5 +1,6 @@
 -- Transport registration, pending open queue, and entry routing for TraderConversation.
 -- Kahlua2-safe Lua 5.1.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderConversation = DTCommon.TraderConversation or {}
 local Conversation = DTCommon.TraderConversation
@@ -193,8 +194,8 @@ function Conversation.Open(traderID, actorID, options)
     end
     local core = PsychopatzCore and PsychopatzCore.Conversation or nil
     if not core or type(core.Open) ~= "function" then
-        local ok, loaded = pcall(require, "PsychopatzCore/UI/Conversation/PC_Conversation")
-        core = ok and loaded or (PsychopatzCore and PsychopatzCore.Conversation or nil)
+        local loaded = PC_Util.optionalRequire("PsychopatzCore/UI/Conversation/PC_Conversation")
+        core = loaded or (PsychopatzCore and PsychopatzCore.Conversation or nil)
     end
     if not core or (type(core.Open) ~= "function" and type(core.OpenInline) ~= "function") then
         return nil, "core_conversation_unavailable"

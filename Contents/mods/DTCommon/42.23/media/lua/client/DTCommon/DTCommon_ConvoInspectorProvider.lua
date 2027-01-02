@@ -2,6 +2,7 @@
 -- Works in standalone DTAbstract mode (without ProjectHoomans) as well as expanded mode.
 -- Kahlua2 / Lua 5.1 safe.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PsychopatzCore/Conversation/PC_ConvoInspector"
 
 DTCommon = DTCommon or {}
@@ -15,8 +16,8 @@ local function getCoreDialogue()
     if ce and type(ce.Dialogue) == "table" then
         return ce.Dialogue
     end
-    local ok, mod = pcall(require, "PsychopatzCore/ConvoEngine/Dialogue")
-    return ok and type(mod) == "table" and mod or nil
+    local mod = PC_Util.optionalRequire("PsychopatzCore/ConvoEngine/Dialogue")
+    return type(mod) == "table" and mod or nil
 end
 
 local function getCoreStories()
@@ -24,8 +25,8 @@ local function getCoreStories()
     if ce and type(ce.DialogueStories) == "table" then
         return ce.DialogueStories
     end
-    local ok, mod = pcall(require, "PsychopatzCore/ConvoEngine/DialogueStories")
-    return ok and type(mod) == "table" and mod or nil
+    local mod = PC_Util.optionalRequire("PsychopatzCore/ConvoEngine/DialogueStories")
+    return type(mod) == "table" and mod or nil
 end
 
 local function collectTraders()

@@ -3,6 +3,7 @@
 -- Consumes Core's compiled TradeCommerceSlots_EN + ItemMatcher + ClauseSplitter + Quantity.
 -- Kahlua2-safe Lua 5.1.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 
 local Match = {}
@@ -24,8 +25,8 @@ Match.ResolvePricingContext = Catalog.ResolvePricingContext
 local _slotsMod = nil
 function Match.GetSlots()
     if _slotsMod ~= nil then return _slotsMod or nil end
-    local ok, mod = pcall(require, "PsychopatzCore/Definitions/Lexicons/TradeCommerceSlots_EN")
-    _slotsMod = (ok and type(mod) == "table") and mod or false
+    local mod = PC_Util.optionalRequire("PsychopatzCore/Definitions/Lexicons/TradeCommerceSlots_EN")
+    _slotsMod = (type(mod) == "table") and mod or false
     return _slotsMod or nil
 end
 

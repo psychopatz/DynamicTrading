@@ -1,6 +1,7 @@
 -- Shared Dynamic Trading map interaction surface.
 -- Core owns the actor marker and hover card; DTCommon adds trader actions.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 
 local function getPresentation()
@@ -88,8 +89,8 @@ end
 local function requestActorTalk(actorID)
     local Bridge = DTAbstract and DTAbstract.CoreConversation or nil
     if not Bridge then
-        local ok, loaded = pcall(require, "DTAbstract/DTAbstract_CoreConversation")
-        if ok and type(loaded) == "table" then Bridge = loaded end
+        local loaded = PC_Util.optionalRequire("DTAbstract/DTAbstract_CoreConversation")
+        if type(loaded) == "table" then Bridge = loaded end
     end
     if Bridge and type(Bridge.Request) == "function" then
         return Bridge.Request("actor:" .. tostring(actorID), "map", {

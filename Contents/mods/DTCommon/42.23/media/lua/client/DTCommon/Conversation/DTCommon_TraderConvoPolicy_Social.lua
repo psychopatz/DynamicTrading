@@ -1,6 +1,7 @@
 -- DynamicTrading trader social acts, spoken gift pipeline & trade registry hooks.
 -- Cohesive slice extracted from DTCommon_TraderConvoPolicy.lua (<= 240 LOC, Kahlua2-safe).
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local SocialActRegistry = require "PsychopatzCore/ConvoEngine/Social/SocialActRegistry"
 local Channel = require "PsychopatzCore/Conversation/PC_ConversationChannel"
 local GiftOffer = require "PsychopatzCore/Actors/PC_GiftOffer"
@@ -10,8 +11,8 @@ local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local SocialSlice = {}
 
 function SocialSlice.RegisterHooks()
-    local okTR, CoreTradeRegistry = pcall(require, "PsychopatzCore/Actors/PC_ActorTradeRegistry")
-    if okTR and type(CoreTradeRegistry) == "table" and type(CoreTradeRegistry.Register) == "function" then
+    local CoreTradeRegistry = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_ActorTradeRegistry")
+    if type(CoreTradeRegistry) == "table" and type(CoreTradeRegistry.Register) == "function" then
         CoreTradeRegistry.Register("dt.merchant", {
             kind = "merchant", label = "Let's trade.", ownerMod = "DynamicTrading", priority = 100,
             matches = function(ctx)
@@ -147,8 +148,8 @@ function SocialSlice.ResolveGiftOffer(traderID, ir, context, mode, sigInfo)
 
     -- Fulfill active SocialPromises quirk micro-favor if the gifted item matches!
     local favorReply = nil
-    local okProm, Promises = pcall(require, "PsychopatzCore/Actors/PC_SocialPromises")
-    if okProm and type(Promises) == "table" and type(Promises.GetActivePromise) == "function" then
+    local Promises = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_SocialPromises")
+    if type(Promises) == "table" and type(Promises.GetActivePromise) == "function" then
         local rec = Context.RecordFor(traderID)
         local actorObj = (type(context and context.actor) == "table" and context.actor) or (rec and rec.ca) or nil
         local pKey = (context and (context.playerKey or context.targetKey)) or "player:local"

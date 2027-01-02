@@ -3,6 +3,7 @@
 -- (CaravanEntry -> AdoptCanonicalCaravanGroup) so DTLive and DTAbstract share one
 -- movement/position pipeline with zero split systems.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.SurvivorWorldGroupMovement = DTCommon.SurvivorWorldGroupMovement or {}
 
@@ -11,23 +12,23 @@ local Movement = DTCommon.SurvivorWorldGroupMovement
 local function survivorWorldModule()
     local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
     if sw and type(sw.GetRuntimeRegistry) == "function" then return sw end
-    local ok, loaded = pcall(require, "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld")
-    return (ok and type(loaded) == "table") and loaded or sw
+    local loaded = PC_Util.optionalRequire("PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld")
+    return (type(loaded) == "table") and loaded or sw
 end
 
 local function travelModule(opts)
     if type(opts) == "table" and opts.travel then return opts.travel end
     if PsychopatzCore and PsychopatzCore.Travel then return PsychopatzCore.Travel end
-    local ok, loaded = pcall(require, "PsychopatzCore/Travel/PC_Travel")
-    return (ok and type(loaded) == "table") and loaded or nil
+    local loaded = PC_Util.optionalRequire("PsychopatzCore/Travel/PC_Travel")
+    return (type(loaded) == "table") and loaded or nil
 end
 
 local function actorRegistry(opts)
     if type(opts) == "table" and opts.actorRegistry then return opts.actorRegistry end
     local actors = PsychopatzCore and PsychopatzCore.Actors or nil
     if not actors then
-        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_Actors")
-        if ok and type(loaded) == "table" then actors = loaded end
+        local loaded = PC_Util.optionalRequire("PsychopatzCore/Actors/PC_Actors")
+        if type(loaded) == "table" then actors = loaded end
     end
     return actors and actors.DefaultRegistry or nil
 end

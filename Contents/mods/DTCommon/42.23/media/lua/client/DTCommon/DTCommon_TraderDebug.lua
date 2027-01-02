@@ -2,6 +2,7 @@
 -- The UI is provider-neutral; the active trader provider decides whether the
 -- spawned trader is abstract or physically materialized.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 DTCommon = DTCommon or {}
 DTCommon.TraderDebug = DTCommon.TraderDebug or {}
@@ -207,8 +208,8 @@ local function onServerCommand(module, command, args)
         and DTCommon.T("UI_DTAbstract_Meet", "Meet")) or "Meet"
     local traderNotification = DTCommon and DTCommon.TraderNotification or nil
     if not traderNotification then
-        local ok, value = pcall(require, "DTCommon/DTCommon_TraderNotification")
-        if ok and type(value) == "table" then traderNotification = value end
+        local value = require "DTCommon/DTCommon_TraderNotification"
+        if type(value) == "table" then traderNotification = value end
     end
     if traderNotification and type(traderNotification.Show) == "function" then
         local traderID = tostring(args.traderID or "")
@@ -255,7 +256,7 @@ if not (PsychopatzCore and PsychopatzCore.DebugHub) then
     if PsychopatzCore and PsychopatzCore.Require then
         PsychopatzCore.Require("core.debug_hub", "DTCommon")
     else
-        pcall(require, "PsychopatzCore/UI/PC_DebugHubWindow")
+        PC_Util.optionalRequire("PsychopatzCore/UI/PC_DebugHubWindow")
     end
 end
 
