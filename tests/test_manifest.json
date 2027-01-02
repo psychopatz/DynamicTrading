@@ -1615,7 +1615,7 @@
       {
         "file": "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
         "start": 308,
-        "end": 338
+        "end": 339
       }
     ],
     "dtlive_provider_enforces_abstract_start_and_anti_popin_distance": [
@@ -2020,8 +2020,8 @@
     "pnc_settlement_trader_staffing": [
       {
         "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
-        "start": 4065,
-        "end": 4317
+        "start": 4068,
+        "end": 4320
       }
     ],
     "portable_social_trader_adoption": [
@@ -2539,7 +2539,7 @@
       {
         "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
         "start": 3763,
-        "end": 4063
+        "end": 4066
       }
     ],
     "two_step_radio_summon_quote_accept_and_decline_loopback": [
