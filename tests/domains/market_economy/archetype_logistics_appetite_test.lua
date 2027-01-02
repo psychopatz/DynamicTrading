@@ -664,7 +664,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         package.loaded["DTCommon/DTCommon_TraderWorld"] = nil
         local Providers = require("DTCommon/DTCommon_TraderProviderRegistry")
         local Storage = require("DTCommon/DTCommon_Storage")
-        require("DTCommon/DTCommon_TraderSupport")
+        require("DTCommon/DTCommon_Constants")
         local Service = require("DTCommon/DTCommon_TraderRegistry")
         Storage.ResetForTests()
         local beforeRev = Storage.GetData().r

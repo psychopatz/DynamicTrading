@@ -225,6 +225,7 @@
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
     "DTCommon_Constants": [
+      "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
       "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua"
     ],
@@ -517,10 +518,6 @@
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
-    ],
-    "DTCommon_TraderSupport": [
-      "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
-      "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
     ],
     "DTCommon_TraderWorld": [
       "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
@@ -1569,7 +1566,7 @@
       {
         "file": "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua",
         "start": 42,
-        "end": 132
+        "end": 131
       }
     ],
     "dt_standalone_core_actor_ui_bridge_exposes_trader_rows_and_disclaimer_tabs": [
@@ -1603,8 +1600,8 @@
     "dtabstract_squad_live_retargeting_single_squad_modes_and_mention_fanout": [
       {
         "file": "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua",
-        "start": 134,
-        "end": 251
+        "start": 133,
+        "end": 249
       }
     ],
     "dtlive_aggro_source_has_zero_global_hostile_any_player": [
@@ -2031,7 +2028,7 @@
       {
         "file": "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
         "start": 1420,
-        "end": 1620
+        "end": 1619
       }
     ],
     "power_and_water_shutoff_selectors_match_fuel_and_water": [
@@ -2170,8 +2167,8 @@
     "sandbox_translations_contain_no_invalid_java_percent_format_specifiers": [
       {
         "file": "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua",
-        "start": 253,
-        "end": 263
+        "start": 251,
+        "end": 261
       }
     ],
     "settlement_baseline_contract": [

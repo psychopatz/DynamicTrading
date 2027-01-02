@@ -1458,7 +1458,6 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
 
         dofile(T.path("DTCommon", "shared", "DTCommon/00_DTCommon_Init.lua"))
         dofile(T.path("DTCommon", "shared", "DTCommon/DTCommon_Storage.lua"))
-        dofile(T.path("DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua"))
         dofile(T.path("DTCommon", "shared", "DTCommon/DTCommon_TraderStock.lua"))
         dofile(T.path("DTCommon", "shared", "DTCommon/DTCommon_CoreActorPolicy.lua"))
         dofile(T.path("DTCommon", "shared", "DTCommon/DTCommon_MarketPricing.lua"))

@@ -786,7 +786,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         DTCommon.MarketProfiles = require("DTCommon/Registries/MarketProfileRegistry")
         require("DTCommon/Definitions/MarketProfiles/CoreProfiles")
         DTCommon.TraderSupport = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua")
+            "DTCommon", "shared", "DTCommon/DTCommon_Constants.lua").TraderSupport
         DTCommon.CoreActorPolicy = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_CoreActorPolicy.lua")
         DTCommon.MarketSenseGateway = loadSource(
@@ -1641,7 +1641,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         DTCommon.MarketProfiles = require("DTCommon/Registries/MarketProfileRegistry")
         require("DTCommon/Definitions/MarketProfiles/CoreProfiles")
         DTCommon.TraderSupport = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua")
+            "DTCommon", "shared", "DTCommon/DTCommon_Constants.lua").TraderSupport
         DTCommon.CoreActorPolicy = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_CoreActorPolicy.lua")
         DTCommon.MarketSenseGateway = loadSource(

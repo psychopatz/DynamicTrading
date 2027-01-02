@@ -611,7 +611,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         DTCommon.MarketProfiles = loadMarketProfiles()
 
         DTCommon.TraderSupport = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua")
+            "DTCommon", "shared", "DTCommon/DTCommon_Constants.lua").TraderSupport
         DTCommon.CoreActorPolicy = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_CoreActorPolicy.lua")
         DTCommon.MarketSenseGateway = loadSource(
@@ -1521,7 +1521,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         DTCommon.MarketProfiles = loadMarketProfiles()
 
         DTCommon.TraderSupport = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua")
+            "DTCommon", "shared", "DTCommon/DTCommon_Constants.lua").TraderSupport
         DTCommon.CoreActorPolicy = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_CoreActorPolicy.lua")
         DTCommon.MarketSenseGateway = loadSource(
@@ -2116,7 +2116,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         DTCommon.MarketProfiles = loadMarketProfiles()
 
         DTCommon.TraderSupport = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua")
+            "DTCommon", "shared", "DTCommon/DTCommon_Constants.lua").TraderSupport
         DTCommon.CoreActorPolicy = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_CoreActorPolicy.lua")
         DTCommon.MarketSenseGateway = loadSource(
@@ -2944,7 +2944,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         DTCommon.TraderSupport = {}
         local Support = loadSource(
-            "DTCommon", "shared", "DTCommon/DTCommon_TraderSupport.lua")
+            "DTCommon", "shared", "DTCommon/DTCommon_Constants.lua").TraderSupport
         DTCommon.TraderSupport = Support
         local Policy = loadSource(
             "DTCommon", "shared", "DTCommon/DTCommon_CoreActorPolicy.lua")

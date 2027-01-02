@@ -93,7 +93,6 @@ T.suite("traders_roster.trader_social_character_window_and_squad_input", functio
         }
 
         require "DTCommon/00_DTCommon_Init"
-        require "DTCommon/DTCommon_TraderSupport"
         require "DTCommon/DTCommon_Storage"
         require "DTCommon/DTCommon_TraderRegistry"
         DTCommon.Storage.GetData().t["trader_1"] = {
@@ -139,7 +138,6 @@ T.suite("traders_roster.trader_social_character_window_and_squad_input", functio
         local KnowClient = require "PsychopatzCore/Actors/PsychopatzActorKnowledgeClient"
         require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
         require "DTCommon/00_DTCommon_Init"
-        require "DTCommon/DTCommon_TraderSupport"
         require "DTCommon/DTCommon_Storage"
         require "DTCommon/DTCommon_TraderRegistry"
         require "DTCommon/DTCommon_TraderPresentation"
