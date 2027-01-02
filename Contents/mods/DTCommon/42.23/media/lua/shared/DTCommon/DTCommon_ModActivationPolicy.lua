@@ -1,3 +1,4 @@
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 DTCommon = DTCommon or {}
 DTCommon.ModActivationPolicy = DTCommon.ModActivationPolicy or {}
 
@@ -75,7 +76,7 @@ function Policy.Apply(namespace, modID)
     namespace.ActivationReason = reason
     namespace.ConflictingModID = conflictID
     if not enabled then
-        print("[DynamicTrading][WARN] mod_disabled id="
+        PC_Log.Raw("[DynamicTrading][WARN] mod_disabled id="
             .. tostring(modID)
             .. " reason=" .. tostring(reason))
     end

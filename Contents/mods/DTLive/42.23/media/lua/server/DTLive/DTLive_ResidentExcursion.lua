@@ -2,6 +2,7 @@ if DTLive and DTLive.Enabled == false then return end
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 
 -- Resident-trader Hoomans excursion adapter.
 -- DTCommon owns destination intent and all commercial location/arrival state.
@@ -43,7 +44,7 @@ local function worldAge(value)
 end
 
 local function log(level, message)
-    print("[DT][" .. tostring(level) .. "] " .. tostring(message))
+    PC_Log.Raw("[DT][" .. tostring(level) .. "] " .. tostring(message))
 end
 
 local function recordForFaction(factionID)

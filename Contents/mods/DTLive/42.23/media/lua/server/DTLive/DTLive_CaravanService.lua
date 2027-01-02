@@ -9,6 +9,7 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
         or PsychopatzCore.RuntimeRole.AllowsServerCode
         and PsychopatzCore.RuntimeRole.AllowsServerCode())
 then return end
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 
 DTLive = DTLive or {}
 DTLive.Caravan = DTLive.Caravan or {}
@@ -32,7 +33,7 @@ local MAX_RUNTIME_DIAGNOSTIC_SNAPSHOTS = 12
 local MAX_RUNTIME_DIAGNOSTIC_ENTRIES = 16
 
 local function log(level, message)
-    print("[DT][" .. tostring(level) .. "] " .. tostring(message))
+    PC_Log.Raw("[DT][" .. tostring(level) .. "] " .. tostring(message))
 end
 
 local function pendingCount()

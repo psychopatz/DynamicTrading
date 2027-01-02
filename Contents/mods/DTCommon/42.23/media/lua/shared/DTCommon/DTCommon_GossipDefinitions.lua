@@ -2,6 +2,7 @@
 -- PsychopatzCore.Gossip (inflation, deflation, and player market-crash rumors).
 -- Kahlua2-safe Lua 5.1, zero bare table.sort.
 
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 local okGossip, Gossip = pcall(require, "PsychopatzCore/WorldKnowledge/PsychopatzGossip")
 if not okGossip or type(Gossip) ~= "table" then
     Gossip = PsychopatzCore and PsychopatzCore.Gossip or nil
@@ -43,7 +44,7 @@ end
 
 local function logSpread(msg)
     if not isSpreadDebugEnabled() then return end
-    print("[DT][GOSSIP] " .. tostring(msg))
+    PC_Log.Raw("[DT][GOSSIP] " .. tostring(msg))
 end
 
 local function installDefinitions()

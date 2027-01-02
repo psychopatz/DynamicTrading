@@ -1,3 +1,4 @@
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 if DTLive and DTLive.Enabled == false then return end
 
 -- Owner: DTLive.TraderWorldProvider
@@ -364,7 +365,7 @@ function Provider.reconcileRecord(traderID, record)
     then
         pcall(DTCommon.TraderWorld.MarkProjectionDirty)
     end
-    print("[DT][WARN] retired_orphaned_trader trader=" .. tostring(traderID)
+    PC_Log.Raw("[DT][WARN] retired_orphaned_trader trader=" .. tostring(traderID)
         .. " actor=" .. tostring(actorID)
         .. " faction=" .. tostring(record.g or ""))
     return true, "changed"

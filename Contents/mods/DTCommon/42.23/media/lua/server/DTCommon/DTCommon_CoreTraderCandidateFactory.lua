@@ -6,6 +6,7 @@
 -- runtime view after the same Core commit; it does not generate a second set
 -- of actors.
 
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 DTCommon = DTCommon or {}
 DTCommon.CoreTraderCandidateFactory =
     DTCommon.CoreTraderCandidateFactory or {}
@@ -252,7 +253,7 @@ function Factory.Create(spec)
                         local saved, saveReason =
                             SurvivorWorld.RuntimeStore.Save()
                         if saved ~= true and saveReason ~= "not_dirty" then
-                            print(
+                            PC_Log.Raw(
                                 "[DT][WARN] Core trader group persistence "
                                     .. "deferred: " .. tostring(saveReason)
                             )
@@ -264,7 +265,7 @@ function Factory.Create(spec)
                             local actorSaved, actorSaveReason =
                                 Actors.RuntimeStore.Save()
                             if actorSaved ~= true then
-                                print(
+                                PC_Log.Raw(
                                     "[DT][WARN] Core trader actor persistence "
                                         .. "deferred: "
                                         .. tostring(actorSaveReason)

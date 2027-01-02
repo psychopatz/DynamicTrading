@@ -3,6 +3,7 @@
 -- PsychopatzCore.ConvoEngine.TopicRegistry (zero monolithic alias lists).
 -- Kahlua2-safe Lua 5.1.
 
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 DTCommon = DTCommon or {}
 DTCommon.ConversationPack = DTCommon.ConversationPack or {}
 
@@ -28,7 +29,7 @@ function Pack.Register(options)
     local registry = topicRegistry()
     if not registry then
         if print then
-            print("[DT][ERROR] convo_pack_register_failed owner=" .. Pack.OWNER .. " reason=topic_registry_unavailable")
+            PC_Log.Raw("[DT][ERROR] convo_pack_register_failed owner=" .. Pack.OWNER .. " reason=topic_registry_unavailable")
         end
         return false, "topic_registry_unavailable"
     end
@@ -45,13 +46,13 @@ function Pack.Register(options)
         if not okReq then
             failed[#failed + 1] = { module = modPath, reason = tostring(loader) }
             if print then
-                print("[DT][ERROR] convo_topic_module_require_failed owner=" .. Pack.OWNER
+                PC_Log.Raw("[DT][ERROR] convo_topic_module_require_failed owner=" .. Pack.OWNER
                     .. " module=" .. tostring(modPath) .. " err=" .. tostring(loader))
             end
         elseif type(loader) ~= "function" then
             failed[#failed + 1] = { module = modPath, reason = "expected_function_got_" .. type(loader) }
             if print then
-                print("[DT][ERROR] convo_topic_module_invalid owner=" .. Pack.OWNER
+                PC_Log.Raw("[DT][ERROR] convo_topic_module_invalid owner=" .. Pack.OWNER
                     .. " module=" .. tostring(modPath) .. " type=" .. type(loader))
             end
         else
@@ -59,7 +60,7 @@ function Pack.Register(options)
             if not okRun then
                 failed[#failed + 1] = { module = modPath, reason = tostring(runErr) }
                 if print then
-                    print("[DT][ERROR] convo_topic_module_exec_failed owner=" .. Pack.OWNER
+                    PC_Log.Raw("[DT][ERROR] convo_topic_module_exec_failed owner=" .. Pack.OWNER
                         .. " module=" .. tostring(modPath) .. " err=" .. tostring(runErr))
                 end
             else
@@ -70,7 +71,7 @@ function Pack.Register(options)
     Pack.LoadReport = { loaded = loaded, failed = failed }
     if #failed > 0 then
         if print then
-            print("[DT][WARN] convo_pack_degraded owner=" .. Pack.OWNER
+            PC_Log.Raw("[DT][WARN] convo_pack_degraded owner=" .. Pack.OWNER
                 .. " loaded=" .. tostring(#loaded) .. "/" .. tostring(#Pack.MODULES)
                 .. " failed=" .. tostring(#failed))
         end

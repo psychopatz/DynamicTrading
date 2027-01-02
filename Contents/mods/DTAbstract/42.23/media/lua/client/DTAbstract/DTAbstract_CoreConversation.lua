@@ -1,3 +1,4 @@
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 if DTAbstract and DTAbstract.Enabled == false then return end
 -- DTAbstract remote conversation bridge.
 --
@@ -13,7 +14,7 @@ DTAbstract.CoreConversation =
 local Bridge = DTAbstract.CoreConversation
 
 local function log(level, message)
-    print("[DT][" .. tostring(level) .. "] " .. tostring(message))
+    PC_Log.Raw("[DT][" .. tostring(level) .. "] " .. tostring(message))
 end
 local CoreConversation = DTCommon
     and DTCommon.TraderConversation

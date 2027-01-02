@@ -1,3 +1,4 @@
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 DTCommon = DTCommon or {}
 
 local Audit = DTCommon.TradeAudit or {}
@@ -142,7 +143,7 @@ local function printEntry(event, data)
     if Audit.printCount >= MAX_PRINTS then
         if not Audit.printCapped then
             Audit.printCapped = true
-            print("[DT][TRADE_AUDIT] output_capped=true limit="
+            PC_Log.Raw("[DT][TRADE_AUDIT] output_capped=true limit="
                 .. tostring(MAX_PRINTS))
         end
         return
@@ -161,7 +162,7 @@ local function printEntry(event, data)
     add("scanned", data and data.scanned)
     add("accepted", data and data.accepted)
     add("rows", data and data.rows)
-    print("[DT][TRADE_AUDIT] " .. table.concat(fields, " "))
+    PC_Log.Raw("[DT][TRADE_AUDIT] " .. table.concat(fields, " "))
 end
 
 function Audit.IsEnabled()

@@ -2,6 +2,7 @@
 -- The UI is provider-neutral; the active trader provider decides whether the
 -- spawned trader is abstract or physically materialized.
 
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 DTCommon = DTCommon or {}
 DTCommon.TraderDebug = DTCommon.TraderDebug or {}
 
@@ -176,7 +177,7 @@ local function onServerCommand(module, command, args)
         or args.pending == true
         or args.accepted ~= true
     then
-        print("[DT][DEBUG] " .. message)
+        PC_Log.Raw("[DT][DEBUG] " .. message)
         return
     end
 
@@ -230,7 +231,7 @@ local function onServerCommand(module, command, args)
             preserveSelection = true,
         })
     else
-        print("[DT][DEBUG] " .. message)
+        PC_Log.Raw("[DT][DEBUG] " .. message)
     end
 end
 

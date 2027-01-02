@@ -2,6 +2,7 @@
 -- Loaded ONLY for in-person/full SquadStage conversations (never on radio calls).
 -- Kahlua2-safe Lua 5.1.
 
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 DTCommon = DTCommon or {}
 DTCommon.TraderConvoSquad = DTCommon.TraderConvoSquad or {}
 
@@ -80,7 +81,7 @@ local function createGuardPreviewWeapon(actorKey)
         GUARD_WEAPON_CACHE[entry.fullType] = item
         if item == false and not GUARD_WEAPON_WARNED[entry.fullType] then
             GUARD_WEAPON_WARNED[entry.fullType] = true
-            print("[DT][WARN] guard_preview_weapon_unavailable type=" .. tostring(entry.fullType))
+            PC_Log.Raw("[DT][WARN] guard_preview_weapon_unavailable type=" .. tostring(entry.fullType))
         end
     end
     if item == false then return nil, nil end

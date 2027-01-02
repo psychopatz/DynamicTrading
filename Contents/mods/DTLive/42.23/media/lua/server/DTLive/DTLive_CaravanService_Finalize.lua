@@ -7,6 +7,7 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
         or PsychopatzCore.RuntimeRole.AllowsServerCode
         and PsychopatzCore.RuntimeRole.AllowsServerCode())
 then return end
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 
 local TraderGeneration = require "DTCommon/DTCommon_TraderGeneration"
 local Spec = require "DTLive/DTLive_CaravanService_Spec"
@@ -14,7 +15,7 @@ local Spec = require "DTLive/DTLive_CaravanService_Spec"
 local Finalize = {}
 
 local function log(level, message)
-    print("[DT][" .. tostring(level) .. "] " .. tostring(message))
+    PC_Log.Raw("[DT][" .. tostring(level) .. "] " .. tostring(message))
 end
 
 local function safeCall(boundaryId, fn, ...)

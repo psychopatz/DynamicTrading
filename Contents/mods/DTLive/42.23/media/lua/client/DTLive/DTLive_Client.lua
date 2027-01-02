@@ -1,3 +1,4 @@
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 if DTLive and DTLive.Enabled == false then return end
 DTLive = DTLive or {}
 DTLive.Client = DTLive.Client or {}
@@ -19,7 +20,7 @@ local function setManagerResult(message, args)
 end
 
 local function log(level, message)
-    print("[DT][" .. tostring(level) .. "] " .. tostring(message))
+    PC_Log.Raw("[DT][" .. tostring(level) .. "] " .. tostring(message))
 end
 
 local function traderConversationView(traderID)

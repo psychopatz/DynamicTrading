@@ -1,5 +1,6 @@
 -- Managed trader enumeration, spawning, reconciliation, and canonical adoption
 -- for DTCommon.TraderWorld. Kahlua2-safe Lua 5.1.
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 DTCommon = DTCommon or {}
 DTCommon.TraderWorld = DTCommon.TraderWorld or {}
 local World = DTCommon.TraderWorld
@@ -167,7 +168,7 @@ function World.ReconcileProviders()
             summary.rebound = summary.rebound + 1
             summary.changed = summary.changed + 1
             provider = fallbackAbstract
-            print("[DT][INFO] provider_hotswap trader=" .. tostring(traderID)
+            PC_Log.Raw("[DT][INFO] provider_hotswap trader=" .. tostring(traderID)
                 .. " " .. tostring(providerID) .. "->DTAbstract")
         end
         if provider and type(provider.reconcileRecord) == "function" then
@@ -226,7 +227,7 @@ function World.EnsurePopulation(now, spawnBudget, precomputedManaged)
         })
         if not result then
             summary.skipped = reason or "spawn_failed"
-            print("[DT][WARN] ensure_population_spawn_failed provider="
+            PC_Log.Raw("[DT][WARN] ensure_population_spawn_failed provider="
                 .. tostring(provider.id) .. " seq=" .. tostring(#managed + index)
                 .. " reason=" .. tostring(summary.skipped))
             break

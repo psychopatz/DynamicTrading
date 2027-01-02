@@ -1,6 +1,7 @@
 -- Authoritative rendezvous quoting, routing, cancellation, auction bidding,
 -- and travel-fee settlement handlers for DTCommon_Server.
 
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 DTCommon = DTCommon or {}
 
 local M = {}
@@ -13,7 +14,7 @@ end
 local function log(level, message)
     local fn = internal().log
     if fn then return fn(level, message) end
-    print("[DT][" .. tostring(level) .. "] " .. tostring(message))
+    PC_Log.Raw("[DT][" .. tostring(level) .. "] " .. tostring(message))
 end
 
 local function send(player, command, payload)

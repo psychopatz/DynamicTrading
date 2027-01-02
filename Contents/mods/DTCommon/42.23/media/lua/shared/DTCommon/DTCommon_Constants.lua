@@ -53,4 +53,27 @@ function Support.PositiveInteger(value, fallback, maximum)
     return value
 end
 
+-- Canonical structured logger for DynamicTrading (delegates to PsychopatzCore.Log).
+function DTCommon.LogRaw(message)
+    local coreLog = PsychopatzCore and PsychopatzCore.Log or nil
+    if not coreLog then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Log")
+        if ok and type(mod) == "table" then coreLog = mod end
+    end
+    if coreLog and type(coreLog.Raw) == "function" then
+        coreLog.Raw(message)
+    end
+end
+
+function DTCommon.Log(level, message)
+    local coreLog = PsychopatzCore and PsychopatzCore.Log or nil
+    if not coreLog then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Log")
+        if ok and type(mod) == "table" then coreLog = mod end
+    end
+    if coreLog and type(coreLog.Emit) == "function" then
+        coreLog.Emit("DT", tostring(level or "INFO"), tostring(message or ""))
+    end
+end
+
 return DTCommon

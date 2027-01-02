@@ -1,4 +1,5 @@
 DTCommon = DTCommon or {}
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 local RuntimeRole = (PsychopatzCore and PsychopatzCore.RuntimeRole)
     or require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Transport = (PsychopatzCore and PsychopatzCore.Transport)
@@ -10,7 +11,7 @@ local Providers = DTCommon.TraderProviders
     or require "DTCommon/DTCommon_TraderProviderRegistry"
 
 local function log(level, message)
-    print("[DT][" .. tostring(level) .. "] " .. tostring(message))
+    PC_Log.Raw("[DT][" .. tostring(level) .. "] " .. tostring(message))
 end
 
 local function canUseDebug(player)

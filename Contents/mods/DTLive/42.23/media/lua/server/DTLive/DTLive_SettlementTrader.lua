@@ -2,6 +2,7 @@ if DTLive and DTLive.Enabled == false then return end
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 
 -- Settlement trade binding.
 --
@@ -36,7 +37,7 @@ local SWEEP_INTERVAL_HOURS = 0.5
 local nextSweepAt
 
 local function log(level, message)
-    print("[DT][" .. tostring(level) .. "] " .. tostring(message))
+    PC_Log.Raw("[DT][" .. tostring(level) .. "] " .. tostring(message))
 end
 
 local function authority()

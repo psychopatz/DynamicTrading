@@ -1,3 +1,4 @@
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 if DTLive and DTLive.Enabled == false then return end
 DTLive = DTLive or {}
 DTLive.Client = DTLive.Client or {}
@@ -125,7 +126,7 @@ function Provider.addOptions(menu, entry)
     local traderID = Client.GetTraderID(entry and entry.id)
     if not traderID then return end
     menu:addOption(DTCommon.T("DTLive_Trade", "Trade"), nil, function()
-        print("[DT][INFO] trade_option npc=" .. tostring(entry and entry.id)
+        PC_Log.Raw("[DT][INFO] trade_option npc=" .. tostring(entry and entry.id)
             .. " trader=" .. tostring(traderID))
         if DTCommon and DTCommon.Client then
             DTCommon.Client.OpenTrader(traderID, {

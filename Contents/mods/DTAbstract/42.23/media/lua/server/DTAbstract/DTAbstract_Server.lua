@@ -4,6 +4,7 @@ if DTAbstract and DTAbstract.Enabled == false then return end
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 
 DTAbstract = DTAbstract or {}
 DTAbstract.Server = DTAbstract.Server or {}
@@ -22,7 +23,7 @@ local SurvivorRuntime = DTAbstract.SurvivorWorldRuntime
     or require "DTAbstract/DTAbstract_SurvivorWorldRuntime"
 
 local function log(level, message)
-    print("[DTAbstract][" .. tostring(level) .. "] " .. tostring(message))
+    PC_Log.Raw("[DTAbstract][" .. tostring(level) .. "] " .. tostring(message))
 end
 
 local function canUseDebug(player)

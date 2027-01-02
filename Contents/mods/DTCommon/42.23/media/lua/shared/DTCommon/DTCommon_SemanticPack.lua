@@ -4,6 +4,7 @@
 -- dialogue blocks, rumors, stories, and trade action providers directly into
 -- PsychopatzCore without any Project Hoomans dependency.
 
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 DTCommon = DTCommon or {}
 local Pack = {}
 DTCommon.SemanticPack = Pack
@@ -354,7 +355,7 @@ local function registerPack()
 
     local registered, reason = Semantics.RegisterPack(packSpec)
     if not registered then
-        print("[DT][WARN] semantic_pack_registration_failed reason=" .. tostring(reason))
+        PC_Log.Raw("[DT][WARN] semantic_pack_registration_failed reason=" .. tostring(reason))
         return false, reason
     end
     local okConvo, convoPack = pcall(require, "DTCommon/Conversation/Pack")
@@ -362,7 +363,7 @@ local function registerPack()
         convoPack.Register({ force = true })
     end
     pcall(require, "DTCommon/Conversation/IntentDataset_EN")
-    print("[DT][INFO] semantic_pack_registered id=" .. Pack.PACK_ID)
+    PC_Log.Raw("[DT][INFO] semantic_pack_registered id=" .. Pack.PACK_ID)
     Pack._registered = true
     return true
 end

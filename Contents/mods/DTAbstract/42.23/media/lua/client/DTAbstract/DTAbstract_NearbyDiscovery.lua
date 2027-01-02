@@ -1,3 +1,4 @@
+local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 if DTAbstract and DTAbstract.Enabled == false then return end
 -- Nearby notification/hysteresis for canonical SurvivorWorld trader actors.
 --
@@ -137,7 +138,7 @@ local function notifyTraderNearby(traderID, record, actorID, distLabel, dist)
     }
     local shown = Notification.Show(traderID, message, options)
     if not shown then
-        print("[DT][NEARBY] " .. tostring(message))
+        PC_Log.Raw("[DT][NEARBY] " .. tostring(message))
     end
 end
 
@@ -282,7 +283,7 @@ function Discovery.CheckNearbyTraders(player, now)
                     state.lastNotifiedAt = now
                     state.lastDistLabel = distLabel
                     state.lastLeaving = false
-                    print("[DT][INFO] nearby_trader_entered trader="
+                    PC_Log.Raw("[DT][INFO] nearby_trader_entered trader="
                         .. tostring(traderID)
                         .. " dist=" .. tostring(distLabel))
                     notifyTraderNearby(traderID, record, actorID, distLabel, dist)
