@@ -69,26 +69,9 @@ function M.SpecialtyResponse(traderID, ctx)
 end
 
 function M.TradeWindowResponse(traderID, ctx)
-    if type(ctx) == "table" and ctx.isTradeLockedOut == true then
-        return "Packs are already strapped down for departure - catch me at my next stop."
-    end
-    local rec = Context.RecordFor(traderID)
-    local ca = type(rec) == "table" and type(rec.ca) == "table" and rec.ca or {}
-    local route = type(ca.route) == "table" and ca.route or nil
-    local nowH = worldAgeHours()
-    local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
-    local contract = rv and type(rv.FindContractByTarget) == "function"
-        and (rv.FindContractByTarget(ca.actorID or traderID) or rv.FindContractByTarget(traderID)) or nil
-    if contract and contract.state == "waiting" and tonumber(contract.waitUntilHours) then
-        local rem = math.max(0.2, tonumber(contract.waitUntilHours) - nowH)
-        return string.format("Holding here at our meet spot for about %.1f more hours before we have to roll out.", rem)
-    end
-    if route and route.active == true and route.waiting ~= true then
-        return "We're still on the move right now - flag us down or call on the radio once we pull up."
-    end
-    local nextDepart = tonumber(ca.departAt or ca.stayUntilHours)
-    if nextDepart and nextDepart > nowH then
-        return string.format("Packs are open for trading - planning to stay put roughly %.1f more hours before heading out.", nextDepart - nowH)
+    local okD, dep = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoDeparture")
+    if okD and type(dep) == "table" and type(dep.AnswerTradeWindow) == "function" then
+        return dep.AnswerTradeWindow(traderID, ctx)
     end
     return "Packs are open for business right now - we'll stay put a few hours before moving down the road."
 end
@@ -114,18 +97,9 @@ function M.RoadDangerResponse(traderID, ctx)
 end
 
 function M.DelayRendezvousResponse(traderID, ctx)
-    local rec = Context.RecordFor(traderID)
-    local actorID = (rec and rec.ca and rec.ca.actorID) or (type(ctx) == "table" and ctx.actorID) or traderID
-    local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
-    local contract = rv and type(rv.FindContractByTarget) == "function"
-        and (rv.FindContractByTarget(actorID) or rv.FindContractByTarget(traderID)) or nil
-    if contract and (contract.state == "waiting" or contract.state == "en_route") then
-        if contract.waitUntilHours then
-            contract.waitUntilHours = tonumber(contract.waitUntilHours) + 1.0
-        else
-            contract.waitDurationHours = math.min(6.0, (tonumber(contract.waitDurationHours) or 3.0) + 1.0)
-        end
-        return { text = "Copy that - I can give you an extra hour at the meet spot, just don't leave us hanging out in the open.", branch = "RENDEZVOUS_DELAYED" }
+    local okD, dep = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoDeparture")
+    if okD and type(dep) == "table" and type(dep.HandleDelayRendezvous) == "function" then
+        return dep.HandleDelayRendezvous(traderID, ctx)
     end
     return { text = "We don't have a meet locked in right now - hail me when you're ready for me to head your way.", branch = "RENDEZVOUS_DELAY_NO_ACTIVE" }
 end

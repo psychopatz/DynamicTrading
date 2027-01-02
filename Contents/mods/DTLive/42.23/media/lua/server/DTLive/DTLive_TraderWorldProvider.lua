@@ -234,6 +234,69 @@ function Provider.scoreDestination(_, record, settlement, now)
         faction, target, { at = worldAge(now) })) or 0
 end
 
+local function clearStaleMobileVisit(faction)
+    if type(faction) ~= "table" or type(faction.mobile) ~= "table" or type(faction.mobile.visit) ~= "table" then
+        return
+    end
+    local factions = PNC and PNC.Factions or nil
+    if factions and type(factions.SetMobileGroup) == "function" then
+        local nextMobile = PNC.Core and type(PNC.Core.DeepCopy) == "function"
+            and PNC.Core.DeepCopy(faction.mobile) or faction.mobile
+        nextMobile.visit = nil
+        pcall(factions.SetMobileGroup, faction.id, nextMobile, "dt_trader_departure_clear_visit")
+    else
+        faction.mobile.visit = nil
+    end
+end
+
+function Provider.isConversationHeld(traderID, record, _now)
+    local reg = PNC and PNC.Registry or nil
+    if not reg or type(reg.Get) ~= "function" then return false end
+    local ca = type(record) == "table" and record.ca or nil
+    local ids = { ca and ca.actorID, record and record.l, record and record.p, traderID }
+    for i = 1, #ids do
+        local id = ids[i]
+        if id and tostring(id) ~= "" then
+            local npcRec = reg.Get(tostring(id))
+            local lease = npcRec and npcRec.runtime and npcRec.runtime.conversationLease or nil
+            if type(lease) == "table" then
+                local scene = PNC and PNC.ConversationScene or nil
+                if scene and type(scene.ValidateConversationLease) == "function" and lease.token then
+                    local ok, active = pcall(scene.ValidateConversationLease, npcRec, lease.player, lease.token)
+                    if ok and active == true then return true end
+                else
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+function Provider.ReleaseConversationHold(traderID, record, reason, _now)
+    local reg = PNC and PNC.Registry or nil
+    local scene = PNC and PNC.ConversationScene or nil
+    if not reg or type(reg.Get) ~= "function" then return false end
+    local ca = type(record) == "table" and record.ca or nil
+    local ids = { ca and ca.actorID, record and record.l, record and record.p, traderID }
+    local released = false
+    for i = 1, #ids do
+        local id = ids[i]
+        if id and tostring(id) ~= "" then
+            local npcRec = reg.Get(tostring(id))
+            if npcRec and npcRec.runtime and npcRec.runtime.conversationLease then
+                if scene and type(scene.End) == "function" then
+                    pcall(scene.End, npcRec, reason or "trader_departed")
+                else
+                    npcRec.runtime.conversationLease = nil
+                end
+                released = true
+            end
+        end
+    end
+    return released
+end
+
 function Provider.startMovement(traderID, record, request)
     if not authority() then return nil, "server_authority_required" end
     local faction = factionFor(record)
@@ -242,6 +305,7 @@ function Provider.startMovement(traderID, record, request)
         -- in Core's unified SurvivorWorld runtime rather than PNC.Factions.
         return SWMovement.StartMovement(traderID, record, request, Provider.DEFAULT_SPEED or 55)
     end
+    clearStaleMobileVisit(faction)
 
     -- Support player rendezvous (coordinate-only destination) identically to DTAbstract.
     if type(request) == "table"
@@ -431,6 +495,7 @@ function Provider.releaseRendezvous(_, record, outcomeKind)
             nextMobile.destinationKind = nil
             nextMobile.journeyID = nil
             nextMobile.ambient = nil
+            nextMobile.visit = nil
             pcall(factions.SetMobileGroup, faction.id, nextMobile, "dt_rendezvous_released")
         elseif type(factions.UpdateMobileGroup) == "function" then
             pcall(factions.UpdateMobileGroup, faction.id, {
@@ -652,6 +717,8 @@ if Providers then
         pollMovement = Provider.pollMovement,
         haltRendezvousHere = Provider.haltRendezvousHere,
         releaseRendezvous = Provider.releaseRendezvous,
+        isConversationHeld = Provider.isConversationHeld,
+        ReleaseConversationHold = Provider.ReleaseConversationHold,
         onSocialEscalation = Provider.onSocialEscalation,
         getPosition = function(traderID, _, now)
             local runtime = DTLive.ProviderRuntime

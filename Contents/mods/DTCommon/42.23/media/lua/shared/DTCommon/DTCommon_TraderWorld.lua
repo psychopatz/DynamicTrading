@@ -49,6 +49,14 @@ World.COOLDOWN_HOURS = 4
 World.DEFAULT_ROLE = "roaming"
 World.ProjectionDirty = World.ProjectionDirty == true
 
+function World.GetCooldownHours()
+    local dep = PsychopatzCore and PsychopatzCore.ActorDeparture or nil
+    if dep and type(dep.GetActorStopDurationHours) == "function" then
+        return dep.GetActorStopDurationHours()
+    end
+    return math.max(1.0, tonumber(World.COOLDOWN_HOURS) or 4.0)
+end
+
 function World.GetMaxRoamingTraders()
     local limit = Config and type(Config.GetMaxRoamingTraders) == "function"
         and Config.GetMaxRoamingTraders()
@@ -200,6 +208,7 @@ end
 require "DTCommon/DTCommon_TraderWorld_Population"
 require "DTCommon/DTCommon_TraderWorld_Journey"
 require "DTCommon/DTCommon_TraderWorld_Rendezvous"
+pcall(require, "DTCommon/DTCommon_TraderDepartureProvider")
 
 function World.AdvanceTrader(traderID, now)
     if not authority() then return nil, "server_authority_required" end
@@ -265,7 +274,18 @@ function World.AdvanceTrader(traderID, now)
     end
 
     local current = policy.currentSettlementID or policy.homeSettlementID
-    local destination, reason = World.SelectDestination(traderID, current, now)
+    local destination, reason = nil, nil
+    if policy.plannedNextSettlementID and Directory and type(Directory.Get) == "function" then
+        local planned = Directory.Get(policy.plannedNextSettlementID)
+        if type(planned) == "table" and planned.enabled ~= false
+            and tostring(planned.settlementID or "") ~= tostring(current or "")
+        then
+            destination = planned
+        end
+    end
+    if not destination then
+        destination, reason = World.SelectDestination(traderID, current, now)
+    end
     if not destination then return "idle", reason end
     local started, startReason = World.BeginJourney(traderID, destination.settlementID, { now = now })
     return started and "departed" or nil, startReason
@@ -281,6 +301,21 @@ function World.HandleSocialEscalation(traderID, record, player, outcome)
     outcome = tostring(outcome or "walk_away")
     local now = worldAge()
     local provider, _, policy = activeProvider(record)
+
+    if outcome == "walk_away" then
+        local dep = PsychopatzCore and PsychopatzCore.ActorDeparture or nil
+        if dep and type(dep.ForceDepart) == "function" then
+            local depRes = dep.ForceDepart(policy.actorID or traderID, "social_walkaway", {
+                player = player,
+                traderID = traderID,
+                allowIdleDeparture = true,
+            }, now)
+            if type(depRes) == "table" and depRes.ok == true then
+                World.MarkProjectionDirty()
+                return true, outcome
+            end
+        end
+    end
 
     -- Cancel any active rendezvous so a pissed-off caravan doesn't sit in the player's yard
     if type(policy.route) == "table" and policy.route.active == true

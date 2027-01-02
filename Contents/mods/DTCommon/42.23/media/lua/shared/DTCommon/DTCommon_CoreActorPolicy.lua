@@ -120,6 +120,7 @@ function Policy.New(spec)
         destinationSettlementID = text(spec.destinationSettlementID
             or spec.destinationCommunityID or spec.destination
             or spec.nextSettlementID, nil),
+        plannedNextSettlementID = text(spec.plannedNextSettlementID, nil),
         originSettlementID = text(spec.originSettlementID
             or spec.originCommunityID or spec.origin, nil),
         worldManaged = spec.worldManaged == true,

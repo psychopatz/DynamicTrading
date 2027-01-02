@@ -453,17 +453,18 @@ return function(TopicRegistry)
         branch = "TRADE_WINDOW_RECEIVED",
         priority = P.TOPIC + 5,
         parentHub = "dt.hub.trade_intel",
-        keywords = { "staying", "packing", "departure", "roll", "open" },
+        keywords = { "open", "counter", "trading" },
         utterances = {
-            "How long are you staying here?",
-            "When are you packing up?",
             "Still open for trading?",
-            "When do you roll out?",
         },
         choice = { id = "dt.intel.trade_window", label = "When do you roll out?", order = 35, parentHub = "dt.hub.trade_intel" },
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
         handler = function(ctx)
+            local okD, dep = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoDeparture")
+            if okD and type(dep) == "table" and type(dep.AnswerTradeWindow) == "function" then
+                return dep.AnswerTradeWindow(ctx.traderID, ctx)
+            end
             local okC, ct = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
             if okC and type(ct) == "table" and type(ct.TradeWindowResponse) == "function" then
                 return ct.TradeWindowResponse(ctx.traderID, ctx)
@@ -481,10 +482,8 @@ return function(TopicRegistry)
         factClass = "cancel_rendezvous",
         branch = "RENDEZVOUS_CANCEL_REQUESTED",
         priority = P.TOPIC + 9,
-        keywords = { "cancel", "scrub", "call" },
+        keywords = { "scrub", "meetup" },
         utterances = {
-            "Call off the meet",
-            "Cancel the rendezvous",
             "Forget the meetup",
             "Never mind meeting up",
             "Scrub the trade meet",
@@ -492,6 +491,10 @@ return function(TopicRegistry)
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
         handler = function(ctx)
+            local okD, dep = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoDeparture")
+            if okD and type(dep) == "table" and type(dep.HandleCancelRendezvous) == "function" then
+                return dep.HandleCancelRendezvous(ctx.traderID, ctx)
+            end
             local Topics = DTCommon and DTCommon.TraderConvoTopics or nil
             if Topics and type(Topics.CancelRendezvous) == "function" then
                 return Topics.CancelRendezvous(ctx.traderID)
@@ -509,17 +512,19 @@ return function(TopicRegistry)
         factClass = "delay_rendezvous",
         branch = "RENDEZVOUS_DELAYED",
         priority = P.TOPIC + 8,
-        keywords = { "delay", "late", "hour", "later" },
+        keywords = { "late", "later", "delayed" },
         utterances = {
-            "Push the meet back",
             "I'm running late for the meet",
-            "Give me an extra hour",
             "Can we meet later instead?",
             "Hold on I got delayed",
         },
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
         handler = function(ctx)
+            local okD, dep = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoDeparture")
+            if okD and type(dep) == "table" and type(dep.HandleDelayRendezvous) == "function" then
+                return dep.HandleDelayRendezvous(ctx.traderID, ctx)
+            end
             local okC, ct = pcall(require, "DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
             if okC and type(ct) == "table" and type(ct.DelayRendezvousResponse) == "function" then
                 return ct.DelayRendezvousResponse(ctx.traderID, ctx)

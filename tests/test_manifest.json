@@ -5,7 +5,8 @@
   "contracts": [],
   "domains": {
     "caravans_excursions": [
-      "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua"
+      "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua"
     ],
     "conversation_radio_ui": [
       "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua",
@@ -147,6 +148,9 @@
     ],
     "ConvoFactsRegistry": [
       "tests/domains/conversation_radio_ui/k3_dt_actions_test.lua"
+    ],
+    "CoreDepartureTopics": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua"
     ],
     "CoreFluids": [
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua"
@@ -348,6 +352,7 @@
       "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "DTCommon_StorageSync": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
@@ -373,6 +378,9 @@
     "DTCommon_TraderCapacity": [
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua"
     ],
+    "DTCommon_TraderCodec": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua"
+    ],
     "DTCommon_TraderConversation": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
@@ -397,6 +405,9 @@
       "tests/domains/conversation_radio_ui/trader_root_categories_and_advertising_test.lua",
       "tests/domains/conversation_radio_ui/trader_vocative_and_cadence_test.lua"
     ],
+    "DTCommon_TraderConvoDeparture": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua"
+    ],
     "DTCommon_TraderConvoIdentity": [
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
     ],
@@ -415,6 +426,9 @@
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
       "tests/domains/conversation_radio_ui/trader_root_categories_and_advertising_test.lua"
     ],
+    "DTCommon_TraderConvoStockQA_Recommend": [
+      "tests/domains/conversation_radio_ui/trader_commerce_convo_and_mp_loop_test.lua"
+    ],
     "DTCommon_TraderConvoTopics": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua"
@@ -425,6 +439,9 @@
     "DTCommon_TraderDemeanor": [
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua"
+    ],
+    "DTCommon_TraderDepartureProvider": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua"
     ],
     "DTCommon_TraderDialogueLines": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
@@ -451,6 +468,7 @@
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
     "DTCommon_TraderProviderRegistry": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
@@ -473,6 +491,9 @@
       "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
+    "DTCommon_TraderSocialCommerce": [
+      "tests/domains/conversation_radio_ui/trader_commerce_convo_and_mp_loop_test.lua"
+    ],
     "DTCommon_TraderStock": [
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua",
@@ -483,12 +504,14 @@
       "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
     ],
     "DTCommon_TraderWorld": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
       "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
     "DTCommon_TraderWorldRuntime": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
       "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua"
     ],
@@ -533,7 +556,11 @@
     "DTLive_Server": [
       "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua"
     ],
+    "DTLive_TraderWorldProvider": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua"
+    ],
     "Dialogue": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua"
     ],
@@ -635,7 +662,7 @@
     "NegotiationAndSettlements_EN": [
       "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
     ],
-    "New()\n            local mockConvo = {\n                traderID = ": [
+    "New()\n            local landing = { nodes = { landing = { npc = ": [
       "tests/domains/conversation_radio_ui/trader_root_categories_and_advertising_test.lua"
     ],
     "Outfitter": [
@@ -690,6 +717,9 @@
     "PsychopatzActorDebugClient": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
     ],
+    "PsychopatzActorDeparture": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua"
+    ],
     "PsychopatzActorJourney": [
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
@@ -712,6 +742,7 @@
       "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
     ],
     "PsychopatzActorRendezvous": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
       "tests/domains/conversation_radio_ui/trader_commerce_convo_and_mp_loop_test.lua",
       "tests/domains/conversation_radio_ui/trader_root_categories_and_advertising_test.lua",
       "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua"
@@ -724,6 +755,7 @@
       "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
     ],
     "PsychopatzActors": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
       "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/debug_config/common_debug_runtime_test.lua",
@@ -983,6 +1015,9 @@
     "actorId, actorID, ": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
+    "actor_departure": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua"
+    ],
     "b, 777, ": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
@@ -1006,6 +1041,7 @@
     ],
     "kernel": [
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
       "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua",
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
       "tests/domains/conversation_radio_ui/haggle_emergent_utility_test.lua",
@@ -1094,6 +1130,12 @@
     ],
     "supply,\n            ": [
       "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "trader_departure": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua"
+    ],
+    "trader_departure_tl": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua"
     ],
     "trader_insult_ext": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
@@ -1309,6 +1351,13 @@
         "file": "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
         "start": 100,
         "end": 142
+      }
+    ],
+    "cadence_conversation_hold_and_rendezvous_departing_soon_call": [
+      {
+        "file": "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
+        "start": 179,
+        "end": 239
       }
     ],
     "caravan_contract": [
@@ -1528,6 +1577,13 @@
         "end": 236
       }
     ],
+    "dtlive_conversation_hold_and_en_tl_dialogue_parity": [
+      {
+        "file": "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
+        "start": 285,
+        "end": 331
+      }
+    ],
     "dtlive_provider_enforces_abstract_start_and_anti_popin_distance": [
       {
         "file": "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua",
@@ -1673,6 +1729,13 @@
         "file": "tests/domains/market_economy/modular_registry_wiring_test.lua",
         "start": 332,
         "end": 524
+      }
+    ],
+    "living_world_quick_trade_condition_referrals_ad_special_and_want_ad": [
+      {
+        "file": "tests/domains/conversation_radio_ui/trader_commerce_convo_and_mp_loop_test.lua",
+        "start": 466,
+        "end": 521
       }
     ],
     "m10c_caravan_mobility": [
@@ -1899,6 +1962,13 @@
         "end": 269
       }
     ],
+    "player_turf_force_leave_social_walkaway_and_resident_guard": [
+      {
+        "file": "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
+        "start": 241,
+        "end": 283
+      }
+    ],
     "pnc_settlement_trader_staffing": [
       {
         "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
@@ -2036,7 +2106,14 @@
       {
         "file": "tests/domains/conversation_radio_ui/trader_root_categories_and_advertising_test.lua",
         "start": 99,
-        "end": 219
+        "end": 238
+      }
+    ],
+    "sandbox_stop_duration_planned_next_and_codec_projection": [
+      {
+        "file": "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
+        "start": 136,
+        "end": 177
       }
     ],
     "sandbox_translations_contain_no_invalid_java_percent_format_specifiers": [
@@ -2214,6 +2291,13 @@
         "end": 1461
       }
     ],
+    "tiered_recommendations_exact_pricing_and_list_pagination": [
+      {
+        "file": "tests/domains/conversation_radio_ui/trader_commerce_convo_and_mp_loop_test.lua",
+        "start": 393,
+        "end": 464
+      }
+    ],
     "trade_access_security": [
       {
         "file": "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
@@ -2252,8 +2336,8 @@
     "trader_advertising_radio_broadcasts_caps_callbacks_barks_and_standalone_parity": [
       {
         "file": "tests/domains/conversation_radio_ui/trader_root_categories_and_advertising_test.lua",
-        "start": 221,
-        "end": 410
+        "start": 240,
+        "end": 445
       }
     ],
     "trader_capacity_tiers_and_hoomans_used_weight_truth": [

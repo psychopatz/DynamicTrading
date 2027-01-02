@@ -88,6 +88,19 @@ if not Mod._registered then
         end,
     })
 
+    Incoming.RegisterCallType("dt.rendezvous_departing_soon", {
+        priority = 78,
+        ringDurationSec = 28,
+        ringIntervalMs = 2200,
+        requireRFLink = true,
+        soundName = "WalkieTalkieClick",
+        resolveCallerLabel = resolveIncomingTraderLabel,
+        resolveFrequencyKhz = resolveIncomingTraderFreq,
+        buildConversation = function(call, player, ctx)
+            return openIncomingTraderCall(call, player, ctx)
+        end,
+    })
+
     Incoming.RegisterCallType("dt.sourcing_found", {
         priority = 72,
         ringDurationSec = 28,

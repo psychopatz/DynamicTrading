@@ -74,6 +74,8 @@ function Directory.Validate(entry)
         profileID = profileID,
         regionID = regionID,
         enabled = enabled,
+        playerOwned = entry.playerOwned == true or nil,
+        ownerType = cleanText(entry.ownerType, nil),
     }
 end
 

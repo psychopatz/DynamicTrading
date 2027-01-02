@@ -14,7 +14,9 @@ DTCommon.TraderWorldRuntime = Runtime
 
 Runtime.NextTickAt = Runtime.NextTickAt or nil
 Runtime.NextActiveTickAt = Runtime.NextActiveTickAt or nil
+Runtime.NextDepartureTickAt = Runtime.NextDepartureTickAt or nil
 Runtime.ACTIVE_JOURNEY_INTERVAL_HOURS = 0.02
+Runtime.DEPARTURE_CADENCE_INTERVAL_HOURS = 0.05
 Runtime.LastSummary = Runtime.LastSummary or nil
 
 local function worldAge()
@@ -132,6 +134,35 @@ function Runtime.AdvanceActiveJourneys(now)
     return advanced
 end
 
+-- Evaluate unified ActorDeparture stage transitions (winding_down -> packing_up
+-- -> rolling_out + summoned rendezvous departing-soon radio call) for parked/waiting
+-- traders on a lightweight 0.05h (~3 in-game min) cadence inside the existing TickBus loop.
+function Runtime.EvaluateDepartureCadence(now)
+    now = tonumber(now) or worldAge()
+    if Runtime.NextDepartureTickAt and now < Runtime.NextDepartureTickAt then
+        return 0
+    end
+    Runtime.NextDepartureTickAt = now + Runtime.DEPARTURE_CADENCE_INTERVAL_HOURS
+    local dep = PsychopatzCore and PsychopatzCore.ActorDeparture or nil
+    local service = DTCommon and DTCommon.TraderService or nil
+    if not dep or type(dep.TickActor) ~= "function"
+        or not service or type(service.ForEach) ~= "function"
+    then
+        return 0
+    end
+    local ticked = 0
+    service.ForEach(function(traderID, record)
+        local ca = type(record) == "table" and record.ca or nil
+        if ca and ca.worldRole ~= "resident"
+            and (ca.lifecycleState == "waiting" or ca.lifecycleState == "cooldown")
+        then
+            dep.TickActor(ca.actorID or traderID, { traderID = traderID }, now)
+            ticked = ticked + 1
+        end
+    end)
+    return ticked
+end
+
 local function onTick()
     local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
     if role and type(role.HasServerAuthority) == "function"
@@ -149,6 +180,7 @@ local function onTick()
     local now = worldAge()
     Runtime.Tick(false, now)
     Runtime.AdvanceActiveJourneys(now)
+    Runtime.EvaluateDepartureCadence(now)
     Runtime.PublishProjectionIfDirty(false)
 end
 

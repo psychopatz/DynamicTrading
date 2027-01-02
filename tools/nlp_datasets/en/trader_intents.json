@@ -370,35 +370,6 @@
       ]
     },
     {
-      "id": "dt_cancel_rendezvous",
-      "intent": "REQUEST",
-      "speechAct": "REQUEST",
-      "action": "CANCEL_RENDEZVOUS",
-      "topic": "cancel_rendezvous",
-      "examples": [
-        "call off the meet",
-        "cancel the rendezvous",
-        "forget the meetup",
-        "never mind meeting up",
-        "scrub the trade meet",
-        "we have to call it off"
-      ]
-    },
-    {
-      "id": "dt_delay_rendezvous",
-      "intent": "REQUEST",
-      "speechAct": "REQUEST",
-      "action": "DELAY_RENDEZVOUS",
-      "topic": "delay_rendezvous",
-      "examples": [
-        "push the meet back",
-        "i am running late for the meet",
-        "give me an extra hour",
-        "can we meet later instead",
-        "hold on i got delayed"
-      ]
-    },
-    {
       "id": "dt_trader_specialty",
       "intent": "QUESTION",
       "speechAct": "QUESTION",
@@ -423,18 +394,6 @@
         "still holding at the meet spot",
         "coming to your coordinates",
         "checking in on our meet"
-      ]
-    },
-    {
-      "id": "dt_trade_cutoff_ask",
-      "intent": "QUESTION",
-      "speechAct": "QUESTION",
-      "topic": "trade_window",
-      "examples": [
-        "how long are you staying here",
-        "when are you packing up",
-        "still open for trading",
-        "when do you roll out"
       ]
     },
     {

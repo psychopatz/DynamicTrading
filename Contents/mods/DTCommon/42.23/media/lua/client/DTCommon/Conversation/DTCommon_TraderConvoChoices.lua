@@ -24,6 +24,7 @@ local Identity = require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
 local Topics = require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
 local ActorLanding = require "PsychopatzCore/Conversation/PsychopatzActorConversationLanding"
 local Submenus = require "DTCommon/Conversation/DTCommon_TraderConvoChoices_Submenus"
+local DepartureConvo = require "DTCommon/Conversation/DTCommon_TraderConvoDeparture"
 
 Choices.AboutYouPrompt = Submenus.AboutYouPrompt
 Choices.IdentityExchangePrompt = Submenus.IdentityExchangePrompt
@@ -518,6 +519,16 @@ function Choices.BuildLandingChoices(liveCtx, params)
                 }
             end
         end
+    end
+
+    if DepartureConvo and type(DepartureConvo.AppendLandingChoices) == "function" then
+        DepartureConvo.AppendLandingChoices(choices, {
+            traderID = traderID,
+            actorID = actorID,
+            role = role,
+            mode = mode,
+            context = ctx,
+        })
     end
 
     local fw = SocialLines and type(SocialLines.ResolveFarewell) == "function"

@@ -12,6 +12,7 @@ local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Topics = require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
 local Choices = require "DTCommon/Conversation/DTCommon_TraderConvoChoices"
+local DepartureConvo = require "DTCommon/Conversation/DTCommon_TraderConvoDeparture"
 
 function M.ResolveDefaultGreeting(params)
     local ca = params.ca or {}
@@ -56,21 +57,29 @@ function M.ResolveDefaultGreeting(params)
     elseif isWaitingRendezvous and type(DialogueLines.RendezvousArrival) == "function" then
         defaultGreeting = DialogueLines.RendezvousArrival(ca.route.minQuota, relationship, actorID)
     else
-        local sessMod = PsychopatzCore and PsychopatzCore.Conversation
-            and PsychopatzCore.Conversation.Session or nil
-        local timeGapLine = (knowledge and knowledge.nameKnown == true
-            and sessMod and type(sessMod.GetTimeGapGreeting) == "function")
-            and sessMod.GetTimeGapGreeting(conversationContext.characterUUID or "local", actorID, relationship, conversationContext)
+        local packingLine = (role ~= "guard" and role ~= "caravan_guard"
+            and DepartureConvo and type(DepartureConvo.ResolvePackingGreeting) == "function")
+            and DepartureConvo.ResolvePackingGreeting(params.traderID, actorID, conversationContext)
             or nil
-        if timeGapLine and timeGapLine ~= "" then
-            defaultGreeting = timeGapLine
+        if type(packingLine) == "string" and packingLine ~= "" then
+            defaultGreeting = packingLine
         else
-            defaultGreeting = DialogueLines.OpeningReply(role, effectiveMode, relationship, actorID, signalInfo, actorTraits, {
-                bond = relationship and relationship.bond,
-                factionName = faction and faction.factionName,
-                listener = { name = playerSelfLabel },
-                isFirstMeet = knowledge and knowledge.nameKnown ~= true,
-            })
+            local sessMod = PsychopatzCore and PsychopatzCore.Conversation
+                and PsychopatzCore.Conversation.Session or nil
+            local timeGapLine = (knowledge and knowledge.nameKnown == true
+                and sessMod and type(sessMod.GetTimeGapGreeting) == "function")
+                and sessMod.GetTimeGapGreeting(conversationContext.characterUUID or "local", actorID, relationship, conversationContext)
+                or nil
+            if timeGapLine and timeGapLine ~= "" then
+                defaultGreeting = timeGapLine
+            else
+                defaultGreeting = DialogueLines.OpeningReply(role, effectiveMode, relationship, actorID, signalInfo, actorTraits, {
+                    bond = relationship and relationship.bond,
+                    factionName = faction and faction.factionName,
+                    listener = { name = playerSelfLabel },
+                    isFirstMeet = knowledge and knowledge.nameKnown ~= true,
+                })
+            end
         end
     end
 
@@ -493,6 +502,15 @@ function M.ApplyRadioAndCallOverrides(landing, params)
                 }
                 for i = 1, #list do out[#out + 1] = list[i] end
                 return out
+            end
+        elseif callType == "dt.rendezvous_departing_soon" then
+            if DepartureConvo and type(DepartureConvo.ApplyDepartingSoonCallOverride) == "function" then
+                DepartureConvo.ApplyDepartingSoonCallOverride(landing, {
+                    traderID = traderID,
+                    actorID = actorID,
+                    incMeta = incMeta,
+                    conversationContext = conversationContext,
+                })
             end
         elseif callType == "dt.sourcing_found" then
             local itemLabel = tostring(incMeta.itemLabel or "that gear")

@@ -18,6 +18,8 @@ local SocialPromises = require "PsychopatzCore/Actors/PsychopatzSocialPromises"
 require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
 require "DTCommon/Conversation/DTFactProviders"
 require "PsychopatzCore/ConvoEngine/TurnPipeline"
+require "PsychopatzCore/ConvoEngine/Topics/CoreDepartureTopics"
+require "DTCommon/Conversation/DTCommon_TraderConvoDeparture"
 require "DTCommon/Conversation/DTCommon_TraderConvoChoices"
 local DTConvoPack = require "DTCommon/Conversation/Pack"
 
@@ -248,6 +250,7 @@ function Policy.ContextFor(traderID, actorID, name, projection, record, options,
     local resolvedFeeling = Context.ResolveTraderFeeling(projection, record, relationship, { actorID = actorID })
     return {
         actorID = actorID, traderID = traderID, npcID = actorID, npcName = name,
+        isTrader = (role ~= "guard" and role ~= "caravan_guard"),
         provider = options.provider or projection and projection.provider or ca.provider or "DynamicTrading",
         providerState = options.providerState or projection and projection.providerState or ca.providerState,
         traderRole = role, capabilities = capabilities,

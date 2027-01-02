@@ -156,6 +156,7 @@ function World.BeginJourney(traderID, destinationSettlementID, spec)
     policy.originSettlementID = origin
     policy.currentSettlementID = nil
     policy.destinationSettlementID = tostring(destinationSettlementID)
+    policy.plannedNextSettlementID = nil
     policy.lifecycleState = "traveling"
     policy.journeyID = journeyID
     policy.journeyKind = tostring(spec.journeyKind or "settlement")
@@ -344,7 +345,17 @@ function World.Arrive(traderID, settlementID, spec)
         policy.recentSettlements = routing.PushRecentSettlement(
             policy.recentSettlements, settlementID, routing.MAX_RECENT_SETTLEMENTS)
     end
-    policy.cooldownUntil = now + math.max(0, tonumber(spec.cooldownHours) or World.COOLDOWN_HOURS)
+    local stopHours = tonumber(spec.cooldownHours)
+        or (type(World.GetCooldownHours) == "function" and World.GetCooldownHours())
+        or World.COOLDOWN_HOURS
+    policy.cooldownUntil = now + math.max(0, stopHours)
+    policy.plannedNextSettlementID = nil
+    if policy.worldRole ~= "resident" and type(World.SelectDestination) == "function" then
+        local okNext, planned = pcall(World.SelectDestination, traderID, settlementID, now)
+        if okNext and type(planned) == "table" and planned.settlementID then
+            policy.plannedNextSettlementID = tostring(planned.settlementID)
+        end
+    end
     I.savePolicy(record, policy)
     if not duplicate then
         local dtGossip = rawget(DTCommon, "Gossip")

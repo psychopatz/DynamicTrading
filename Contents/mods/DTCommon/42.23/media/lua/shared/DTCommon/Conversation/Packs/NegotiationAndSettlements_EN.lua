@@ -72,8 +72,6 @@ local dataset = {
             topic = "destination",
             subject = "DESTINATION",
             examples = {
-                "when does your caravan pack up and leave",
-                "how long is your caravan staying camped here",
                 "when will your trader crew swing back through",
                 "which town is on your next supply run",
                 "are you hauling supplies toward rosewood next",

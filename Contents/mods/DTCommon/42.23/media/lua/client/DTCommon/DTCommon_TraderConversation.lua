@@ -231,7 +231,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
     local actorTraits = (projection and projection.traits)
         or (record and (record.traits or (ca and ca.traits))) or nil
     local defaultGreeting, landingAnim, needsFeeSettlement = Nodes.ResolveDefaultGreeting({
-        ca = ca, channel = channel, role = role, effectiveMode = effectiveMode,
+        traderID = traderID, ca = ca, channel = channel, role = role, effectiveMode = effectiveMode,
         relationship = relationship, actorID = actorID, signalInfo = signalInfo,
         actorTraits = actorTraits, faction = faction, playerSelfLabel = playerSelfLabel,
         knowledge = knowledge, conversationContext = conversationContext,

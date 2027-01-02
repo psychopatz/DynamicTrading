@@ -20,7 +20,7 @@ local HOT_CA = {
     "available", "availabilityReason", "provider", "providerState",
     "providerLeaseID", "providerBodyID", "providerRevision",
     "currentSettlementID", "lastSettlementID", "destinationSettlementID",
-    "originSettlementID", "lifecycleState", "journeyID", "journeyKind", "journeyState",
+    "plannedNextSettlementID", "originSettlementID", "lifecycleState", "journeyID", "journeyKind", "journeyState",
     "route", "cooldownUntil", "worldRevision", "visitCount", "lastVisitAt",
     "lastVisitID", "recentVisitIDs", "retiredAt", "lastRestockAt", "wealth",
 }
