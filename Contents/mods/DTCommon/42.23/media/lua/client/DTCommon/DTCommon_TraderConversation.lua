@@ -76,6 +76,21 @@ function Conversation.BuildSpec(traderID, actorID, options)
                 provider = options.provider or ca.provider or "DynamicTrading",
                 providerState = options.providerState or ca.providerState or "abstract",
             }
+        elseif options._allowLiveEntryFallback == true then
+            -- Synchronous headless "/" fallback: build immediately from live entry
+            -- while nudging CoreClient asynchronously so MP projection catches up.
+            if CoreClient and type(CoreClient.RequestActorsIfDue) == "function" then
+                pcall(CoreClient.RequestActorsIfDue, 1000)
+            end
+            local liveLeaderID = tostring(ca.actorID or record.l or "")
+            local liveRole = (liveLeaderID ~= "" and actorID ~= liveLeaderID) and "guard" or "trader"
+            projection = {
+                actorID = actorID,
+                displayName = options.displayName or (options.entry and options.entry.name) or record.n or "Trader",
+                role = liveRole,
+                provider = options.provider or ca.provider or "DynamicTrading",
+                providerState = options.providerState or ca.providerState or "live",
+            }
         elseif CoreClient and type(CoreClient.RequestActorsIfDue) == "function" then
             CoreClient.RequestActorsIfDue(1000)
             return nil, "core_actor_projection_pending"
@@ -89,7 +104,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
     actorID = tostring(resolution and resolution.canonicalActorID or projection.actorID or actorID)
     local portrait = CoreClient and type(CoreClient.GetPortraitSpec) == "function"
         and CoreClient.GetPortraitSpec(projection) or nil
-    if not portrait and effectiveMode ~= "radio" then
+    if not portrait and effectiveMode ~= "radio" and options.headless ~= true then
         return nil, "core_actor_portrait_unavailable"
     end
     local knowledge = Context.ActorKnowledge(actorID, projection, options, record)
@@ -327,6 +342,7 @@ function Conversation.BuildSpec(traderID, actorID, options)
             return Conversation.Open(traderID, actorID, expandOpts)
         end or nil,
         persistHistory = true, animateOpening = true, portrait = portrait,
+        character = options.character or (options.entry and options.entry.zombie or nil),
         context = conversationContext, roster = roster, rosterIndex = rosterIndex,
         role = role, knowledge = knowledge, knowledgeKey = Context.KnowledgeKey(knowledge),
         actorConversation = {
@@ -401,8 +417,9 @@ function Conversation.BuildSpec(traderID, actorID, options)
         and provReg.Get(prov) or nil
     local isBodylessRepresentation = (provDef and provDef.kind == "abstract")
         or (not provDef and prov == "DTAbstract")
-    local wantsSquad = isBodylessRepresentation and (not channel.isRemote) and (options.sceneMode == "squad"
-        or (effectiveMode == "nearby" and options.fullView == true))
+    local wantsSquad = (options.headless ~= true) and isBodylessRepresentation
+        and (not channel.isRemote) and (options.sceneMode == "squad"
+            or (effectiveMode == "nearby" and options.fullView == true))
     if wantsSquad then
         switchToMemberFn = SquadWire.AttachSquadStage({
             spec = spec, traderID = traderID, actorID = actorID, leaderID = leaderID,

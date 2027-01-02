@@ -250,6 +250,10 @@ local function ensureWindowType()
             self, "FORCE_TICK", "Force Tick", 304, 10, 90)
         self.closeButton = addButton(
             self, "CLOSE", "Close", self.width - 90, 10, 80)
+        local lab = require "DTCommon/DTCommon_TraderManager_LifecycleLab"
+        if lab and type(lab.AttachToolbar) == "function" then
+            lab.AttachToolbar(self, addButton)
+        end
         self.rows = {}
         self.traders = {}
         self.notice = Manager.notice
@@ -266,6 +270,10 @@ local function ensureWindowType()
         local id = button and button.internal or ""
         if id == "CLOSE" then
             self:close()
+            return true
+        end
+        local lab = DTCommon.TraderManagerLifecycleLab
+        if lab and type(lab.HandleButton) == "function" and lab.HandleButton(self, id, Manager) then
             return true
         end
         if id == "REFRESH" then

@@ -6,6 +6,7 @@ local Conversation = DTCommon.TraderConversation
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Policy = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy"
 local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
+local SquadLifecycle = require "DTCommon/Conversation/DTCommon_TraderConvoSquad_Lifecycle"
 local M = {}
 
 local function buildKnownSquadParticipants(squadMembers)
@@ -89,7 +90,11 @@ function M.AttachSquadStage(params)
     spec.squadMembers = squadMembers
     spec.backgroundID = options.backgroundID or "auto"
     spec.sceneTitle = Squad.BuildSceneTitle(traderID, record, ca, knowledge, faction, semanticOptions.provider)
-    spec.onSelectSquadMember = function(member)
+    spec.travelState = options.travelState or SquadLifecycle.ResolveTravelState(record)
+    spec.departureStage = options.departureStage or SquadLifecycle.ResolveDepartureStage(traderID, record)
+    spec.returningFromMember = options.returningFromMember == true
+    spec.savedSlotPostures = type(options.savedSlotPostures) == "table" and options.savedSlotPostures or nil
+    spec.onSelectSquadMember = function(member, _, slot)
         local targetID = type(member) == "table" and tostring(member.actorID or "") or ""
         if targetID == "" then return false end
         local prevID = spec.npcID
@@ -98,6 +103,13 @@ function M.AttachSquadStage(params)
         conversationContext.npcID = targetID
         conversationContext.role = (leaderID ~= "" and targetID == leaderID) and "merchant" or "guard"
         conversationContext.traderRole = conversationContext.role
+        conversationContext.activity = (slot and slot.lifecycle and slot.lifecycle.activity) or nil
+        conversationContext.interruptedActivity = (slot and slot.interruptedActivity) or nil
+        if slot and type(slot.lastAmbientTopic) == "table" then
+            conversationContext.lastAmbientTopic = slot.lastAmbientTopic
+        else
+            conversationContext.lastAmbientTopic = nil
+        end
         if type(member.displayName) == "string" and member.displayName ~= "" then
             spec.npcName = member.displayName
             conversationContext.npcName = member.displayName
@@ -271,10 +283,18 @@ function M.AttachSquadStage(params)
         talkOpts.animateOpening = true
         talkOpts.suppressStartPrompt = (targetID == actorID)
         talkOpts.roster = roster
+        local returnOpts = Context.CopyOptions(options)
+        local coreConv = PsychopatzCore and PsychopatzCore.Conversation or nil
+        local activeView = coreConv and coreConv.instance or nil
+        if activeView and activeView.squadStage
+            and type(activeView.squadStage.getSlotPostures) == "function"
+        then
+            returnOpts.savedSlotPostures = activeView.squadStage:getSlotPostures()
+        end
         talkOpts.returnToSquad = {
             traderID = traderID,
             actorID = actorID,
-            options = Context.CopyOptions(options),
+            options = returnOpts,
         }
         talkOpts.role = (leaderID ~= "" and targetID == leaderID) and "merchant" or "guard"
         return Conversation.Open(traderID, targetID, talkOpts)

@@ -111,6 +111,39 @@ function Conversation.CanOpenNPC(entry)
     return type(Conversation.ProviderTransports[tostring(ca.provider or "")]) == "function"
 end
 
+-- Synchronous headless "/" (InlineChat) spec builder for live DTLive NPCs.
+-- NEVER opens SquadStage: strictly forces sceneMode="single", fullView=false,
+-- and binds the live IsoZombie body so PH InlineChat pauses & faces the NPC.
+function Conversation.BuildHeadlessSpecForNPC(entry, player, opts)
+    local npcID = tostring(entry and entry.id or "")
+    if npcID == "" then return nil, "npc_id_required" end
+    local traderID, record = Context.TraderForNPC(npcID)
+    if not traderID then return nil, "trader_not_found" end
+    local ca = record and record.ca or {}
+    local buildOpts = {
+        mode = "physical",
+        headless = true,
+        _allowLiveEntryFallback = true,
+        entry = entry,
+        character = entry and entry.zombie or nil,
+        player = player,
+        displayName = entry and entry.name or nil,
+        provider = ca.provider or "DynamicTrading",
+        providerState = ca.providerState or "live",
+        sceneMode = "single",
+        fullView = false,
+        inline = true,
+        surface = (type(opts) == "table" and opts.surface) or "inline_world",
+    }
+    local spec, reason = Conversation.BuildSpec(traderID, npcID, buildOpts)
+    if not spec then return nil, reason end
+    spec.sceneMode = "single"
+    spec.fullView = false
+    spec.squadMembers = nil
+    spec.character = spec.character or (entry and entry.zombie or nil)
+    return spec
+end
+
 function Conversation.RegisterExternalOpener(openers)
     if not openers or type(openers.Register) ~= "function" then
         return false, "conversation_opener_registry_unavailable"
@@ -120,6 +153,9 @@ function Conversation.RegisterExternalOpener(openers)
         priority = 100,
         canOpen = Conversation.CanOpenNPC,
         open = function(entry, player) return Conversation.OpenForNPC(entry, player) end,
+        buildHeadlessSpec = function(entry, player, opts)
+            return Conversation.BuildHeadlessSpecForNPC(entry, player, opts)
+        end,
     })
 end
 

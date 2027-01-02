@@ -9,6 +9,7 @@ local Squad = DTCommon.TraderConvoSquad
 local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
 local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
+local SquadLifecycle = require "DTCommon/Conversation/DTCommon_TraderConvoSquad_Lifecycle"
 
 local MAX_SQUAD_STAGE_MEMBERS = 12
 local GUARD_WEAPON_POOL = {
@@ -142,7 +143,7 @@ function Squad.BuildMembers(traderID, record, roster, activeActorID, options)
                     and "aim" or "idle"
             end
         end
-        ordered[#ordered + 1] = {
+        local memberRow = {
             actorID = key,
             role = plateRole,
             internalRole = internalRole,
@@ -152,6 +153,7 @@ function Squad.BuildMembers(traderID, record, roster, activeActorID, options)
             relationship = rel,
             portraitSpec = memberPortrait,
         }
+        ordered[#ordered + 1] = SquadLifecycle.HydrateMember(memberRow, traderID, record, proj)
     end
     if leaderID ~= "" then push(leaderID) end
     if activeActorID and tostring(activeActorID) ~= leaderID then push(activeActorID) end
