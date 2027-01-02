@@ -42,11 +42,8 @@ local function send(player, command, payload)
     return ok == true
 end
 
-local function nowMs()
-    if type(getTimeInMillis) == "function" then return tonumber(getTimeInMillis()) or 0 end
-    if type(getTimestampMs) == "function" then return tonumber(getTimestampMs()) or 0 end
-    return 0
-end
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local nowMs = PC_Util.nowMs
 
 local function loadHaggleService()
     local svc = rawget(DTCommon, "Haggle")

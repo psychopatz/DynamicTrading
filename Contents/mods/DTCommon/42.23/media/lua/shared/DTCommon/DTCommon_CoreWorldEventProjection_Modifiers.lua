@@ -3,6 +3,16 @@
 DTCommon = DTCommon or {}
 DTCommon.CoreWorldEventProjection = DTCommon.CoreWorldEventProjection or {}
 local Projection = DTCommon.CoreWorldEventProjection
+Projection.VERSION = Projection.VERSION or 1
+Projection.EVENT_PREFIX = Projection.EVENT_PREFIX or "core-world-event:"
+Projection.DT_NATIVE_PREFIX = Projection.DT_NATIVE_PREFIX or "dt-market:"
+Projection.HOOMANS_PREFIX = Projection.HOOMANS_PREFIX or "hoomans-world-event:"
+Projection.EXCLUDE_SOURCE = Projection.EXCLUDE_SOURCE or "dt-market"
+Projection.MAX_AFFECTED_SETTLEMENTS = Projection.MAX_AFFECTED_SETTLEMENTS or 32
+Projection.MAX_ACTIVE_SYNC = Projection.MAX_ACTIVE_SYNC or 32
+Projection.MAX_ID_LENGTH = Projection.MAX_ID_LENGTH or 192
+Projection.MAX_MODIFIERS = Projection.MAX_MODIFIERS or 16
+Projection.MAX_KEY_LENGTH = Projection.MAX_KEY_LENGTH or 128
 local M = {}
 
 local NON_ECONOMIC_TYPES = {
@@ -28,13 +38,9 @@ local NON_ECONOMIC_TYPES = {
     ["discovery.vehicle_story.roadkill"] = true,
 }
 
-function M.finite(value, fallback)
-    local num = tonumber(value)
-    if num == nil or num ~= num or num == math.huge or num == -math.huge then
-        return fallback
-    end
-    return num
-end
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
+M.finite = PC_Util.finite
 
 function M.clamp(value, low, high, fallback)
     local num = M.finite(value, fallback)
@@ -122,18 +128,19 @@ function M.isIgnoredEvent(event)
     return false
 end
 
-local function makeLocalProjectedID(coreID, settlementID)
-    local candidate = Projection.EVENT_PREFIX .. coreID .. ":" .. settlementID
+local function makeLocalProjectedID(prefix, coreID, settlementID)
+    local candidate = prefix .. coreID .. ":" .. settlementID
     if #candidate <= Projection.MAX_ID_LENGTH then
         return candidate
     end
     local digest = hashText(coreID .. "|" .. settlementID)
-    local head = string.sub(Projection.EVENT_PREFIX .. coreID, 1, 130)
+    local head = string.sub(prefix .. coreID, 1, 130)
     local tail = string.sub(settlementID, 1, 32)
     return M.boundedText(head .. ":" .. digest .. ":" .. tail, Projection.MAX_ID_LENGTH)
 end
 
-function M.projectedTargets(event)
+function M.projectedTargetsFor(event, prefix, allowLocationFallback)
+    prefix = prefix or Projection.EVENT_PREFIX
     local coreID = M.boundedText(event.eventID or event.id, Projection.MAX_ID_LENGTH)
     if not coreID then return {} end
     local scope = tostring(event.scope or "")
@@ -148,12 +155,12 @@ function M.projectedTargets(event)
             if settlementID and not seen[settlementID] then
                 seen[settlementID] = true
                 targets[#targets + 1] = {
-                    eventID = makeLocalProjectedID(coreID, settlementID),
+                    eventID = makeLocalProjectedID(prefix, coreID, settlementID),
                     scope = { kind = "settlement", id = settlementID },
                 }
             end
         end
-        if #targets == 0 then
+        if #targets == 0 and allowLocationFallback == true then
             local loc = type(event.location) == "table" and event.location or nil
             local payload = type(event.payload) == "table" and event.payload or nil
             local resolvedSettlement = M.boundedText(
@@ -161,7 +168,7 @@ function M.projectedTargets(event)
             )
             if resolvedSettlement then
                 targets[1] = {
-                    eventID = makeLocalProjectedID(coreID, resolvedSettlement),
+                    eventID = makeLocalProjectedID(prefix, coreID, resolvedSettlement),
                     scope = { kind = "settlement", id = resolvedSettlement },
                 }
             end
@@ -176,10 +183,14 @@ function M.projectedTargets(event)
         return {}
     end
     targets[1] = {
-        eventID = M.boundedText(Projection.EVENT_PREFIX .. coreID, Projection.MAX_ID_LENGTH),
+        eventID = M.boundedText(prefix .. coreID, Projection.MAX_ID_LENGTH),
         scope = { kind = scope, id = scopeID },
     }
     return targets
+end
+
+function M.projectedTargets(event)
+    return M.projectedTargetsFor(event, Projection.EVENT_PREFIX, true)
 end
 
 local function pushModifier(modifiers, tag, supplyDelta, demandDelta, availMult, priceMult)
@@ -281,6 +292,110 @@ local function buildExtensionModifiers(event)
     return #out > 0 and out or nil
 end
 
+function M.buildEffectModifiers(event, opts)
+    opts = type(opts) == "table" and opts or {}
+    local effects = type(event.effects) == "table" and event.effects or {}
+    local eventType = tostring(event.eventType or event.type or "generic")
+    local modifiers = {}
+
+    local foodPressure = M.finite(effects.foodAvailabilityPressure, 0)
+        + 0.5 * M.finite(effects.tradeScarcity, 0)
+        + 0.35 * (1 - M.finite(effects.scavengingYieldMultiplier, 1))
+    if opts.useTypeDefaults == true and math.abs(foodPressure) <= 0.001 then
+        if eventType == "food_crisis" then
+            foodPressure = 0.5
+        elseif eventType == "agricultural_surplus" then
+            foodPressure = -0.5
+        end
+    end
+    if foodPressure > 0.001 then
+        pushModifier(modifiers, "Food",
+            M.clamp(-foodPressure * 0.4, -0.8, -0.05, -0.1),
+            M.clamp(foodPressure * 0.35, 0.05, 0.8, 0.1),
+            M.clamp(1 - foodPressure * 0.45, 0.25, 0.95, 0.75),
+            M.clamp(1 + foodPressure * 0.35, 1.05, 2.5, 1.15))
+    elseif foodPressure < -0.001 then
+        local surplus = -foodPressure
+        pushModifier(modifiers, "Food",
+            M.clamp(surplus * 0.4, 0.05, 0.8, 0.1),
+            M.clamp(-surplus * 0.3, -0.8, -0.05, -0.1),
+            M.clamp(1 + surplus * 0.45, 1.05, 2.5, 1.25),
+            M.clamp(1 - surplus * 0.25, 0.4, 0.95, 0.85))
+    end
+
+    local caravanRisk = M.finite(effects.caravanRisk, 0)
+    local travelRisk = M.finite(effects.travelRisk, 0)
+    local hostilityDelta = math.max(0, M.finite(effects.hostileActivityMultiplier, 1) - 1)
+    local tradeScarcity = M.finite(effects.tradeScarcity, 0)
+    local medicalDemand = M.finite(effects.medicalDemand, 0)
+    local routeRisk = math.max(caravanRisk, travelRisk) + hostilityDelta * 0.5
+    if opts.useTypeDefaults == true and routeRisk == 0
+        and (eventType == "bandit_bonanza" or eventType == "trade_disruption")
+    then
+        routeRisk = 0.5
+    end
+    if routeRisk > 0.001 or hostilityDelta > 0.001 then
+        local weaponPressure = M.clamp(math.max(0, routeRisk) * 0.6 + hostilityDelta * 0.4, 0.05, 1.5, 0.25)
+        pushModifier(modifiers, "Weapon",
+            M.clamp(-weaponPressure * 0.25, -0.6, -0.02, -0.1),
+            M.clamp(weaponPressure * 0.35, 0.05, 0.8, 0.15),
+            M.clamp(1 - weaponPressure * 0.25, 0.4, 0.98, 0.85),
+            M.clamp(1 + weaponPressure * 0.3, 1.02, 2.2, 1.15))
+    end
+    local medPressure = M.clamp(medicalDemand + math.max(0, routeRisk) * 0.4 + hostilityDelta * 0.3, -1, 2, 0)
+    if medPressure > 0.001 then
+        pushModifier(modifiers, "Medical",
+            M.clamp(-medPressure * 0.2, -0.5, -0.02, -0.05),
+            M.clamp(medPressure * 0.35, 0.05, 0.8, 0.15),
+            M.clamp(1 - medPressure * 0.2, 0.4, 0.98, 0.85),
+            M.clamp(1 + medPressure * 0.25, 1.02, 2.2, 1.1))
+    elseif medPressure < -0.001 then
+        local medRelief = -medPressure
+        pushModifier(modifiers, "Medical",
+            M.clamp(medRelief * 0.2, 0.02, 0.5, 0.05),
+            M.clamp(-medRelief * 0.3, -0.6, -0.05, -0.1),
+            M.clamp(1 + medRelief * 0.2, 1.02, 1.8, 1.1),
+            M.clamp(1 - medRelief * 0.2, 0.5, 0.98, 0.9))
+    end
+    if tradeScarcity > 0.001 and #modifiers < Projection.MAX_MODIFIERS - 2 then
+        pushModifier(modifiers, "Tool",
+            M.clamp(-tradeScarcity * 0.25, -0.6, -0.02, -0.1),
+            M.clamp(tradeScarcity * 0.2, 0.02, 0.6, 0.1),
+            M.clamp(1 - tradeScarcity * 0.3, 0.35, 0.98, 0.85),
+            M.clamp(1 + tradeScarcity * 0.25, 1.02, 2.0, 1.1))
+        pushModifier(modifiers, "Resource",
+            M.clamp(-tradeScarcity * 0.25, -0.6, -0.02, -0.1),
+            M.clamp(tradeScarcity * 0.2, 0.02, 0.6, 0.1),
+            M.clamp(1 - tradeScarcity * 0.3, 0.35, 0.98, 0.85),
+            M.clamp(1 + tradeScarcity * 0.25, 1.02, 2.0, 1.1))
+    end
+    if opts.includeExtendedPressures ~= false then
+        local waterPressure = M.finite(effects.waterAvailabilityPressure, 0)
+        if math.abs(waterPressure) > 0.001 then
+            if waterPressure > 0 then
+                pushModifier(modifiers, "Beverage", -waterPressure * 0.4, waterPressure * 0.4, 1 - waterPressure * 0.4, 1 + waterPressure * 0.35)
+                pushModifier(modifiers, "Liquid", -waterPressure * 0.35, waterPressure * 0.35, 1 - waterPressure * 0.35, 1 + waterPressure * 0.30)
+            else
+                local relief = -waterPressure
+                pushModifier(modifiers, "Beverage", relief * 0.35, -relief * 0.25, 1 + relief * 0.35, 1 - relief * 0.20)
+            end
+        end
+        local ammoDemand = M.finite(effects.ammoDemand, 0)
+        if ammoDemand > 0.001 then
+            pushModifier(modifiers, "Weapon", -ammoDemand * 0.25, ammoDemand * 0.40, 1 - ammoDemand * 0.25, 1 + ammoDemand * 0.35)
+        end
+        local materialsPressure = M.finite(effects.materialsDecayPressure, 0)
+        if materialsPressure > 0.001 then
+            pushModifier(modifiers, "Building", -materialsPressure * 0.25, materialsPressure * 0.35, 1 - materialsPressure * 0.25, 1 + materialsPressure * 0.30)
+            pushModifier(modifiers, "Resource", -materialsPressure * 0.20, materialsPressure * 0.30, 1 - materialsPressure * 0.20, 1 + materialsPressure * 0.25)
+        end
+    end
+    if routeRisk ~= 0 or caravanRisk ~= 0 or travelRisk ~= 0 or hostilityDelta > 0.001 then
+        pushModifier(modifiers, "CaravanRisk", -routeRisk, routeRisk, 1 - routeRisk * 0.35, 1 + math.max(0, routeRisk))
+    end
+    return modifiers
+end
+
 function M.buildModifiers(event)
     local semType, rawType = canonicalType(event)
     if NON_ECONOMIC_TYPES[semType] or NON_ECONOMIC_TYPES[rawType] then
@@ -299,71 +414,88 @@ function M.buildModifiers(event)
         return fromExt
     end
 
-    local foodPressure = M.finite(effects.foodAvailabilityPressure, 0)
-        + 0.5 * M.finite(effects.tradeScarcity, 0)
-        + 0.35 * (1 - M.finite(effects.scavengingYieldMultiplier, 1))
-    if foodPressure > 0.001 then
-        pushModifier(modifiers, "Food", -foodPressure * 0.4, foodPressure * 0.35, 1 - foodPressure * 0.45, 1 + foodPressure * 0.35)
-    elseif foodPressure < -0.001 then
-        local surplus = -foodPressure
-        pushModifier(modifiers, "Food", surplus * 0.4, -surplus * 0.3, 1 + surplus * 0.45, 1 - surplus * 0.25)
-    end
-
-    local caravanRisk = M.finite(effects.caravanRisk, 0)
-    local travelRisk = M.finite(effects.travelRisk, 0)
-    local hostilityDelta = math.max(0, M.finite(effects.hostileActivityMultiplier, 1) - 1)
-    local tradeScarcity = M.finite(effects.tradeScarcity, 0)
-    local medicalDemand = M.finite(effects.medicalDemand, 0)
-    local routeRisk = math.max(caravanRisk, travelRisk) + hostilityDelta * 0.5
-    if routeRisk > 0.001 or hostilityDelta > 0.001 then
-        local weaponPressure = M.clamp(math.max(0, routeRisk) * 0.6 + hostilityDelta * 0.4, 0.05, 1.5, 0.25)
-        pushModifier(modifiers, "Weapon", -weaponPressure * 0.25, weaponPressure * 0.35, 1 - weaponPressure * 0.25, 1 + weaponPressure * 0.3)
-    end
-    local medPressure = M.clamp(medicalDemand + math.max(0, routeRisk) * 0.4 + hostilityDelta * 0.3, -1, 2, 0)
-    if medPressure > 0.001 then
-        pushModifier(modifiers, "Medical", -medPressure * 0.2, medPressure * 0.35, 1 - medPressure * 0.2, 1 + medPressure * 0.25)
-    elseif medPressure < -0.001 then
-        local medRelief = -medPressure
-        pushModifier(modifiers, "Medical", medRelief * 0.2, -medRelief * 0.3, 1 + medRelief * 0.2, 1 - medRelief * 0.2)
-    end
-    if tradeScarcity > 0.001 and #modifiers < Projection.MAX_MODIFIERS - 2 then
-        pushModifier(modifiers, "Tool", -tradeScarcity * 0.25, tradeScarcity * 0.2, 1 - tradeScarcity * 0.3, 1 + tradeScarcity * 0.25)
-        pushModifier(modifiers, "Resource", -tradeScarcity * 0.25, tradeScarcity * 0.2, 1 - tradeScarcity * 0.3, 1 + tradeScarcity * 0.25)
-    end
-    local waterPressure = M.finite(effects.waterAvailabilityPressure, 0)
-    if math.abs(waterPressure) > 0.001 then
-        if waterPressure > 0 then
-            pushModifier(modifiers, "Beverage", -waterPressure * 0.4, waterPressure * 0.4, 1 - waterPressure * 0.4, 1 + waterPressure * 0.35)
-            pushModifier(modifiers, "Liquid", -waterPressure * 0.35, waterPressure * 0.35, 1 - waterPressure * 0.35, 1 + waterPressure * 0.30)
-        else
-            local relief = -waterPressure
-            pushModifier(modifiers, "Beverage", relief * 0.35, -relief * 0.25, 1 + relief * 0.35, 1 - relief * 0.20)
-        end
-    end
-    local ammoDemand = M.finite(effects.ammoDemand, 0)
-    if ammoDemand > 0.001 then
-        pushModifier(modifiers, "Weapon", -ammoDemand * 0.25, ammoDemand * 0.40, 1 - ammoDemand * 0.25, 1 + ammoDemand * 0.35)
-    end
-    local materialsPressure = M.finite(effects.materialsDecayPressure, 0)
-    if materialsPressure > 0.001 then
-        pushModifier(modifiers, "Building", -materialsPressure * 0.25, materialsPressure * 0.35, 1 - materialsPressure * 0.25, 1 + materialsPressure * 0.30)
-        pushModifier(modifiers, "Resource", -materialsPressure * 0.20, materialsPressure * 0.30, 1 - materialsPressure * 0.20, 1 + materialsPressure * 0.25)
-    end
-    if routeRisk ~= 0 or caravanRisk ~= 0 or travelRisk ~= 0 or hostilityDelta > 0.001 then
-        pushModifier(modifiers, "CaravanRisk", -routeRisk, routeRisk, 1 - routeRisk * 0.35, 1 + math.max(0, routeRisk))
-    end
-    return modifiers
+    return M.buildEffectModifiers(event, { includeExtendedPressures = true })
 end
 
-function M.buildPresentation(event)
+function M.buildPresentationFor(event, keyPrefix)
     local eventType = M.boundedText(event.eventType or event.type or "generic", 64) or "generic"
     local severity = M.clamp(event.severity, 0, 1, 0.5)
     local importance = math.max(1, math.min(5, math.floor(severity * 4 + 1)))
+    local prefix = keyPrefix or "DTCommon_WorldEvent_"
     return {
-        headlineKey = M.boundedText("DTCommon_WorldEvent_" .. eventType .. "_Headline", Projection.MAX_KEY_LENGTH),
-        descriptionKey = M.boundedText("DTCommon_WorldEvent_" .. eventType .. "_Description", Projection.MAX_KEY_LENGTH),
+        headlineKey = M.boundedText(prefix .. eventType .. "_Headline", Projection.MAX_KEY_LENGTH),
+        descriptionKey = M.boundedText(prefix .. eventType .. "_Description", Projection.MAX_KEY_LENGTH),
         importance = importance,
     }
+end
+
+function M.buildPresentation(event)
+    return M.buildPresentationFor(event, "DTCommon_WorldEvent_")
+end
+
+function M.registerProjectedTargets(events, trackedMap, coreID, targets, eventType, startsAt, endsAt, modifiers, presentation)
+    local nextIDSet = {}
+    for index = 1, #targets do
+        nextIDSet[targets[index].eventID] = true
+    end
+    local previousIDs = trackedMap[coreID]
+    if type(previousIDs) == "table" and type(events.Remove) == "function" then
+        for index = 1, #previousIDs do
+            local prevID = previousIDs[index]
+            if not nextIDSet[prevID] then
+                events.Remove(prevID)
+            end
+        end
+    end
+    local projectedIDs = {}
+    for index = 1, #targets do
+        local target = targets[index]
+        local registered = events.Register(target.eventID, {
+            schemaVersion = 1,
+            eventID = target.eventID,
+            type = eventType,
+            startsAt = startsAt,
+            endsAt = endsAt,
+            scope = target.scope,
+            modifiers = modifiers,
+            presentation = presentation,
+        })
+        if registered then
+            projectedIDs[#projectedIDs + 1] = target.eventID
+        end
+    end
+    trackedMap[coreID] = projectedIDs
+    return #projectedIDs > 0, projectedIDs
+end
+
+function M.expireProjectedTargets(events, trackedMap, coreID, targets)
+    local toRemove = {}
+    local seen = {}
+    local tracked = trackedMap[coreID]
+    if type(tracked) == "table" then
+        for index = 1, #tracked do
+            local id = tracked[index]
+            if id and not seen[id] then
+                seen[id] = true
+                toRemove[#toRemove + 1] = id
+            end
+        end
+    end
+    for index = 1, #targets do
+        local id = targets[index].eventID
+        if id and not seen[id] then
+            seen[id] = true
+            toRemove[#toRemove + 1] = id
+        end
+    end
+    local removed = 0
+    for index = 1, #toRemove do
+        if events.Remove(toRemove[index]) == true then
+            removed = removed + 1
+        end
+    end
+    trackedMap[coreID] = nil
+    return true, removed
 end
 
 Projection.Internal = M

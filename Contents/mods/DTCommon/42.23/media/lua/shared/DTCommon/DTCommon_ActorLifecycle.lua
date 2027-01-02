@@ -78,34 +78,12 @@ local function compareStringKey(a, b)
     return tostring(a) < tostring(b)
 end
 
-local function sortList(list, cmp)
-    if type(list) ~= "table" or #list < 2 then return list end
-    local util = PsychopatzCore and PsychopatzCore.Util or nil
-    if util and type(util.sort) == "function" then
-        return util.sort(list, cmp)
-    end
-    for i = 2, #list do
-        local item = list[i]
-        local j = i - 1
-        while j >= 1 and cmp(item, list[j]) do
-            list[j + 1] = list[j]
-            j = j - 1
-        end
-        list[j + 1] = item
-    end
-    return list
-end
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
+local sortList = PC_Util.sort
 
 local function sortedKeys(tbl)
-    local util = PsychopatzCore and PsychopatzCore.Util or nil
-    if util and type(util.sortedKeys) == "function" then
-        return util.sortedKeys(tbl, {}, compareStringKey)
-    end
-    local keys = {}
-    for key in pairs(type(tbl) == "table" and tbl or {}) do
-        keys[#keys + 1] = key
-    end
-    return sortList(keys, compareStringKey)
+    return PC_Util.sortedKeys(tbl, {}, compareStringKey)
 end
 
 local function resolveCoreRegistry(options)

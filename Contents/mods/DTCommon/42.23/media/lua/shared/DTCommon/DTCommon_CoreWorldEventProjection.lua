@@ -65,40 +65,10 @@ function Projection.ProjectEvent(event)
     local startsAt = math.max(0, Mod.finite(event.startsAt, 0))
     local endsAt = event.endsAt ~= nil and math.max(startsAt, Mod.finite(event.endsAt, startsAt)) or nil
     local eventType = Mod.boundedText(event.eventType or event.type or "generic", 96) or "generic"
-
-    local nextIDSet = {}
-    for index = 1, #targets do
-        nextIDSet[targets[index].eventID] = true
-    end
-    local previousIDs = _projectedByCoreID[coreID]
-    if type(previousIDs) == "table" and type(events.Remove) == "function" then
-        for index = 1, #previousIDs do
-            local prevID = previousIDs[index]
-            if not nextIDSet[prevID] then
-                events.Remove(prevID)
-            end
-        end
-    end
-
-    local projectedIDs = {}
-    for index = 1, #targets do
-        local target = targets[index]
-        local registered = events.Register(target.eventID, {
-            schemaVersion = 1,
-            eventID = target.eventID,
-            type = eventType,
-            startsAt = startsAt,
-            endsAt = endsAt,
-            scope = target.scope,
-            modifiers = modifiers,
-            presentation = presentation,
-        })
-        if registered then
-            projectedIDs[#projectedIDs + 1] = target.eventID
-        end
-    end
-    _projectedByCoreID[coreID] = projectedIDs
-    return #projectedIDs > 0, projectedIDs
+    return Mod.registerProjectedTargets(
+        events, _projectedByCoreID, coreID, targets, eventType,
+        startsAt, endsAt, modifiers, presentation
+    )
 end
 
 function Projection.ExpireEvent(event)
@@ -114,37 +84,7 @@ function Projection.ExpireEvent(event)
     end
 
     local coreID = Mod.boundedText(event.eventID or event.id, Projection.MAX_ID_LENGTH)
-    local toRemove = {}
-    local seen = {}
-
-    local tracked = _projectedByCoreID[coreID]
-    if type(tracked) == "table" then
-        for index = 1, #tracked do
-            local id = tracked[index]
-            if id and not seen[id] then
-                seen[id] = true
-                toRemove[#toRemove + 1] = id
-            end
-        end
-    end
-
-    local targets = Mod.projectedTargets(event)
-    for index = 1, #targets do
-        local id = targets[index].eventID
-        if id and not seen[id] then
-            seen[id] = true
-            toRemove[#toRemove + 1] = id
-        end
-    end
-
-    local removed = 0
-    for index = 1, #toRemove do
-        if events.Remove(toRemove[index]) == true then
-            removed = removed + 1
-        end
-    end
-    _projectedByCoreID[coreID] = nil
-    return true, removed
+    return Mod.expireProjectedTargets(events, _projectedByCoreID, coreID, Mod.projectedTargets(event))
 end
 
 function Projection.ReconcileSnapshot(activeEvents)

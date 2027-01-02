@@ -21,17 +21,8 @@ Runtime.CHECK_INTERVAL_MS = 2000
 
 local lastCheckAt = 0
 
-local function nowMs()
-    if getTimestampMs then
-        local ok, value = pcall(getTimestampMs)
-        if ok and tonumber(value) then return tonumber(value) end
-    end
-    if getTimeInMillis then
-        local ok, value = pcall(getTimeInMillis)
-        if ok and tonumber(value) then return tonumber(value) end
-    end
-    return 0
-end
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local nowMs = PC_Util.nowMs
 
 local function worldAge(value)
     value = tonumber(value)
@@ -40,11 +31,7 @@ local function worldAge(value)
     if sig and type(sig.GetWorldAgeHours) == "function" then
         return sig.GetWorldAgeHours()
     end
-    local time = getGameTime and getGameTime() or nil
-    if time and type(time.getWorldAgeHours) == "function" then
-        return math.max(0, tonumber(time:getWorldAgeHours()) or 0)
-    end
-    return 0
+    return PC_Util.worldAgeHours()
 end
 
 local function eachPlayer(callback)

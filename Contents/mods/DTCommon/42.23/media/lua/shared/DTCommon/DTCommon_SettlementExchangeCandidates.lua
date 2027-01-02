@@ -1,18 +1,17 @@
 -- Bounded MarketSense-backed candidate selection for settlement exchange.
 
 local function _sortAsc(a, b) return a < b end
-local function sortWithCore(list, comp)
-    local sorter = PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort
-    if type(sorter) ~= "function" then
-        local ok, util = pcall(require, "PsychopatzCore/Collections/PC_Util")
-        sorter = ok and util and util.sort or nil
-    end
-    if type(sorter) == "function" then
-        sorter(list, comp)
-    end
-end
 local function _sortCandidate(left, right) return left.fullType < right.fullType end
 DTCommon = DTCommon or {}
+local function sortWithCore(list, comp)
+    if type(DTCommon.Sort) == "function" then return DTCommon.Sort(list, comp) end
+    local util = PsychopatzCore and PsychopatzCore.Util
+    if not (util and type(util.sort) == "function") then
+        local ok, loaded = pcall(require, "PsychopatzCore/Collections/PC_Util")
+        util = ok and loaded or nil
+    end
+    if util and type(util.sort) == "function" then util.sort(list, comp) end
+end
 
 local Candidates = DTCommon.SettlementExchangeCandidates or {}
 DTCommon.SettlementExchangeCandidates = Candidates

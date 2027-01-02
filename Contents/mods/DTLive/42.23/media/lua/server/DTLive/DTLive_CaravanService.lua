@@ -45,22 +45,8 @@ local function compareRequestID(left, right)
     return tostring(left.requestID) < tostring(right.requestID)
 end
 
-local function sortList(list, comp)
-    local util = PsychopatzCore and PsychopatzCore.Util or nil
-    if util and type(util.sort) == "function" then
-        return util.sort(list, comp)
-    end
-    for i = 2, #list do
-        local item = list[i]
-        local j = i - 1
-        while j >= 1 and comp(item, list[j]) do
-            list[j + 1] = list[j]
-            j = j - 1
-        end
-        list[j + 1] = item
-    end
-    return list
-end
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local sortList = PC_Util.sort
 
 local function runtimeDiagnostics(phase, targetRequestID, activeState)
     local snapshots = tonumber(Runtime._runtimeDiagnosticSnapshots) or 0
