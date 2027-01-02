@@ -1320,8 +1320,10 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             "contact enumeration bound changed")
         T.equal(RadioBridge.MAX_PAGE_SIZE, 12,
             "contact page bound changed")
-        T.equal(Projection.MAX_ENTRIES, 256,
-            "actor projection entry bound changed")
+        T.equal(Projection.MAX_ENTRIES, 2048,
+            "actor projection entry bound must scale past 256 actors")
+        T.equal(Projection.CHUNK_MAX_ENTRIES, 96,
+            "actor projection baseline chunk bound changed")
         T.equal(Projection.MAX_SNAPSHOT_BYTES, 256 * 1024,
             "actor projection byte bound changed")
         T.equal(Nearby.CHECK_INTERVAL_SECONDS, 1,

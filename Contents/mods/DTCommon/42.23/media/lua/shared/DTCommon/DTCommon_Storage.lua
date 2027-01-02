@@ -44,21 +44,47 @@ local function txChannel(ch)
 end
 function Storage.IsAuthority() return authority() end
 function Storage.GetData() traderData = normTraders(traderData); return traderData end
-function Storage.MarkTraderDirty(id, tier) dirty.traders = true; ioModule().markTraderDirty(id, tier) end
+function Storage.MarkTraderDirty(id, tier)
+    dirty.traders = true
+    ioModule().markTraderDirty(id, tier)
+    if id ~= nil then
+        local s = syncModule()
+        if s and type(s.MarkKeyDirty) == "function" then s.MarkKeyDirty("traders", tostring(id)) end
+    end
+end
 function Storage.Touch(id, tier)
-    local d = Storage.GetData(); d.r = d.r + 1; dirty.traders = true; ioModule().markTraderDirty(id, tier); return d.r
+    local d = Storage.GetData(); d.r = d.r + 1; dirty.traders = true; ioModule().markTraderDirty(id, tier)
+    if id ~= nil then
+        local s = syncModule()
+        if s and type(s.MarkKeyDirty) == "function" then s.MarkKeyDirty("traders", tostring(id)) end
+    end
+    return d.r
 end
 function Storage.Transmit() return txChannel("traders") end
 function Storage.GetMarketData()
     if not marketData then local n, e = normMarkets({}); if not n then return nil, e end; marketData = n end; return marketData
 end
-function Storage.TouchMarket() return bumpRev(Storage.GetMarketData, "markets") end
+function Storage.TouchMarket(id)
+    local rev, err = bumpRev(Storage.GetMarketData, "markets")
+    if rev and id ~= nil then
+        local s = syncModule()
+        if s and type(s.MarkKeyDirty) == "function" then s.MarkKeyDirty("markets", tostring(id)) end
+    end
+    return rev, err
+end
 function Storage.TransmitMarket() return txChannel("markets") end
-function Storage.SaveMarketData() local r, e = Storage.TouchMarket(); if not r then return false, e end; return txChannel("markets") end
+function Storage.SaveMarketData(id) local r, e = Storage.TouchMarket(id); if not r then return false, e end; return txChannel("markets") end
 function Storage.GetEventData()
     if not eventData then local n, e = normEvents({}); if not n then return nil, e end; eventData = n end; return eventData
 end
-function Storage.TouchEvent() return bumpRev(Storage.GetEventData, "events") end
+function Storage.TouchEvent(id)
+    local rev, err = bumpRev(Storage.GetEventData, "events")
+    if rev and id ~= nil then
+        local s = syncModule()
+        if s and type(s.MarkKeyDirty) == "function" then s.MarkKeyDirty("events", tostring(id)) end
+    end
+    return rev, err
+end
 function Storage.TransmitEvent() return txChannel("events") end
 function Storage.SaveEventData() local r, e = Storage.TouchEvent(); if not r then return false, e end; return txChannel("events") end
 function Storage.LoadInventory(rec)
@@ -116,9 +142,38 @@ function Storage.LoadAll()
     Storage.LoadTraders(); Storage.LoadMarketStore(); Storage.LoadEventStore(); return true
 end
 function Storage._applyProjection(args)
-    if args.channel == "traders" then traderData = normTraders({ v = args.v, r = args.r, t = args.t })
-    elseif args.channel == "markets" then local n = normMarkets(args); if n then marketData = n end
-    elseif args.channel == "events" then local n = normEvents(args); if n then eventData = n end end
+    if type(args) ~= "table" then return false, "invalid_projection" end
+    local ch = args.channel
+    if args.mode == "delta" then
+        local baseRev = tonumber(args.baseRev)
+        if ch == "traders" then
+            local d = Storage.GetData()
+            if baseRev == nil or (tonumber(d.r) or 0) ~= baseRev then return false, "revision_gap" end
+            for i = 1, #(args.removed or {}) do d.t[args.removed[i]] = nil end
+            for id, rec in pairs(args.upserts or {}) do d.t[id] = rec end
+            d.r = math.max(0, math.floor(tonumber(args.r) or d.r))
+            return true
+        elseif ch == "markets" then
+            local d = Storage.GetMarketData()
+            if not d or baseRev == nil or (tonumber(d.revision) or 0) ~= baseRev then return false, "revision_gap" end
+            for i = 1, #(args.removed or {}) do d.markets[args.removed[i]] = nil end
+            for id, m in pairs(args.upserts or {}) do d.markets[id] = m end
+            d.revision = math.max(0, math.floor(tonumber(args.revision) or d.revision))
+            return true
+        elseif ch == "events" then
+            local d = Storage.GetEventData()
+            if not d or baseRev == nil or (tonumber(d.revision) or 0) ~= baseRev then return false, "revision_gap" end
+            for i = 1, #(args.removed or {}) do d.events[args.removed[i]] = nil end
+            for id, ev in pairs(args.upserts or {}) do d.events[id] = ev end
+            d.revision = math.max(0, math.floor(tonumber(args.revision) or d.revision))
+            return true
+        end
+        return false, "unknown_channel"
+    end
+    if ch == "traders" then traderData = normTraders({ v = args.v, r = args.r, t = args.t }); return true
+    elseif ch == "markets" then local n = normMarkets(args); if n then marketData = n; return true end
+    elseif ch == "events" then local n = normEvents(args); if n then eventData = n; return true end end
+    return false, "projection_apply_failed"
 end
 local function hookSaveCallback() ioModule().registerSaveCallback(function() Storage.SaveAll(false) end) end
 function Storage.Initialize()

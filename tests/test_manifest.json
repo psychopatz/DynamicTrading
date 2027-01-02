@@ -368,6 +368,7 @@
       "tests/domains/market_economy/economy_soak_90d_test.lua",
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua",
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
       "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
     ],
     "DTCommon_StorageIO": [
@@ -2338,6 +2339,13 @@
         "end": 81
       }
     ],
+    "storage_sync_per_id_delta_wire_compaction_and_gap_repair": [
+      {
+        "file": "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
+        "start": 954,
+        "end": 1034
+      }
+    ],
     "survivor_scrap_barter_profile_stays_out_of_merchant_pool": [
       {
         "file": "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
@@ -2496,28 +2504,28 @@
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
         "start": 1267,
-        "end": 1331
+        "end": 1333
       }
     ],
     "trader_world_common": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 1333,
-        "end": 1578
+        "start": 1335,
+        "end": 1580
       }
     ],
     "trader_world_persistence_performance": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 1580,
-        "end": 1762
+        "start": 1582,
+        "end": 1764
       }
     ],
     "trader_world_runtime_startup": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 1764,
-        "end": 1881
+        "start": 1766,
+        "end": 1883
       }
     ],
     "trading_basket": [

@@ -950,6 +950,88 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
         runExpandedProfile("SINGLEPLAYER")
         runExpandedProfile("DEDICATED_MP")
     end)
+
+    T.test("storage_sync_per_id_delta_wire_compaction_and_gap_repair", function()
+        T.addPackagePaths({
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+            { "DTCommon", "shared" },
+        })
+        local prevServer, prevClient, prevSend = _G.isServer, _G.isClient, _G.sendServerCommand
+        local prevClientSend, prevSpec = _G.sendClientCommand, _G.getSpecificPlayer
+        local serverMode, clientMode = true, false
+        _G.isServer = function() return serverMode end
+        _G.isClient = function() return clientMode end
+
+        local emitted, clientReqs = {}, {}
+        _G.sendServerCommand = function(target, mod, cmd, args)
+            if type(target) == "string" then mod, cmd, args = target, mod, cmd end
+            emitted[#emitted + 1] = { mod = mod, cmd = cmd, args = args }
+        end
+        _G.sendClientCommand = function(_, mod, cmd, args)
+            clientReqs[#clientReqs + 1] = { mod = mod, cmd = cmd, args = args }
+        end
+        _G.getSpecificPlayer = function() return { getOnlineID = function() return 1 end } end
+
+        local Storage = require "DTCommon/DTCommon_Storage"
+        local Sync = require "DTCommon/DTCommon_StorageSync"
+        Storage.ResetForTests()
+        Sync.ResetForTests()
+
+        local data = Storage.GetData()
+        for i = 1, 10 do
+            local id = "tr_" .. tostring(i)
+            data.t[id] = {
+                n = "Trader " .. i, r = "scavenger", b = 500, s = "ready", v = 1, x = 100 + i, y = 200 + i,
+                m = { "m1", "m2" },
+                ca = {
+                    actorID = "actor:" .. id, provider = "DTAbstract", providerState = "abstract",
+                    providerBodyID = "body_" .. i, journeyID = "j_" .. i, cooldownUntil = 12,
+                },
+            }
+        end
+        data.r = 1
+        Sync.MarkDirty("traders")
+        T.equal(Sync.Flush(true), 1, "initial flush sends baseline")
+        T.equal(emitted[1].args.mode, "full", "first broadcast is full baseline")
+        -- Verify 3-way wire deduplication stripped Core-owned fields on linked actors
+        local proj1 = emitted[1].args.t["tr_1"]
+        T.equal(proj1.x, nil, "Core-linked trader omits duplicate x")
+        T.equal(proj1.m, nil, "trader projection omits duplicate member list m")
+        T.equal(proj1.ca.providerState, nil, "trader projection omits Core-owned providerState")
+        T.equal(proj1.ca.cooldownUntil, 12, "trader projection keeps commercial cooldownUntil")
+
+        -- Mutate 1 trader & delete 1 trader -> incremental per-ID delta!
+        data.t["tr_2"].b = 750
+        data.t["tr_10"] = nil
+        Storage.Touch("tr_2", "hot")
+        Sync.MarkKeyRemoved("traders", "tr_10")
+        T.equal(Sync.Flush(true), 1, "incremental flush sends delta")
+        local delta = emitted[2].args
+        T.equal(delta.mode, "delta", "incremental flush emits delta mode")
+        T.equal(delta.baseRev, 1, "delta records baseRev=1")
+        T.truthy(delta.upserts["tr_2"] ~= nil and delta.upserts["tr_1"] == nil, "delta sends only dirty trader")
+        T.equal(delta.removed[1], "tr_10", "delta emits removed key")
+
+        -- Apply baseline + delta on pure MP client, then verify gap repair
+        serverMode, clientMode = false, true
+        Storage.ResetSession()
+        T.equal(Sync.OnServerCommand(DTCommon.MOD_ID or "DTCommon", Sync.COMMAND_PROJECTION, emitted[1].args), true)
+        T.equal(Sync.OnServerCommand(DTCommon.MOD_ID or "DTCommon", Sync.COMMAND_PROJECTION, delta), true)
+        local cData = Storage.GetData()
+        T.equal(cData.t["tr_2"].b, 750, "client applied per-ID upsert")
+        T.equal(cData.t["tr_10"], nil, "client applied per-ID removal")
+        T.equal(cData.t["tr_1"].b, 500, "client preserved untouched trader")
+
+        -- Inject a revision gap -> client requests full resync
+        local gapped = { channel = "traders", mode = "delta", baseRev = 99, r = 100, upserts = {} }
+        T.equal(Sync.OnServerCommand(DTCommon.MOD_ID or "DTCommon", Sync.COMMAND_PROJECTION, gapped), false)
+        T.equal(#clientReqs, 1, "revision gap triggered full resync request")
+
+        Storage.ResetForTests()
+        _G.isServer, _G.isClient, _G.sendServerCommand = prevServer, prevClient, prevSend
+        _G.sendClientCommand, _G.getSpecificPlayer = prevClientSend, prevSpec
+    end)
 end)
 
 return T.finish("security_sp_mp_authority.sp_mp_authority_security")
