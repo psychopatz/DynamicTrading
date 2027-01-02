@@ -195,11 +195,10 @@ local function onServerCommand(module, command, args)
         factionBadge = faction.badge or faction
     end
     if not portraitSpec and args.actorID then
-        local ok, Client = pcall(
-            require,
+        local Client = PC_Util.optionalRequire(
             "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
         )
-        if ok and Client and type(Client.GetPortraitSpec) == "function" then
+        if type(Client) == "table" and type(Client.GetPortraitSpec) == "function" then
             portraitSpec = Client.GetPortraitSpec(args.actorID)
         end
     end
@@ -244,12 +243,15 @@ then
     Events.OnFillWorldObjectContextMenu.Add(onContextMenu)
 end
 
-if Events and Events.OnServerCommand
-    and type(Events.OnServerCommand.Add) == "function"
-    and not Debug._serverHook
-then
+local function onTransportServerCommand(command, args)
+    onServerCommand(DTCommon.MOD_ID or "DTCommon", command, args)
+end
+
+local transport = (PsychopatzCore and PsychopatzCore.Transport)
+    or require "PsychopatzCore/Runtime/PC_Transport"
+if transport and type(transport.RegisterClientModule) == "function" then
     Debug._serverHook = true
-    Events.OnServerCommand.Add(onServerCommand)
+    transport.RegisterClientModule(DTCommon.MOD_ID or "DTCommon", "dtcommon.trader_debug", onTransportServerCommand)
 end
 
 if not (PsychopatzCore and PsychopatzCore.DebugHub) then

@@ -296,10 +296,16 @@ local function allowsServerCode()
     return true
 end
 
-if allowsServerCode() and Events and Events.OnClientCommand
-    and type(Events.OnClientCommand.Add) == "function"
-then
-    Events.OnClientCommand.Add(onClientCommand)
+local function onTransportClientCommand(command, player, args)
+    onClientCommand(DTLive.MOD_ID, command, player, args)
+end
+
+if allowsServerCode() then
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if transport and type(transport.RegisterServerModule) == "function" then
+        transport.RegisterServerModule(DTLive.MOD_ID or "DTLive", "dtlive.server", onTransportClientCommand)
+    end
 end
 
 return DTLive

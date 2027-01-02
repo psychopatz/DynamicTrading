@@ -1,4 +1,5 @@
 local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 if DTAbstract and DTAbstract.Enabled == false then return end
 -- DTAbstract remote conversation bridge.
 --
@@ -439,11 +440,7 @@ local function onServerCommand(module, command, args)
         end
         local manager = DTCommon and DTCommon.TraderManager
         if not manager then
-            local loaded, value = pcall(
-                require,
-                "DTCommon/DTCommon_TraderManager"
-            )
-            if loaded then manager = value end
+            manager = PC_Util.optionalRequire("DTCommon/DTCommon_TraderManager")
         end
         if manager and type(manager.SetNotice) == "function" then
             manager.SetNotice(
@@ -461,12 +458,15 @@ local function onServerCommand(module, command, args)
     end
 end
 
-if Events and Events.OnServerCommand
-    and type(Events.OnServerCommand.Add) == "function"
-    and not Bridge._serverHook
-then
+local function onTransportServerCommand(command, args)
+    onServerCommand("DTAbstract", command, args)
+end
+
+local transport = (PsychopatzCore and PsychopatzCore.Transport)
+    or require "PsychopatzCore/Runtime/PC_Transport"
+if transport and type(transport.RegisterClientModule) == "function" then
     Bridge._serverHook = true
-    Events.OnServerCommand.Add(onServerCommand)
+    transport.RegisterClientModule("DTAbstract", "dtabstract.core_conversation", onTransportServerCommand)
 end
 
 return Bridge

@@ -269,12 +269,20 @@ local function onServerCommand(module, command, args)
     end
 end
 
-if Events and Events.OnServerCommand
-    and type(Events.OnServerCommand.Add) == "function"
-    and not DebugHub._serverCommandHook
-then
+local function onAbstractServerCommand(command, args)
+    onServerCommand("DTAbstract", command, args)
+end
+
+local function onCommonServerCommand(command, args)
+    onServerCommand(DTCommon.MOD_ID or "DTCommon", command, args)
+end
+
+local transport = (PsychopatzCore and PsychopatzCore.Transport)
+    or require "PsychopatzCore/Runtime/PC_Transport"
+if transport and type(transport.RegisterClientModule) == "function" then
     DebugHub._serverCommandHook = true
-    Events.OnServerCommand.Add(onServerCommand)
+    transport.RegisterClientModule("DTAbstract", "dtabstract.debug_hub", onAbstractServerCommand)
+    transport.RegisterClientModule(DTCommon.MOD_ID or "DTCommon", "dtabstract.debug_hub", onCommonServerCommand)
 end
 
 return DebugHub

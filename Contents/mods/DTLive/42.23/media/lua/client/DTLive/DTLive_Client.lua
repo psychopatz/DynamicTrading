@@ -1,4 +1,5 @@
 local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 if DTLive and DTLive.Enabled == false then return end
 DTLive = DTLive or {}
 DTLive.Client = DTLive.Client or {}
@@ -108,11 +109,7 @@ function Client.HandleTraderConversationResult(args)
         }
         local manager = DTCommon and DTCommon.TraderManager
         if not manager then
-            local loaded, value = pcall(
-                require,
-                "DTCommon/DTCommon_TraderManager"
-            )
-            if loaded then manager = value end
+            manager = PC_Util.optionalRequire("DTCommon/DTCommon_TraderManager")
         end
         if manager and type(manager.SetNotice) == "function" then
             manager.SetNotice(
@@ -134,11 +131,8 @@ function Client.HandleTraderConversationResult(args)
     end
     local Conversation = DTCommon and DTCommon.TraderConversation
     if not Conversation then
-        local ok, value = pcall(
-            require,
-            "DTCommon/DTCommon_TraderConversation"
-        )
-        if ok then Conversation = value end
+        local value = PC_Util.optionalRequire("DTCommon/DTCommon_TraderConversation")
+        if value ~= nil then Conversation = value end
     end
     if not Conversation or type(Conversation.Open) ~= "function" then
         return false, "shared_conversation_unavailable"
@@ -422,11 +416,24 @@ local function onConversationOutcome(module, command, args)
     log("WARN", "conversation_referral_invalid_merchant npc=" .. npcID)
 end
 
-if Events and Events.OnServerCommand
-    and type(Events.OnServerCommand.Add) == "function"
-then
-    Events.OnServerCommand.Add(onServerCommand)
-    Events.OnServerCommand.Add(onConversationOutcome)
+local function onTransportLiveCommand(command, args)
+    onServerCommand(DTLive.MOD_ID, command, args)
+end
+
+local function onTransportConversationOutcome(command, args, meta)
+    local modId = meta and meta.moduleId or (PH and PH.Const and PH.Const.MODULE) or "ProjectHoomans"
+    onConversationOutcome(modId, command, args)
+end
+
+local transport = (PsychopatzCore and PsychopatzCore.Transport)
+    or require "PsychopatzCore/Runtime/PC_Transport"
+if transport and type(transport.RegisterClientModule) == "function" then
+    transport.RegisterClientModule(DTLive.MOD_ID or "DTLive", "dtlive.client", onTransportLiveCommand)
+    local phModule = PH and PH.Const and PH.Const.MODULE or "PH"
+    transport.RegisterClientModule(phModule, "dtlive.conversation_outcome", onTransportConversationOutcome)
+    if phModule ~= "ProjectHoomans" then
+        transport.RegisterClientModule("ProjectHoomans", "dtlive.conversation_outcome", onTransportConversationOutcome)
+    end
 end
 if Events and Events.OnGameStart
     and type(Events.OnGameStart.Add) == "function"

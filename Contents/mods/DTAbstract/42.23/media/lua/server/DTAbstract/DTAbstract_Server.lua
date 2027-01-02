@@ -430,12 +430,13 @@ local function onClientCommand(module, command, player, args)
     end
 end
 
-if Events and Events.OnClientCommand
-    and type(Events.OnClientCommand.Add) == "function"
-    and not Server.CommandHookRegistered
-then
+local function onTransportClientCommand(command, player, args)
+    onClientCommand("DTAbstract", command, player, args)
+end
+
+if Transport and type(Transport.RegisterServerModule) == "function" then
     Server.CommandHookRegistered = true
-    Events.OnClientCommand.Add(onClientCommand)
+    Transport.RegisterServerModule("DTAbstract", "dtabstract.server", onTransportClientCommand)
 end
 
 return Server

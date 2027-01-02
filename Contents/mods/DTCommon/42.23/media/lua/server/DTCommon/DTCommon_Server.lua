@@ -275,10 +275,12 @@ local function allowsServerCode()
     return true
 end
 
-if allowsServerCode() and Events and Events.OnClientCommand
-    and type(Events.OnClientCommand.Add) == "function"
-then
-    Events.OnClientCommand.Add(onClientCommand)
+local function onTransportClientCommand(command, player, args)
+    onClientCommand(DTCommon.MOD_ID, command, player, args)
+end
+
+if allowsServerCode() and Transport and type(Transport.RegisterServerModule) == "function" then
+    Transport.RegisterServerModule(DTCommon.MOD_ID or "DTCommon", "dtcommon.server", onTransportClientCommand)
 end
 
 if allowsServerCode() and not DebugServer.TickHookRegistered then

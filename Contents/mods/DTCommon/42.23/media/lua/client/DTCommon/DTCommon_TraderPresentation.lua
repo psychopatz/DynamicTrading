@@ -106,11 +106,10 @@ local CoreClient
 local function coreClient()
     if CoreClient == false then return nil end
     if CoreClient then return CoreClient end
-    local ok, value = pcall(
-        require,
+    local value = PC_Util.optionalRequire(
         "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
     )
-    if not ok or type(value) ~= "table" then
+    if type(value) ~= "table" then
         CoreClient = false
         return nil
     end
@@ -120,11 +119,10 @@ end
 
 local FactionPresentation
 do
-    local ok, value = pcall(
-        require,
+    local value = PC_Util.optionalRequire(
         "PsychopatzCore/Actors/PC_ActorFactionPresentation"
     )
-    if ok then FactionPresentation = value end
+    if value ~= nil then FactionPresentation = value end
 end
 
 local TRADER_COLOR = { r = 0.95, g = 0.75, b = 0.15, a = 1 }

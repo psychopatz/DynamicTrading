@@ -119,15 +119,40 @@ function Module.Attach(Presentation, helpers)
         return style
     end
 
-    local actorMapOK, ActorMap = pcall(
-        require,
-        "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldActorMap"
-    )
-    if actorMapOK and ActorMap and type(ActorMap.RegisterDecorator) == "function" then
-        ActorMap.RegisterDecorator("DynamicTrading:Trader", {
-            priority = 100,
-            decorate = decorateTrader,
-        })
+    local function registerActorMapDecorator()
+        local ActorMap = PsychopatzCore and PsychopatzCore.SurvivorWorldActorMap or nil
+        if not ActorMap then
+            local pkg = rawget(_G, "package")
+            local hasMapModule = type(pkg) == "table" and (
+                (type(pkg.loaded) == "table" and (
+                    pkg.loaded["PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldActorMap"] ~= nil
+                    or pkg.loaded["PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"] ~= nil
+                ))
+                or (type(pkg.preload) == "table" and (
+                    pkg.preload["PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldActorMap"] ~= nil
+                    or pkg.preload["PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"] ~= nil
+                ))
+            )
+            if ISWorldMap ~= nil or Events ~= nil
+                or (PsychopatzCore and PsychopatzCore.SurvivorWorldClient ~= nil)
+                or hasMapModule
+            then
+                ActorMap = PC_Util.optionalRequire(
+                    "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldActorMap"
+                )
+            end
+        end
+        if type(ActorMap) == "table" and type(ActorMap.RegisterDecorator) == "function" then
+            ActorMap.RegisterDecorator("DynamicTrading:Trader", {
+                priority = 100,
+                decorate = decorateTrader,
+            })
+        end
+    end
+
+    registerActorMapDecorator()
+    if Events and Events.OnGameStart and type(Events.OnGameStart.Add) == "function" then
+        Events.OnGameStart.Add(registerActorMapDecorator)
     end
 
     local function resolveLiveOrAbstractTraderPos(view, actorID)

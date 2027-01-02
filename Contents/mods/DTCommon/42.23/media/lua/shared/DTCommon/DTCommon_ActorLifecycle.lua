@@ -2,6 +2,7 @@
 -- and mark-and-sweep GC. DynamicTrading owns only commercial trader state and
 -- active obligations; Core remains authoritative for actor identity, tombstones,
 -- and GC orchestration.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 
 local Adapter = DTCommon.ActorLifecycle or {}
@@ -117,10 +118,8 @@ local function resolveWorldKnowledge(options)
     if PsychopatzCore and type(PsychopatzCore.WorldKnowledge) == "table" then
         return PsychopatzCore.WorldKnowledge
     end
-    local ok, mod = pcall(
-        require, "PsychopatzCore/WorldKnowledge/PC_WorldKnowledge"
-    )
-    if ok and type(mod) == "table" then return mod end
+    local mod = PC_Util.optionalRequire("PsychopatzCore/WorldKnowledge/PC_WorldKnowledge")
+    if type(mod) == "table" then return mod end
     return nil
 end
 

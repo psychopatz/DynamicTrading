@@ -331,6 +331,10 @@ local function onSyncTick()
     end
 end
 
+local function onTransportServerCommand(command, args)
+    Sync.OnServerCommand(DTCommon.MOD_ID or "DTCommon", command, args)
+end
+
 if Events and not Sync._hooksInstalled then
     Sync._hooksInstalled = true
     local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
@@ -344,8 +348,10 @@ if Events and not Sync._hooksInstalled then
             isActive = hasPendingSync,
         })
     end
-    if Events.OnServerCommand and type(Events.OnServerCommand.Add) == "function" then
-        Events.OnServerCommand.Add(Sync.OnServerCommand)
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if transport and type(transport.RegisterClientModule) == "function" then
+        transport.RegisterClientModule(DTCommon.MOD_ID or "DTCommon", "dtcommon.storage_sync", onTransportServerCommand)
     end
     if Events.OnCreatePlayer and type(Events.OnCreatePlayer.Add) == "function" then
         Events.OnCreatePlayer.Add(function(_, player)

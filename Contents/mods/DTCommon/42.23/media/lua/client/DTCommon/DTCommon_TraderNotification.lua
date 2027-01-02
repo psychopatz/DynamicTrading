@@ -4,6 +4,7 @@
 -- the trader-facing payload and actions so DTAbstract and DTLive cannot
 -- drift into separate notification contracts.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 DTCommon = DTCommon or {}
 DTCommon.TraderNotification = DTCommon.TraderNotification or {}
 
@@ -13,33 +14,27 @@ local Presentation = DTCommon.TraderPresentation
     or require "DTCommon/DTCommon_TraderPresentation"
 
 local function coreClient()
-    local ok, value = pcall(
-        require,
+    local value = PC_Util.optionalRequire(
         "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
     )
-    return ok and type(value) == "table" and value or nil
+    return type(value) == "table" and value or nil
 end
 
 local function toastSurface()
     local toast = PsychopatzCore
         and PsychopatzCore.ActorNotifications
     if toast and type(toast.Show) == "function" then return toast end
-    local ok, value = pcall(
-        require,
+    local value = PC_Util.optionalRequire(
         "PsychopatzCore/UI/PC_ActorNotificationToast"
     )
-    if ok and type(value) == "table" then return value end
+    if type(value) == "table" then return value end
     return nil
 end
 
 local function traderManager()
     local manager = DTCommon and DTCommon.TraderManager or nil
     if manager then return manager end
-    local ok, value = pcall(
-        require,
-        "DTCommon/DTCommon_TraderManager"
-    )
-    return ok and value or nil
+    return PC_Util.optionalRequire("DTCommon/DTCommon_TraderManager")
 end
 
 local function viewFor(traderID, actorID)

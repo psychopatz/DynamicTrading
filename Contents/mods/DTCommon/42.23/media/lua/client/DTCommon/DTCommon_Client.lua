@@ -211,10 +211,14 @@ local function onServerCommand(module, command, args)
     end
 end
 
-if Events and Events.OnServerCommand
-    and type(Events.OnServerCommand.Add) == "function"
-then
-    Events.OnServerCommand.Add(onServerCommand)
+local function onTransportServerCommand(command, args)
+    onServerCommand(DTCommon.MOD_ID, command, args)
+end
+
+local transport = (PsychopatzCore and PsychopatzCore.Transport)
+    or require "PsychopatzCore/Runtime/PC_Transport"
+if transport and type(transport.RegisterClientModule) == "function" then
+    transport.RegisterClientModule(DTCommon.MOD_ID or "DTCommon", "dtcommon.client", onTransportServerCommand)
 end
 
 -- Register ONE unified Core ActorInteraction client opener for ALL DynamicTrading

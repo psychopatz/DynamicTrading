@@ -1069,7 +1069,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
         local previousPreload =
             package.preload["PsychopatzCore/World/PC_Teleport"]
         package.preload["PsychopatzCore/World/PC_Teleport"] = function()
-            error("teleport service unavailable in test")
+            error("module 'PsychopatzCore/World/PC_Teleport' not found")
         end
 
         callsBefore = #teleportCalls

@@ -18,11 +18,10 @@ require "DTCommon/DTCommon_TraderFactionProfile"
 PC_Util.optionalRequire("DTCommon/Definitions/Population/CaravanEntry")
 local TradingFactionNames = require "DTCommon/Definitions/Factions/Trader"
 DTCommon.TradingFactionNames = TradingFactionNames
-local okProfiles, coreProfiles = pcall(
-    require,
+local coreProfiles = PC_Util.optionalRequire(
     "PsychopatzCore/World/SurvivorWorld/Generation/PC_SurvivorWorldGenerationProfiles"
 )
-if okProfiles and type(coreProfiles) == "table"
+if type(coreProfiles) == "table"
     and type(coreProfiles.RegisterNamePool) == "function"
 then
     coreProfiles.RegisterNamePool(

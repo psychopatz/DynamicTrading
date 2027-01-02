@@ -31,11 +31,10 @@ if DTCommon and DTCommon.TraderConversation
     and type(DTCommon.TraderConversation.RegisterExternalOpener)
         == "function"
 then
-    local loaded, openers = pcall(
-        require,
+    local openers = PC_Util.optionalRequire(
         "PH/Conversation/PH_ConversationOpeners"
     )
-    if loaded then
+    if openers ~= nil then
         DTCommon.TraderConversation.RegisterExternalOpener(openers)
     end
 end
