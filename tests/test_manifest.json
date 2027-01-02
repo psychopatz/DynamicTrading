@@ -56,7 +56,9 @@
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
     "settlement_logistics": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+      "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua"
     ],
     "traders_roster": [
       "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua",
@@ -83,22 +85,22 @@
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
     ")\n        local reloadRequire = require\n        require = function(moduleName)\n            if moduleName == ": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua"
     ],
     ")\n        local savedReloadRequire = require\n        require = function(moduleName)\n            if moduleName == ": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua"
     ],
     ")\n        local savedRequireForReload = require\n        require = function(moduleName)\n            if moduleName == ": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua"
     ],
     ")\n        savedRequire = require\n        require = function(moduleName)\n            if moduleName == ": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua"
     ],
     ", x = 1000, y = 1000 })\n        loadCoreAndDT(c1, ": [
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
     "001,\n            ": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua"
     ],
     "001, ": [
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
@@ -147,11 +149,15 @@
     "CategoryShortage": [
       "tests/domains/debug_config/common_debug_runtime_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+      "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua"
     ],
     "CategorySurplus": [
       "tests/domains/market_economy/market_pricing_stock_test.lua",
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+      "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua"
     ],
     "ConvoFactsRegistry": [
       "tests/domains/conversation_radio_ui/k3_dt_actions_test.lua"
@@ -165,7 +171,9 @@
     "CoreProfiles": [
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+      "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua"
     ],
     "CoreSocialInquiry": [
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
@@ -196,7 +204,9 @@
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+      "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua",
       "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua",
       "tests/domains/traders_roster/trader_roster_service_core_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
@@ -559,7 +569,7 @@
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
       "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua",
       "tests/domains/traders_roster/trader_roster_service_core_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
@@ -617,7 +627,8 @@
     ],
     "Get(": [
       "tests/domains/debug_config/common_debug_runtime_test.lua",
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua"
     ],
     "GetRecord(": [
       "tests/domains/debug_config/common_debug_runtime_test.lua"
@@ -627,10 +638,14 @@
       "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua"
     ],
     "ItemGlut": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+      "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua"
     ],
     "ItemShortage": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+      "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua"
     ],
     "LoadBuiltins": [
       "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua",
@@ -646,12 +661,14 @@
       "tests/domains/market_economy/gameloop_presentation_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua",
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+      "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua",
       "tests/domains/traders_roster/trader_roster_service_core_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
     "MarketEvents = loadSource(\n            ": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua"
     ],
     "MarketGossip": [
       "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua"
@@ -664,7 +681,9 @@
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/trading_pool_coverage_test.lua",
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+      "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua",
       "tests/domains/traders_roster/trader_roster_service_core_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
@@ -700,7 +719,7 @@
       "tests/domains/caravans_excursions/trader_departure_schedule_test.lua"
     ],
     "PC_ActorJourney": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
     "PC_ActorKnowledge": [
@@ -744,7 +763,7 @@
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
       "tests/domains/traders_roster/trader_roster_service_core_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
     ],
@@ -792,7 +811,7 @@
       "tests/domains/market_economy/unified_world_events_dt_test.lua"
     ],
     "PC_FactionBanners": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua"
     ],
     "PC_Feeling": [
       "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
@@ -990,7 +1009,7 @@
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
     "SettlementMarket = nil\n        local reloadedMarket = loadSource(\n            ": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua"
     ],
     "SocialIntents_EN": [
       "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
@@ -1009,7 +1028,9 @@
       "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
     ],
     "TradeWindfall": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+      "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua"
     ],
     "TraderArchetypeRegistry": [
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
@@ -1098,7 +1119,9 @@
       "tests/domains/market_economy/unified_world_events_dt_test.lua",
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+      "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua",
       "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua",
       "tests/domains/traders_roster/trader_roster_service_core_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
@@ -1108,7 +1131,7 @@
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
     "load(\n            ": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua"
     ],
     "lua": [
       "tests/domains/caravans_excursions/caravan_mobility_excursions_test.lua",
@@ -1120,7 +1143,9 @@
       "tests/domains/market_economy/archetype_logistics_appetite_test.lua",
       "tests/domains/market_economy/market_pricing_stock_test.lua",
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+      "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua",
       "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua",
       "tests/domains/traders_roster/trader_roster_service_core_test.lua",
       "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
@@ -1132,7 +1157,9 @@
       "tests/domains/market_economy/modular_registry_wiring_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua",
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+      "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua"
     ],
     "mp_cluster": [
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
@@ -1141,7 +1168,7 @@
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
     "provider, ": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua"
     ],
     "providerLeaseID,\n            ": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
@@ -1156,7 +1183,7 @@
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
     "supply,\n            ": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua"
     ],
     "trader_departure": [
       "tests/domains/caravans_excursions/trader_departure_schedule_test.lua"
@@ -1178,10 +1205,10 @@
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
     ],
     "truthy(reloadedActor, ": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua"
     ],
     "truthy(reloadedMilitary, ": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+      "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua"
     ],
     "truthy(tools[": [
       "tests/domains/traders_roster/trader_roster_service_core_test.lua"
@@ -1291,7 +1318,7 @@
     ],
     "abstract_settlement_directory": [
       {
-        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+        "file": "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
         "start": 36,
         "end": 220
       }
@@ -1725,7 +1752,7 @@
     ],
     "hoomans_canonical_settlement_routing": [
       {
-        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+        "file": "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
         "start": 222,
         "end": 332
       }
@@ -1802,37 +1829,37 @@
     ],
     "m9a_runtime_activation": [
       {
-        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+        "file": "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
         "start": 334,
         "end": 809
       }
     ],
     "m9b_recovery_runtime": [
       {
-        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+        "file": "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
         "start": 811,
         "end": 967
       }
     ],
     "m9c_event_producer_runtime": [
       {
-        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+        "file": "tests/domains/settlement_logistics/settlement_directory_and_activation_test.lua",
         "start": 969,
         "end": 1224
       }
     ],
     "m9d_no_fixture_lifecycle": [
       {
-        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
-        "start": 1226,
-        "end": 1909
+        "file": "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua",
+        "start": 36,
+        "end": 719
       }
     ],
     "m9e_resident_market_context": [
       {
-        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
-        "start": 1911,
-        "end": 2244
+        "file": "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua",
+        "start": 721,
+        "end": 1054
       }
     ],
     "map_tracking_strict_knowledge_gating_and_multi_trader_pins": [
@@ -1998,9 +2025,9 @@
     ],
     "ph_settlement_trader_staffing": [
       {
-        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
-        "start": 4068,
-        "end": 4320
+        "file": "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+        "start": 1559,
+        "end": 1811
       }
     ],
     "place_id_raw_leak_guard_and_resolution": [
@@ -2173,44 +2200,44 @@
     ],
     "settlement_baseline_contract": [
       {
-        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
-        "start": 2246,
-        "end": 2372
+        "file": "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua",
+        "start": 1056,
+        "end": 1182
       }
     ],
     "settlement_exchange": [
       {
-        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
-        "start": 2374,
-        "end": 2730
+        "file": "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+        "start": 36,
+        "end": 392
       }
     ],
     "settlement_logistics": [
       {
-        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
-        "start": 2732,
-        "end": 3236
+        "file": "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+        "start": 394,
+        "end": 898
       }
     ],
     "settlement_market_pressure": [
       {
-        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
-        "start": 3238,
-        "end": 3418
+        "file": "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+        "start": 900,
+        "end": 1080
       }
     ],
     "settlement_market_registry": [
       {
-        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
-        "start": 3420,
-        "end": 3590
+        "file": "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+        "start": 1082,
+        "end": 1252
       }
     ],
     "settlement_visit_contract": [
       {
-        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
-        "start": 3592,
-        "end": 3761
+        "file": "tests/domains/settlement_logistics/settlement_lifecycle_and_context_test.lua",
+        "start": 1184,
+        "end": 1353
       }
     ],
     "shared_trader_conversation_parity": [
@@ -2537,9 +2564,9 @@
     ],
     "two_settlement_exchange": [
       {
-        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
-        "start": 3763,
-        "end": 4066
+        "file": "tests/domains/settlement_logistics/settlement_exchange_and_markets_test.lua",
+        "start": 1254,
+        "end": 1557
       }
     ],
     "two_step_radio_summon_quote_accept_and_decline_loopback": [
