@@ -95,11 +95,11 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         package.preload["ISUI/ISButton"] = function() return ISButton end
 
         PsychopatzCore = {}
-        PNC = { Core = {} }
+        PH = { Core = {} }
 
         -- Hoomans loads first and must adopt Core as its host rather than patching map.
         local Layers =
-            require "PNC/UI/Map/PNC_MapLayerRegistry"
+            require "PH/UI/Map/PH_MapLayerRegistry"
         T.truthy(Layers.Register("fixture", {
             order = 10,
             render = function() end,
@@ -131,7 +131,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             "DTAbstract discovery overlay did not register through Core host")
         T.truthy(ISWorldMap._psychopatzCoreMapHostPatched,
             "Core did not own vanilla map patch")
-        T.falsy(ISWorldMap._pncMapLayersPatched,
+        T.falsy(ISWorldMap._phMapLayersPatched,
             "legacy Hoomans map-layer patch remains active")
         T.falsy(ISWorldMap._dtAbstractMapPatched,
             "legacy DTAbstract map patch remains active")
@@ -191,8 +191,8 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         T.truthy(require "DTAbstract/DTAbstract_WorldMap",
             "DTAbstract world map did not load first")
 
-        PNC = { Core = {} }
-        local Layers = require "PNC/UI/Map/PNC_MapLayerRegistry"
+        PH = { Core = {} }
+        local Layers = require "PH/UI/Map/PH_MapLayerRegistry"
         T.truthy(Layers.Register("reverse_fixture", {
             render = function() end,
         }), "Hoomans reverse-order registration failed")
@@ -208,7 +208,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             "Hoomans failed to register after DTAbstract")
         T.truthy(ISWorldMap._psychopatzCoreMapHostPatched,
             "reverse load order did not retain Core host")
-        T.falsy(ISWorldMap._pncMapLayersPatched,
+        T.falsy(ISWorldMap._phMapLayersPatched,
             "reverse load order restored Hoomans legacy patch")
         T.falsy(ISWorldMap._dtAbstractMapPatched,
             "reverse load order restored DT legacy patch")
@@ -234,7 +234,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
                 end,
             },
         }
-        PNC = {
+        PH = {
             ContextHub = {
                 RegisterProvider = function(provider)
                     registered = provider
@@ -416,7 +416,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             },
         }
 
-        PNC = {
+        PH = {
             Registry = {
                 GetLiveZombie = function(id) return bodies[id] end,
                 Get = function(id)
@@ -584,9 +584,9 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             }
         end
 
-        -- 1) Unified Lua trader_trade_ops pack verifies medium-aware selection (standalone PNC == nil)
-        local prevPNC = _G.PNC
-        _G.PNC = nil
+        -- 1) Unified Lua trader_trade_ops pack verifies medium-aware selection (standalone PH == nil)
+        local prevPH = _G.PH
+        _G.PH = nil
         require "DTCommon/Dialogue/Social/trader_trade_ops"
         local weakReply = Lines.TradeReply("merchant", "radio", { approval = 0 }, {}, "hattie", { quality = "weak" })
         local radioReply = Lines.TradeReply("merchant", "radio", { approval = 0 }, {}, "hattie", { quality = "clear" })
@@ -674,7 +674,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         PsychopatzCore.RadioOS.GetOpenWindow = prevGetOpen
         CoreClient.GetActor = prevGetActor
         CoreClient.GetPortraitSpec = prevPortrait
-        _G.PNC = prevPNC
+        _G.PH = prevPH
     end)
 
     T.test("radio_profanity_uses_core_social_pipeline_and_route_result_updates_active_host", function()
@@ -704,8 +704,8 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         getSpecificPlayer = function() return { getUsername = function() return "Psycho" end } end
         getPlayer = getSpecificPlayer
 
-        local prevPNC = _G.PNC
-        _G.PNC = nil
+        local prevPH = _G.PH
+        _G.PH = nil
 
         local Semantic = require("PsychopatzCore/ConvoEngine/NLU/PC_Semantic")
         local SocialNLU = require("PsychopatzCore/ConvoEngine/NLU/Social/PC_SocialNLU")
@@ -795,7 +795,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         sendClientCommand = prevSend
 
         PsychopatzCore.Conversation.GetActiveHost = prevGetActive
-        _G.PNC = prevPNC
+        _G.PH = prevPH
     end)
 
     T.test("dt_standalone_core_actor_ui_bridge_exposes_trader_rows_and_disclaimer_tabs", function()
@@ -807,8 +807,8 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             { "PsychopatzCore", "shared" },
             { "PsychopatzCore", "client" },
         })
-        local prevPNC = _G.PNC
-        _G.PNC = nil
+        local prevPH = _G.PH
+        _G.PH = nil
 
         local record = {
             id = "trader:hattie",
@@ -875,7 +875,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         end
         T.truthy(found, "ActorDebugClient roster includes Hattie in DT_STANDALONE")
 
-        _G.PNC = prevPNC
+        _G.PH = prevPH
     end)
 
     T.test("input_box_target_switch_supports_squad_and_single_roster_not_radio", function()
@@ -895,8 +895,8 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         end
         local ActorInput = require("PsychopatzCore/UI/Conversation/PC_ActorConversationInput")
         package.preload["PsychopatzCore/UI/Conversation/Parts/PC_ConversationMsgInput"] = nil
-        local prevPNC = _G.PNC
-        _G.PNC = nil
+        local prevPH = _G.PH
+        _G.PH = nil
 
         local record = {
             id = "trader:caravan",
@@ -1053,7 +1053,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
 
         CoreClient.GetActor = prevGetActor
         CoreClient.GetPortraitSpec = prevPortrait
-        _G.PNC = prevPNC
+        _G.PH = prevPH
     end)
 
     T.test("place_id_raw_leak_guard_and_resolution", function()
@@ -1442,11 +1442,11 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
 
         -- Load ProjectHoomans ConvoEngine Registry if sibling repo exists
         local phRoot = "/home/psychopatz/Zomboid/Workshop/ProjectHoomans/Contents/mods/ProjectHoomans"
-        local probe = io.open(phRoot .. "/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/PNC/ConvoEngine/Registry.lua", "r")
+        local probe = io.open(phRoot .. "/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/PH/ConvoEngine/Registry.lua", "r")
         if probe then
             probe:close()
             package.path = phRoot .. "/common/media/lua/shared/?.lua;" .. package.path
-            pcall(require, "PNC/ConvoEngine/Registry")
+            pcall(require, "PH/ConvoEngine/Registry")
         end
 
         local audit = TopicRegistry.AuditConflicts({ parser = Parser, requireOnBlocked = true })

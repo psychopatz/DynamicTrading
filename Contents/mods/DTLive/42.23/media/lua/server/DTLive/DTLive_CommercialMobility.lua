@@ -20,7 +20,7 @@ function Mobility.OpportunityScore(faction, target, context)
 end
 
 function Mobility.Register()
-    local service = PNC and PNC.CommercialMobilityService or nil
+    local service = PH and PH.CommercialMobilityService or nil
     if not service or type(service.RegisterOpportunityScorer) ~= "function" then
         return false, "commercial_mobility_service_unavailable"
     end
@@ -40,7 +40,7 @@ function Mobility.Register()
 end
 
 function Mobility.MigrateExistingCaravans()
-    local factions = PNC and PNC.Factions or nil
+    local factions = PH and PH.Factions or nil
     local registry = factions and factions.Registry and factions.Registry.byID or nil
     local migrated = 0
     if not registry or not factions or type(factions.UpdateMobileGroup) ~= "function" then

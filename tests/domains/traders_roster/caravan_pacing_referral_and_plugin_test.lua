@@ -112,8 +112,8 @@ T.suite("traders_roster.caravan_pacing_referral_and_plugin", function()
 
     T.test("dtlive_radio_hail_accepts_abstract_caravans_and_uses_unified_radio_mode", function()
         T.addPackagePaths()
-        local prevPNC = _G.PNC
-        _G.PNC = {
+        local prevPH = _G.PH
+        _G.PH = {
             Registry = {
                 Get = function(id) return { id = id, alive = true, recruited = false } end,
                 GetLiveZombie = function() return nil end, -- abstract caravan 300 tiles away (no live body!)
@@ -146,7 +146,7 @@ T.suite("traders_roster.caravan_pacing_referral_and_plugin", function()
         T.falsy(string.find(radioOSSrc, 'tonumber%(record and record%.a%) ~= 1'),
             "DTCommon_RadioOS must route record.a == 1 DTLive abstract caravans to DTLive instead of OpenTrader('talk')")
 
-        _G.PNC = prevPNC
+        _G.PH = prevPH
     end)
 
     T.test("away_traders_remain_exposed_retired_blocked_and_rendezvous_refusal_works", function()
@@ -162,8 +162,8 @@ T.suite("traders_roster.caravan_pacing_referral_and_plugin", function()
             "MarketGossip self-registers dt.player.time_waster topic into Core Gossip")
 
         -- Verify STATUS_AWAY is allowed on DTLive radio hailing while STATUS_RETIRED is blocked
-        local prevPNC = _G.PNC
-        _G.PNC = {
+        local prevPH = _G.PH
+        _G.PH = {
             Registry = {
                 Get = function(id) return { id = id, alive = true, recruited = false } end,
                 GetLiveZombie = function() return nil end,
@@ -179,7 +179,7 @@ T.suite("traders_roster.caravan_pacing_referral_and_plugin", function()
         local okRet, rRet = DTLive.ValidateTraderAccess(fakePlayer, retiredRec, "radio", "npc_ret_1")
         T.equal(okRet, false, "RETIRED trader is blocked on radio")
         T.equal(rRet, "actor_retired", "clear actor_retired reason")
-        _G.PNC = prevPNC
+        _G.PH = prevPH
 
         -- Verify cancel_rendezvous & gross-volume progress wiring in DTCommon
         local choicesSrc = T.read("DTCommon", "client", "DTCommon/Conversation/DTCommon_TraderConvoChoices.lua")

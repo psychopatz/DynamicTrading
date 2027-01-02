@@ -3,7 +3,7 @@
 --      so tuning & breaking into a trader's radio ad opens their live inline conversation
 --      with the advertised item pre-loaded in WorkingMemory!
 --   2. Renders server-dispatched physical hawker barks ("TraderAdvertBark") onto live
---      trader bodies in SP & Dedicated MP (graceful no-op in DT_STANDALONE when PNC == nil).
+--      trader bodies in SP & Dedicated MP (graceful no-op in DT_STANDALONE when PH == nil).
 -- Kahlua2-safe Lua 5.1; <= 135 LOC.
 
 DTCommon = DTCommon or {}
@@ -15,12 +15,12 @@ local Advertiser = require "DTCommon/DTCommon_TraderAdvertiser"
 local function resolveLiveBody(npcID, actorID)
     local id = tostring(npcID or actorID or "")
     if id == "" then return nil end
-    if PNC and PNC.ClientPresenceSync and type(PNC.ClientPresenceSync.ResolveBodyForNPC) == "function" then
-        local ok, b = pcall(PNC.ClientPresenceSync.ResolveBodyForNPC, id)
+    if PH and PH.ClientPresenceSync and type(PH.ClientPresenceSync.ResolveBodyForNPC) == "function" then
+        local ok, b = pcall(PH.ClientPresenceSync.ResolveBodyForNPC, id)
         if ok and b then return b end
     end
-    if PNC and PNC.Registry and type(PNC.Registry.GetLiveZombie) == "function" then
-        local ok, b = pcall(PNC.Registry.GetLiveZombie, id)
+    if PH and PH.Registry and type(PH.Registry.GetLiveZombie) == "function" then
+        local ok, b = pcall(PH.Registry.GetLiveZombie, id)
         if ok and b then return b end
     end
     return nil

@@ -1,5 +1,5 @@
 -- Phase 4 regression tests for DynamicTrading 1st-person choices, nearbyLive radio
--- openings, trader intent dataset, and DT_STANDALONE (PNC == nil) cleanliness.
+-- openings, trader intent dataset, and DT_STANDALONE (PH == nil) cleanliness.
 local T = require("tools.test_kernel.lua.kernel").forMod("DTCommon")
 
 T.suite("conversation_radio_ui.trader_convo_perspective_and_nlu", function()
@@ -12,9 +12,9 @@ T.suite("conversation_radio_ui.trader_convo_perspective_and_nlu", function()
             { "PsychopatzCore", "shared" },
             { "PsychopatzCore", "client" },
         })
-        -- Verify clean DT_STANDALONE mode (PNC == nil).
-        local savedPNC = PNC
-        PNC = nil
+        -- Verify clean DT_STANDALONE mode (PH == nil).
+        local savedPH = PH
+        PH = nil
 
         T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Dialogue")
         T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Dialogue")
@@ -77,7 +77,7 @@ T.suite("conversation_radio_ui.trader_convo_perspective_and_nlu", function()
         })
         T.truthy(gate.passed, "DynamicTrading DialogueQualityAudit.VerifyGate must pass: " .. table.concat(gate.violations or {}, "; "))
 
-        PNC = savedPNC
+        PH = savedPH
     end)
 
     T.test("specific_buying_and_stock_queries_handle_seafood_and_cod_fish", function()
@@ -112,8 +112,8 @@ T.suite("conversation_radio_ui.trader_convo_perspective_and_nlu", function()
             { "PsychopatzCore", "shared" },
             { "PsychopatzCore", "client" },
         })
-        local savedPNC = PNC
-        PNC = nil
+        local savedPH = PH
+        PH = nil
 
         local Inquiry = require("PsychopatzCore/Actors/PC_SocialInquiry")
         local CoreTopics = require("PsychopatzCore/ConvoEngine/Topics/CoreSocialInquiry")
@@ -165,7 +165,7 @@ T.suite("conversation_radio_ui.trader_convo_perspective_and_nlu", function()
         end
         T.equal(#errs, 0, "DT + CoreSocialInquiry TopicRegistry audit errors: " .. table.concat(errs, "; "))
 
-        PNC = savedPNC
+        PH = savedPH
     end)
 
     T.test("road_news_surfaces_world_knowledge_spatial_horde_intel", function()
@@ -177,8 +177,8 @@ T.suite("conversation_radio_ui.trader_convo_perspective_and_nlu", function()
             { "PsychopatzCore", "shared" },
             { "PsychopatzCore", "client" },
         })
-        local savedPNC = PNC
-        PNC = nil
+        local savedPH = PH
+        PH = nil
 
         local WKG = require("PsychopatzCore/WorldKnowledge/PC_WorldKnowledge")
         local Topics = require("DTCommon/Conversation/DTCommon_TraderConvoTopics")
@@ -211,7 +211,7 @@ T.suite("conversation_radio_ui.trader_convo_perspective_and_nlu", function()
             "DT road news switches to cleared-POI intel: " .. tostring(clearedLine))
 
         WKG.Reset()
-        PNC = savedPNC
+        PH = savedPH
     end)
 end)
 

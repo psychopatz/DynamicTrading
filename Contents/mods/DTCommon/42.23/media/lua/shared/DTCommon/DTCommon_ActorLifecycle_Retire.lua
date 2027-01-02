@@ -136,14 +136,14 @@ local function releaseLiveLeaseForRetirement(traderID, record, actorID, reg, at)
         end
     end
 
-    if PNC and PNC.Registry and type(PNC.Registry.Get) == "function"
-        and type(PNC.Registry.RemoveRecord) == "function"
+    if PH and PH.Registry and type(PH.Registry.Get) == "function"
+        and type(PH.Registry.RemoveRecord) == "function"
     then
-        local pncRec = PNC.Registry.Get(actorID)
-        if type(pncRec) == "table" and type(pncRec.runtime) == "table"
-            and pncRec.runtime.dtProviderProjection == true
+        local phRec = PH.Registry.Get(actorID)
+        if type(phRec) == "table" and type(phRec.runtime) == "table"
+            and phRec.runtime.dtProviderProjection == true
         then
-            PNC.Registry.RemoveRecord(actorID)
+            PH.Registry.RemoveRecord(actorID)
         end
     end
     return actor

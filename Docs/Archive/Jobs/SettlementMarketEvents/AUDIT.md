@@ -162,7 +162,7 @@ Audit baseline: `main` at `96303d91a1f44270c43b71581e92e619e2448541`.
 M0–M8 implemented and regression-tested the engine, but a repository audit found four production activation gaps that invalidate the claim that only native SP/MP remains:
 
 1. **Settlement markets are not provisioned by gameplay.** `SettlementMarket.GetOrCreate` has no production caller. The two-settlement tests explicitly pre-create their markets, while production exchange resolves with `SettlementMarket.Get` and can therefore return `market_not_found` for an ordinary Hoomans settlement.
-2. **The ordinary Hoomans mobile-settlement lifecycle does not drive DT exchange.** `DTLive.Settlement.StartTraderTravel` and the `dynamic_trading_settlement` arrival action are exercised by tests, but no production caller starts that DT-specific path. Project Hoomans already owns normal mobile settlement arrival through `PNC.MobileSettlementVisitService`; DT must observe that lifecycle rather than requiring DT-owned journey initiation.
+2. **The ordinary Hoomans mobile-settlement lifecycle does not drive DT exchange.** `DTLive.Settlement.StartTraderTravel` and the `dynamic_trading_settlement` arrival action are exercised by tests, but no production caller starts that DT-specific path. Project Hoomans already owns normal mobile settlement arrival through `PH.MobileSettlementVisitService`; DT must observe that lifecycle rather than requiring DT-owned journey initiation.
 3. **Recovery is an unused engine primitive.** `SettlementMarket.Recover` has no production caller, so changed market pressure does not naturally return toward profile baselines during ordinary gameplay.
 4. **Events have no production producer.** `MarketEvents.Register` is called by tests but has no production caller, so Food Shortage/Agricultural Surplus definitions cannot arise on their own in a normal game.
 
@@ -216,7 +216,7 @@ Hoomans already protects or models:
 - Follow Player and protected facility/activity ownership;
 - LOD repair/materialization;
 - bounded departure scheduling;
-- home-return retry semantics through `PNC.HomeDutyService` for player-colony residents.
+- home-return retry semantics through `PH.HomeDutyService` for player-colony residents.
 
 Do not recreate these in Dynamic Trading.
 
@@ -248,8 +248,8 @@ However, developer completion is still blocked by two verified gaps.
 
 A clean published-pair audit using DynamicTrading `origin/main` + ProjectHoomans `origin/main` fails the M10 resident/caravan tests because published Hoomans does not yet contain:
 
-- `PNC_CommunityExcursionService.lua`;
-- `PNC_CommercialMobilityService.lua`.
+- `PH_CommunityExcursionService.lua`;
+- `PH_CommercialMobilityService.lua`.
 
 The local Hoomans ahead history interleaves required M10 commits with unrelated semantic-scene commits. Therefore "implemented locally and tested" is not equivalent to "published dependency graph complete".
 
@@ -361,7 +361,7 @@ This audit was performed against the current local Project Hoomans semantic-scen
 Current production horde awareness already reaches the generic Interaction Scene Runtime:
 
 ```text
-PNC_ZombieObservation
+PH_ZombieObservation
 → SocialEventHooks.ObserveZombieHorde
 → InteractionSceneAdopters.OnHordeTransition
 → DANGER_CHANGED
@@ -377,7 +377,7 @@ Therefore observer-relative tactical facts should enrich the authoritative dange
 
 ### Current zombie observation is pressure-only
 
-`PNC_ZombieObservation` currently caches bounded pressure/count facts such as nearby/horde counts, band, source, and tactical-horde state.
+`PH_ZombieObservation` currently caches bounded pressure/count facts such as nearby/horde counts, band, source, and tactical-horde state.
 
 It does not currently expose a salient threat point for speech.
 

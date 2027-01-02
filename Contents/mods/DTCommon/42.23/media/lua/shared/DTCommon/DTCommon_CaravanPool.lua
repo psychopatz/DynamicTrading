@@ -68,8 +68,8 @@ local function resolveMemberIDs(record, options)
     if isResident then
         local sid = options.settlementID
             or (record.ca and (record.ca.homeSettlementID or record.ca.currentSettlementID))
-        if sid and PNC and PNC.Communities and type(PNC.Communities.Get) == "function" then
-            local ok, comm = pcall(PNC.Communities.Get, sid)
+        if sid and PH and PH.Communities and type(PH.Communities.Get) == "function" then
+            local ok, comm = pcall(PH.Communities.Get, sid)
             if ok and type(comm) == "table" then
                 local ids = type(comm.memberIds) == "table" and #comm.memberIds > 0 and comm.memberIds
                     or (type(comm.memberActorIDs) == "table" and #comm.memberActorIDs > 0 and comm.memberActorIDs)

@@ -1,5 +1,5 @@
 -- Thin DynamicTrading adapter for PsychopatzCore.SocialInquiry.
--- Works identically in DT_STANDALONE (PNC == nil) and DT_EXPANDED modes by
+-- Works identically in DT_STANDALONE (PH == nil) and DT_EXPANDED modes by
 -- projecting caravan roster (`rec.m`), role labels, location labels, and
 -- TraderAppetite quirks (`smoker`, `teetotaler`, `bookworm`) into the single
 -- Core SocialInquiry primitive.

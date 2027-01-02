@@ -471,7 +471,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
             TraderSupport = {},
             TraderService = {},
         }
-        PNC = {
+        PH = {
             Registry = {
                 GetLiveZombie = function(id)
                     return id == "merchant" and body or nil
@@ -524,7 +524,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
 
         body.getX = function() return 103 end
         body.getY = function() return 104 end
-        PNC.Factions.GetNPCAffiliation = function()
+        PH.Factions.GetNPCAffiliation = function()
             return { role = "guard", factionID = "faction-one" }
         end
         local wrongRole, wrongRoleReason = Service.Snapshot(record.traderID, player)
@@ -534,7 +534,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
 
         record.a = 1
         record.p = "abstract-only"
-        PNC.Factions.GetNPCAffiliation = function()
+        PH.Factions.GetNPCAffiliation = function()
             return { role = "trader", factionID = "faction-one" }
         end
         radioPresent = false
@@ -619,7 +619,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
     end)
 
     T.test("unified_sp_mp_dual_profile", function()
-        -- Dual-profile (Profile A Standalone PNC==nil + Profile B Expanded ProjectHoomans)
+        -- Dual-profile (Profile A Standalone PH==nil + Profile B Expanded ProjectHoomans)
         -- SP & Delayed-Connect Dedicated MP parity smoke for DynamicTrading.
         -- uses shared kernel T
         local function buildEnv(mode, expanded)
@@ -628,7 +628,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
                     or string.find(k, "^DTCommon/")
                     or string.find(k, "^DTAbstract/")
                     or string.find(k, "^DTLive/")
-                    or string.find(k, "^PNC/")
+                    or string.find(k, "^PH/")
                 then
                     package.loaded[k] = nil
                 end
@@ -642,7 +642,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
             local DTABSTRACT_SERVER = T.path("DTAbstract", "server", "")
             local DTLIVE_SHARED = T.path("DTLive", "shared", "")
             local DTLIVE_SERVER = T.path("DTLive", "server", "")
-            local PNC_SERVER = T.path("ProjectHoomans", "server", "")
+            local PH_SERVER = T.path("ProjectHoomans", "server", "")
             package.path = table.concat({
                 CORE_COMMON .. "?.lua",
                 CORE_SHARED .. "?.lua",
@@ -652,7 +652,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
                 DTABSTRACT_SERVER .. "?.lua",
                 DTLIVE_SHARED .. "?.lua",
                 DTLIVE_SERVER .. "?.lua",
-                PNC_SERVER .. "?.lua",
+                PH_SERVER .. "?.lua",
                 package.path,
             }, ";")
 
@@ -742,7 +742,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
 
             -- Clear globals before loading
             PsychopatzCore = nil
-            PNC = nil
+            PH = nil
             DTCommon = nil
             DTAbstract = nil
             DTLive = nil
@@ -765,11 +765,11 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
         end
 
         -- =========================================================================
-        -- PROFILE A: Standalone DynamicTrading (PNC == nil) — SP & Dedicated MP
+        -- PROFILE A: Standalone DynamicTrading (PH == nil) — SP & Dedicated MP
         -- =========================================================================
         local function runStandaloneProfile(mode)
             local env = buildEnv(mode, false)
-            T.equal(PNC, nil, mode .. " Standalone: PNC must be nil")
+            T.equal(PH, nil, mode .. " Standalone: PH must be nil")
 
             DTCommon = { MOD_ID = "DTCommon", TRADER_PROFILE_ID = "DT.trader" }
             local traders = {}
@@ -808,7 +808,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
             T.equal(PsychopatzCore.WorldReadiness.GetStage(), "SIMULATION_ACTIVE",
                 mode .. " Standalone: reaches SIMULATION_ACTIVE")
             local reg = SurvivorRuntime.GetRegistry()
-            T.truthy(reg ~= nil, mode .. " Standalone: DTAbstract bootstrapped Core SurvivorWorld with PNC==nil")
+            T.truthy(reg ~= nil, mode .. " Standalone: DTAbstract bootstrapped Core SurvivorWorld with PH==nil")
             local counts = reg:Counts()
             T.truthy(counts.communities > 0 and counts.groups > 0,
                 mode .. " Standalone: communities and caravan groups created without ProjectHoomans")
@@ -834,13 +834,13 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
             local env = buildEnv(mode, true)
 
             -- Load ProjectHoomans WorldSeedCommitted event
-            require "PNC/Director/Population/PopulationDirector/PNC_WorldPopulationEvents"
+            require "PH/Director/Population/PopulationDirector/PH_WorldPopulationEvents"
             local factions = {}
             local npcs = {}
             local savedTraders = {}
-            PNC.Const = { PRESENCE_LIVE = "live" }
-            PNC.Registry = { Get = function(id) return npcs[id] end }
-            PNC.Factions = {
+            PH.Const = { PRESENCE_LIVE = "live" }
+            PH.Registry = { Get = function(id) return npcs[id] end }
+            PH.Factions = {
                 Create = function(spec)
                     local id = "caravan_faction_" .. tostring(#factions + 1)
                     local f = { id = id, name = spec.name, archetypeID = spec.archetypeID, status = "active", tags = spec.tags, memberIDs = {} }
@@ -852,7 +852,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
                 SetNPCRole = function() return true end,
                 GetNPCAffiliation = function(id) return { role = id == "npc_c_1" and "trader" or "guard" } end,
             }
-            PNC.MobileGroupDirector = {
+            PH.MobileGroupDirector = {
                 MaterializeCoreGroup = function(factionID, native)
                     local ids = { "npc_c_1", "npc_c_2", "npc_c_3" }
                     for i = 1, #ids do
@@ -930,7 +930,7 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
                 mode .. " Expanded: reaches SIMULATION_ACTIVE")
 
             -- ProjectHoomans PopulationDirector publishes WorldSeedCommitted -> DTLive materializes caravan!
-            PNC.WorldPopulation.Events.WorldSeedCommitted.Publish({
+            PH.WorldPopulation.Events.WorldSeedCommitted.Publish({
                 worldAgeHours = 18.0,
                 factionCount = 2,
                 communityCount = 1,

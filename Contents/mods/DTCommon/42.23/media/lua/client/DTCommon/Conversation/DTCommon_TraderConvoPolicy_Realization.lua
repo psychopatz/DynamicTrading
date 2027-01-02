@@ -1,7 +1,7 @@
 -- DynamicTrading compositional realization, EpistemicReference hydration, PAD/voice
 -- conditioning, and in-character `social.action.out_of_scope` deflection slice (E8B).
 -- Retires the flat "Tell me what you need from the road." fallback cleanly in both
--- DT_STANDALONE (PNC == nil) and DT_EXPANDED modes. Kahlua2-safe Lua 5.1; <= 205 LOC.
+-- DT_STANDALONE (PH == nil) and DT_EXPANDED modes. Kahlua2-safe Lua 5.1; <= 205 LOC.
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 local EpistemicRef = require "PsychopatzCore/ConvoEngine/EpistemicReference"

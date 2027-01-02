@@ -120,9 +120,9 @@ The pushed Core was exercised without modifying any consumer ownership:
   --verbose` result is 12/13; the one failure is the pre-existing
   `dt_caravan_contract_smoke.lua` assertion requiring `groupSize = GROUP_SIZE`.
 - ProjectHoomans `python3 tests/run_tests.py radio` is 5/5. Direct
-  `pnc_radio_os_provider_smoke.lua`,
-  `pnc_radio_discovery_presentation_smoke.lua`, and
-  `pnc_radio_relay_commands_smoke.lua` also pass. No Hoomans or DT gameplay,
+  `ph_radio_os_provider_smoke.lua`,
+  `ph_radio_discovery_presentation_smoke.lua`, and
+  `ph_radio_relay_commands_smoke.lua` also pass. No Hoomans or DT gameplay,
   provider, settlement, inventory, or trader code was altered.
 
 DynamicTrading documentation remains pushed at `2ba5e756`; Core remains pushed

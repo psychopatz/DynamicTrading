@@ -22,8 +22,8 @@ Project Hoomans local audit discovered:
 - generic mobile settlement departure/arrival infrastructure already exists;
 - long-distance settlement travel is intentionally abstract;
 - live/materialized Hoomans behavior is used for local roaming, interaction, combat, and nearby activity;
-- `PNC.MobileSettlementVisitService` owns settlement visit/admission lifecycle;
-- `PNC.HomeDutyService` already owns player-colony return-home travel/retry semantics;
+- `PH.MobileSettlementVisitService` owns settlement visit/admission lifecycle;
+- `PH.HomeDutyService` already owns player-colony return-home travel/retry semantics;
 - communities expose durable `community.id`, `community.home`, and site/home data;
 - abstract groups may carry `homeCommunityId`, but the current generic `RETURN_HOME` score does not prove the target settlement is that exact home community;
 - a generic arrival observer was added locally in Project Hoomans commit `2200b866`, but at audit time it was not present on any remote branch.
@@ -311,8 +311,8 @@ Semantics should read social truth, not travel internals.
 Expose generic Hoomans queries such as the conceptual equivalents of:
 
 ```lua
-PNC.CommunityExcursions.GetPublicStatus(npcID)
-PNC.CommunityExcursions.GetCommunityAbsences(communityID)
+PH.CommunityExcursions.GetPublicStatus(npcID)
+PH.CommunityExcursions.GetCommunityAbsences(communityID)
 ```
 
 The public result should provide stable social meaning such as:

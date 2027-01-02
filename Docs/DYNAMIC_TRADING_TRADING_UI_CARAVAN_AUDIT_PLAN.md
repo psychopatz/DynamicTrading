@@ -23,7 +23,7 @@ The first target is a real caravan encounter:
 The current failure is caused by two separate systems being connected only at the interaction label:
 
 1. DynamicTrading opens its own small `DTCommonTradeWindow`.
-2. Project Hoomans opens `ISPNCInventoryWindow` for normal item transfer.
+2. Project Hoomans opens `ISPHInventoryWindow` for normal item transfer.
 3. Neither window has a trade-mode contract or a trade-specific endpoint.
 4. The current NPC spawn creates one neutral NPC and binds it to a trader record; it does not create a faction, mobile group, merchant role, guard roles, or a caravan member list.
 
@@ -37,7 +37,7 @@ Therefore, adding another button to the ordinary inventory transfer path would n
 - `DTCommon_Client.lua` requests a trader snapshot and opens that custom panel.
 - `DTCommon_TraderService.lua` supports one-item buy/sell requests and a stock-version check, but not a multi-row quote or atomic basket transaction.
 - `DTCommon_TraderStock.lua` already has the correct integration seam for MarketSense pricing, but currently has a small fallback price and no trade-row eligibility model.
-- `DTLive_Server.lua` calls `PNC.API.Spawn` once and binds one NPC ID to the trader.
+- `DTLive_Server.lua` calls `PH.API.Spawn` once and binds one NPC ID to the trader.
 - `DTLive_Context.lua` maps the NPC to a `Trade` context option, but does not open a Project Hoomans trading mode.
 - `DTCommon_Storage.lua` already uses PsychopatzCore's compact inventory serializer. This should remain the persistence boundary.
 
@@ -45,28 +45,28 @@ The new DynamicTrading files are not yet represented in the current code graph, 
 
 ### Project Hoomans inventory UI
 
-- `PNC_InventoryWindow.lua` composes the reusable inventory window.
+- `PH_InventoryWindow.lua` composes the reusable inventory window.
 - `InventoryWindow/_Lifecycle.lua` already accepts `Open(npcId, options)` and is the natural public entry point for `mode = "trade"`.
 - `InventoryWindow/_Endpoint.lua` resets the endpoint, requests a snapshot, and controls normal gift/read-only state.
 - `InventoryWindow/_Refresh.lua` builds player and NPC transfer rows and currently assumes both panes are inventory containers.
 - `InventoryWindow/_Presentation.lua` already has enough list/pane drawing structure to support custom catalog columns.
-- `PNC_InventoryUI_Model/_NPCRows.lua` exposes NPC item rows, including equipped and restricted state.
-- `PNC_InventoryUI_Model/_Native.lua` already detects equipped and interaction-locked player items.
-- `PNC_InventoryUI_Model/_Weights.lua` provides the current displayed weight calculations.
-- `PNC_InventoryTransferEndpoint/_NPC.lua` is designed for normal NPC inventory transfer snapshots and commands, not economic trade quotes.
+- `PH_InventoryUI_Model/_NPCRows.lua` exposes NPC item rows, including equipped and restricted state.
+- `PH_InventoryUI_Model/_Native.lua` already detects equipped and interaction-locked player items.
+- `PH_InventoryUI_Model/_Weights.lua` provides the current displayed weight calculations.
+- `PH_InventoryTransferEndpoint/_NPC.lua` is designed for normal NPC inventory transfer snapshots and commands, not economic trade quotes.
 
 The architecture audit also identifies the inventory row builder, detail-row builder, refresh path, and prerender path as high-pressure UI areas. Trade mode should be isolated behind an adapter or mode-specific renderer instead of spreading trade conditionals through every ordinary inventory path.
 
 ### Project Hoomans group and equipment seams
 
-- `PNC.Factions.Create` creates a persistent faction and can attach a leader.
-- `PNC.Factions.AddNPC`, `SetNPCRole`, and `SetLeader` provide persistent member and role ownership.
-- `PNC.Factions.SetMobileGroup` stores mobile-group state.
-- `PNC.MobileGroupDirector.GenerateForFaction` already creates a multi-member mobile faction and imports it into `PNC.AbstractGroups`.
+- `PH.Factions.Create` creates a persistent faction and can attach a leader.
+- `PH.Factions.AddNPC`, `SetNPCRole`, and `SetLeader` provide persistent member and role ownership.
+- `PH.Factions.SetMobileGroup` stores mobile-group state.
+- `PH.MobileGroupDirector.GenerateForFaction` already creates a multi-member mobile faction and imports it into `PH.AbstractGroups`.
 - The generic mobile director equips looters with `both` weapon modes, but trader generation does not automatically arm members. A caravan-specific spawn specification must explicitly request guard equipment.
-- `PNC.Inventory.GetDebugEquipmentSpawnMode` and `PNC.Inventory.ResolveStartingEquipment` already provide the equipment policy boundary.
-- `PNC.AbstractGroups.ImportMobileFaction` creates or reconciles the abstract group for NPC-to-radio/abstract continuity.
-- `PNC_Inventory_Items_Weights.lua` counts the physical weight of every item, including a bag item, while the root maximum remains a per-inventory carry limit.
+- `PH.Inventory.GetDebugEquipmentSpawnMode` and `PH.Inventory.ResolveStartingEquipment` already provide the equipment policy boundary.
+- `PH.AbstractGroups.ImportMobileFaction` creates or reconciles the abstract group for NPC-to-radio/abstract continuity.
+- `PH_Inventory_Items_Weights.lua` counts the physical weight of every item, including a bag item, while the root maximum remains a per-inventory carry limit.
 
 The existing faction, mobile-group, abstract-group, and equipment APIs should be reused rather than creating a second DynamicTrading NPC lifecycle.
 
@@ -127,7 +127,7 @@ The player-side filter should use the same native equipped/locked probes already
 Extend the existing open contract conceptually:
 
 ```lua
-PNC.InventoryWindow.Open(npcID, {
+PH.InventoryWindow.Open(npcID, {
     mode = "trade",
     traderID = traderID,
     caravanID = caravanID,
@@ -340,9 +340,9 @@ Acceptance: `[Debug] Spawn Trader` creates one merchant and the configured guard
 Baseline executed during this audit:
 
 ```text
-pnc_inventory_ui_smoke             PASS
-pnc_inventory_open_perf_smoke      PASS
-pnc_mobile_group_smoke              PASS
+ph_inventory_ui_smoke             PASS
+ph_inventory_open_perf_smoke      PASS
+ph_mobile_group_smoke              PASS
 ```
 
 ### New focused tests

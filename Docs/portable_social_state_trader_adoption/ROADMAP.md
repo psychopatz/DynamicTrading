@@ -36,7 +36,7 @@ DynamicTrading production changes are not expected merely because P10 and P11 cl
 
 After those phases:
 
-- rerun Core plus DTCommon plus DTAbstract with PNC disabled;
+- rerun Core plus DTCommon plus DTAbstract with PH disabled;
 - rerun trader social event, replay and idempotency tests;
 - rerun relationship-aware pricing and social-aware conversation tests;
 - rerun DTAbstract to DTLive to DTAbstract continuity with the new Hoomans single-persistence shape;

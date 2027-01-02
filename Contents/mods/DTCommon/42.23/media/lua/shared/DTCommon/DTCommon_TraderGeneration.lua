@@ -72,7 +72,7 @@ end
 function Generation.RemoveCanonicalGroup(result)
     if type(result) ~= "table" then return false end
     local groupID = tostring(result.groupID or "")
-    local adapter = PNC and PNC.CoreSurvivorWorldAdapter or nil
+    local adapter = PH and PH.CoreSurvivorWorldAdapter or nil
     local SurvivorWorld = require
         "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld"
     local world = SurvivorWorld.GetRuntimeRegistry()

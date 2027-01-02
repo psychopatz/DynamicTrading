@@ -35,7 +35,7 @@ Add/extract provider-neutral faction presentation if missing.
 
 Preserve Core selection/highlight/tracking/hover/route behavior.
 
-Gate: Core can render canonical actor faction/trader identity without PNC dependency.
+Gate: Core can render canonical actor faction/trader identity without PH dependency.
 
 ## P2 — Shared DTCommon trader presentation + map decorator
 
@@ -93,7 +93,7 @@ Gate: same manager/model works under both provider fixtures.
 
 Trace current physical and abstract trader Talk paths.
 
-Identify provider-neutral trader conversation code already in Core/DTCommon versus remaining PNC-only pieces.
+Identify provider-neutral trader conversation code already in Core/DTCommon versus remaining PH-only pieces.
 
 Move only provider-neutral trader content to correct shared authority.
 

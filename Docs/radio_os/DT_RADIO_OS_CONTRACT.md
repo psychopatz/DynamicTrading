@@ -38,7 +38,7 @@ PsychopatzCore.RadioOS.RegisterContactProvider({
 })
 ```
 
-Registration should allow plugin removal/unload, deterministic ordering, a bounded contact model, provider-owned status and action capabilities. A Core contact entry may contain a generic optional portrait descriptor but must not carry PNC records, merchant stock or large ModData. Namespaced IDs prevent contacts from multiple mods colliding. Core widgets display actual provider facts rather than generating artificial signal/battery/contact permissions.
+Registration should allow plugin removal/unload, deterministic ordering, a bounded contact model, provider-owned status and action capabilities. A Core contact entry may contain a generic optional portrait descriptor but must not carry PH records, merchant stock or large ModData. Namespaced IDs prevent contacts from multiple mods colliding. Core widgets display actual provider facts rather than generating artificial signal/battery/contact permissions.
 
 The DTCommon trader app uses Core's optional `hitTest` and `onScreenClick`
 presentation callbacks so a visible trader row is directly clickable. The callback
@@ -54,7 +54,7 @@ Core radio device inspection is a shared utility and UI precondition. **Every co
 - **DTLive** checks actual NPC merchant identity, role, presence/live interactability and distance for in-person trade, including snapshot and settlement; guard is referral-only.
 - **DTCommon** checks these authorization results at RequestTrader/snapshot and ExecuteTradeBasket/commit; replay/stale credentials, forged IDs or changing from physical to abstract must not bypass access. Present code allows `record.a==1` via `TraderService.validateAccess` without independent actual-device validation, so audit and add regression coverage.
 
-Do not invent unguessable tokens if native primitives aren't verified. Use bounded server-maintained sessions or independently revalidate, with expiry/disconnect/revocation, and fail closed. Existing DTCommon Client.OpenTrader -> PNC.InventoryWindow.OpenTrade (when installed) or DTCommon fallback remains the trade handoff; no new transaction code is part of the Radio OS.
+Do not invent unguessable tokens if native primitives aren't verified. Use bounded server-maintained sessions or independently revalidate, with expiry/disconnect/revocation, and fail closed. Existing DTCommon Client.OpenTrader -> PH.InventoryWindow.OpenTrade (when installed) or DTCommon fallback remains the trade handoff; no new transaction code is part of the Radio OS.
 
 ## Atlas ownership migration
 

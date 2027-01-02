@@ -284,15 +284,15 @@ function World.AdoptCanonicalCaravanGroup(canonicalGroup, plan, _ctx)
     local coreActor = actorReg and type(actorReg.Get) == "function" and actorReg:Get(leaderID) or nil
     if coreActor and type(coreActor.identity) == "table" and coreActor.identity.displayName then
         displayName = coreActor.identity.displayName
-    elseif PNC and PNC.Registry and type(PNC.Registry.Get) == "function" then
-        local rec = PNC.Registry.Get(leaderID)
+    elseif PH and PH.Registry and type(PH.Registry.Get) == "function" then
+        local rec = PH.Registry.Get(leaderID)
         if type(rec) == "table" then
             displayName = (type(rec.identity) == "table" and rec.identity.displayName)
                 or rec.displayName or rec.name
         end
     end
 
-    local hasLiveProvider = providers and providers.Get and providers.Get("DTLive") ~= nil and PNC ~= nil
+    local hasLiveProvider = providers and providers.Get and providers.Get("DTLive") ~= nil and PH ~= nil
     local providerID = hasLiveProvider and "DTLive" or "DTAbstract"
     local createdID, record = service.Create({
         traderID = traderID,

@@ -58,9 +58,9 @@ local function isPlayerOwnedSettlement(settlementID)
     local dtl = rawget(_G, "DTLive")
     local stl = dtl and dtl.Settlement or nil
     if stl and type(stl.IsPlayerOwnedSettlement) == "function" then
-        local pnc = rawget(_G, "PNC")
-        local comm = pnc and pnc.Communities and type(pnc.Communities.Get) == "function"
-            and pnc.Communities.Get(settlementID) or nil
+        local ph = rawget(_G, "PH")
+        local comm = ph and ph.Communities and type(ph.Communities.Get) == "function"
+            and ph.Communities.Get(settlementID) or nil
         if comm then return stl.IsPlayerOwnedSettlement(comm) == true end
     end
     local dir = DTCommon and DTCommon.SettlementDirectory or nil
@@ -69,8 +69,8 @@ local function isPlayerOwnedSettlement(settlementID)
 end
 
 local function syncDTLiveMobileVisit(record, newExpiresAt, clearNow)
-    local pnc = rawget(_G, "PNC")
-    local factions = pnc and pnc.Factions or nil
+    local ph = rawget(_G, "PH")
+    local factions = ph and ph.Factions or nil
     local fid = type(record) == "table" and record.g or nil
     if not fid or not factions or type(factions.Get) ~= "function" then return end
     local fac = factions.Get(fid)
@@ -78,13 +78,13 @@ local function syncDTLiveMobileVisit(record, newExpiresAt, clearNow)
     if type(mobile) ~= "table" or type(mobile.visit) ~= "table" then return end
     if clearNow == true then
         if type(factions.SetMobileGroup) == "function" then
-            local copy = (pnc.Core and type(pnc.Core.DeepCopy) == "function")
-                and pnc.Core.DeepCopy(mobile) or mobile
+            local copy = (ph.Core and type(ph.Core.DeepCopy) == "function")
+                and ph.Core.DeepCopy(mobile) or mobile
             copy.visit = nil
             pcall(factions.SetMobileGroup, fac.id, copy, "dt_trader_departure_sync")
-        elseif pnc.MobileSettlementVisitService and type(pnc.MobileSettlementVisitService.ExpireFaction) == "function" then
+        elseif ph.MobileSettlementVisitService and type(ph.MobileSettlementVisitService.ExpireFaction) == "function" then
             mobile.visit.expiresAt = 0
-            pcall(pnc.MobileSettlementVisitService.ExpireFaction, fac.id, 1)
+            pcall(ph.MobileSettlementVisitService.ExpireFaction, fac.id, 1)
         end
     elseif newExpiresAt ~= nil then
         mobile.visit.expiresAt = newExpiresAt

@@ -14,8 +14,8 @@ function DTLive.ValidateTraderAccess(player, record, mode, requestedNPCID)
         or (record and (record.p or record.l))
         or (ca and ca.actorID)
         or nil
-    local registry = PNC and PNC.Registry or nil
-    local factions = PNC and PNC.Factions or nil
+    local registry = PH and PH.Registry or nil
+    local factions = PH and PH.Factions or nil
     local accessMode = tostring(mode or "")
     local body, affiliation, px, py, nx, ny, ok, dead
     if not player or not record or not npcID then
@@ -30,7 +30,7 @@ function DTLive.ValidateTraderAccess(player, record, mode, requestedNPCID)
         if npcRecord.recruited == true or npcRecord.colonyOwned == true then
             return false, "merchant_is_colonist"
         end
-        local verifier = PNC and PNC.Identity and PNC.Identity.Verifier or nil
+        local verifier = PH and PH.Identity and PH.Identity.Verifier or nil
         if verifier and type(verifier.IsColonyOwnedNPC) == "function"
             and verifier.IsColonyOwnedNPC(npcRecord) == true
         then
@@ -175,7 +175,7 @@ local function playerKey(player)
 end
 
 local function canUseDebug(player)
-    local router = PNC and PNC.ServerCommandRouter
+    local router = PH and PH.ServerCommandRouter
     return router and type(router.CanUseDebug) == "function"
         and router.CanUseDebug(player) == true
 end

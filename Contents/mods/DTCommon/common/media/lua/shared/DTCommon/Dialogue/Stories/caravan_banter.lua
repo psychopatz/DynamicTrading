@@ -1,7 +1,7 @@
 -- DynamicTrading shared caravan ambient banter stories & interrupted-meal lines.
 -- Registered via PsychopatzCore.ConvoEngine.AmbientCircleRunner so BOTH live
 -- DTLive world circles and abstract DTAbstract SquadStage play the exact same
--- stories with 100% DT_STANDALONE (PNC == nil) compatibility.
+-- stories with 100% DT_STANDALONE (PH == nil) compatibility.
 -- Pure ASCII '-', 1993 Knox Country voice, depth 2-3, >= 3 choices, Kahlua2-safe Lua 5.1.
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"

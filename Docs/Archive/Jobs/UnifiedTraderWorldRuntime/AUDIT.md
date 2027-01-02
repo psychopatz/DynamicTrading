@@ -75,7 +75,7 @@ Current source audit finds:
 
 - zero DTAbstract to DTLive production references;
 - zero DTLive to DTAbstract production references;
-- zero PNC, DTLive, or DTAbstract implementation references in DTCommon production Lua;
+- zero PH, DTLive, or DTAbstract implementation references in DTCommon production Lua;
 - one commercial lifecycle tick in DTCommon_TraderWorldRuntime;
 - one separate bounded representation-maintenance tick in DTCommon_TraderRepresentationRuntime;
 - no old lifecycle, handoff, or adopter-owned projection files.
@@ -114,7 +114,7 @@ Physical-only behavior remains adapter-owned:
 - portrait;
 - physical trade window.
 
-DTCommon client transport no longer directly knows PNC inventory UI.
+DTCommon client transport no longer directly knows PH inventory UI.
 
 ## Validation
 

@@ -956,10 +956,10 @@
     "PC_WorldReadiness": [
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
-    "PNC_MapLayerRegistry": [
+    "PH_MapLayerRegistry": [
       "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
     ],
-    "PNC_WorldPopulationEvents": [
+    "PH_WorldPopulationEvents": [
       "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
     ],
     "Pack": [
@@ -1996,6 +1996,13 @@
         "end": 1933
       }
     ],
+    "ph_settlement_trader_staffing": [
+      {
+        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+        "start": 4068,
+        "end": 4320
+      }
+    ],
     "place_id_raw_leak_guard_and_resolution": [
       {
         "file": "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
@@ -2015,13 +2022,6 @@
         "file": "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
         "start": 264,
         "end": 306
-      }
-    ],
-    "pnc_settlement_trader_staffing": [
-      {
-        "file": "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
-        "start": 4068,
-        "end": 4320
       }
     ],
     "portable_social_trader_adoption": [

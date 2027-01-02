@@ -64,9 +64,9 @@ local function npcDisplayName(npcID)
     if caravan and type(caravan.ResolveNPCName) == "function" then
         name = caravan.ResolveNPCName(npcID)
     else
-        local record = PNC and PNC.Registry and PNC.Registry.Get
-            and PNC.Registry.Get(npcID) or nil
-        local identity = PNC and PNC.Identity or nil
+        local record = PH and PH.Registry and PH.Registry.Get
+            and PH.Registry.Get(npcID) or nil
+        local identity = PH and PH.Identity or nil
         local summary = identity
             and type(identity.GetCharacterSummary) == "function"
             and identity.GetCharacterSummary(record) or nil
@@ -82,7 +82,7 @@ local function discoverMerchantKnowledge(
     player, guardNPCID, merchantNPCID, requestID, choiceID,
     conversationToken
 )
-    local api = PNC and PNC.NPCKnowledgeAPI or nil
+    local api = PH and PH.NPCKnowledgeAPI or nil
     if not api or type(api.DiscloseRelatedForPlayer) ~= "function" then
         return false, "related_knowledge_api_unavailable"
     end
@@ -101,10 +101,10 @@ local function discoverMerchantKnowledge(
         }
     )
     if not result then return false, reason or "knowledge_discovery_failed" end
-    if result.snapshot and PNC.Network
-        and type(PNC.Network.SendNPCKnowledge) == "function"
+    if result.snapshot and PH.Network
+        and type(PH.Network.SendNPCKnowledge) == "function"
     then
-        PNC.Network.SendNPCKnowledge(
+        PH.Network.SendNPCKnowledge(
             player,
             result.snapshot,
             "dynamic_trading:caravan_referral"

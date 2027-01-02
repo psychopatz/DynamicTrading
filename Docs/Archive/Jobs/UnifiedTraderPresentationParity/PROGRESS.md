@@ -26,7 +26,7 @@ Focused Core and Dynamic Trading regressions pass. The provider-materialization
 audit then found a real parity defect: the DTLive CoreProvider handoff
 created a Project Hoomans body and hydrated inventory, but skipped Hoomans'
 canonical live-body presentation sequence. The fail-first
-`pnc_core_provider_materialization_presentation_smoke.lua` regression failed
+`ph_core_provider_materialization_presentation_smoke.lua` regression failed
 before the repair and passes after it.
 
 The shared handoff now applies live animation setup, human visuals, physical
@@ -45,7 +45,7 @@ before this remediation can be marked complete.
 - Added the shared Core actor-conversation input host: bounded text entry, Core session history/response queue, choice restoration, pending guard, and DTCommon result/action hooks.
 - DTCommon now owns the semantic trader policy/content and the `DT.trader` opener contract. DTLive owns only registration with the optional Project Hoomans opener registry plus its registered physical authorization/transport adapter.
 - Project Hoomans’ native Talk provider now tries registered external openers before its normal Hoomans graph. Trader leaders therefore enter the same DTCommon conversation UI/content used by DTAbstract and DTLive; Hoomans-only guard referral/social content remains in ProjectHoomans.
-- Removed the superseded DTLive trade category/block and the DTCommon Hoomans trade compatibility module. DTCommon trader conversation has no PNC dependency, preserving DTAbstract isolation.
+- Removed the superseded DTLive trade category/block and the DTCommon Hoomans trade compatibility module. DTCommon trader conversation has no PH dependency, preserving DTAbstract isolation.
 - Removed Project Hoomans’ superseded `projecthoomans:trade` category/block/topic and localized trade graph; Project Hoomans retains only Hoomans-owned conversation families plus the DTLive guard-referral contract.
 - Fail-first/acceptance coverage: Dynamic Trading **75/75**, focused shared semantic/bridge regressions **pass**, Project Hoomans relevant conversation regressions **8/8**, Core actor-input regression **pass**.
 - Remaining full-suite baseline notes are unchanged: Project Hoomans retains five unrelated pre-existing semantic/harness expectation failures; Core’s standalone sweep retains its existing environment/UI fixture failures. Native fresh-save acceptance remains user-owned.
@@ -66,12 +66,12 @@ Fail-first regressions were added before migration and initially failed for the 
 
 | Contract | Source-backed gap | Accepted owner and result |
 |---|---|---|
-| Canonical actor marker | Core `ActorMap` owned the canonical marker; DTAbstract and PNC also had provider-specific presentation paths. | Core `PsychopatzSurvivorWorldActorMap` remains the sole actor-marker renderer. DTCommon registers one `DynamicTrading:Trader` decorator. DTAbstract keeps only non-actor discovery overlays; PNC filters Core projections from its legacy travel dots. |
-| Faction identity | Core projections carried faction identity but lacked a provider-neutral display/icon/badge contract; PNC had richer Hoomans-only faction art. | Core `PsychopatzActorFactionPresentation` validates the neutral spec. Core projections carry it, and DTCommon supplies trader identity/icon/badge presentation without importing PNC into DTAbstract. |
+| Canonical actor marker | Core `ActorMap` owned the canonical marker; DTAbstract and PH also had provider-specific presentation paths. | Core `PsychopatzSurvivorWorldActorMap` remains the sole actor-marker renderer. DTCommon registers one `DynamicTrading:Trader` decorator. DTAbstract keeps only non-actor discovery overlays; PH filters Core projections from its legacy travel dots. |
+| Faction identity | Core projections carried faction identity but lacked a provider-neutral display/icon/badge contract; PH had richer Hoomans-only faction art. | Core `PsychopatzActorFactionPresentation` validates the neutral spec. Core projections carry it, and DTCommon supplies trader identity/icon/badge presentation without importing PH into DTAbstract. |
 | Compact actor/trader notification | Core’s existing notification surface was modal and had no bounded actor queue or portrait/faction payload. | Core `ActorNotifications` owns a bounded non-blocking queue and circular portrait-style toast. DTAbstract, nearby discovery, and abstract debug feedback use it for ordinary abstract trader feedback; DTLive uses the visible NPC plus manager/log feedback. |
 | Trader manager/debug actions | DTAbstract and DTLive each owned a trader window/model/action path. | DTCommon `TraderManager` owns one model, window, Debug-Hub tool, and action contract. Providers register only thin authorization/transport/presence adapters. |
-| Trader conversation opening/content | DTAbstract used a hardcoded graph while DTLive routed through a separate PNC conversation/trade path. | DTCommon `TraderConversation` owns the shared graph and Core session opening. Both providers authorize/transport and open the same content; Hoomans-only guard referral/social behavior remains in ProjectHoomans. |
-| Provider boundary | The two providers differed in more than presence/materialization. | DTAbstract has no PNC/ProjectHoomans runtime dependency and remains bodyless. DTLive still requires ProjectHoomans and may materialize a body. |
+| Trader conversation opening/content | DTAbstract used a hardcoded graph while DTLive routed through a separate PH conversation/trade path. | DTCommon `TraderConversation` owns the shared graph and Core session opening. Both providers authorize/transport and open the same content; Hoomans-only guard referral/social behavior remains in ProjectHoomans. |
+| Provider boundary | The two providers differed in more than presence/materialization. | DTAbstract has no PH/ProjectHoomans runtime dependency and remains bodyless. DTLive still requires ProjectHoomans and may materialize a body. |
 
 ## Phase log
 
@@ -86,13 +86,13 @@ Fail-first regressions were added before migration and initially failed for the 
 
 ## Final source-removal audit
 
-- No production references remain to `DTAbstract_DebugTraderWindow`, `DTLive_DebugTraderWindow`, `DTCommon_CoreTraderConversation`, `CoreTraderConversation`, `dtabstract:traders`, `dtlive.traderManager`, or `PNC.Conversation.Open`.
+- No production references remain to `DTAbstract_DebugTraderWindow`, `DTLive_DebugTraderWindow`, `DTCommon_CoreTraderConversation`, `CoreTraderConversation`, `dtabstract:traders`, `dtlive.traderManager`, or `PH.Conversation.Open`.
 - `DTAbstract_WorldMap.lua` no longer requires/registers an actor-marker or trader-marker renderer.
 - `DTCommon_TraderPresentation.lua` contains the only Dynamic Trading trader ActorMap decorator (`DynamicTrading:Trader`).
 - `DTCommon_TraderManager.lua` contains the only trader manager window/model/tool; DTAbstract and DTLive adapters expose provider actions only.
 - `PC_ActorNotificationToast.lua` contains the generic compact actor/trader widget and bounded queue; provider modules only submit payloads.
 - `DTCommon_TraderConversation.lua` contains the shared trader graph/open path; ProjectHoomans retains only Hoomans-specific referral/social content.
-- DTAbstract production Lua has no runtime PNC, ProjectHoomans, or DTLive import/reference; remaining mentions are boundary comments.
+- DTAbstract production Lua has no runtime PH, ProjectHoomans, or DTLive import/reference; remaining mentions are boundary comments.
 
 ## Validation evidence — 2026-11-04
 
@@ -147,7 +147,7 @@ pass for all **12/12** changed production Lua files; and `git diff --check`
 passes in all three repositories. The source-removal audit still finds one
 Core actor-marker renderer, one DTCommon trader presentation/manager/
 conversation path, one Core notification widget, and no DTAbstract runtime
-dependency on ProjectHoomans or PNC.
+dependency on ProjectHoomans or PH.
 
 Native fresh-save acceptance remains user-owned: verify proximity persistence
 and dismissal, Talk opening/content, save/reload trader persistence, the
@@ -186,7 +186,7 @@ materialization. DTAbstract therefore must not call that optional-adopter API.
 
 - Added the single DTCommon `TraderGeneration.GenerateForFaction(spec)` seam.
 - `presenceMode = "abstract"` delegates to the Core canonical candidate factory
-  and never imports or calls Project Hoomans/PNC.
+  and never imports or calls Project Hoomans/PH.
 - `presenceMode = "live"` and `"auto"` delegate through a registered
   DTLive adapter, which is the only layer that transports the native
   Project Hoomans generation spec to `MobileGroupDirector`.
@@ -210,7 +210,7 @@ remaining work is user-owned fresh-save native acceptance.
   explicit ammunition and authored identity/appearance data.
 - Added fail-first parity smokes in DynamicTrading, PsychopatzCore, and
   ProjectHoomans. The tests now pass for preset selection, Core authored-slot
-  expansion, exact Core starter inventory, PNC member-spec transport, and the
+  expansion, exact Core starter inventory, PH member-spec transport, and the
   canonical inventory branch.
 - Core now expands authored appearance policy slots into concrete portrait
   specs and accepts member-specific identity/appearance/starter inventory data
@@ -218,7 +218,7 @@ remaining work is user-owned fresh-save native acceptance.
 - DTAbstract and DTLive both use the shared DTCommon preset planner. The
   physical provider creates the same Core actor projections before invoking
   Project Hoomans `MobileGroupDirector`, then transports the exact Core
-  inventory payload into PNC records and native materialization.
+  inventory payload into PH records and native materialization.
 - Removed the superseded DTLive guard-weapon override/diagnostic path so
   provider code remains role/transport glue and cannot overwrite the shared
   guard presets.
@@ -236,7 +236,7 @@ baseline failures; PsychopatzCore **149/156**, matching the seven documented
 unrelated baseline failures. The final ownership audit finds one Core
 actor-map renderer, one shared DTCommon trader presentation/manager/conversation
 path, one Core notification widget, no DTAbstract runtime dependency on
-ProjectHoomans or PNC, and no provider-owned duplicate trader actor-marker,
+ProjectHoomans or PH, and no provider-owned duplicate trader actor-marker,
 debug-manager, notification, or conversation-content path.
 
 Commit gate complete: DynamicTrading `32ad9024`, PsychopatzCore `47abb14`, and
@@ -257,7 +257,7 @@ bodyless presentation, and DTLive physical materialization.
 - Confirmed the generation boundary: DTCommon's authored trader/guard presets
   create the canonical Core actors and inventories; DTLive forwards those
   exact member specs to Project Hoomans' native `MobileGroupDirector`; the
-  abstract provider never imports Project Hoomans or PNC and never materializes
+  abstract provider never imports Project Hoomans or PH and never materializes
   a body.
 - Confirmed the portrait boundary: Core's descriptor portrait remains a
   bodyless UI artifact, but expands compact authored clothing slots through
@@ -278,7 +278,7 @@ production Lua (**25/25**) and `luac -p` is clean (**25/25**); `git diff
 Final source audit: one Core actor-marker renderer; one DTCommon trader
 presentation, manager, notification payload, and conversation-content path;
 no provider-owned duplicate trader marker, manager, notification widget, or
-conversation graph; DTAbstract has no runtime ProjectHoomans/PNC dependency;
+conversation graph; DTAbstract has no runtime ProjectHoomans/PH dependency;
 DTAbstract/DTLive exclusivity and DTLive' ProjectHoomans requirement
 remain intact. Developer-implementable P0–P7 work is complete. Remaining
 acceptance is user-owned fresh-save native verification of clothing/equipment,
@@ -303,7 +303,7 @@ persistence, DTAbstract bodylessness, and DTLive physical materialization.
   existing destination/origin/news choices remain shared.
 - Core now owns the four human survivor portrait animation nodes used by the
   conversation portrait (`idle`, `speech`, `wavehi`, and `thumbsdown`) in the
-  existing PNC-compatible zombie anim-set family. The duplicate
+  existing PH-compatible zombie anim-set family. The duplicate
   ProjectHoomans XML nodes were removed; DTAbstract therefore receives the
   same human portrait clips without loading ProjectHoomans. This is the
   bodyless portrait UI path, separate from DTLive live materialization.
@@ -326,7 +326,7 @@ persistence, DTAbstract bodylessness, and DTLive physical materialization.
   decorator, one DTCommon Trader Manager, one Core notification widget, and
   one DTCommon trader conversation path. The remaining DTLive conversation
   definition is a separate Hoomans-only caravan-referral category, not trader
-  opening/content. DTAbstract still has no ProjectHoomans/PNC runtime
+  opening/content. DTAbstract still has no ProjectHoomans/PH runtime
   dependency, and provider exclusivity remains intact.
 
 ## Talk runtime error audit — 2026-11-05
@@ -385,14 +385,14 @@ persistence, DTAbstract bodylessness, and DTLive physical materialization.
 - Source-removal audit finds one Core actor-marker renderer and hover/card
   path, one Project Hoomans knowledge adapter, one DTCommon trader notification
   payload/selection path, and no provider-owned duplicate trader hover card.
-  DTAbstract still has no ProjectHoomans/PNC runtime dependency. Native fresh-
+  DTAbstract still has no ProjectHoomans/PH runtime dependency. Native fresh-
   save verification remains user-owned: unknown map redaction, persistent
   proximity card/Next selection, Talk/knowledge conversation content, restart
   persistence, DTAbstract bodylessness, and DTLive physical materialization.
 
 ## Follow-up regression audit — Project Hoomans-only map/persistence — 2026-11-05
 
-- Confirmed the captured `console.txt` is not a valid Hoomans-only reproduction: it loaded DTLive and failed in an older deployed `PNC_Inventory_ActorBridge` copy. The checked-out bridge already uses the Kahlua-safe bounded-entry helper; redeploy/reload is required before judging that runtime error.
+- Confirmed the captured `console.txt` is not a valid Hoomans-only reproduction: it loaded DTLive and failed in an older deployed `PH_Inventory_ActorBridge` copy. The checked-out bridge already uses the Kahlua-safe bounded-entry helper; redeploy/reload is required before judging that runtime error.
 - Confirmed the latest persisted Apocalypse save still contains the owned Hoomans civilian record, owner identity, generated appearance/equipment, position, and a live-body rehydration hint. Startup logs show the record being rehydrated. No persistence rewrite was justified by source or save evidence.
 - Added fail-first map performance regressions and bounded caches: Core `ActorMap` no longer calls the full projection/spread-overlap path on every map frame, and Project Hoomans no longer repeats identity knowledge/name resolution for every label during the refresh window. Cache invalidation remains tied to roster refreshes.
 - Validation: Project Hoomans focused persistence/map set **8/8**; full suite **1001/1006**, same five documented baseline failures; PsychopatzCore standalone sweep **152/159**, same seven documented fixture/environment failures; installed-PZ Kahlua compiler **2/2** changed production Lua; `git diff --check` clean in all three repositories.
@@ -419,7 +419,7 @@ persistence, DTAbstract bodylessness, and DTLive physical materialization.
 
 - Corrected the combat boundary so every live, unmanaged IsoZombie is a valid NPC threat regardless of neutral/trader/guard/owned tactical classification or legacy `attackZombies=false` state. NPC-vs-NPC targets remain relationship/faction controlled.
 - Added one shared actual-zombie classifier and applied it to visible-frame projection, target construction, proximity/group alerts, observed/recent attacker recovery, zombie ranking, and final combat authorization. Managed Hoomans NPC bodies are engine IsoZombie shells but are rejected from the zombie path and remain NPC targets.
-- Added fail-first `pnc_actual_zombie_target_contract_smoke.lua`; updated affected fixtures to provide an explicit actual-zombie marker. Focused combat/animation/target regressions pass **14/14**. Full ProjectHoomans suite is **1002/1007**, matching the same five documented unrelated baseline failures.
+- Added fail-first `ph_actual_zombie_target_contract_smoke.lua`; updated affected fixtures to provide an explicit actual-zombie marker. Focused combat/animation/target regressions pass **14/14**. Full ProjectHoomans suite is **1002/1007**, matching the same five documented unrelated baseline failures.
 - Installed-PZ `pz_verify` and Kahlua/`luac` validation pass for all **15/15** changed production Lua files. `git diff --check` is clean in ProjectHoomans, DynamicTrading, and PsychopatzCore. Codebase-memory coverage flagged post-edit metadata changes but reported no recorded issues; all flagged sources were read directly.
 - Committed as ProjectHoomans `5776c246` (`Make real zombies universal NPC combat targets`). Existing unrelated ProjectHoomans working-tree edits remain unstaged. Native acceptance remains user-owned: verify a fresh/reloaded save NPC attacks an actual zombie while managed NPC bodies do not become zombie targets, then complete the existing DTAbstract/DTLive presentation acceptance.
 

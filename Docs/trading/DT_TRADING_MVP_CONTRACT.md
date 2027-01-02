@@ -11,7 +11,7 @@ Dynamic pricing here means **procedurally valuing the loaded item universe and c
 ## Verified baseline evidence (2026-10-14; recheck on each fresh checkout)
 
 - `DTCommon_TraderStock.lua::MarketPrice` calls MarketSense but silently falls back to `10` and `SnapshotItems` calculates buy/sell only for existing merchant stock.
-- Hoomans `PNC_InventoryTransferEndpoint/_Trade.lua::priceFor` looks up player sell prices in `snapshot.items` (merchant stock) and returns `0` when missing. This explains a non-stocked `Base.Katana` showing $0 without proving MarketSense is at fault.
+- Hoomans `PH_InventoryTransferEndpoint/_Trade.lua::priceFor` looks up player sell prices in `snapshot.items` (merchant stock) and returns `0` when missing. This explains a non-stocked `Base.Katana` showing $0 without proving MarketSense is at fault.
 - The historical single-row settlement entry point was removed; both single-row
   and mixed requests now reach the authoritative `ExecuteTradeBasket` path.
 - `PsychopatzPhysicalInventoryAdapter:removeCurrency` returns `true, details`. DTCommon stores the Boolean as `removedMoney` and later calls `restoreRemoved(removedMoney)`; this is a verified return-contract mismatch.

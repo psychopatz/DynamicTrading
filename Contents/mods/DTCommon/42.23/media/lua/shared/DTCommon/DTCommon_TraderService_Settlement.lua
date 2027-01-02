@@ -256,16 +256,16 @@ function I.applyPostTradeEffects(traderID, record, player, requestID, pricingCon
                 end
             end
             -- Bi-directional feedback into Core/PH 6 canonical resource buckets (zero .supplies)
-            if PNC and PNC.Communities then
-                if essentialUnits > 0 and type(PNC.Communities.AddSupply) == "function" then
+            if PH and PH.Communities then
+                if essentialUnits > 0 and type(PH.Communities.AddSupply) == "function" then
                     for supCat, amt in pairs(phSupplyMap) do
-                        pcall(PNC.Communities.AddSupply, pricingContext.settlementID, supCat, math.min(25, amt))
+                        pcall(PH.Communities.AddSupply, pricingContext.settlementID, supCat, math.min(25, amt))
                     end
                 end
                 local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
                 local upkeep = sw and sw.ResourceUpkeep or nil
-                if upkeep and type(upkeep.Replenish) == "function" and type(PNC.Communities.Get) == "function" then
-                    local okComm, comm = pcall(PNC.Communities.Get, pricingContext.settlementID)
+                if upkeep and type(upkeep.Replenish) == "function" and type(PH.Communities.Get) == "function" then
+                    local okComm, comm = pcall(PH.Communities.Get, pricingContext.settlementID)
                     if okComm and type(comm) == "table" and comm.status ~= "COLLAPSED" then
                         for bucket, amt in pairs(bucketUnits) do
                             upkeep.Replenish(comm, bucket, math.min(15, amt), true)
@@ -314,22 +314,22 @@ function I.applyPostTradeEffects(traderID, record, player, requestID, pricingCon
             end
         end
     end
-    if #(sellRows or {}) > 0 and PNC and PNC.Inventory
-        and type(PNC.Inventory.ReconcileSquadLoadout) == "function"
-        and PNC.Registry and type(PNC.Registry.Get) == "function"
+    if #(sellRows or {}) > 0 and PH and PH.Inventory
+        and type(PH.Inventory.ReconcileSquadLoadout) == "function"
+        and PH.Registry and type(PH.Registry.Get) == "function"
     then
         local squadMembers, seenM = {}, {}
         for i = 1, #(type(record.m) == "table" and record.m or {}) do
             local mid = tostring(record.m[i] or "")
             if mid ~= "" and not seenM[mid] then
                 seenM[mid] = true
-                local rec = PNC.Registry.Get(mid)
+                local rec = PH.Registry.Get(mid)
                 if rec and rec.alive ~= false then squadMembers[#squadMembers + 1] = rec end
             end
         end
         local leaderID = tostring(record.p or record.l or "")
         if leaderID ~= "" and not seenM[leaderID] then
-            local rec = PNC.Registry.Get(leaderID)
+            local rec = PH.Registry.Get(leaderID)
             if rec and rec.alive ~= false then squadMembers[#squadMembers + 1] = rec end
         end
         if #squadMembers > 0 then
@@ -339,7 +339,7 @@ function I.applyPostTradeEffects(traderID, record, player, requestID, pricingCon
                 if type(row) == "table" and row.fullType then
                     local fact = gwBag and type(gwBag.Get) == "function" and gwBag.Get(row.fullType) or nil
                     local isBag = fact and fact.category == "Container" and fact.subcategory == "Bag"
-                    pcall(PNC.Inventory.ReconcileSquadLoadout, squadMembers,
+                    pcall(PH.Inventory.ReconcileSquadLoadout, squadMembers,
                         { type = row.fullType, stack = 1 },
                         isBag and "caravan_bag_upgrade" or "caravan_trade_upgrade",
                         { minDeltaRatio = isBag and 0.05 or 0.20, addToRecipientInventory = true })

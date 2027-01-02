@@ -76,7 +76,7 @@ local function residentPolicy(faction, at)
     local traderID
     local record
     local policy
-    local excursionService = PNC and PNC.CommunityExcursionService or nil
+    local excursionService = PH and PH.CommunityExcursionService or nil
     local selectedSettlement
     local selectedTarget
     local reason
@@ -306,13 +306,13 @@ local function onExcursion(payload)
                     now = now,
                 })
             end
-            if PNC and PNC.Communities then
-                if type(PNC.Communities.AddSupply) == "function" then
-                    pcall(PNC.Communities.AddSupply, payload.homeCommunityID, "food", 4)
-                    pcall(PNC.Communities.AddSupply, payload.homeCommunityID, "materials", 3)
+            if PH and PH.Communities then
+                if type(PH.Communities.AddSupply) == "function" then
+                    pcall(PH.Communities.AddSupply, payload.homeCommunityID, "food", 4)
+                    pcall(PH.Communities.AddSupply, payload.homeCommunityID, "materials", 3)
                 end
-                if type(PNC.Communities.Get) == "function" then
-                    local okC, comm = pcall(PNC.Communities.Get, payload.homeCommunityID)
+                if type(PH.Communities.Get) == "function" then
+                    local okC, comm = pcall(PH.Communities.Get, payload.homeCommunityID)
                     if okC and type(comm) == "table" and comm.status ~= "COLLAPSED" then
                         comm.resources = type(comm.resources) == "table" and comm.resources or {}
                         comm.resources.food = (tonumber(comm.resources.food) or 0) + 6
@@ -384,7 +384,7 @@ end
 Resident.OnExcursion = onExcursion
 
 function Resident.Register()
-    local excursions = PNC and PNC.CommunityExcursionService or nil
+    local excursions = PH and PH.CommunityExcursionService or nil
     if not excursions then return false, "excursion_service_unavailable" end
     local policyOK, policyReason = excursions.RegisterDeparturePolicy(
         POLICY_ID,

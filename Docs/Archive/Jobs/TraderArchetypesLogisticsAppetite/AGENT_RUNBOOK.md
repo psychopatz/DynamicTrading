@@ -20,7 +20,7 @@
 4. **Canonical Test & Dual-Mode Discipline:**
    - Place new DynamicTrading tests under `tests/domains/market_economy/*_test.lua` using `require("tools.test_kernel.lua.kernel").forMod("DTCommon")` (no flat `*_smoke.lua`, no hardcoded `42.xx` paths, no phase-named files).
    - Run `python3 tests/run_tests.py --rebuild-manifest` after adding/removing tests.
-   - Verify `DT_STANDALONE` (`PNC == nil`) + `DT_EXPANDED` + `--tier 0` via `python3 tests/run_tests.py --suite all`, plus `psychopatzCore` inventory/UI suites and `MarketSense` Lua non-regression (`18/18 | tier0=15/15`).
+   - Verify `DT_STANDALONE` (`PH == nil`) + `DT_EXPANDED` + `--tier 0` via `python3 tests/run_tests.py --suite all`, plus `psychopatzCore` inventory/UI suites and `MarketSense` Lua non-regression (`18/18 | tier0=15/15`).
 
 ## Git & Runtime Safety
 - Stay on existing `main` in all repos — never create branches, push, force-push, rebase, reset, amend, or auto-stash.

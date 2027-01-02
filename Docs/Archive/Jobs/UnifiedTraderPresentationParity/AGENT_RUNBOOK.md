@@ -37,7 +37,7 @@ Stop only for:
 
 ## Hard architecture rules
 
-- DTAbstract must not depend on ProjectHoomans or PNC.
+- DTAbstract must not depend on ProjectHoomans or PH.
 - DTAbstract and DTLive remain mutually exclusive.
 - DTLive requires ProjectHoomans.
 - Core owns provider-neutral actor/map/notification/conversation/debug-host primitives.
@@ -71,7 +71,7 @@ Prefer:
 - DTCommon trader extension/content;
 - thin provider target/authorization adapters.
 
-Never solve parity by importing PNC into DTAbstract.
+Never solve parity by importing PH into DTAbstract.
 
 ## Map discipline
 

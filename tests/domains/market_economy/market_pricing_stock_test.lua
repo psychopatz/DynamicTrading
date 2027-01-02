@@ -57,8 +57,8 @@ T.suite("market_economy.market_pricing_stock", function()
             }
         end
 
-        -- Explicitly prove standalone Core + DynamicTrading integration WITHOUT ProjectHoomans (PNC = nil).
-        PNC = nil
+        -- Explicitly prove standalone Core + DynamicTrading integration WITHOUT ProjectHoomans (PH = nil).
+        PH = nil
         DTLive = nil
         DTCommon = {}
         PsychopatzCore = {
@@ -774,7 +774,7 @@ T.suite("market_economy.market_pricing_stock", function()
             end,
             transmit = function() end,
         }
-        PNC = {
+        PH = {
             Communities = {
                 Get = function(id)
                     if not id or id == "" then return nil end

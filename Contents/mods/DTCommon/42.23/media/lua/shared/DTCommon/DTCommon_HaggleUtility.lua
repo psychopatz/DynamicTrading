@@ -2,7 +2,7 @@
 -- Delegates to PsychopatzCore.ConvoEngine.DialogueFlow.ResolveHaggleOutcome
 -- (ACCEPT_DISCOUNT | COUNTER_OFFER | HOLD_FIRM | GET_ANNOYED) while preserving
 -- hard non-probabilistic IsTradeLockedOut safety.
--- Works cleanly in both DT_STANDALONE (PNC == nil) and DT_EXPANDED.
+-- Works cleanly in both DT_STANDALONE (PH == nil) and DT_EXPANDED.
 -- Kahlua2-safe Lua 5.1 (zero bare table.sort, zero hot-path closures).
 
 DTCommon = DTCommon or {}

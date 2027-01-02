@@ -1,5 +1,5 @@
 -- Tier 3 MPCluster-backed full-stack benchmark for DynamicTrading:
--- 1) dt_standalone_mp8_lategame: DT_STANDALONE_MP (PNC == nil), 8 concurrent clients,
+-- 1) dt_standalone_mp8_lategame: DT_STANDALONE_MP (PH == nil), 8 concurrent clients,
 --    60 active traders, roaming TraderWorldRuntime.Tick + RequestTrader bursts + saveAndReload.
 -- 2) dt_expanded_mp4_lategame: DT_EXPANDED_MP, 4 concurrent clients, roaming + snapshot traffic.
 package.path = (os.getenv("PZ_TEST_CORE_REPOSITORY") or "../psychopatzCore") .. "/?.lua;" .. package.path
@@ -86,7 +86,7 @@ local standalone = Bench.RunScenario({
     end,
     onTeardown = function(cluster)
         local data = cluster.server:exec(function()
-            assert(PNC == nil, "DT_STANDALONE_MP must never leak PNC")
+            assert(PH == nil, "DT_STANDALONE_MP must never leak PH")
             return DTCommon.Storage.GetData()
         end)
         local modBytes = require("tools.test_kernel.lua.mp_cluster").EstimatePacketBytes(data)
@@ -100,7 +100,7 @@ local standalone = Bench.RunScenario({
             return md and md.tradersCount == 60
         end)
         assert(surviving, "ModData epoch must survive cold saveAndReload")
-        assert(cluster.clients[1]:exec(function() return PNC == nil end), "reloaded client must not leak PNC")
+        assert(cluster.clients[1]:exec(function() return PH == nil end), "reloaded client must not leak PH")
         return { traderStoreBytes = modBytes }
     end,
     budgets = {

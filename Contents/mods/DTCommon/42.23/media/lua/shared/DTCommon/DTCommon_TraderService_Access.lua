@@ -53,7 +53,7 @@ local function interactionLocked(item)
     local modData = safeCall(item, "getModData", nil)
     return type(modData) == "table"
         and (modData.interactionLocked == true
-            or modData.PNCInteractionLocked == true
+            or modData.PHInteractionLocked == true
             or modData.identityNPCId ~= nil
             or modData.identityNPCName ~= nil)
 end

@@ -44,7 +44,7 @@ function Module.Attach(Settlement, I)
     -- Resolve only bounded, already-persisted Hoomans metadata into DT market profiles.
     local function marketProfileForCommunity(community)
         if type(community) ~= "table" then return "default" end
-        local factions = PNC and PNC.Factions or nil
+        local factions = PH and PH.Factions or nil
         local faction = factions and type(factions.Get) == "function"
             and factions.Get(community.factionID) or nil
         local tags = faction and faction.tags or nil
@@ -82,7 +82,7 @@ function Module.Attach(Settlement, I)
         if type(community.roster) == "table" and #community.roster > 0 then
             return #community.roster
         end
-        local factions = PNC and PNC.Factions or nil
+        local factions = PH and PH.Factions or nil
         local faction = community.factionID and factions and type(factions.Get) == "function"
             and factions.Get(community.factionID) or nil
         if type(faction) == "table" and type(faction.memberIDs) == "table" then
@@ -128,7 +128,7 @@ function Module.Attach(Settlement, I)
 
     -- The canonical market identity is Project Hoomans' active community.id.
     function Settlement.SettlementIDForFaction(factionID)
-        local communities = PNC and PNC.Communities or nil
+        local communities = PH and PH.Communities or nil
         if not communities or type(communities.GetForFaction) ~= "function" then
             return nil, "settlement_identity_unavailable"
         end
@@ -218,10 +218,10 @@ function Module.Attach(Settlement, I)
         if not yields or totalYield <= 0 then return false, "empty_scavenge_yield" end
 
         local communityID = text(payload.communityID or payload.homeCommunityID)
-        if not communityID and payload.groupId and PNC and PNC.AbstractGroups
-            and type(PNC.AbstractGroups.Get) == "function"
+        if not communityID and payload.groupId and PH and PH.AbstractGroups
+            and type(PH.AbstractGroups.Get) == "function"
         then
-            local group = PNC.AbstractGroups.Get(payload.groupId)
+            local group = PH.AbstractGroups.Get(payload.groupId)
             if type(group) == "table" then
                 communityID = text(group.homeCommunityId or group.homeCommunityID)
                 if not communityID and group.factionId then
@@ -254,7 +254,7 @@ function Module.Attach(Settlement, I)
     Settlement.OnScavengeCompleted = onScavengeCompleted
 
     function Settlement.RegisterScavengeListener()
-        local store = PNC and PNC.HoomansWorldView or nil
+        local store = PH and PH.HoomansWorldView or nil
         if not store or type(store.RegisterListener) ~= "function" then
             return false, "hoomans_world_view_unavailable"
         end
@@ -269,7 +269,7 @@ function Module.Attach(Settlement, I)
         if community.playerOwned == true or community.ownerType == "player" then
             return true
         end
-        local factions = PNC and PNC.Factions or nil
+        local factions = PH and PH.Factions or nil
         if factions and community.factionID then
             local faction = type(factions.Get) == "function"
                 and factions.Get(community.factionID) or nil

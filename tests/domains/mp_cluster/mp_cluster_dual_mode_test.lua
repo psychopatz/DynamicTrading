@@ -1,4 +1,4 @@
--- Multi-peer MP Cluster integration suite verifying DT_STANDALONE_MP (PNC == nil)
+-- Multi-peer MP Cluster integration suite verifying DT_STANDALONE_MP (PH == nil)
 -- and DT_EXPANDED_MP dual-mode isolation, transport routing, and client isolation.
 local T = require("tools.test_kernel.lua.kernel").forMod("DTCommon")
 local MPCluster = require("tools.test_kernel.lua.mp_cluster")
@@ -39,8 +39,8 @@ T.suite("mp_cluster.mp_cluster_dual_mode", function()
             loadCoreAndDT(c2, "client")
 
             if profileName == "DT_STANDALONE_MP" then
-                T.equal(cluster.server:exec(function() return PNC end), nil, "DT_STANDALONE_MP server has PNC == nil")
-                T.equal(c1:exec(function() return PNC end), nil, "DT_STANDALONE_MP client has PNC == nil")
+                T.equal(cluster.server:exec(function() return PH end), nil, "DT_STANDALONE_MP server has PH == nil")
+                T.equal(c1:exec(function() return PH end), nil, "DT_STANDALONE_MP client has PH == nil")
             end
 
             -- DTCommon_Client requests missing trader snapshot -> DTCommon_Server responds ONLY to requesting client
@@ -101,7 +101,7 @@ T.suite("mp_cluster.mp_cluster_dual_mode", function()
         T.truthy(BootMatrix.VerifyServerClientIsolation({
             profile = "DT_STANDALONE_MP",
             modName = "DTCommon",
-            forbidPNC = true,
+            forbidPH = true,
             preludeModules = {
                 "PsychopatzCore/00_PsychopatzCore_Init",
                 "PsychopatzCore/Runtime/PC_RuntimeRole",
@@ -137,7 +137,7 @@ T.suite("mp_cluster.mp_cluster_dual_mode", function()
         end)
         T.equal(#reloaded, 1)
         T.equal(cluster.server:exec(function() return ModData.get("DT_SaveCheck").epoch end), 4)
-        T.equal(reloaded[1]:exec(function() return PNC end), nil)
+        T.equal(reloaded[1]:exec(function() return PH end), nil)
         cluster:teardown()
     end)
 

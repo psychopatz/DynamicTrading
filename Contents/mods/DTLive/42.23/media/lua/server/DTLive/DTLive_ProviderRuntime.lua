@@ -36,7 +36,7 @@ local function trader(traderID)
 end
 
 local function adapter()
-    return PNC and PNC.Persistence and PNC.Persistence.CoreProvider or nil
+    return PH and PH.Persistence and PH.Persistence.CoreProvider or nil
 end
 
 local function coreContext()
@@ -44,22 +44,22 @@ local function coreContext()
 end
 
 local function ensureHoomansRecord(actor, physicalProvider, position)
-    if not PNC or not PNC.Registry or not PNC.Registry.Get
-        or not PNC.Registry.AddRecord
+    if not PH or not PH.Registry or not PH.Registry.Get
+        or not PH.Registry.AddRecord
     then
         return nil, false, "hoomans_registry_unavailable"
     end
 
-    local existing = PNC.Registry.Get(actor.actorId)
+    local existing = PH.Registry.Get(actor.actorId)
     if existing then return existing, false end
-    if not PNC.Types or type(PNC.Types.NewRecord) ~= "function"
+    if not PH.Types or type(PH.Types.NewRecord) ~= "function"
         or type(physicalProvider.BuildRecord) ~= "function"
     then
         return nil, false, "hoomans_record_factory_unavailable"
     end
 
     local identity = actor.identity or {}
-    local base = PNC.Types.NewRecord({
+    local base = PH.Types.NewRecord({
         id = actor.actorId,
         displayName = identity.displayName or tostring(actor.actorId),
         identitySeed = identity.identitySeed,
@@ -84,22 +84,22 @@ local function ensureHoomansRecord(actor, physicalProvider, position)
     record.runtime.dtProviderProjection = true
     record.persist = true
 
-    if PNC.Registry.AddRecord(record) ~= true then
+    if PH.Registry.AddRecord(record) ~= true then
         return nil, false, "hoomans_record_register_failed"
     end
     return record, true
 end
 
 local function releaseProviderProjection(actorID)
-    if not PNC or not PNC.Registry or not PNC.Registry.Get then return false end
-    local record = PNC.Registry.Get(actorID)
+    if not PH or not PH.Registry or not PH.Registry.Get then return false end
+    local record = PH.Registry.Get(actorID)
     if not record or not record.runtime
         or record.runtime.dtProviderProjection ~= true
     then
         return false
     end
-    if PNC.Registry.RemoveRecord then
-        PNC.Registry.RemoveRecord(actorID)
+    if PH.Registry.RemoveRecord then
+        PH.Registry.RemoveRecord(actorID)
         return true
     end
     return false
@@ -385,18 +385,18 @@ function Runtime.DematerializeTrader(traderID, options)
     end
 
     local now = tonumber(options.now) or worldAge()
-    if PNC and PNC.Registry and type(PNC.Registry.Get) == "function"
-        and PNC.Persistence and PNC.Persistence.CoreSocial
-        and type(PNC.Persistence.CoreSocial.SyncToCore) == "function"
+    if PH and PH.Registry and type(PH.Registry.Get) == "function"
+        and PH.Persistence and PH.Persistence.CoreSocial
+        and type(PH.Persistence.CoreSocial.SyncToCore) == "function"
     then
-        local hoomansRecord = PNC.Registry.Get(actorID)
+        local hoomansRecord = PH.Registry.Get(actorID)
         if hoomansRecord and type(hoomansRecord.social) == "table" then
-            PNC.Persistence.CoreSocial.SyncToCore(hoomansRecord, PsychopatzCore)
+            PH.Persistence.CoreSocial.SyncToCore(hoomansRecord, PsychopatzCore)
             current = reg:Get(actorID) or current
         end
     end
-    local liveBody = PNC and PNC.Registry and PNC.Registry.GetLiveZombie
-        and PNC.Registry.GetLiveZombie(actorID) or nil
+    local liveBody = PH and PH.Registry and PH.Registry.GetLiveZombie
+        and PH.Registry.GetLiveZombie(actorID) or nil
     local capturedPosition = bodyPosition(
         liveBody, actors().World.ProjectPosition(current.world, now))
 
@@ -475,12 +475,12 @@ function Runtime.RecoverMissingBody(traderID, options)
         return nil, "actor_not_materialized"
     end
 
-    local liveBody = PNC and PNC.Registry and PNC.Registry.GetLiveZombie
-        and PNC.Registry.GetLiveZombie(actorID) or nil
+    local liveBody = PH and PH.Registry and PH.Registry.GetLiveZombie
+        and PH.Registry.GetLiveZombie(actorID) or nil
     if liveBody then return current, "body_present" end
 
-    local hoomansRecord = PNC and PNC.Registry and PNC.Registry.Get
-        and PNC.Registry.Get(actorID) or nil
+    local hoomansRecord = PH and PH.Registry and PH.Registry.Get
+        and PH.Registry.Get(actorID) or nil
     if not hoomansRecord or not hoomansRecord.runtime
         or hoomansRecord.runtime.dtProviderProjection ~= true
     then
@@ -566,9 +566,9 @@ function Runtime.GetPosition(traderID, now)
 
     local lease = actor.providerLease or {}
     if lease.provider == "DTLive" and lease.state == "materialized"
-        and PNC and PNC.Registry and PNC.Registry.GetLiveZombie
+        and PH and PH.Registry and PH.Registry.GetLiveZombie
     then
-        local body = PNC.Registry.GetLiveZombie(actorID)
+        local body = PH.Registry.GetLiveZombie(actorID)
         if body then return bodyPosition(body) end
     end
     local okSW, swMove = pcall(require, "DTCommon/DTCommon_SurvivorWorldGroupMovement")

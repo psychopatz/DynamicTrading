@@ -1,4 +1,4 @@
--- @allow-fault-injection: headless MarketSense, transport, storage, RadioEphemeralSignals, and PNC body adapters for root-category StockQA and Trader Advertising end-to-end tests
+-- @allow-fault-injection: headless MarketSense, transport, storage, RadioEphemeralSignals, and PH body adapters for root-category StockQA and Trader Advertising end-to-end tests
 local T = require("tools.test_kernel.lua.kernel").forMod("DTCommon")
 
 T.suite("conversation_radio_ui.trader_root_categories_and_advertising", function()
@@ -259,7 +259,7 @@ T.suite("conversation_radio_ui.trader_root_categories_and_advertising", function
         local savedGW = DTCommon.MarketSenseGateway
         local savedStorage = DTCommon.Storage
         local savedMarket = DTCommon.SettlementMarket
-        local savedPNC = _G.PNC
+        local savedPH = _G.PH
         local savedTransport = PsychopatzCore and PsychopatzCore.Transport or nil
         local savedOpen = DTCommon.TraderConversation and DTCommon.TraderConversation.Open or nil
 
@@ -384,11 +384,11 @@ T.suite("conversation_radio_ui.trader_root_categories_and_advertising", function
             end
             T.truthy(hasAskPrice and hasHoldChip, "ad callback surfaces price + hold quick replies")
 
-            -- DT_STANDALONE graceful degradation for proximity barks (PNC == nil)
-            _G.PNC = nil
+            -- DT_STANDALONE graceful degradation for proximity barks (PH == nil)
+            _G.PH = nil
             local okStand, standReason = Advertiser.TryProximityBark("tr_ad_1", rec1, 20, { force = true })
             T.equal(okStand, false, "TryProximityBark gracefully no-ops in DT_STANDALONE")
-            T.equal(standReason, "standalone_no_body", "returns standalone_no_body when PNC == nil")
+            T.equal(standReason, "standalone_no_body", "returns standalone_no_body when PH == nil")
 
             -- DT_EXPANDED proximity bark: sends TraderAdvertBark over PC_Transport and delivers liveBody:Say
             local saidLines = {}
@@ -399,7 +399,7 @@ T.suite("conversation_radio_ui.trader_root_categories_and_advertising", function
                 isDead = function() return false end,
                 Say = function(_, text) saidLines[#saidLines + 1] = text end,
             }
-            _G.PNC = {
+            _G.PH = {
                 Registry = { GetLiveZombie = function(id) return id == "npc_ad_1" and fakeBody or nil end },
                 ClientPresenceSync = { ResolveBodyForNPC = function(id) return id == "npc_ad_1" and fakeBody or nil end },
             }
@@ -438,7 +438,7 @@ T.suite("conversation_radio_ui.trader_root_categories_and_advertising", function
         DTCommon.MarketSenseGateway = savedGW
         DTCommon.Storage = savedStorage
         DTCommon.SettlementMarket = savedMarket
-        _G.PNC = savedPNC
+        _G.PH = savedPH
         if PsychopatzCore then PsychopatzCore.Transport = savedTransport end
         if DTCommon.TraderConversation then DTCommon.TraderConversation.Open = savedOpen end
         if not okRun then error(errRun) end

@@ -46,7 +46,7 @@
 
 ## T4 — Connect the existing Hoomans trade window
 
-- Modify `PNC_InventoryTransferEndpoint/_Trade.lua`, `InventoryWindow/_Trade.lua`, and trade row builders *minimally* to consume server quote/eligibility instead of guessing player prices from merchant stock.
+- Modify `PH_InventoryTransferEndpoint/_Trade.lua`, `InventoryWindow/_Trade.lua`, and trade row builders *minimally* to consume server quote/eligibility instead of guessing player prices from merchant stock.
 - Preserve current dark two-sided window and existing action controls: Reset, Accept, Cancel, plus/minus, availability, unit price and net total.
 - Fix grouping/draft keys/IDs, distinct unit versus stack totals, price-unavailable display, zero-disabled rows, in-flight pending state, result/request correlation and refresh after item replication.
 - Do not change normal NPC inventory, gifts, storage, drag/drop or local-draft modes. No new parallel trade UI; keep existing fallback only if verified necessary.

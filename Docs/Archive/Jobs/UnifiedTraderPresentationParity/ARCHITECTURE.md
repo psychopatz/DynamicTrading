@@ -86,7 +86,7 @@ ProjectHoomans remains reference evidence and a consumer.
 
 Generic actor/faction primitives found there move to Core only if truly provider-neutral.
 
-PNC-specific social, combat, companion, animation and Hoomans gameplay remain in ProjectHoomans.
+PH-specific social, combat, companion, animation and Hoomans gameplay remain in ProjectHoomans.
 
 ## Shared trader presentation model
 
@@ -140,7 +140,7 @@ DTAbstract_WorldMap may retain non-actor discovery overlays such as settlements/
 
 Core SurvivorWorld owns canonical faction identity.
 
-If a generic faction presentation spec is missing, add one to Core rather than importing PNC into DTAbstract.
+If a generic faction presentation spec is missing, add one to Core rather than importing PH into DTAbstract.
 
 Generic spec may include:
 - factionID;

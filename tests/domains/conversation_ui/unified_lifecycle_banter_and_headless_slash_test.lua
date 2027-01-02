@@ -1,5 +1,5 @@
 -- Phase 4B regression suite for DynamicTrading:
---   1. DT_STANDALONE (PNC == nil) caravan_banter story provider + TL parity
+--   1. DT_STANDALONE (PH == nil) caravan_banter story provider + TL parity
 --   2. MP-safe 0-packet DTCommon_TraderConvoSquad_Lifecycle hydration
 --   3. Synchronous DTLive headless "/" opener seam (strictly zero SquadStage)
 -- @allow-fault-injection: isolated DTCommon client cache stub for 0-packet MP hydration test
@@ -7,7 +7,7 @@ local T = require("tools.test_kernel.lua.kernel").forMod("DynamicTrading")
 
 T.suite("conversation_ui.unified_lifecycle_banter_and_headless_slash", function()
     T.test("dt_standalone_caravan_banter_stories_and_provider_registration", function()
-        PNC = nil -- enforce strict DT_STANDALONE isolation
+        PH = nil -- enforce strict DT_STANDALONE isolation
         T.addPackagePaths({
             { "PsychopatzCore", "common" },
             { "PsychopatzCore", "shared" },
@@ -37,7 +37,7 @@ T.suite("conversation_ui.unified_lifecycle_banter_and_headless_slash", function(
     end)
 
     T.test("mp_safe_zero_packet_squad_hydration_and_trail_ration_fallback", function()
-        PNC = nil
+        PH = nil
         T.addPackagePaths({
             { "PsychopatzCore", "common" },
             { "PsychopatzCore", "shared" },

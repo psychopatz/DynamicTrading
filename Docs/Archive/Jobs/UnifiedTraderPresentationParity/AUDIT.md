@@ -54,7 +54,7 @@ DTCommon_CoreTraderConversation.lua currently creates a small hardcoded graph: t
 
 ProjectHoomans has richer conversation/semantic lifecycle and presentation.
 
-Because DTAbstract cannot depend on ProjectHoomans, the fix is not to import PNC. Audit what trader-relevant semantic/conversation authority is already in Core/DTCommon, then move only remaining provider-neutral trader interaction pieces to shared authority.
+Because DTAbstract cannot depend on ProjectHoomans, the fix is not to import PH. Audit what trader-relevant semantic/conversation authority is already in Core/DTCommon, then move only remaining provider-neutral trader interaction pieces to shared authority.
 
 Both providers must use one DTCommon trader conversation contract.
 
@@ -74,7 +74,7 @@ This belongs in Core as a generic actor notification primitive.
 
 ## Explicit non-goals
 
-- no DTAbstract dependency on ProjectHoomans or PNC;
+- no DTAbstract dependency on ProjectHoomans or PH;
 - no simultaneous DTAbstract + DTLive;
 - no second actor registry;
 - no second actor-dot system;

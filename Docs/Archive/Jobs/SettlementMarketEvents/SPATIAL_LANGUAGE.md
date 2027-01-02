@@ -205,7 +205,7 @@ For a community destination:
 ```text
 destinationCommunityID
     ↓
-PNC.Communities.Get(...)
+PH.Communities.Get(...)
     ↓
 community.name
 community.home / community.site.home

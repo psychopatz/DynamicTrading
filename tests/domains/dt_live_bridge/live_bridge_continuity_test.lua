@@ -137,7 +137,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
         T.equal(Bridge.LastResult.reason, "radio_talk_unavailable",
             "bridge retained server denial reason")
 
-        T.equal(PNC, nil,
+        T.equal(PH, nil,
             "DTAbstract Core bridge must not require ProjectHoomans globals")
     end)
 
@@ -186,8 +186,8 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
             }
         end
 
-        -- Phase 1: Core + DTCommon + DTAbstract WITHOUT ProjectHoomans (PNC = nil)
-        PNC = nil
+        -- Phase 1: Core + DTCommon + DTAbstract WITHOUT ProjectHoomans (PH = nil)
+        PH = nil
 
         local CoreActors = require "PsychopatzCore/Actors/PC_Actors"
         local Social = CoreActors.Social
@@ -520,11 +520,11 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
         T.equal(postPurgeReason, "unchanged", "post-purge retired record never flips to core_actor_missing")
 
         -- Phase 2: Combined DTLive + ProjectHoomans continuity, SettlementTrader BindActor, and physical death
-        local SHARED = T.path("ProjectHoomans", "shared", "PNC/Core/")
-        PNC = {}
-        T.load(SHARED .. "Base/PNC_Core.lua")
+        local SHARED = T.path("ProjectHoomans", "shared", "PH/Core/")
+        PH = {}
+        T.load(SHARED .. "Base/PH_Core.lua")
         local physicalRecords = {}
-        PNC.Types = {
+        PH.Types = {
             NewRecord = function(spec)
                 return {
                     id = spec.id,
@@ -539,7 +539,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
                 }
             end,
         }
-        PNC.Registry = {
+        PH.Registry = {
             Data = physicalRecords,
             DeathMarkers = {},
             Get = function(id) return physicalRecords[tostring(id)] end,
@@ -559,7 +559,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
                 return out
             end,
         }
-        PNC.Persistence = {
+        PH.Persistence = {
             CoreProvider = {
                 BuildRecord = function(_, _, base) return base end,
                 Release = function(actor, _, opts)
@@ -577,7 +577,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
                 end,
             },
         }
-        T.load(SHARED .. "Persistence/PNC_Persistence_CoreLifecycle.lua")
+        T.load(SHARED .. "Persistence/PH_Persistence_CoreLifecycle.lua")
 
         local settleActor = assert(registry:Create({
             actorId = "actor:hoom:settle_trader",
@@ -595,7 +595,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
         }))
 
         -- Test DTLive_SettlementTrader BindActor fix on an existing record missing ca.actorID
-        PNC.Factions = {
+        PH.Factions = {
             Get = function(id)
                 if id == "faction:settle_1" then
                     return { id = id, status = "active" }
@@ -631,7 +631,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
 
         -- Materialize -> dematerialize continuity keeps single canonical Core actor LIVE
         T.load("DTLive", "server", "DTLive/DTLive_ProviderRuntime.lua")
-        local matRec = PNC.Types.NewRecord({
+        local matRec = PH.Types.NewRecord({
             id = settleActor.actorId,
             displayName = "Settlement Shopkeep",
             x = 1200,
@@ -639,18 +639,18 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
             z = 0,
         })
         matRec.runtime.dtProviderProjection = true
-        PNC.Registry.AddRecord(matRec)
-        T.truthy(PNC.Registry.Get(settleActor.actorId), "physical body materialized")
-        T.truthy(PNC.Registry.Get(settleActor.actorId).runtime.dtProviderProjection, "projection marked")
+        PH.Registry.AddRecord(matRec)
+        T.truthy(PH.Registry.Get(settleActor.actorId), "physical body materialized")
+        T.truthy(PH.Registry.Get(settleActor.actorId).runtime.dtProviderProjection, "projection marked")
         -- Dematerialize: remove transient body record without retiring canonical Core actor
-        PNC.Registry.RemoveRecord(settleActor.actorId)
+        PH.Registry.RemoveRecord(settleActor.actorId)
         T.equal(registry:GetLifecycleState(settleActor.actorId), "LIVE",
             "dematerialize leaves canonical Core actor LIVE")
         T.truthy(Social.Get(registry:Get(settleActor.actorId).social, "player:user:carol"),
             "dematerialize preserves Core social state")
 
         -- Physical death via Project Hoomans retires canonical Core actor cleanly
-        local deadOK, deadReason = PNC.Persistence.CoreLifecycle.RetireActor({
+        local deadOK, deadReason = PH.Persistence.CoreLifecycle.RetireActor({
             id = settleActor.actorId,
             coreActorID = settleActor.actorId,
             displayName = "Settlement Shopkeep",
@@ -658,7 +658,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
         }, "death", { retiredAt = worldHours, graceHours = 12 })
         T.truthy(deadOK, deadReason)
         T.equal(registry:GetLifecycleState(settleActor.actorId), "RETIRED",
-            "PNC death retires single canonical trader actor into Core tombstone")
+            "PH death retires single canonical trader actor into Core tombstone")
         local physAvailOK, physAvailErr = Policy.IsAvailable(Service.GetRecord("dt_faction:settle_1"))
         T.falsy(physAvailOK, "Policy.IsAvailable rejects physically retired trader immediately")
         T.equal(physAvailErr, "actor_retired", "physical death returns actor_retired")
@@ -782,8 +782,8 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
         end
         triggerEvent = function() end
 
-        -- Phase 1: PNC-disabled (Core + DTCommon + DTAbstract) scale soak across 200 actors
-        PNC = nil
+        -- Phase 1: PH-disabled (Core + DTCommon + DTAbstract) scale soak across 200 actors
+        PH = nil
         local CoreActors = require "PsychopatzCore/Actors/PC_Actors"
         local Social = CoreActors.Social
         local GC = CoreActors.GC
@@ -970,12 +970,12 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
         T.equal(#reloaded:ListTombstones(), 30, "reloaded DT soak tombstones preserved")
 
         -- Phase 2: Combined DTLive continuity + physical death check
-        PNC = {
+        PH = {
             Core = { IsAuthority = function() return true end },
             Registry = { Data = {}, DeathMarkers = {}, Get = function() return nil end },
             Persistence = {},
         }
-        T.load(T.path("ProjectHoomans", "shared", "PNC/Core/") .. "Persistence/PNC_Persistence_CoreLifecycle.lua")
+        T.load(T.path("ProjectHoomans", "shared", "PH/Core/") .. "Persistence/PH_Persistence_CoreLifecycle.lua")
         local physActor = assert(registry:Create({
             actorId = "actor:dt_soak:dtlive_1",
             identitySeed = "dthoom-soak-1",
@@ -987,7 +987,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
             providerState = "materialized",
             abstractAccessEnabled = false,
         })
-        assert(PNC.Persistence.CoreLifecycle.RetireActor({
+        assert(PH.Persistence.CoreLifecycle.RetireActor({
             id = physActor.actorId,
             coreActorID = physActor.actorId,
         }, "death", { retiredAt = worldHours }))
@@ -1002,7 +1002,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
 
         local registered
         local requested
-        PNC = {
+        PH = {
             Conversation = {
                 Openers = {
                     Register = function(spec)
@@ -1062,15 +1062,15 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
             )
         T.truthy(transportOK, transportReason)
         local registeredOK, registeredReason =
-            Conversation.RegisterExternalOpener(PNC.Conversation.Openers)
+            Conversation.RegisterExternalOpener(PH.Conversation.Openers)
         T.truthy(registeredOK, registeredReason)
         T.truthy(registered, "shared trader opener was not registered")
         T.falsy(string.find(
             T.read("DTCommon", "client", "DTCommon/DTCommon_TraderConversation.lua"),
-            "PNC",
+            "PH",
             1,
             true
-        ), "DTCommon trader conversation must not depend on PNC")
+        ), "DTCommon trader conversation must not depend on PH")
         T.falsy(string.find(
             T.read("DTCommon", "client", "DTCommon/DTCommon_TraderConversation.lua"),
             "DTLive",
@@ -1146,7 +1146,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
             npc_colonist_3 = { id = "npc_colonist_3", recruited = true, colonyOwned = true },
         }
 
-        PNC = {
+        PH = {
             Core = { IsAuthority = function() return true end },
             Registry = {
                 Get = function(id) return npcRecords[id] end,
@@ -1191,7 +1191,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
         T.load(DTLIVE_ROOT .. "shared/DTLive/DTLive_Conversation.lua")
 
         -- 1. SettlementTraderStaffing must skip player-owned settler factions.
-        local staffOk, staffReason = PNC.SettlementTraderStaffing.EnsureTrader("faction_player_1", 10)
+        local staffOk, staffReason = PH.SettlementTraderStaffing.EnsureTrader("faction_player_1", 10)
         T.falsy(staffOk, "player faction must not be staffed with a DT trader")
         T.equal(staffReason, "player_faction", "explicit player_faction skip reason")
 
@@ -1319,8 +1319,8 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
             "physical Talk lost provider context")
         T.equal(opened.context.actorID, projection.actorID,
             "physical Talk lost canonical actor identity")
-        T.equal(PNC, nil,
-            "shared physical trader conversation must not require PNC content")
+        T.equal(PH, nil,
+            "shared physical trader conversation must not require PH content")
 
         print("dt_live_shared_conversation_bridge_smoke: PASS")
     end)
@@ -1437,7 +1437,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
         isClient = function() return false end
 
         -- Explicitly keep Project Hoomans absent (Core + DTCommon + DTAbstract only)
-        PNC = nil
+        PH = nil
 
         local CoreActors = require "PsychopatzCore/Actors/PC_Actors"
         local Social = CoreActors.Social

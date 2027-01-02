@@ -54,7 +54,7 @@ local function roleFromService(npcID)
 end
 
 local function roleFromAffiliation(npcID)
-    local factions = PNC and PNC.Factions or nil
+    local factions = PH and PH.Factions or nil
     if not factions
         or type(factions.GetNPCAffiliation) ~= "function"
     then
@@ -72,12 +72,12 @@ end
 local function isColonistNPC(npcID)
     npcID = tostring(npcID or "")
     if npcID == "" then return false end
-    local registry = PNC and PNC.Registry or nil
+    local registry = PH and PH.Registry or nil
     local rec = registry and type(registry.Get) == "function"
         and registry.Get(npcID) or nil
     if type(rec) == "table" then
         if rec.recruited == true or rec.colonyOwned == true then return true end
-        local verifier = PNC and PNC.Identity and PNC.Identity.Verifier or nil
+        local verifier = PH and PH.Identity and PH.Identity.Verifier or nil
         if verifier and type(verifier.IsColonyOwnedNPC) == "function"
             and verifier.IsColonyOwnedNPC(rec) == true
         then

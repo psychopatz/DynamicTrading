@@ -53,7 +53,7 @@ Deleted obsolete production ownership:
 
 - no direct DTAbstract to DTLive production references;
 - no direct DTLive to DTAbstract production references;
-- no PNC, DTLive, or DTAbstract implementation references under DTCommon production Lua;
+- no PH, DTLive, or DTAbstract implementation references under DTCommon production Lua;
 - one commercial lifecycle tick: DTCommon_TraderWorldRuntime;
 - representation maintenance is a separate bounded DTCommon tick;
 - native physical caravans are not auto-dematerialized;
@@ -89,11 +89,11 @@ ProjectHoomans:
 
 The five remaining ProjectHoomans failures are unrelated semantic or harness expectation mismatches:
 
-1. pnc_companion_commands_smoke.lua
-2. pnc_semantic_harness_worker_modules_smoke.lua
-3. pnc_semantic_horde_command_ack_smoke.lua
-4. pnc_semantic_horde_tactical_prompt_smoke.lua
-5. pnc_semantic_local_route_smoke.lua
+1. ph_companion_commands_smoke.lua
+2. ph_semantic_harness_worker_modules_smoke.lua
+3. ph_semantic_horde_command_ack_smoke.lua
+4. ph_semantic_horde_tactical_prompt_smoke.lua
+5. ph_semantic_local_route_smoke.lua
 
 The trader-world-specific cross-adopter failure found during implementation was fixed and no longer appears.
 

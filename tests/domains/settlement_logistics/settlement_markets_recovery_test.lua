@@ -253,7 +253,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             id = "faction:test",
             status = "active",
         }
-        PNC = {
+        PH = {
             Factions = {
                 Get = function(id)
                     return id == faction.id and faction or nil
@@ -530,7 +530,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             },
         }
 
-        PNC = {
+        PH = {
             Core = { DeepCopy = copy, IsAuthority = function() return authority end },
             FactionConstants = {
                 MOBILE_TRAVEL_SETTLEMENT = "settlement",
@@ -721,7 +721,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             .. ";" .. package.path
         local MobileSettlement = loadSource(
             "ProjectHoomans", "server",
-            "PNC/Director/PNC_MobileSettlementVisitService.lua")
+            "PH/Director/PH_MobileSettlementVisitService.lua")
         T.truthy(type(MobileSettlement.RegisterArrivalListener) == "function",
             "real Hoomans service exposes the arrival observer")
 
@@ -831,7 +831,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             end,
             transmit = function() return true end,
         }
-        PNC = {
+        PH = {
             Communities = {
                 Get = function(id)
                     if tostring(id) == "community_m9b" then
@@ -990,7 +990,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             end,
             transmit = function() return true end,
         }
-        PNC = {
+        PH = {
             Communities = {
                 Get = function(id)
                     if tostring(id) == "community_m9c" then
@@ -1427,7 +1427,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             },
         }
 
-        PNC = {
+        PH = {
             Core = { DeepCopy = copy, IsAuthority = function() return authority end },
             FactionConstants = {
                 MOBILE_TRAVEL_SETTLEMENT = "settlement",
@@ -1645,7 +1645,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             .. ";" .. package.path
         local MobileSettlement = loadSource(
             "ProjectHoomans", "server",
-            "PNC/Director/PNC_MobileSettlementVisitService.lua")
+            "PH/Director/PH_MobileSettlementVisitService.lua")
         T.truthy(type(MobileSettlement.RegisterArrivalListener) == "function",
             "real Hoomans service exposes the arrival observer")
 
@@ -2056,7 +2056,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         })
 
 
-        PNC = {
+        PH = {
             Core = { DeepCopy = copy, IsAuthority = function() return authority end },
             FactionConstants = {
                 MOBILE_TRAVEL_SETTLEMENT = "settlement",
@@ -2872,7 +2872,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             transmit = function(key) transmissions[#transmissions + 1] = key end,
         }
 
-        PNC = {
+        PH = {
             Communities = {
                 Get = function(id)
                     if id == "settlement_a" then
@@ -3070,7 +3070,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             "DTLive", "server", "DTLive/DTLive_SettlementVisit.lua")
         local handler = registered[Settlement.ARRIVAL_ACTION]
         T.truthy(handler, "Hoomans registers the settlement arrival action")
-        T.truthy(PNC.Travel.Arrivals.StrictActionTypes[Settlement.ARRIVAL_ACTION],
+        T.truthy(PH.Travel.Arrivals.StrictActionTypes[Settlement.ARRIVAL_ACTION],
             "settlement arrival remains strict")
 
         local startedA, startedAReason = Settlement.StartTraderTravel(
@@ -3257,7 +3257,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             end,
             transmit = function() return true end,
         }
-        PNC = {
+        PH = {
             Communities = {
                 Get = function(id)
                     if id and id ~= "" then return { id = id, status = "active" } end
@@ -3467,7 +3467,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             end,
             transmit = function(key) transmissions[#transmissions + 1] = key end,
         }
-        PNC = {
+        PH = {
             Communities = {
                 Get = function(id)
                     if id == "community_alpha" or id == "community_beta"
@@ -3631,7 +3631,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             },
         }
 
-        PNC = {
+        PH = {
             Communities = {
                 Get = function(id)
                     if id == "community_target" then
@@ -3671,7 +3671,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             "DTLive", "server", "DTLive/DTLive_SettlementVisit.lua")
         T.truthy(registered[Settlement.ARRIVAL_ACTION],
             "Hoomans arrival handler is registered")
-        T.truthy(PNC.Travel.Arrivals.StrictActionTypes[Settlement.ARRIVAL_ACTION],
+        T.truthy(PH.Travel.Arrivals.StrictActionTypes[Settlement.ARRIVAL_ACTION],
             "settlement arrival action is strict")
         T.equal(Settlement.SettlementIDForFaction("faction_target"),
             "community_target", "active Hoomans community is canonical settlement ID")
@@ -3894,7 +3894,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             end,
             transmit = function(key) transmissions[#transmissions + 1] = key end,
         }
-        PNC = {
+        PH = {
             Communities = {
                 Get = function(id)
                     if id == "settlement_a" or id == "settlement_b" then
@@ -4065,7 +4065,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             "market persistence scheduled coalesced sync")
     end)
 
-    T.test("pnc_settlement_trader_staffing", function()
+    T.test("ph_settlement_trader_staffing", function()
         -- uses shared kernel T
         T.addPackagePaths()
         T.addPackagePaths({
@@ -4074,9 +4074,9 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         })
 
         local SHARED =
-            T.path("ProjectHoomans", "shared", "PNC/Core/")
+            T.path("ProjectHoomans", "shared", "PH/Core/")
         local SERVER =
-            T.path("ProjectHoomans", "server", "PNC/")
+            T.path("ProjectHoomans", "server", "PH/")
         local DTLIVE =
             T.path("DTLive", "server", "DTLive/")
 
@@ -4106,32 +4106,32 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             end,
         }
 
-        PNC = {}
-        T.load(SHARED .. "Base/PNC_Core.lua")
-        T.load(SHARED .. "Relationships/PNC_EntityRef.lua")
-        T.load(SHARED .. "Factions/PNC_FactionConstants.lua")
-        T.load(SHARED .. "Factions/PNC_FactionArchetypes.lua")
+        PH = {}
+        T.load(SHARED .. "Base/PH_Core.lua")
+        T.load(SHARED .. "Relationships/PH_EntityRef.lua")
+        T.load(SHARED .. "Factions/PH_FactionConstants.lua")
+        T.load(SHARED .. "Factions/PH_FactionArchetypes.lua")
         require "PsychopatzCore/Actors/PC_FactionBanners"
-        T.load(SHARED .. "Factions/PNC_FactionDiplomacyMath.lua")
-        T.load(SHARED .. "Factions/PNC_FactionIncidentDefinitions.lua")
-        T.load(SHARED .. "Factions/PNC_FactionTypes.lua")
-        T.load(SHARED .. "Communities/PNC_CommunityConstants.lua")
+        T.load(SHARED .. "Factions/PH_FactionDiplomacyMath.lua")
+        T.load(SHARED .. "Factions/PH_FactionIncidentDefinitions.lua")
+        T.load(SHARED .. "Factions/PH_FactionTypes.lua")
+        T.load(SHARED .. "Communities/PH_CommunityConstants.lua")
 
-        local Types = PNC.FactionTypes
-        local Archetypes = PNC.FactionArchetypes
-        local Constants = PNC.FactionConstants
-        local CommunityConstants = PNC.CommunityConstants
+        local Types = PH.FactionTypes
+        local Archetypes = PH.FactionArchetypes
+        local Constants = PH.FactionConstants
+        local CommunityConstants = PH.CommunityConstants
 
         local dirty = {}
-        PNC.Registry = {
+        PH.Registry = {
             Data = {},
             DirtyByID = dirty,
         }
-        function PNC.Registry.Get(id)
-            return PNC.Registry.Data[tostring(id)]
+        function PH.Registry.Get(id)
+            return PH.Registry.Data[tostring(id)]
         end
-        function PNC.Registry.EnsureLoaded() return true end
-        function PNC.Registry.MarkDirty(record, _domain)
+        function PH.Registry.EnsureLoaded() return true end
+        function PH.Registry.MarkDirty(record, _domain)
             record.recordRevision = (tonumber(record.recordRevision) or 0) + 1
             return true
         end
@@ -4146,27 +4146,27 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
                 recordRevision = 0,
                 presenceRevision = 1,
             }
-            PNC.Registry.Data[id] = record
+            PH.Registry.Data[id] = record
             return record
         end
 
-        T.load(SERVER .. "Factions/PNC_FactionService.lua")
+        T.load(SERVER .. "Factions/PH_FactionService.lua")
 
         local factionIndex = 0
-        PNC.Factions.IDGenerator = function()
+        PH.Factions.IDGenerator = function()
             factionIndex = factionIndex + 1
             return "faction_staffing_" .. tostring(factionIndex)
         end
 
         -- The settlement roster helpers live with the director they belong to.
-        PNC.CommunityDirector = PNC.CommunityDirector or { Internal = {} }
-        PNC.Communities = PNC.Communities or {}
-        T.load(SERVER .. "Communities/CommunityDirector/PNC_CommunityDirector_Core.lua")
+        PH.CommunityDirector = PH.CommunityDirector or { Internal = {} }
+        PH.Communities = PH.Communities or {}
+        T.load(SERVER .. "Communities/CommunityDirector/PH_CommunityDirector_Core.lua")
         T.load(DTLIVE .. "DTLive_SettlementTraderStaffing.lua")
 
-        local H = PNC.CommunityDirector.Internal
-        local Factions = PNC.Factions
-        local Staffing = PNC.SettlementTraderStaffing
+        local H = PH.CommunityDirector.Internal
+        local Factions = PH.Factions
+        local Staffing = PH.SettlementTraderStaffing
 
         -- 1. Role model: a settlement may hold a trader, and a member with no job is a
         --    civilian, while unrelated archetypes keep their own defaults.

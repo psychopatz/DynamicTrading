@@ -153,8 +153,8 @@ end
 function Advertiser.TryProximityBark(traderID, record, nowHours, options)
     options = type(options) == "table" and options or {}
     if not isTraderEligibleForAd(record) then return false, "trader_ineligible" end
-    local pncReg = PNC and PNC.Registry or nil
-    if not pncReg or type(pncReg.GetLiveZombie) ~= "function" then return false, "standalone_no_body" end
+    local phReg = PH and PH.Registry or nil
+    if not phReg or type(phReg.GetLiveZombie) ~= "function" then return false, "standalone_no_body" end
     local now = worldAgeHours(nowHours)
     local lastBark = tonumber(Advertiser._lastBarkAt[traderID]) or -999
     if options.force ~= true and (now - lastBark) < Advertiser.BARK_COOLDOWN_HOURS then
@@ -162,7 +162,7 @@ function Advertiser.TryProximityBark(traderID, record, nowHours, options)
     end
     local npcID = tostring(record.p or record.l or (record.ca and record.ca.actorID) or "")
     if npcID == "" then return false, "no_npc_id" end
-    local okB, body = pcall(pncReg.GetLiveZombie, npcID)
+    local okB, body = pcall(phReg.GetLiveZombie, npcID)
     if not okB or not body then return false, "body_unloaded" end
     if type(body.isDead) == "function" and select(2, pcall(body.isDead, body)) == true then return false, "body_dead" end
     local okX, bx = pcall(body.getX, body)

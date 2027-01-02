@@ -111,7 +111,7 @@ local function existingFaction(registry, factionID)
 end
 
 local function commitGroup(registry, plan, actorRegistry)
-    local adapter = PNC and PNC.CoreSurvivorWorldAdapter or nil
+    local adapter = PH and PH.CoreSurvivorWorldAdapter or nil
     if adapter and type(adapter.CommitGeneratedGroupPlan) == "function"
         and type(adapter.CanCommitGeneratedPlans) == "function"
         and adapter.CanCommitGeneratedPlans()

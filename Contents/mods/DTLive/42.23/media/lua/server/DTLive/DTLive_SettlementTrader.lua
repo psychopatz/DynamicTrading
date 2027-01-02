@@ -8,7 +8,7 @@ local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
 --
 -- Project Hoomans owns settlement staffing: a settler/refugee settlement is
 -- generated with one member holding the `trader` role (see
--- PNC.CommunityDirector, and PNC.SettlementTraderStaffing for pre-existing
+-- PH.CommunityDirector, and PH.SettlementTraderStaffing for pre-existing
 -- worlds). DynamicTrading never creates settlement NPCs and never assigns their
 -- roles; it only binds a trader record to whichever member Project Hoomans made
 -- the trader, so the existing trade UI, conversation gate and stock contract
@@ -58,8 +58,8 @@ end
 -- own query; fall back to reading affiliation roles so the bridge still works
 -- against a world whose staffing service is older or absent.
 local function traderMember(factionID)
-    local staffing = PNC and PNC.SettlementTraderStaffing or nil
-    local factions = PNC and PNC.Factions or nil
+    local staffing = PH and PH.SettlementTraderStaffing or nil
+    local factions = PH and PH.Factions or nil
     local members
     local index
     local affiliation
@@ -95,7 +95,7 @@ local function isPlayerFaction(faction)
             if present == true then return true end
         end
     end
-    local verifier = PNC and PNC.Identity and PNC.Identity.Verifier or nil
+    local verifier = PH and PH.Identity and PH.Identity.Verifier or nil
     if verifier and type(verifier.IsPlayerFaction) == "function" then
         if verifier.IsPlayerFaction(faction) == true then return true end
     end
@@ -103,12 +103,12 @@ local function isPlayerFaction(faction)
 end
 
 local function isColonistNPC(npcID)
-    local registry = PNC and PNC.Registry or nil
+    local registry = PH and PH.Registry or nil
     local rec = registry and type(registry.Get) == "function"
         and registry.Get(npcID) or nil
     if type(rec) ~= "table" then return false end
     if rec.recruited == true or rec.colonyOwned == true then return true end
-    local verifier = PNC and PNC.Identity and PNC.Identity.Verifier or nil
+    local verifier = PH and PH.Identity and PH.Identity.Verifier or nil
     if verifier and type(verifier.IsColonyOwnedNPC) == "function" then
         return verifier.IsColonyOwnedNPC(rec) == true
     end
@@ -124,7 +124,7 @@ local function cleanupPlayerFactionBinding(factionID)
         log("INFO", "settlement_trader_unbound_player_faction faction="
             .. tostring(factionID) .. " trader=" .. tostring(traderID))
     end
-    local factions = PNC and PNC.Factions or nil
+    local factions = PH and PH.Factions or nil
     if factions and type(factions.GetMembers) == "function"
         and type(factions.SetNPCRole) == "function"
     then
@@ -140,7 +140,7 @@ local function cleanupPlayerFactionBinding(factionID)
 end
 
 local function boundMemberIDs(factionID)
-    local factions = PNC and PNC.Factions or nil
+    local factions = PH and PH.Factions or nil
     local members
     local output = {}
     local index
@@ -159,7 +159,7 @@ local function boundMemberIDs(factionID)
 end
 
 local function isMobileGroup(faction)
-    local factions = PNC and PNC.Factions or nil
+    local factions = PH and PH.Factions or nil
     if type(factions) == "table"
         and type(factions.IsMobileGroup) == "function"
     then
@@ -173,7 +173,7 @@ end
 -- through its public faction index rather than inventing a DT settlement key
 -- from the faction id. The query is already bounded and sorted by Hoomans.
 local function activeCommunityForFaction(factionID)
-    local communities = PNC and PNC.Communities or nil
+    local communities = PH and PH.Communities or nil
     local values
     if not communities or type(communities.GetForFaction) ~= "function" then
         return nil, "settlement_identity_unavailable"
@@ -196,7 +196,7 @@ end
 -- runs when Hoomans has staffed a resident trader, so a first quote has a
 -- local market context even if no mobile trader has ever arrived.
 local function ensureResidentMarket(factionID)
-    local communities = PNC and PNC.Communities or nil
+    local communities = PH and PH.Communities or nil
     local provision = Settlement.ProvisionMarket
     local community
     local reason
@@ -269,7 +269,7 @@ Settlement.ActiveCommunityForFaction = activeCommunityForFaction
 --   "faction_not_active", "not_authority", "trader_service_unavailable",
 --   "trader_record_failed", "binding_failed".
 function Settlement.EnsureTraderForFaction(factionID)
-    local factions = PNC and PNC.Factions or nil
+    local factions = PH and PH.Factions or nil
     local faction
     local npcID
     local traderID
@@ -319,8 +319,8 @@ function Settlement.EnsureTraderForFaction(factionID)
         if not adopted then return false, adoptReason end
         return true, "already_bound", existing
     end
-    local npcRec = PNC and PNC.Registry and type(PNC.Registry.Get) == "function"
-        and PNC.Registry.Get(npcID) or nil
+    local npcRec = PH and PH.Registry and type(PH.Registry.Get) == "function"
+        and PH.Registry.Get(npcID) or nil
     local actorArchetype = npcRec and npcRec.archetypeID or nil
     local dtArch = DTCommon and rawget(DTCommon, "TraderArchetypes") or nil
     if actorArchetype and (not dtArch or not dtArch.Get(actorArchetype)) then
@@ -375,7 +375,7 @@ end
 -- Bounded sweep over the persistent faction registry. Skips mobile groups,
 -- inactive factions and settlements Project Hoomans did not staff with a trader.
 function Settlement.EnsureBindings()
-    local factions = PNC and PNC.Factions or nil
+    local factions = PH and PH.Factions or nil
     local summary = {
         scanned = 0,
         bound = 0,

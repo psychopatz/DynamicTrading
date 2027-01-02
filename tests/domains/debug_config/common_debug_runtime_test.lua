@@ -377,7 +377,7 @@ T.suite("debug_config.common_debug_runtime", function()
         }
 
         local hoomansRecords = {}
-        PNC = {
+        PH = {
             Types = {
                 NewRecord = function(def)
                     return {
@@ -410,7 +410,7 @@ T.suite("debug_config.common_debug_runtime", function()
             },
         }
 
-        function PNC.Persistence.CoreProvider.BuildRecord(source, core, base)
+        function PH.Persistence.CoreProvider.BuildRecord(source, core, base)
             base = base or {}
             base.id = source.actorId
             base.identity = source.identity
@@ -421,7 +421,7 @@ T.suite("debug_config.common_debug_runtime", function()
             return base, { actorID = source.actorId }
         end
 
-        function PNC.Persistence.CoreProvider.Materialize(source, core, spec)
+        function PH.Persistence.CoreProvider.Materialize(source, core, spec)
             T.equal(source.providerLease.provider, "DTLive",
                 "runtime did not switch provider before materialization")
             local nextActor, reason = Actors.Provider.Materialize(source, {
@@ -439,7 +439,7 @@ T.suite("debug_config.common_debug_runtime", function()
             }
         end
 
-        function PNC.Persistence.CoreProvider.Dematerialize(source, core, spec)
+        function PH.Persistence.CoreProvider.Dematerialize(source, core, spec)
             local nextActor, reason = Actors.Provider.Dematerialize(source, {
                 provider = "DTLive",
                 owner = "dtlive:runtime",
@@ -460,7 +460,7 @@ T.suite("debug_config.common_debug_runtime", function()
             }
         end
 
-        function PNC.Persistence.CoreProvider.CaptureInventory(source, _record)
+        function PH.Persistence.CoreProvider.CaptureInventory(source, _record)
             return addCoreInventoryItem(
                 source.personalInventory,
                 source.actorId .. ":recovery:water",
@@ -520,8 +520,8 @@ T.suite("debug_config.common_debug_runtime", function()
 
         -- Failed materialization must roll the lease back and clear temporary return
         -- metadata rather than poisoning later representation decisions.
-        local successfulMaterialize = PNC.Persistence.CoreProvider.Materialize
-        PNC.Persistence.CoreProvider.Materialize = function()
+        local successfulMaterialize = PH.Persistence.CoreProvider.Materialize
+        PH.Persistence.CoreProvider.Materialize = function()
             return nil, "fixture_materialize_failed"
         end
         local failedMaterialize, failedReason = Runtime.MaterializeTrader(
@@ -535,7 +535,7 @@ T.suite("debug_config.common_debug_runtime", function()
             "failed materialization did not roll Core lease back")
         T.equal(hoomansRecords[actor.actorId], nil,
             "failed materialization left provider-owned Hoomans record")
-        PNC.Persistence.CoreProvider.Materialize = successfulMaterialize
+        PH.Persistence.CoreProvider.Materialize = successfulMaterialize
 
         -- Simulate a later save/reload recovery edge: Core restored a materialized
         -- DTLive lease, but Hoomans startup has conclusively reconciled the
@@ -643,7 +643,7 @@ T.suite("debug_config.common_debug_runtime", function()
             },
         }
 
-        PNC = nil
+        PH = nil
         DTLive = nil
         ProjectHoomans = nil
         DTCommon = nil
@@ -687,8 +687,8 @@ T.suite("debug_config.common_debug_runtime", function()
             actorRegistry = actorRegistry,
         })
         T.truthy(registry, reason)
-        T.equal(PNC, nil,
-            "standalone DTAbstract unexpectedly required ProjectHoomans PNC")
+        T.equal(PH, nil,
+            "standalone DTAbstract unexpectedly required ProjectHoomans PH")
         T.equal(DTLive, nil,
             "standalone DTAbstract unexpectedly required DTLive")
 
@@ -904,7 +904,7 @@ T.suite("debug_config.common_debug_runtime", function()
         -- The merchant stock is buy-side data only.  A player may still have an
         -- authoritative MarketSense sell quote for a concrete item outside that
         -- stock.
-        PNC = {
+        PH = {
             InventoryTransferEndpoint = {},
             InventoryUIModel = {
                 BuildTradeStockRows = function(items) return items end,
@@ -1005,7 +1005,7 @@ T.suite("debug_config.common_debug_runtime", function()
         local actorB = "npc:dt:caravan-b"
         local actorC = "npc:dt:caravan-c"
         local actorD = "npc:dt:market-event"
-        PNC = {
+        PH = {
             Communities = {
                 Get = function(id)
                     if id == "settlement:food" then

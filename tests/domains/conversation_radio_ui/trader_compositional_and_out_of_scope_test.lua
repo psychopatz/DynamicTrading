@@ -1,4 +1,4 @@
--- DT_STANDALONE (PNC == nil) & DT_EXPANDED tests for non-robotic DTAbstract compositional
+-- DT_STANDALONE (PH == nil) & DT_EXPANDED tests for non-robotic DTAbstract compositional
 -- realization (EpistemicReference + MicroPlanner + SurfaceLexicon + PAD) and pure-data
 -- `social.action.out_of_scope` deflections across radio vs in-person x voiceRegister x feelingFamily.
 local T = require("tools.test_kernel.lua.kernel").forMod("DynamicTrading")
@@ -9,8 +9,8 @@ T.suite("conversation_radio_ui.trader_compositional_and_out_of_scope", function(
             { "PsychopatzCore", "common" }, { "PsychopatzCore", "shared" }, { "PsychopatzCore", "client" },
             { "DTCommon", "common" }, { "DTCommon", "shared" }, { "DTCommon", "client" },
         })
-        local savedPNC = _G.PNC
-        _G.PNC = nil
+        local savedPH = _G.PH
+        _G.PH = nil
 
         require "PsychopatzCore/Definitions/Lexicons/LoadBuiltins"
         require "PsychopatzCore/Definitions/SurfaceLexicons/LoadBuiltins"
@@ -78,7 +78,7 @@ T.suite("conversation_radio_ui.trader_compositional_and_out_of_scope", function(
         T.truthy(rGib.text ~= "Tell me what you need from the road.", "retired robotic flat road fallback")
         T.falsy(string.find(rGib.text, "{", 1, true), "no unexpanded token in compositional fallback: " .. tostring(rGib.text))
 
-        _G.PNC = savedPNC
+        _G.PH = savedPH
     end)
 end)
 

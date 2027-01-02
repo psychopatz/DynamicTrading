@@ -15,9 +15,9 @@ local function canUseDebug()
     if debugSettings and type(debugSettings.CanUse) == "function" then
         return debugSettings.CanUse(player()) == true
     end
-    local pncClient = PNC and PNC.Client
-    return pncClient and type(pncClient.CanUseDebug) == "function"
-        and pncClient.CanUseDebug() == true
+    local phClient = PH and PH.Client
+    return phClient and type(phClient.CanUseDebug) == "function"
+        and phClient.CanUseDebug() == true
 end
 
 local function send(command, args)

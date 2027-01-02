@@ -78,11 +78,11 @@ end
 
 -- Wealth-driven physical guard recruitment for living DTLive caravans.
 -- Uses organic EntityWealth scaling (no artificial 5-body wall); gracefully
--- no-ops when PNC isn't loaded.
+-- no-ops when PH isn't loaded.
 function Caravan.RecruitGuardMember(record, options)
     if type(record) ~= "table" or not record.g then return false, "caravan_faction_missing" end
     options = type(options) == "table" and options or {}
-    local factions = PNC and PNC.Factions or nil
+    local factions = PH and PH.Factions or nil
     if not factions or type(factions.Get) ~= "function" then
         return false, "hoomans_factions_unavailable"
     end
@@ -99,7 +99,7 @@ function Caravan.RecruitGuardMember(record, options)
     end
     local maxLive = math.max(6, math.floor(tonumber(options.maxLiveCrew) or 12))
     if liveCount >= maxLive then return false, "crew_cap_reached" end
-    local spawner = PNC.CommunityDirector and PNC.CommunityDirector.NPCSpawner or nil
+    local spawner = PH.CommunityDirector and PH.CommunityDirector.NPCSpawner or nil
     if not spawner or type(spawner.CreateMember) ~= "function" then
         return false, "npc_spawner_unavailable"
     end
@@ -128,8 +128,8 @@ local UNRESOLVED_NAMES = {
 }
 
 function Caravan.ResolveNPCName(npcID)
-    local registry = PNC and PNC.Registry or nil
-    local identity = PNC and PNC.Identity or nil
+    local registry = PH and PH.Registry or nil
+    local identity = PH and PH.Identity or nil
     if npcID == nil or tostring(npcID) == "" then return nil end
     local record = registry and type(registry.Get) == "function"
         and registry.Get(tostring(npcID)) or nil
@@ -275,8 +275,8 @@ end
 
 function Caravan.BindWorldSeedEvent()
     if Caravan._worldSeedBound then return true end
-    local seedEvt = PNC and PNC.WorldPopulation and PNC.WorldPopulation.Events
-        and PNC.WorldPopulation.Events.WorldSeedCommitted or nil
+    local seedEvt = PH and PH.WorldPopulation and PH.WorldPopulation.Events
+        and PH.WorldPopulation.Events.WorldSeedCommitted or nil
     if seedEvt and type(seedEvt.Subscribe) == "function" then
         Caravan._worldSeedBound = true
         seedEvt.Subscribe("dtlive.caravan_world_seed", Caravan.OnWorldSeedCommitted, 50)

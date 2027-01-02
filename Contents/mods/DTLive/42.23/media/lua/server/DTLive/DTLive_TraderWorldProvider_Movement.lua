@@ -15,7 +15,7 @@ function Module.Attach(Provider, I)
 
     local function targetFor(record, settlementID)
         local faction = factionFor(record)
-        local helper = PNC and PNC.MobileGroupDirectorInternal or nil
+        local helper = PH and PH.MobileGroupDirectorInternal or nil
         if not faction or not helper
             or type(helper.ResolveSettlementDepartureTargets) ~= "function"
         then
@@ -42,7 +42,7 @@ function Module.Attach(Provider, I)
         local target = targetFor(record, settlement.settlementID)
         if not target then return false end
         local faction = factionFor(record)
-        local visits = PNC and PNC.MobileSettlementVisitService or nil
+        local visits = PH and PH.MobileSettlementVisitService or nil
         if visits and type(visits.IsSettlementVisitEligible) == "function" then
             local ok = visits.IsSettlementVisitEligible(faction, target, worldAge(now))
             return ok == true
@@ -66,10 +66,10 @@ function Module.Attach(Provider, I)
         if type(faction) ~= "table" or type(faction.mobile) ~= "table" or type(faction.mobile.visit) ~= "table" then
             return
         end
-        local factions = PNC and PNC.Factions or nil
+        local factions = PH and PH.Factions or nil
         if factions and type(factions.SetMobileGroup) == "function" then
-            local nextMobile = PNC.Core and type(PNC.Core.DeepCopy) == "function"
-                and PNC.Core.DeepCopy(faction.mobile) or faction.mobile
+            local nextMobile = PH.Core and type(PH.Core.DeepCopy) == "function"
+                and PH.Core.DeepCopy(faction.mobile) or faction.mobile
             nextMobile.visit = nil
             pcall(factions.SetMobileGroup, faction.id, nextMobile, "dt_trader_departure_clear_visit")
         else
@@ -97,7 +97,7 @@ function Module.Attach(Provider, I)
                 y = tonumber(request.destinationPosition.y),
                 z = tonumber(request.destinationPosition.z) or 0,
             }
-            local mobility = PNC and PNC.CommercialMobilityService or nil
+            local mobility = PH and PH.CommercialMobilityService or nil
             if mobility and type(mobility.StartPositionTravel) == "function" then
                 local started, startReason = mobility.StartPositionTravel(
                     faction, pos, worldAge(request.now), {
@@ -113,7 +113,7 @@ function Module.Attach(Provider, I)
                     kind = request.destinationKind or "RENDEZVOUS",
                 }
             end
-            local factions = PNC and PNC.Factions or nil
+            local factions = PH and PH.Factions or nil
             if factions and type(factions.UpdateMobileGroup) == "function" then
                 local ok, updated = pcall(factions.UpdateMobileGroup, faction.id, {
                     travelState = "en_route",
@@ -135,7 +135,7 @@ function Module.Attach(Provider, I)
         local target, reason = targetFor(record, request and request.destinationSettlementID)
         if not target then return nil, reason end
 
-        local mobility = PNC and PNC.CommercialMobilityService or nil
+        local mobility = PH and PH.CommercialMobilityService or nil
         if not mobility or type(mobility.StartCommercialTravel) ~= "function" then
             return nil, "commercial_travel_unavailable"
         end
@@ -184,11 +184,11 @@ function Module.Attach(Provider, I)
         if not faction then
             return SWMovement.HaltRendezvous(traderID, record, pos, now)
         end
-        local factions = PNC and PNC.Factions or nil
+        local factions = PH and PH.Factions or nil
         if faction.mobile and factions then
             if type(factions.SetMobileGroup) == "function" then
-                local nextMobile = PNC.Core and type(PNC.Core.DeepCopy) == "function"
-                    and PNC.Core.DeepCopy(faction.mobile) or faction.mobile
+                local nextMobile = PH.Core and type(PH.Core.DeepCopy) == "function"
+                    and PH.Core.DeepCopy(faction.mobile) or faction.mobile
                 nextMobile.travel = nil
                 nextMobile.destination = type(pos) == "table" and pos or nil
                 nextMobile.destinationKind = "RENDEZVOUS"
@@ -200,13 +200,13 @@ function Module.Attach(Provider, I)
                 }, "dt_rendezvous_intercepted")
             end
         end
-        local groups = PNC and PNC.AbstractGroups or nil
+        local groups = PH and PH.AbstractGroups or nil
         local group = groups and type(groups.FindByFactionID) == "function"
             and groups.FindByFactionID(faction.id) or nil
         local at = worldAge(now)
         if group then
             if group.journey then
-                local okBridge, CoreGroupTravel = pcall(require, "PNC/Core/Director/PNC_CoreGroupTraversalBridge")
+                local okBridge, CoreGroupTravel = pcall(require, "PH/Core/Director/PH_CoreGroupTraversalBridge")
                 if okBridge and CoreGroupTravel and type(CoreGroupTravel.Cancel) == "function" then
                     pcall(CoreGroupTravel.Cancel, group, "rendezvous_intercepted")
                 end
@@ -226,7 +226,7 @@ function Module.Attach(Provider, I)
             else
                 group.state = "WAITING"
             end
-            local orders = PNC and PNC.OrderSystem or nil
+            local orders = PH and PH.OrderSystem or nil
             if orders and type(orders.ClearOrder) == "function" and type(group.memberIds) == "table" then
                 for i = 1, #group.memberIds do
                     pcall(orders.ClearOrder, group.memberIds[i], "rendezvous_intercepted")
@@ -241,13 +241,13 @@ function Module.Attach(Provider, I)
         if not faction then
             return SWMovement.ReleaseRendezvous(record, outcomeKind)
         end
-        local constants = PNC and PNC.FactionConstants or nil
-        local factions = PNC and PNC.Factions or nil
+        local constants = PH and PH.FactionConstants or nil
+        local factions = PH and PH.Factions or nil
         if faction.mobile and factions then
             local roaming = (constants and constants.MOBILE_ACTIVITY_STREET_ROAMING) or "street_roaming"
             if type(factions.SetMobileGroup) == "function" then
-                local nextMobile = PNC.Core and type(PNC.Core.DeepCopy) == "function"
-                    and PNC.Core.DeepCopy(faction.mobile) or faction.mobile
+                local nextMobile = PH.Core and type(PH.Core.DeepCopy) == "function"
+                    and PH.Core.DeepCopy(faction.mobile) or faction.mobile
                 nextMobile.activity = roaming
                 nextMobile.travel = nil
                 nextMobile.destination = nil
@@ -264,7 +264,7 @@ function Module.Attach(Provider, I)
                 }, "dt_rendezvous_released")
             end
         end
-        local groups = PNC and PNC.AbstractGroups or nil
+        local groups = PH and PH.AbstractGroups or nil
         local group = groups and type(groups.FindByFactionID) == "function"
             and groups.FindByFactionID(faction.id) or nil
         if group then
@@ -272,7 +272,7 @@ function Module.Attach(Provider, I)
                 and string.lower(tostring(group.targetLocation.type or "")) == "rendezvous"
             if group.state == "WAITING" or isRendezvousTarget then
                 if group.journey then
-                    local okBridge, CoreGroupTravel = pcall(require, "PNC/Core/Director/PNC_CoreGroupTraversalBridge")
+                    local okBridge, CoreGroupTravel = pcall(require, "PH/Core/Director/PH_CoreGroupTraversalBridge")
                     if okBridge and CoreGroupTravel and type(CoreGroupTravel.Cancel) == "function" then
                         pcall(CoreGroupTravel.Cancel, group, "rendezvous_" .. tostring(outcomeKind or "released"))
                     end

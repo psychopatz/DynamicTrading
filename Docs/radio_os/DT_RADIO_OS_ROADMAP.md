@@ -101,7 +101,7 @@ DTCommon registers only the **trading app**, trader contact-action integration a
 
 ## R6 — DTAbstract remote trader contact/scanner adapter
 
-Register remote-eligible trader provider/Scanner in Core with actual six vanilla walkie IDs and verified `RadioDeviceState`/real item/power/two-way checks. A valid abstract trader may be contacted and traded even when no NPC body exists. Include server-side bounded remote scanner results, no contact leakage, expired/turned-off radio denials, no fake signal data. **Gate:** Core+DTCommon+DTAbstract installation works without PNC; absent NPC remote trade permitted only with valid access.
+Register remote-eligible trader provider/Scanner in Core with actual six vanilla walkie IDs and verified `RadioDeviceState`/real item/power/two-way checks. A valid abstract trader may be contacted and traded even when no NPC body exists. Include server-side bounded remote scanner results, no contact leakage, expired/turned-off radio denials, no fake signal data. **Gate:** Core+DTCommon+DTAbstract installation works without PH; absent NPC remote trade permitted only with valid access.
 
 ## R7 — DTLive physical trader/merchant adapter
 
@@ -109,7 +109,7 @@ Register physical merchant actions in the shared Core UI without taking UI owner
 
 ## R8 — Native SP/MP and performance acceptance
 
-Test six handheld shells against actual Build42 assets with portrait/video clipping, Home/Contacts/Scanner/Call/Settings, mouse/keyboard/softkeys, scaling, load combinations and PNC-independent Core startup. Test dedicated MP with two players, discovery/portrait privacy, abstract trader with no NPC, physical merchant walk-away, radio off, forged/stale/replayed sessions, reconnect, stale stock, basket and 100-NPC synthetic vs native profiling. No per-frame global scan, unbounded data, texture decode or polling. **Gate:** native SP and MP evidence separately logged and performance measured; mocks never substitute.
+Test six handheld shells against actual Build42 assets with portrait/video clipping, Home/Contacts/Scanner/Call/Settings, mouse/keyboard/softkeys, scaling, load combinations and PH-independent Core startup. Test dedicated MP with two players, discovery/portrait privacy, abstract trader with no NPC, physical merchant walk-away, radio off, forged/stale/replayed sessions, reconnect, stale stock, basket and 100-NPC synthetic vs native profiling. No per-frame global scan, unbounded data, texture decode or polling. **Gate:** native SP and MP evidence separately logged and performance measured; mocks never substitute.
 
 ## R9 — API/docs, cleanup and readiness
 

@@ -1,6 +1,6 @@
 -- Non-mocked DynamicTrading tests for emergent utility-weighted HAGGLE outcomes
 -- (greedy materialism=88 vs generous trader) and strict non-probabilistic IsTradeLockedOut.
--- Runs cleanly under both dt_standalone (PNC == nil) and dt_expanded.
+-- Runs cleanly under both dt_standalone (PH == nil) and dt_expanded.
 local T = require("tools.test_kernel.lua.kernel").forMod("DynamicTrading")
 
 T.suite("conversation_radio_ui.haggle_emergent_utility", function()

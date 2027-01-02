@@ -80,7 +80,7 @@ function Spec.CaravanRoleOrder(count)
 end
 
 function Spec.LiveNPC(npcID)
-    local registry = PNC and PNC.Registry
+    local registry = PH and PH.Registry
     local record = registry and type(registry.Get) == "function"
         and registry.Get(npcID) or nil
     if not record or record.alive == false then return nil end
@@ -89,7 +89,7 @@ end
 
 function Spec.PhysicalNPC(npcID)
     local record = Spec.LiveNPC(npcID)
-    local liveState = PNC and PNC.Const and PNC.Const.PRESENCE_LIVE or "live"
+    local liveState = PH and PH.Const and PH.Const.PRESENCE_LIVE or "live"
     if not record or record.presenceState ~= liveState then return nil end
     return record
 end
@@ -112,8 +112,8 @@ end
 
 function Spec.IsMobileFaction(faction)
     if type(faction) ~= "table" then return false end
-    if PNC and PNC.Factions and type(PNC.Factions.IsMobileGroup) == "function" then
-        return PNC.Factions.IsMobileGroup(faction) == true
+    if PH and PH.Factions and type(PH.Factions.IsMobileGroup) == "function" then
+        return PH.Factions.IsMobileGroup(faction) == true
     end
     return type(faction.tags) == "table" and faction.tags.mobileGroup == true
 end
@@ -126,8 +126,8 @@ function Spec.GetCapacity(record, store)
         local ok, w = pcall(store.getWeight, store)
         if ok and tonumber(w) ~= nil then usedWeight = math.max(0, tonumber(w)) end
     end
-    local faction = record and record.g and PNC and PNC.Factions
-        and type(PNC.Factions.Get) == "function" and PNC.Factions.Get(record.g) or nil
+    local faction = record and record.g and PH and PH.Factions
+        and type(PH.Factions.Get) == "function" and PH.Factions.Get(record.g) or nil
     -- Stationary settlement trading posts use settlement depot capacity.
     local worldRole = record and record.ca and record.ca.worldRole or nil
     if (faction and not Spec.IsMobileFaction(faction)) or worldRole == "resident" then
@@ -136,8 +136,8 @@ function Spec.GetCapacity(record, store)
         end
         return usedWeight, 500
     end
-    if not record or not PNC or not PNC.Factions
-        or type(PNC.Factions.Get) ~= "function"
+    if not record or not PH or not PH.Factions
+        or type(PH.Factions.Get) ~= "function"
     then
         if cap and type(cap.ResolveMaxWeight) == "function" then
             return usedWeight, cap.ResolveMaxWeight(record, store)
@@ -201,9 +201,9 @@ local function factionName(seed)
         return Spec.FACTION_NAME_FALLBACK
     end
     local usedNames = nil
-    if PNC and PNC.Factions and type(PNC.Factions.List) == "function" then
+    if PH and PH.Factions and type(PH.Factions.List) == "function" then
         usedNames = {}
-        local list = PNC.Factions.List() or {}
+        local list = PH.Factions.List() or {}
         for index = 1, #list do
             local faction = list[index]
             if faction and faction.name then
@@ -222,8 +222,8 @@ local function factionName(seed)
 end
 
 local function factionTags(debug)
-    local constants = PNC and PNC.FactionConstants or {}
-    local policy = PNC and PNC.PopulationHoomansPolicy or nil
+    local constants = PH and PH.FactionConstants or {}
+    local policy = PH and PH.PopulationHoomansPolicy or nil
     local tags = policy and type(policy.FactionTags) == "function"
         and policy.FactionTags(Spec.FACTION_ARCHETYPE, "MOBILE_GROUP") or {}
     if tags.mobileGroup == nil then tags.mobileGroup = true end
@@ -237,10 +237,10 @@ local function factionTags(debug)
 end
 
 function Spec.CreateFaction(seed, at, debug)
-    if not PNC or not PNC.Factions or type(PNC.Factions.Create) ~= "function" then
+    if not PH or not PH.Factions or type(PH.Factions.Create) ~= "function" then
         return nil, "project_hoomans_faction_unavailable"
     end
-    local ok, reason, faction = PNC.Factions.Create({
+    local ok, reason, faction = PH.Factions.Create({
         name = factionName(seed),
         archetypeID = Spec.FACTION_ARCHETYPE,
         createdAt = at,
@@ -252,41 +252,41 @@ end
 
 function Spec.CleanupFaction(factionID, npcIDs, at, reason)
     local util = PsychopatzCore and PsychopatzCore.Util or nil
-    if PNC and PNC.Factions and type(PNC.Factions.RemoveNPC) == "function" then
+    if PH and PH.Factions and type(PH.Factions.RemoveNPC) == "function" then
         for index = #(npcIDs or {}), 1, -1 do
-            PNC.Factions.RemoveNPC(factionID, npcIDs[index], reason or "caravan_rollback", at)
+            PH.Factions.RemoveNPC(factionID, npcIDs[index], reason or "caravan_rollback", at)
         end
     end
-    if PNC and PNC.API and type(PNC.API.Despawn) == "function" then
+    if PH and PH.API and type(PH.API.Despawn) == "function" then
         for index = #(npcIDs or {}), 1, -1 do
-            PNC.API.Despawn(npcIDs[index])
+            PH.API.Despawn(npcIDs[index])
         end
     end
-    if PNC and PNC.Factions and type(PNC.Factions.Destroy) == "function" then
-        PNC.Factions.Destroy(factionID, reason or "caravan_rollback", at)
+    if PH and PH.Factions and type(PH.Factions.Destroy) == "function" then
+        PH.Factions.Destroy(factionID, reason or "caravan_rollback", at)
     end
-    if PNC and PNC.AbstractGroups and type(PNC.AbstractGroups.FindByFactionID) == "function" then
-        local orphanGroup = PNC.AbstractGroups.FindByFactionID(factionID)
+    if PH and PH.AbstractGroups and type(PH.AbstractGroups.FindByFactionID) == "function" then
+        local orphanGroup = PH.AbstractGroups.FindByFactionID(factionID)
         if orphanGroup then
-            if PNC.AbstractLocations and type(PNC.AbstractLocations.Depart) == "function" then
+            if PH.AbstractLocations and type(PH.AbstractLocations.Depart) == "function" then
                 if util and type(util.safeBoundary) == "function" then
-                    util.safeBoundary("DTLive.Cleanup.Depart", PNC.AbstractLocations.Depart, orphanGroup, at)
+                    util.safeBoundary("DTLive.Cleanup.Depart", PH.AbstractLocations.Depart, orphanGroup, at)
                 else
-                    pcall(PNC.AbstractLocations.Depart, orphanGroup, at)
+                    pcall(PH.AbstractLocations.Depart, orphanGroup, at)
                 end
             end
-            if type(PNC.AbstractGroups.Remove) == "function" then
+            if type(PH.AbstractGroups.Remove) == "function" then
                 if util and type(util.safeBoundary) == "function" then
-                    util.safeBoundary("DTLive.Cleanup.RemoveGroup", PNC.AbstractGroups.Remove, orphanGroup.id, reason or "caravan_rollback")
+                    util.safeBoundary("DTLive.Cleanup.RemoveGroup", PH.AbstractGroups.Remove, orphanGroup.id, reason or "caravan_rollback")
                 else
-                    pcall(PNC.AbstractGroups.Remove, orphanGroup.id, reason or "caravan_rollback")
+                    pcall(PH.AbstractGroups.Remove, orphanGroup.id, reason or "caravan_rollback")
                 end
-            elseif PNC.HoomansWorldView and PNC.HoomansWorldView.Registry
-                and type(PNC.HoomansWorldView.Registry.groupsByID) == "table"
+            elseif PH.HoomansWorldView and PH.HoomansWorldView.Registry
+                and type(PH.HoomansWorldView.Registry.groupsByID) == "table"
             then
-                PNC.HoomansWorldView.Registry.groupsByID[orphanGroup.id] = nil
-                if type(PNC.HoomansWorldView.Touch) == "function" then
-                    PNC.HoomansWorldView.Touch("caravan_rollback_group_removed")
+                PH.HoomansWorldView.Registry.groupsByID[orphanGroup.id] = nil
+                if type(PH.HoomansWorldView.Touch) == "function" then
+                    PH.HoomansWorldView.Touch("caravan_rollback_group_removed")
                 end
             end
         end
@@ -294,7 +294,7 @@ function Spec.CleanupFaction(factionID, npcIDs, at, reason)
 end
 
 function Spec.BuildNativeSpec(state)
-    local constants = PNC and PNC.FactionConstants or {}
+    local constants = PH and PH.FactionConstants or {}
     local GROUP_SIZE = state.memberCount
     return {
         x = state.x, y = state.y, z = state.z,
@@ -323,16 +323,16 @@ end
 
 TraderGeneration.RegisterProvider("DTLive", {
     GenerateForFaction = function(spec)
-        if not PNC or not PNC.Factions or type(PNC.Factions.Get) ~= "function"
-            or not PNC.MobileGroupDirector
-            or type(PNC.MobileGroupDirector.MaterializeCoreGroup) ~= "function"
+        if not PH or not PH.Factions or type(PH.Factions.Get) ~= "function"
+            or not PH.MobileGroupDirector
+            or type(PH.MobileGroupDirector.MaterializeCoreGroup) ~= "function"
         then
             return false, "mobile_director_unavailable"
         end
         local native = {}
         for key, value in pairs(spec.nativeSpec or {}) do native[key] = value end
         native.presenceMode = spec.presenceMode or native.presenceMode or "live"
-        local faction = PNC.Factions.Get(spec.factionID)
+        local faction = PH.Factions.Get(spec.factionID)
         if not faction then return false, "faction_not_found" end
 
         local canonical, reason = TraderGeneration.GenerateCanonicalGroup({
@@ -365,13 +365,13 @@ TraderGeneration.RegisterProvider("DTLive", {
         if util and type(util.safeBoundary) == "function" then
             callOK, ok, matReason, generated = util.safeBoundary(
                 "DTLive.MaterializeCoreGroup",
-                PNC.MobileGroupDirector.MaterializeCoreGroup,
+                PH.MobileGroupDirector.MaterializeCoreGroup,
                 spec.factionID,
                 native
             )
         else
             callOK, ok, matReason, generated = pcall(
-                PNC.MobileGroupDirector.MaterializeCoreGroup,
+                PH.MobileGroupDirector.MaterializeCoreGroup,
                 spec.factionID,
                 native
             )

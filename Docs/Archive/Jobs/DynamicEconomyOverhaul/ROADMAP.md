@@ -1,7 +1,7 @@
 # Roadmap — Dynamic Economy Overhaul (`DT-E1`–`DT-E5`)
 
 ## Parent Objective
-Deliver a living, mod-agnostic, modder-extensible, player-reactive trading economy across `MarketSense` (read-only sampling), `psychopatzCore` (2 tiny generic Trade UI hooks), and `DynamicTrading` (`DTCommon` `common/` + `42.23/`, `DTAbstract`, `DTLive`), closing all verified defects and split systems in `AUDIT.md` (`A1`–`D5` and `S1`–`S10`) with full SP + Dedicated MP + Standalone (`PNC == nil`) + Expanded (`ProjectHoomans`) parity.
+Deliver a living, mod-agnostic, modder-extensible, player-reactive trading economy across `MarketSense` (read-only sampling), `psychopatzCore` (2 tiny generic Trade UI hooks), and `DynamicTrading` (`DTCommon` `common/` + `42.23/`, `DTAbstract`, `DTLive`), closing all verified defects and split systems in `AUDIT.md` (`A1`–`D5` and `S1`–`S10`) with full SP + Dedicated MP + Standalone (`PH == nil`) + Expanded (`ProjectHoomans`) parity.
 
 ## Explicit Non-Goals (Out of Scope for This Job)
 - Generator physical refueling AI / settlement fuel-depot world interactions (only the reusable `DTCommon.FluidService` primitive + `FluidCommerceRegistry` are built here).

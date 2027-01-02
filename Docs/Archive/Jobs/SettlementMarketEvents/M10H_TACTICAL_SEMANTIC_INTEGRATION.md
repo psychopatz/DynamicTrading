@@ -33,7 +33,7 @@ Audit baseline:
 Production horde awareness already follows:
 
 ```text
-PNC_ZombieObservation
+PH_ZombieObservation
     ↓
 SocialEventHooks.ObserveZombieHorde
     ↓
@@ -76,7 +76,7 @@ Hoomans already has reusable bounded geometry/selection data including:
 
 - `record.runtime.target` for an acquired immediate combat target;
 - proximity/group-alert target coordinates;
-- `PNC.CombatTactics.Internal.BuildZombieThreatCentroid(record, radius)` for a current zombie cluster/horde;
+- `PH.CombatTactics.Internal.BuildZombieThreatCentroid(record, radius)` for a current zombie cluster/horde;
 - existing Perception candidate caches and visible-zombie frames.
 
 For horde callouts, prefer the already-bounded threat centroid when it is current and non-empty.
@@ -159,7 +159,7 @@ Create/reuse one public Hoomans-facing projection.
 Conceptually:
 
 ```lua
-PNC.ActorFacing.Resolve(record, options)
+PH.ActorFacing.Resolve(record, options)
 ```
 
 The exact module/API name should follow current Hoomans conventions.
@@ -225,7 +225,7 @@ Do not persist `CLOCK_08` as durable knowledge.
 
 ## Horde integration
 
-`PNC_ZombieObservation` remains the canonical pressure/count observer.
+`PH_ZombieObservation` remains the canonical pressure/count observer.
 
 `SocialEventHooks.ObserveZombieHorde` remains the horde-episode transition owner.
 

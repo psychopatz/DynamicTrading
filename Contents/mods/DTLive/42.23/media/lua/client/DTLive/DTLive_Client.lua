@@ -185,8 +185,8 @@ local function mapDebugRows(rows)
 end
 
 local function activeConversationView(npcID)
-    local semantic = PNC and PNC.ConvoEngine
-        and PNC.ConvoEngine.DialogueInput or nil
+    local semantic = PH and PH.ConvoEngine
+        and PH.ConvoEngine.DialogueInput or nil
     local view = semantic and semantic.ActiveView or nil
     if view and tostring(view.spec and view.spec.npcID or "")
         == tostring(npcID or "")
@@ -360,10 +360,10 @@ end
 -- outcome bridge; this listener retains only the Hoomans-only guard referral
 -- disclosure path.
 local function onConversationOutcome(module, command, args)
-    local pncModule = PNC and PNC.Const and PNC.Const.MODULE
+    local phModule = PH and PH.Const and PH.Const.MODULE
         or "ProjectHoomans"
-    local outcomeCommand = PNC and PNC.Const
-        and PNC.Const.CMD_CONVERSATION_OUTCOME or "ConversationOutcome"
+    local outcomeCommand = PH and PH.Const
+        and PH.Const.CMD_CONVERSATION_OUTCOME or "ConversationOutcome"
     local npcID
     local traderID
     local merchantNPCID
@@ -371,7 +371,7 @@ local function onConversationOutcome(module, command, args)
     local current
     local requestID
     local choiceID
-    if module ~= pncModule or command ~= outcomeCommand then return end
+    if module ~= phModule or command ~= outcomeCommand then return end
     args = type(args) == "table" and args or {}
     choiceID = tostring(args.choiceID or "")
     if args.success ~= true or choiceID ~= "trader_referral" then

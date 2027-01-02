@@ -100,13 +100,13 @@ local function isColonistEntry(entry)
     if snap and (snap.recruited == true or snap.colonyOwned == true) then
         return true
     end
-    local verifier = PNC and PNC.Identity and PNC.Identity.Verifier or nil
+    local verifier = PH and PH.Identity and PH.Identity.Verifier or nil
     if verifier and type(verifier.IsColonyOwnedNPC) == "function" then
         if verifier.IsColonyOwnedNPC(entry) == true then return true end
     end
     local id = normalizedID(entry.id)
-    if id and PNC and PNC.Registry and type(PNC.Registry.Get) == "function" then
-        local liveRec = PNC.Registry.Get(id)
+    if id and PH and PH.Registry and type(PH.Registry.Get) == "function" then
+        local liveRec = PH.Registry.Get(id)
         if type(liveRec) == "table"
             and (liveRec.recruited == true or liveRec.colonyOwned == true)
         then
@@ -138,15 +138,15 @@ function Provider.addOptions(menu, entry)
 end
 
 local function registerProvider()
-    if not PNC or not PNC.ContextHub then
+    if not PH or not PH.ContextHub then
         -- Project Hoomans is an external integration boundary. Its mod.info
         -- load order should make the hub available, but fail closed if not.
-        pcall(require, "PNC/UI/Context/PNC_ContextHub")
+        pcall(require, "PH/UI/Context/PH_ContextHub")
     end
-    if PNC and PNC.ContextHub
-        and type(PNC.ContextHub.RegisterProvider) == "function"
+    if PH and PH.ContextHub
+        and type(PH.ContextHub.RegisterProvider) == "function"
     then
-        PNC.ContextHub.RegisterProvider(Provider)
+        PH.ContextHub.RegisterProvider(Provider)
     end
 end
 

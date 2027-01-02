@@ -1,6 +1,6 @@
 -- Pure data definition: Dynamic Trading (DT) Trader faction, caravan, and trading-post names.
 -- Grounded in 1993 Kentucky overland freight, swap-meet, and road-merchant flavor.
--- Strictly isolated to Dynamic Trading (trading terms never leak into Core/PNC pools).
+-- Strictly isolated to Dynamic Trading (trading terms never leak into Core/PH pools).
 -- Managed via the pz-name-definitions skill harness.
 
 return {

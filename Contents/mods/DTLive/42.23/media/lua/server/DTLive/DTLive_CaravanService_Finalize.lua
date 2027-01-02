@@ -27,7 +27,7 @@ local function safeCall(boundaryId, fn, ...)
 end
 
 local function affiliationRole(npcID)
-    local factions = PNC and PNC.Factions or nil
+    local factions = PH and PH.Factions or nil
     if not factions or type(factions.GetNPCAffiliation) ~= "function" then
         return nil
     end
@@ -51,15 +51,15 @@ local function configureMembers(factionID, npcIDs)
     local merchantID = merchantFor(npcIDs)
     if not merchantID then return nil, "merchant_missing" end
 
-    if PNC and PNC.Factions and PNC.Factions.SetNPCRole then
-        local ok, reason = PNC.Factions.SetNPCRole(merchantID, Spec.MERCHANT_ROLE)
+    if PH and PH.Factions and PH.Factions.SetNPCRole then
+        local ok, reason = PH.Factions.SetNPCRole(merchantID, Spec.MERCHANT_ROLE)
         if not ok and reason ~= "unchanged" then
             return nil, reason or "merchant_role_failed"
         end
         for index = 1, #npcIDs do
             local npcID = npcIDs[index]
             if tostring(npcID) ~= tostring(merchantID) then
-                ok, reason = PNC.Factions.SetNPCRole(npcID, Spec.GUARD_ROLE)
+                ok, reason = PH.Factions.SetNPCRole(npcID, Spec.GUARD_ROLE)
                 if not ok and reason ~= "unchanged" then
                     return nil, reason or "guard_role_failed"
                 end
@@ -133,7 +133,7 @@ function Finalize.Commit(pendingSpawns, state, generated)
         return false, "merchant_not_live"
     end
 
-    local faction = PNC.Factions.Get(state.faction.id) or state.faction
+    local faction = PH.Factions.Get(state.faction.id) or state.faction
     local traderID = state.traderID
     if not traderID then
         local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil

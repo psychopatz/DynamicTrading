@@ -8,7 +8,7 @@
 
 Evidence: dt_trader_world_common_smoke.lua.
 
-Verified with no DTAbstract, DTLive, or PNC globals:
+Verified with no DTAbstract, DTLive, or PH globals:
 
 - bounded trader population;
 - route selection;
@@ -85,7 +85,7 @@ DTLive retains Hoomans mechanics but does not own a parallel commercial lifecycl
 
 Common contact construction, access integration, and trade-presentation registries are covered by DynamicTrading tests.
 
-Source search finds no PNC, DTLive, or DTAbstract implementation reference under DTCommon production Lua.
+Source search finds no PH, DTLive, or DTAbstract implementation reference under DTCommon production Lua.
 
 The real ProjectHoomans cross-adopter hot-plug matrix passes all six sequences, including add/remove/re-add, capability isolation, grounded trader whereabouts, excursion lifecycle, persistence reconstruction, semantic pack hot-plug, and repeated-sync idempotence.
 

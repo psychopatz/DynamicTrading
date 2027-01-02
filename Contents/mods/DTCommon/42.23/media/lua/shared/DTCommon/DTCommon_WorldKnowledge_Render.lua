@@ -1,5 +1,5 @@
 -- World-knowledge and broadcast fact prose renderer for DTCommon_WorldKnowledge (E7A).
--- Cohesive <= 120 LOC Boy-Scout slice; supports DT_STANDALONE (PNC == nil) broadcast facts.
+-- Cohesive <= 120 LOC Boy-Scout slice; supports DT_STANDALONE (PH == nil) broadcast facts.
 -- Kahlua2-safe Lua 5.1; pure ASCII ('-').
 
 local Render = {}

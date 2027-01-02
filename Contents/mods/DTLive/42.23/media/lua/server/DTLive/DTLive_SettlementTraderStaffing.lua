@@ -19,11 +19,11 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
-PNC = PNC or {}
-PNC.SettlementTraderStaffing = PNC.SettlementTraderStaffing or {}
+PH = PH or {}
+PH.SettlementTraderStaffing = PH.SettlementTraderStaffing or {}
 
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
-local Staffing = PNC.SettlementTraderStaffing
+local Staffing = PH.SettlementTraderStaffing
 
 local function compareCandidateByPriorityAndID(left, right)
     if left.priority ~= right.priority then
@@ -32,11 +32,11 @@ local function compareCandidateByPriorityAndID(left, right)
     return left.npcID < right.npcID
 end
 local function getFactions()
-    return PNC and PNC.Factions or nil
+    return PH and PH.Factions or nil
 end
 
 local function getCore()
-    return PNC and PNC.Core or nil
+    return PH and PH.Core or nil
 end
 
 -- Archetypes that are expected to keep a trader. Looter camps stay
@@ -92,8 +92,8 @@ local function authority()
 end
 
 local function worldAge(value)
-    local internal = PNC.CommunityDirector
-        and PNC.CommunityDirector.Internal or nil
+    local internal = PH.CommunityDirector
+        and PH.CommunityDirector.Internal or nil
     if internal and type(internal.WorldAge) == "function" then
         return internal.WorldAge(value)
     end
@@ -124,7 +124,7 @@ local function isPlayerFaction(faction)
             if present == true then return true end
         end
     end
-    local verifier = PNC and PNC.Identity and PNC.Identity.Verifier or nil
+    local verifier = PH and PH.Identity and PH.Identity.Verifier or nil
     if verifier and type(verifier.IsPlayerFaction) == "function" then
         if verifier.IsPlayerFaction(faction) == true then return true end
     end

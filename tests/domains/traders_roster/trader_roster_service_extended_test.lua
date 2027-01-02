@@ -853,7 +853,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
 
         local abstractSource = T.read(
             "DTAbstract", "server", "DTAbstract/DTAbstract_TraderWorldProvider.lua")
-        T.falsy(string.find(abstractSource, "PNC", 1, true),
+        T.falsy(string.find(abstractSource, "PH", 1, true),
             "DTAbstract remains independent of Project Hoomans")
 
         local physicalSource = table.concat({
@@ -1336,7 +1336,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
 
         DTAbstract = nil
         DTLive = nil
-        PNC = nil
+        PH = nil
 
         local now = 10
         getGameTime = function()
@@ -1573,7 +1573,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             "common lifecycle did not persist state")
         T.equal(DTAbstract, nil, "common lifecycle required DTAbstract global")
         T.equal(DTLive, nil, "common lifecycle required DTLive global")
-        T.equal(PNC, nil, "common lifecycle required PNC global")
+        T.equal(PH, nil, "common lifecycle required PH global")
     end)
 
     T.test("trader_world_persistence_performance", function()

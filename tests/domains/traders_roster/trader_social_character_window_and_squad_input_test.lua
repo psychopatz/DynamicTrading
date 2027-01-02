@@ -1,7 +1,7 @@
 local T = require("tools.test_kernel.lua.kernel").forMod("DTCommon")
 
 local function installStandalonePZBoundary()
-    PNC = nil -- Strictly verify DT_STANDALONE (PNC == nil)
+    PH = nil -- Strictly verify DT_STANDALONE (PH == nil)
     isServer = function() return false end
     isClient = function() return false end
     getGameTime = function() return { getWorldAgeHours = function() return 36 end } end

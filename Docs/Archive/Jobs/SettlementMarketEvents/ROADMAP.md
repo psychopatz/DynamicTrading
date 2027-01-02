@@ -422,7 +422,7 @@ Safely reconcile/publish the minimal required M10 dependency graph from the curr
 
 #### Gate
 
-Fresh published snapshots of the required repositories contain `PNC_CommunityExcursionService`, `PNC_CommercialMobilityService`, resident excursion integration, and their required dependencies. DynamicTrading M10D/M10F tests no longer fail because published Hoomans files are missing.
+Fresh published snapshots of the required repositories contain `PH_CommunityExcursionService`, `PH_CommercialMobilityService`, resident excursion integration, and their required dependencies. DynamicTrading M10D/M10F tests no longer fail because published Hoomans files are missing.
 
 #### M10G-B — PsychopatzCore reusable spatial relation
 
@@ -613,7 +613,7 @@ Rear-left fixture yields `CLOCK_08`; rotation/motion updates it; missing/stale g
 
 Keep current owners:
 
-- `PNC_ZombieObservation` owns canonical pressure/count observation;
+- `PH_ZombieObservation` owns canonical pressure/count observation;
 - `SocialEventHooks.ObserveZombieHorde` owns horde episode transitions;
 - existing `DANGER_CHANGED` remains the semantic danger stimulus.
 

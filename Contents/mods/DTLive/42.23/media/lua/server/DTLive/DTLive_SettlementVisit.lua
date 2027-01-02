@@ -46,7 +46,7 @@ local function worldAge()
 end
 
 local function activeCommunity(communityID)
-    local communities = PNC and PNC.Communities or nil
+    local communities = PH and PH.Communities or nil
     if not communities or type(communities.Get) ~= "function" then
         return nil, "settlement_identity_unavailable"
     end
@@ -248,7 +248,7 @@ end
 Settlement.HandleHoomansSettlementArrival = handleHoomansSettlementArrival
 
 function Settlement.StartTraderTravel(traderID, settlementID, request)
-    local api = PNC and PNC.API and PNC.API.Travel or nil
+    local api = PH and PH.API and PH.API.Travel or nil
     if not api or type(api.Start) ~= "function" then
         return nil, "travel_api_unavailable"
     end
@@ -304,8 +304,8 @@ Settlement.ARRIVAL_ACTION = ARRIVAL_ACTION
 Settlement.ArrivalHandler = arrivalHandler
 
 function Settlement.RegisterArrivalHandler()
-    local api = PNC and PNC.API and PNC.API.Travel or nil
-    local arrivals = PNC and PNC.Travel and PNC.Travel.Arrivals or nil
+    local api = PH and PH.API and PH.API.Travel or nil
+    local arrivals = PH and PH.Travel and PH.Travel.Arrivals or nil
     if not api or type(api.RegisterArrivalHandler) ~= "function" then
         return false, "travel_arrival_api_unavailable"
     end
@@ -324,7 +324,7 @@ end
 Settlement.HoomansArrivalListener = onHoomansSettlementArrival
 
 function Settlement.RegisterHoomansArrivalListener()
-    local service = PNC and PNC.MobileSettlementVisitService or nil
+    local service = PH and PH.MobileSettlementVisitService or nil
     if not service or type(service.RegisterArrivalListener) ~= "function" then
         return false, "mobile_settlement_arrival_api_unavailable"
     end

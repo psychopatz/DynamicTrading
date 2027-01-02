@@ -24,6 +24,6 @@ Use bounded lifecycle-aware Core social projections for conversations/pricing co
 
 ## D5 — Scale/final regression
 
-Stress many traders/retirements, PNC-disabled Core+DTAbstract, combined DTLive, save/reload, GC and commercial regressions.
+Stress many traders/retirements, PH-disabled Core+DTAbstract, combined DTLive, save/reload, GC and commercial regressions.
 
 D5 alone does not complete the parent.

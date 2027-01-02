@@ -846,7 +846,7 @@ semantic realization
 
 For horde detection, preserve current ownership:
 
-- `PNC_ZombieObservation` owns pressure/count observation;
+- `PH_ZombieObservation` owns pressure/count observation;
 - `SocialEventHooks.ObserveZombieHorde` owns horde-episode transitions;
 - `projecthoomans.scene.combat_horde` owns the existing multi-NPC Scene opportunity;
 - the current ambient semantic-reaction path remains the nearby player-heard presentation surface.

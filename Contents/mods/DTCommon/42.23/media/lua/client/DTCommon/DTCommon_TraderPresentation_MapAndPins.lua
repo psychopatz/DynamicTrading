@@ -47,19 +47,19 @@ local function discoveredTraderFrequencyKhz(traderID)
     return discovered and tonumber(freqKhz) or nil
 end
 
-local pncPortraitResolved = false
-local pncPortraitMod = nil
-local function getPNCPortraitSpec()
-    if not pncPortraitResolved then
-        pncPortraitResolved = true
-        if PNC ~= nil then
-            local okPNC, loaded = pcall(require, "PNC/UI/PNC_ClientPortraitSpec")
-            if okPNC and type(loaded) == "table" and type(loaded.Build) == "function" then
-                pncPortraitMod = loaded
+local phPortraitResolved = false
+local phPortraitMod = nil
+local function getPHPortraitSpec()
+    if not phPortraitResolved then
+        phPortraitResolved = true
+        if PH ~= nil then
+            local okPH, loaded = pcall(require, "PH/UI/PH_ClientPortraitSpec")
+            if okPH and type(loaded) == "table" and type(loaded.Build) == "function" then
+                phPortraitMod = loaded
             end
         end
     end
-    return pncPortraitMod
+    return phPortraitMod
 end
 
 function Module.Attach(Presentation, helpers)
@@ -135,9 +135,9 @@ function Module.Attach(Presentation, helpers)
         local npcID = tostring((rec and (rec.p or rec.l or rec.npcID)) or (ca and ca.npcID) or actorID or "")
 
         -- 1. Physically spawned live body (ProjectHoomans / DTLive materialized NPC)
-        local pncReg = PNC and PNC.Registry or nil
-        if npcID ~= "" and pncReg and type(pncReg.GetLiveZombie) == "function" then
-            local okB, body = pcall(pncReg.GetLiveZombie, npcID)
+        local phReg = PH and PH.Registry or nil
+        if npcID ~= "" and phReg and type(phReg.GetLiveZombie) == "function" then
+            local okB, body = pcall(phReg.GetLiveZombie, npcID)
             if okB and body then
                 local dead = type(body.isDead) == "function" and select(2, pcall(body.isDead, body)) == true
                 if not dead and type(body.getX) == "function" and type(body.getY) == "function" then
@@ -152,8 +152,8 @@ function Module.Attach(Presentation, helpers)
         end
 
         -- 2. Replicated live/abstract MP client snapshot (ProjectHoomans Dedicated MP)
-        local snaps = PNC and PNC.Network and PNC.Network.ClientState
-            and (PNC.Network.ClientState.npcSnapshots or PNC.Network.ClientState.snapshots) or nil
+        local snaps = PH and PH.Network and PH.Network.ClientState
+            and (PH.Network.ClientState.npcSnapshots or PH.Network.ClientState.snapshots) or nil
         if npcID ~= "" and type(snaps) == "table" and type(snaps[npcID]) == "table" then
             local snap = snaps[npcID]
             if tonumber(snap.x) ~= nil and tonumber(snap.y) ~= nil then
@@ -162,9 +162,9 @@ function Module.Attach(Presentation, helpers)
             end
         end
 
-        -- 3. Unloaded / abstract PNC.AbstractGroups caravan position
+        -- 3. Unloaded / abstract PH.AbstractGroups caravan position
         local factionID = rec and rec.g or (ca and ca.factionID) or nil
-        local absGroups = PNC and PNC.AbstractGroups or nil
+        local absGroups = PH and PH.AbstractGroups or nil
         if factionID and absGroups and type(absGroups.FindByFactionID) == "function" then
             local okG, grp = pcall(absGroups.FindByFactionID, factionID)
             local loc = okG and type(grp) == "table" and grp.location or nil
@@ -173,9 +173,9 @@ function Module.Attach(Presentation, helpers)
             end
         end
 
-        -- 4. Unloaded PNC.Registry record coordinates
-        if npcID ~= "" and pncReg and type(pncReg.Get) == "function" then
-            local okR, pRec = pcall(pncReg.Get, npcID)
+        -- 4. Unloaded PH.Registry record coordinates
+        if npcID ~= "" and phReg and type(phReg.Get) == "function" then
+            local okR, pRec = pcall(phReg.Get, npcID)
             if okR and type(pRec) == "table" and tonumber(pRec.x) ~= nil and tonumber(pRec.y) ~= nil then
                 return tonumber(pRec.x), tonumber(pRec.y), tonumber(pRec.z) or 0, "abstract", npcID
             end
@@ -222,9 +222,9 @@ function Module.Attach(Presentation, helpers)
                 })
                 local tx, ty, tz, presence, npcID = resolveLiveOrAbstractTraderPos(view, actorID)
                 local portraitSpec = nil
-                local pncPortrait = getPNCPortraitSpec()
-                if pncPortrait and npcID ~= "" then
-                    local okSpec, built = pcall(pncPortrait.Build, { id = npcID, actorID = actorID }, {
+                local phPortrait = getPHPortraitSpec()
+                if phPortrait and npcID ~= "" then
+                    local okSpec, built = pcall(phPortrait.Build, { id = npcID, actorID = actorID }, {
                         faceOnly = true, includeCurrentClothing = true, clothingMode = "current",
                     })
                     if okSpec and type(built) == "table" then portraitSpec = built end

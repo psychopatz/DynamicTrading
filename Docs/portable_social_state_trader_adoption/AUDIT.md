@@ -9,7 +9,7 @@
   - Core identity link & cache: `ca.actorID`, `ca.returnProviderID`, and derived lease cache (`ca.provider`, `ca.providerState`, `ca.providerLeaseID`, `ca.providerBodyID`, `ca.providerRevision`).
 - **Actor Creation & Provider Continuity**:
   - `DTCommon_TraderGeneration.lua` (`L62-160`) & `DTCommon_CoreTraderCandidateFactory.lua` (`L130-286`) allocate canonical Core `actorID`s via `SurvivorWorld`.
-  - `DTAbstract_TraderWorldProvider.lua` (`L188-298`) & `DTAbstract_CoreProvider.lua` (`L42-47`) run bodyless abstract/radio/nearby contact with `PNC` absent.
+  - `DTAbstract_TraderWorldProvider.lua` (`L188-298`) & `DTAbstract_CoreProvider.lua` (`L42-47`) run bodyless abstract/radio/nearby contact with `PH` absent.
   - `DTLive_CaravanService.lua` (`L410-490`, `623-769`) & `DTLive_ProviderRuntime.lua` (`L175-542`) coordinate `DTAbstract <-> DTLive` materialization and dematerialization.
 - **Social Read/Write & Pricing**:
   - `DTCommon_CoreActorPolicy.PriceContext` (`L309-337`) computes `relationshipModifier` from Core `approval * 0.0015 + respect * 0.00075 + familiarity * 0.00025` clamped to `[-0.25, 0.25]`, consumed by `DTCommon_MarketPricing.lua` (`L180-190`) and `DTCommon_TraderStock.lua` (`L173-203`).

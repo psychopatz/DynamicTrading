@@ -74,7 +74,7 @@ If Core semantic response infrastructure is available, shared trader semantic ac
 ## F. Provider boundary
 
 DTAbstract:
-- no PNC import;
+- no PH import;
 - no ProjectHoomans dependency;
 - no body materialization;
 - same shared presentation contracts.

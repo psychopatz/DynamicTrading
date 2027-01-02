@@ -222,7 +222,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         T.equal(Cap.ResolveUsedWeight(store), 24.5, "usedWeight always store:getWeight()")
 
         -- Verify DTLive_CaravanService_Spec uses store:getWeight() and no (1+red) bag inflation
-        _G.PNC = {
+        _G.PH = {
             Factions = {
                 Get = function() return { memberIDs = { n1 = true, n2 = true }, tags = { mobileGroup = true } } end,
                 IsMobileGroup = function() return true end,
@@ -250,7 +250,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
         T.equal(used, 24.5, "DTLive usedWeight must be store:getWeight(), not personal NPC gear")
         -- 2 members * 20 + 2 bags * 20 = 80, * 1.05 (general) = 84 (NOT 20*(1+0.8)*2!)
         T.equal(maxW, 84, "DTLive bag maxWeight must not apply (1+red) volume inflation")
-        _G.PNC = nil
+        _G.PH = nil
     end)
 
     T.test("curated_stock_guarantees_filters_caps_and_restock", function()

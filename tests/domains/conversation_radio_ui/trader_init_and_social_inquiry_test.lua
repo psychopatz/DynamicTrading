@@ -1,7 +1,7 @@
 -- Regression test proving 00_DTCommon_Client_Init / PsychopatzSocialNLU boot
 -- completes with zero Kahlua2 CollapseElongation crashes and DTCommon trader
 -- choices integrate cleanly with CoreSocialInquiry's shortcut provider under
--- both DT_STANDALONE (PNC == nil) and DT_EXPANDED.
+-- both DT_STANDALONE (PH == nil) and DT_EXPANDED.
 local T = require("tools.test_kernel.lua.kernel").forMod("DTCommon")
 
 T.suite("conversation_radio_ui.trader_init_and_social_inquiry", function()

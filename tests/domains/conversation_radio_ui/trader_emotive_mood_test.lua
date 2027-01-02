@@ -1,6 +1,6 @@
 -- Tests DynamicTrading trader feeling resolution on open and live resting mood
 -- + emotive portrait/body reactions across trade deals, gifts, insults, and hagglings.
--- Runs cleanly in DT_STANDALONE (PNC == nil) as well as DT_EXPANDED.
+-- Runs cleanly in DT_STANDALONE (PH == nil) as well as DT_EXPANDED.
 
 local T = require("tools.test_kernel.lua.kernel").forMod("DTCommon")
 

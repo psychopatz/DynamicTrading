@@ -5,7 +5,7 @@ DTLive.MOD_ID = "DTLive"
 
 local Activation = DTCommon and DTCommon.ModActivationPolicy
     or require "DTCommon/DTCommon_ModActivationPolicy"
-local hasProjectHoomans = Activation.IsActive("ProjectHoomans") or (PNC ~= nil)
+local hasProjectHoomans = Activation.IsActive("ProjectHoomans") or (PH ~= nil)
 if not hasProjectHoomans then
     DTLive.Enabled = false
     DTLive.ActivationReason = "project_hoomans_not_active"
@@ -37,7 +37,7 @@ end
 if DTCommon and DTCommon.PlacePresentation and type(DTCommon.PlacePresentation.RegisterResolver) == "function" then
     DTCommon.PlacePresentation.RegisterResolver("hoomans_community", function(placeID)
         if not placeID then return nil end
-        local Communities = PNC and PNC.Communities
+        local Communities = PH and PH.Communities
         if Communities and type(Communities.Get) == "function" then
             local community = Communities.Get(placeID)
             if community and type(community.name) == "string" and community.name ~= "" then

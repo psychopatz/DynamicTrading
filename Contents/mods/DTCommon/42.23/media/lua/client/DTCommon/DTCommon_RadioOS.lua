@@ -149,12 +149,12 @@ local function resolveUnifiedTraderCoords(record)
     local ca = record and record.ca or nil
     local npcID = record and (record.p or record.l or record.npcID)
         or (ca and ca.npcID) or nil
-    -- 1. Live physical body or unloaded record in PNC.Registry (when expanded)
-    local pncReg = PNC and PNC.Registry or nil
+    -- 1. Live physical body or unloaded record in PH.Registry (when expanded)
+    local phReg = PH and PH.Registry or nil
     local liveBody = nil
-    if npcID and pncReg then
-        if type(pncReg.GetLiveZombie) == "function" then
-            local ok, body = pcall(pncReg.GetLiveZombie, npcID)
+    if npcID and phReg then
+        if type(phReg.GetLiveZombie) == "function" then
+            local ok, body = pcall(phReg.GetLiveZombie, npcID)
             if ok and body then
                 local dead = type(body.isDead) == "function" and select(2, pcall(body.isDead, body)) == true
                 if not dead then
@@ -169,16 +169,16 @@ local function resolveUnifiedTraderCoords(record)
                 end
             end
         end
-        if type(pncReg.Get) == "function" then
-            local ok, pncRec = pcall(pncReg.Get, npcID)
-            if ok and type(pncRec) == "table" and tonumber(pncRec.x) ~= nil and tonumber(pncRec.y) ~= nil then
-                return tonumber(pncRec.x), tonumber(pncRec.y), liveBody
+        if type(phReg.Get) == "function" then
+            local ok, phRec = pcall(phReg.Get, npcID)
+            if ok and type(phRec) == "table" and tonumber(phRec.x) ~= nil and tonumber(phRec.y) ~= nil then
+                return tonumber(phRec.x), tonumber(phRec.y), liveBody
             end
         end
     end
     -- 2. Mobile caravan group coordinates (when traveling abstractly)
     local factionID = record and record.g or nil
-    local absGroups = PNC and PNC.AbstractGroups or nil
+    local absGroups = PH and PH.AbstractGroups or nil
     if factionID and absGroups and type(absGroups.FindByFactionID) == "function" then
         local ok, grp = pcall(absGroups.FindByFactionID, factionID)
         local loc = ok and type(grp) == "table" and grp.location or nil
@@ -186,9 +186,9 @@ local function resolveUnifiedTraderCoords(record)
             return tonumber(loc.x), tonumber(loc.y), liveBody
         end
     end
-    -- 3. Replicated PNC client snapshots (Dedicated MP)
-    local snaps = PNC and PNC.Network and PNC.Network.ClientState
-        and (PNC.Network.ClientState.npcSnapshots or PNC.Network.ClientState.snapshots) or nil
+    -- 3. Replicated PH client snapshots (Dedicated MP)
+    local snaps = PH and PH.Network and PH.Network.ClientState
+        and (PH.Network.ClientState.npcSnapshots or PH.Network.ClientState.snapshots) or nil
     if npcID and type(snaps) == "table" and type(snaps[tostring(npcID)]) == "table" then
         local snap = snaps[tostring(npcID)]
         if tonumber(snap.x) ~= nil and tonumber(snap.y) ~= nil then
@@ -225,8 +225,8 @@ end
 
 local function resolveLivePortrait(npcID)
     if not npcID then return nil end
-    local shared = PNC and PNC.CharacterWindowShared or nil
-    local reg = PNC and PNC.Registry or nil
+    local shared = PH and PH.CharacterWindowShared or nil
+    local reg = PH and PH.Registry or nil
     if not shared or type(shared.BuildPortraitSpec) ~= "function"
         or not reg or type(reg.Get) ~= "function"
     then

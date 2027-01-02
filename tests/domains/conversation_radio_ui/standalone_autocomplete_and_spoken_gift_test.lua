@@ -1,4 +1,4 @@
--- DT_STANDALONE (PNC == nil) autocomplete capability isolation, prefix-first autocorrect,
+-- DT_STANDALONE (PH == nil) autocomplete capability isolation, prefix-first autocorrect,
 -- self-registered DT fact responder, and unified spoken gift parity tests.
 local T = require("tools.test_kernel.lua.kernel").forMod("DynamicTrading")
 
@@ -32,8 +32,8 @@ T.suite("conversation_radio_ui.standalone_autocomplete_and_spoken_gift", functio
             { "PsychopatzCore", "common" }, { "PsychopatzCore", "shared" },
             { "DTCommon", "common" }, { "DTCommon", "shared" },
         })
-        -- Guarantee DT_STANDALONE isolation (PNC == nil)
-        _G.PNC = nil
+        -- Guarantee DT_STANDALONE isolation (PH == nil)
+        _G.PH = nil
         require "PsychopatzCore/Definitions/Lexicons/LoadBuiltins"
         require "PsychopatzCore/Definitions/Intents/SocialIntents_EN"
         require "PsychopatzCore/Definitions/Intents/Packs/LoadPacks_EN"
@@ -96,7 +96,7 @@ T.suite("conversation_radio_ui.standalone_autocomplete_and_spoken_gift", functio
             { "PsychopatzCore", "common" }, { "PsychopatzCore", "shared" },
             { "DTCommon", "common" }, { "DTCommon", "shared" },
         })
-        _G.PNC = nil
+        _G.PH = nil
         require "PsychopatzCore/Definitions/Lexicons/LoadBuiltins"
         require "DTCommon/Conversation/DTFactProviders"
         local Sem = require "PsychopatzCore/ConvoEngine/NLU/PC_Semantic"

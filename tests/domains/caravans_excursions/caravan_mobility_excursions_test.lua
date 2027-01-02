@@ -30,7 +30,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             "caravan does not create a parallel actor roster")
         T.falsy(string.find(source, "GUARD_WEAPONS", 1, true),
             "provider does not retain a duplicate guard loadout")
-        T.falsy(string.find(source, "PNC.API.SetLoadout", 1, true),
+        T.falsy(string.find(source, "PH.API.SetLoadout", 1, true),
             "caravan does not replace the native appearance loadout")
         T.contains(source, "PendingSpawns[requestID] = state",
             "active transaction diagnostics retain the request identity")
@@ -41,32 +41,32 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
 
         local authoritySource = T.read(
             "ProjectHoomans", "server",
-            "PNC/Conversation/PNC_ConversationAuthority.lua")
-        T.contains(authoritySource, "function PNC.Conversation.Authority.ValidateLease",
+            "PH/Conversation/PH_ConversationAuthority.lua")
+        T.contains(authoritySource, "function PH.Conversation.Authority.ValidateLease",
             "Hoomans exposes the validated integration seam")
         local knowledgeAPI = T.read(
             "ProjectHoomans", "server",
-            "PNC/Knowledge/PNC_NPCKnowledgeAPI.lua")
+            "PH/Knowledge/PH_NPCKnowledgeAPI.lua")
             .. T.read(
                 "ProjectHoomans", "server",
-                "PNC/Knowledge/NPCKnowledgeAPI/PNC_NPCKnowledgeAPI_Mutations.lua")
+                "PH/Knowledge/NPCKnowledgeAPI/PH_NPCKnowledgeAPI_Mutations.lua")
         T.contains(knowledgeAPI, "function API.DiscloseRelatedForPlayer",
             "Hoomans exposes the related identity disclosure API")
 
         local required = {
-            "PNC/Conversation/PNC_ConversationHistory",
+            "PH/Conversation/PH_ConversationHistory",
             "PsychopatzCore/Conversation/PC_ConversationTextCatalog",
-            "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_Context",
-            "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_BuildContext",
-            "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_Validation",
-            "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_Category",
-            "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_Recruit",
-            "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_SettlementAdmission",
-            "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_AmbientVisit",
-            "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_Departure",
-            "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_Choice",
+            "PH/Conversation/ConversationAuthority/PH_ConversationAuthority_Context",
+            "PH/Conversation/ConversationAuthority/PH_ConversationAuthority_BuildContext",
+            "PH/Conversation/ConversationAuthority/PH_ConversationAuthority_Validation",
+            "PH/Conversation/ConversationAuthority/PH_ConversationAuthority_Category",
+            "PH/Conversation/ConversationAuthority/PH_ConversationAuthority_Recruit",
+            "PH/Conversation/ConversationAuthority/PH_ConversationAuthority_SettlementAdmission",
+            "PH/Conversation/ConversationAuthority/PH_ConversationAuthority_AmbientVisit",
+            "PH/Conversation/ConversationAuthority/PH_ConversationAuthority_Departure",
+            "PH/Conversation/ConversationAuthority/PH_ConversationAuthority_Choice",
         }
-        PNC = {
+        PH = {
             Conversation = {
                 Authority = {
                     Internal = {
@@ -82,9 +82,9 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         end
         T.load(
             "ProjectHoomans", "server",
-            "PNC/Conversation/PNC_ConversationAuthority.lua")
+            "PH/Conversation/PH_ConversationAuthority.lua")
         local player, record, token =
-            PNC.Conversation.Authority.ValidateLease("p", "r", "t")
+            PH.Conversation.Authority.ValidateLease("p", "r", "t")
         T.equal(player, "p", "public Hoomans lease wrapper forwards player")
         T.equal(record, "r", "public Hoomans lease wrapper forwards record")
         T.equal(token, "t", "public Hoomans lease wrapper forwards token")
@@ -301,7 +301,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
 
         local registrations = {}
         local marketReads = 0
-        PNC = {
+        PH = {
             CommercialMobilityService = {
                 RegisterOpportunityScorer = function(name, scorer)
                     registrations[#registrations + 1] = {
@@ -323,7 +323,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
                     },
                 },
                 UpdateMobileGroup = function(id, patch)
-                    local faction = PNC.Factions.Registry.byID[id]
+                    local faction = PH.Factions.Registry.byID[id]
                     for key, value in pairs(patch or {}) do
                         faction.mobile[key] = value
                     end
@@ -357,7 +357,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             "DTLive/DTLive_CommercialMobility.lua")
         T.equal(DTLive.CommercialMobility.MigrateExistingCaravans(), 1,
             "existing DT caravans receive the intent lazily and idempotently")
-        T.equal(PNC.Factions.Registry.byID.old_caravan.mobile.mobilityIntent,
+        T.equal(PH.Factions.Registry.byID.old_caravan.mobile.mobilityIntent,
             "dynamic_trading_managed",
             "lazy migration transfers route authority without recreating the caravan")
 
@@ -580,7 +580,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             end,
         }
 
-        PNC = {
+        PH = {
             Core = { DeepCopy = copy, IsAuthority = function() return authority end },
             FactionConstants = {
                 ID_MAX_LENGTH = 192,
@@ -611,11 +611,11 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             },
             FactionTypes = {},
         }
-        PNC.FactionTypes.Internal = {}
-        PNC.FactionTypes.IsValidNPCID = function(value)
+        PH.FactionTypes.Internal = {}
+        PH.FactionTypes.IsValidNPCID = function(value)
             return type(value) == "string" and value ~= ""
         end
-        PNC.FactionTypes.Internal.NormalizeTargetPoint = function(value)
+        PH.FactionTypes.Internal.NormalizeTargetPoint = function(value)
             if type(value) ~= "table" or tonumber(value.x) == nil
                 or tonumber(value.y) == nil
             then
@@ -629,7 +629,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             output.locationID = output.locationID or output.communityID
             return output
         end
-        PNC.FactionTypes.Internal.NormalizeExcursion = function(value)
+        PH.FactionTypes.Internal.NormalizeExcursion = function(value)
             if type(value) ~= "table" then return nil end
             local output = copy(value)
             output.schemaVersion = 1
@@ -640,7 +640,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             output.itinerary = output.itinerary or {}
             output.currentLeg = tonumber(output.currentLeg) or 0
             output.destination = output.destination
-                and PNC.FactionTypes.Internal.NormalizeTargetPoint(output.destination)
+                and PH.FactionTypes.Internal.NormalizeTargetPoint(output.destination)
                 or nil
             output.createdAt = tonumber(output.createdAt) or 0
             output.stateAt = tonumber(output.stateAt) or 0
@@ -654,7 +654,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             return output
         end
 
-        PNC.Factions = {
+        PH.Factions = {
             Registry = { byID = factions },
             EnsureLoaded = function() end,
             Get = function(id) return factions[id] end,
@@ -676,7 +676,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
                 touchRegistry = function() end,
             },
         }
-        PNC.Communities = {
+        PH.Communities = {
             Get = function(id)
                 if id == communityHome.id then return communityHome end
                 if id == communityMarket.id then return communityMarket end
@@ -687,17 +687,17 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
                 return id == residentFaction.id and { communityHome } or {}
             end,
         }
-        PNC.Registry = {
+        PH.Registry = {
             Get = function(id)
                 return tostring(id) == traderNPC.id and traderNPC or nil
             end,
         }
-        PNC.SettlementTraderStaffing = {
+        PH.SettlementTraderStaffing = {
             TraderMember = function(id)
                 return id == residentFaction.id and traderNPC.id or nil
             end,
         }
-        PNC.MobileSettlementVisitService = {
+        PH.MobileSettlementVisitService = {
             IsSettlementVisitEligible = function(_, target)
                 return target and target.communityID == communityMarket.id,
                     target and target.communityID == communityMarket.id
@@ -705,7 +705,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             end,
             RegisterArrivalListener = function() return true end,
         }
-        PNC.CommercialMobilityService = {
+        PH.CommercialMobilityService = {
             SelectDestination = function(_, _, options)
                 return {
                     kind = "settlement",
@@ -720,7 +720,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
                 }, "bounded_test_opportunity"
             end,
         }
-        PNC.Travel = {
+        PH.Travel = {
             Arrivals = {
                 StrictActionTypes = {},
                 RegisterHandler = function(id, handler)
@@ -732,7 +732,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
                 IsFollowOwned = function() return followOwned end,
             },
         }
-        PNC.API = {
+        PH.API = {
             Travel = {
                 RegisterArrivalHandler = function(id, handler)
                     legacyHandlers[id] = handler
@@ -894,7 +894,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         -- arrival handlers. The market visit itself is the only DT economic seam.
         local Excursions = loadSource(
             "ProjectHoomans", "server",
-            "PNC/Communities/PNC_CommunityExcursionService.lua")
+            "PH/Communities/PH_CommunityExcursionService.lua")
         DTLive = {}
         local Settlement = loadSource(
             "DTLive", "server", "DTLive/DTLive_SettlementVisit.lua")
@@ -1501,7 +1501,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
 
         -- Load the real Hoomans movement, destination, and settlement-visit services.
         -- The fixture supplies only their documented world/faction stores.
-        PNC = {}
+        PH = {}
         T.addPackagePaths({
             { "ProjectHoomans", "server" },
             { "ProjectHoomans", "shared" },
@@ -1509,16 +1509,16 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             { "DTLive", "shared" },
             { "DTCommon", "shared" },
         })
-        T.load("ProjectHoomans", "shared", "PNC/Core/Base/PNC_Core.lua")
-        T.load("ProjectHoomans", "shared", "PNC/Core/Base/PNC_Constants.lua")
-        T.load("ProjectHoomans", "shared", "PNC/Core/Relationships/PNC_EntityRef.lua")
-        T.load("ProjectHoomans", "shared", "PNC/Core/Factions/PNC_FactionConstants.lua")
-        T.load("ProjectHoomans", "shared", "PNC/Core/Communities/PNC_CommunityConstants.lua")
-        T.load("ProjectHoomans", "shared", "PNC/Core/Communities/PNC_CommunityMath.lua")
-        T.load("ProjectHoomans", "shared", "PNC/Core/Communities/PNC_CommunityTypes.lua")
-        T.load("ProjectHoomans", "shared", "PNC/Core/Director/PNC_DirectorConfig.lua")
-        PNC.DirectorConfig.MOBILE_SETTLEMENT_VISIT_HOURS = 12
-        PNC.Factions = {
+        T.load("ProjectHoomans", "shared", "PH/Core/Base/PH_Core.lua")
+        T.load("ProjectHoomans", "shared", "PH/Core/Base/PH_Constants.lua")
+        T.load("ProjectHoomans", "shared", "PH/Core/Relationships/PH_EntityRef.lua")
+        T.load("ProjectHoomans", "shared", "PH/Core/Factions/PH_FactionConstants.lua")
+        T.load("ProjectHoomans", "shared", "PH/Core/Communities/PH_CommunityConstants.lua")
+        T.load("ProjectHoomans", "shared", "PH/Core/Communities/PH_CommunityMath.lua")
+        T.load("ProjectHoomans", "shared", "PH/Core/Communities/PH_CommunityTypes.lua")
+        T.load("ProjectHoomans", "shared", "PH/Core/Director/PH_DirectorConfig.lua")
+        PH.DirectorConfig.MOBILE_SETTLEMENT_VISIT_HOURS = 12
+        PH.Factions = {
             Registry = { byID = factions },
             Get = function(id) return factions[id] end,
             IsMobileGroup = function(faction)
@@ -1554,7 +1554,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
                 return true, "updated", copy(factions[id].mobile)
             end,
         }
-        PNC.Communities = {
+        PH.Communities = {
             ListSites = function()
                 local output = {}
                 for id, community in pairs(communities) do
@@ -1577,10 +1577,10 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             end,
             Get = function(id) return communities[id] end,
         }
-        PNC.Registry = {
+        PH.Registry = {
             Get = function(id) return registry[id] end,
         }
-        PNC.AbstractLocations = {
+        PH.AbstractLocations = {
             RegisterSite = function(site)
                 local location = {
                     id = "aloc_" .. tostring(site.id),
@@ -1602,15 +1602,15 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             state = "ARRIVED",
             memberIds = { caravanNPC.id },
         }
-        PNC.AbstractGroups = {
+        PH.AbstractGroups = {
             FindByFactionID = function() return group end,
             HasLiveMembers = function() return false end,
             SetState = function(value, state) value.state = state end,
             RefreshLOD = function() end,
         }
-        PNC.AbstractGroupManagerInternal = { Touch = function() end }
-        PNC.Presence = { Abstract = function() end }
-        PNC.AbstractTraversal = {
+        PH.AbstractGroupManagerInternal = { Touch = function() end }
+        PH.Presence = { Abstract = function() end }
+        PH.AbstractTraversal = {
             Begin = function(value, location)
                 traversalStarts = traversalStarts + 1
                 group.location = copy(location)
@@ -1618,7 +1618,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
                 return true, "travel_started"
             end,
         }
-        PNC.HoomansWorldView = {
+        PH.HoomansWorldView = {
             Registry = { encounters = {} },
             Emit = function() end,
         }
@@ -1718,18 +1718,18 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         -- The real Hoomans production services are now loaded. Arrival dispatch is
         -- public Hoomans OnSettlementArrival; no DT private arrival handler is used.
         T.load("ProjectHoomans", "server",
-            "PNC/Director/MobileGroupDirector/PNC_MobileGroupDirector_Core.lua")
+            "PH/Director/MobileGroupDirector/PH_MobileGroupDirector_Core.lua")
         T.load("ProjectHoomans", "server",
-            "PNC/Director/MobileGroupDirector/PNC_MobileGroupDirector_DepartureTargets.lua")
+            "PH/Director/MobileGroupDirector/PH_MobileGroupDirector_DepartureTargets.lua")
         T.load("ProjectHoomans", "server",
-            "PNC/Director/MobileGroupDirector/PNC_MobileGroupDirector_Departures.lua")
+            "PH/Director/MobileGroupDirector/PH_MobileGroupDirector_Departures.lua")
         local MobileVisit = loadSource(
             "ProjectHoomans", "server",
-            "PNC/Director/PNC_MobileSettlementVisitService.lua")
+            "PH/Director/PH_MobileSettlementVisitService.lua")
         local Commercial = loadSource(
             "ProjectHoomans", "server",
-            "PNC/Director/PNC_CommercialMobilityService.lua")
-        PNC.API = {
+            "PH/Director/PH_CommercialMobilityService.lua")
+        PH.API = {
             Travel = {
                 RegisterArrivalHandler = function() return true end,
             },
@@ -1792,7 +1792,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
                 "duplicate active arrival does not exchange twice")
             caravanFaction.mobile.travel = nil
             caravanFaction.mobile.activity =
-                PNC.FactionConstants.MOBILE_ACTIVITY_STREET_ROAMING
+                PH.FactionConstants.MOBILE_ACTIVITY_STREET_ROAMING
             local expired, expireReason = MobileVisit.ExpireFaction(
                 caravanFaction, now + 13)
             T.truthy(expired, expireReason)
@@ -1808,10 +1808,10 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         T.falsy(caravanFaction.baseID,
             "base-less caravan has no hidden base")
         T.equal(caravanFaction.mobile.travel.purpose,
-            PNC.FactionConstants.MOBILE_TRAVEL_PURPOSE_SETTLEMENT_VISIT,
+            PH.FactionConstants.MOBILE_TRAVEL_PURPOSE_SETTLEMENT_VISIT,
             "caravan uses generic temporary settlement visit purpose")
         T.equal(caravanFaction.mobile.travel.intent,
-            PNC.FactionConstants.MOBILE_SETTLEMENT_VISIT_INTENT_COMMERCIAL,
+            PH.FactionConstants.MOBILE_SETTLEMENT_VISIT_INTENT_COMMERCIAL,
             "caravan persists the commercial visit intent")
         local travelA, targetA = finishArrival("community_m10f_a", currentTime + 1)
         T.equal(travelA.revision, 1,
@@ -1875,8 +1875,8 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             y = 50,
         }
         local hostileTravel = {
-            kind = PNC.FactionConstants.MOBILE_TRAVEL_SETTLEMENT,
-            purpose = PNC.FactionConstants.MOBILE_TRAVEL_PURPOSE_SETTLEMENT_VISIT,
+            kind = PH.FactionConstants.MOBILE_TRAVEL_SETTLEMENT,
+            purpose = PH.FactionConstants.MOBILE_TRAVEL_PURPOSE_SETTLEMENT_VISIT,
             intent = "commercial",
             destination = hostileTarget,
             revision = 99,
@@ -1897,7 +1897,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         local delayedTravel = copy(caravanFaction.mobile.travel)
         local delayedTarget = copy(delayedTravel.destination)
         local encounterID = "encounter_m10f_delayed"
-        PNC.HoomansWorldView.Registry.encounters = {
+        PH.HoomansWorldView.Registry.encounters = {
             { id = encounterID, outcome = "QUEUED" },
         }
         local delayed, delayedReason = MobileVisit.OnSettlementArrival(
@@ -1913,7 +1913,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
             "encounter delay keeps the public pending-arrival reason")
         T.truthy(caravanFaction.mobile.pendingSettlementArrival,
             "pending arrival is persisted by Hoomans")
-        PNC.HoomansWorldView.Registry.encounters[1].outcome = "RESOLVED"
+        PH.HoomansWorldView.Registry.encounters[1].outcome = "RESOLVED"
         local resumed = MobileVisit.PumpPendingArrivals(currentTime + 2, 1)
         T.equal(resumed, 1, "resolved encounter resumes the pending arrival")
         T.equal(exchangeCalls, 4,
@@ -1925,7 +1925,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         -- visit ledger rejects the duplicate exchange.
         caravanFaction.mobile.travel = nil
         caravanFaction.mobile.activity =
-            PNC.FactionConstants.MOBILE_ACTIVITY_STREET_ROAMING
+            PH.FactionConstants.MOBILE_ACTIVITY_STREET_ROAMING
         MobileVisit.ExpireFaction(caravanFaction, currentTime + 20)
         local beforeReplay = exchangeCalls
         local replayAfterExpiry, replayAfterExpiryReason = MobileVisit.OnSettlementArrival(

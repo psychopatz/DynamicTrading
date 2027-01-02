@@ -1,6 +1,6 @@
 -- Verifies DynamicTrading TraderConvoContext hydrates universal pronouns,
 -- ~35% natural {listener.vocative}, and ActorPersonality cadence in both
--- DT_STANDALONE (PNC == nil) and DT_EXPANDED modes.
+-- DT_STANDALONE (PH == nil) and DT_EXPANDED modes.
 local T = require("tools.test_kernel.lua.kernel").forMod("DynamicTrading")
 
 T.suite("conversation_radio_ui.trader_vocative_and_cadence", function()

@@ -37,7 +37,7 @@
 
 ## D5 — Scale, GC Soak & Final Acceptance
 
-- Created `tests/dt_actor_lifecycle_gc_scale_soak_smoke.lua` stressing 200 traders across rollback `HardDelete` (20), commercial-role removal (20), superseded `PreSurvivorWorldImport` migration (20), ordinary trader deaths (100), betrayal-anchor pins (20), active obligation pins (20, settled -> purge), Kahlua `_G.next = nil` Core `Save()`/`Load()` roundtrip, and combined `DTLive` + `ProjectHoomans` physical death continuity under both PNC-disabled and PNC-enabled modes.
+- Created `tests/dt_actor_lifecycle_gc_scale_soak_smoke.lua` stressing 200 traders across rollback `HardDelete` (20), commercial-role removal (20), superseded `PreSurvivorWorldImport` migration (20), ordinary trader deaths (100), betrayal-anchor pins (20), active obligation pins (20, settled -> purge), Kahlua `_G.next = nil` Core `Save()`/`Load()` roundtrip, and combined `DTLive` + `ProjectHoomans` physical death continuity under both PH-disabled and PH-enabled modes.
 - Verified full DynamicTrading suite (`python3 tests/run_tests.py`: `PASS 92/92`).
 - Status: **READY FOR USER LIVE TEST**.
 

@@ -1,4 +1,4 @@
--- Non-mocked DynamicTrading tests verifying DT_STANDALONE (PNC == nil) and DT_EXPANDED
+-- Non-mocked DynamicTrading tests verifying DT_STANDALONE (PH == nil) and DT_EXPANDED
 -- parity for Core BroadcastDigest reactions, PC_RingCache trace ring, and spoken-action bridge.
 local T = require("tools.test_kernel.lua.kernel").forMod("DynamicTrading")
 
@@ -21,7 +21,7 @@ T.suite("conversation_radio_ui.broadcast_digest_and_bridge_parity", function()
         Digest.Reset()
         Feeling.Reset()
 
-        -- 1. Core BroadcastDigest + direct DTCommon_WorldKnowledge.ApplyBroadcastToTrader (PNC == nil safe).
+        -- 1. Core BroadcastDigest + direct DTCommon_WorldKnowledge.ApplyBroadcastToTrader (PH == nil safe).
         local dig = Digest.Ingest(nil, "", 0, 0, 0, "Reports indicate the military perimeter near Louisville has collapsed.", nil, {
             channelName = "Triple-N", worldAgeHours = 48, immediate = true,
         })

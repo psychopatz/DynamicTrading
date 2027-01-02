@@ -182,7 +182,7 @@ Accepted.
 The existing authority chain remains:
 
 ```text
-PNC_ZombieObservation
+PH_ZombieObservation
 → SocialEventHooks.ObserveZombieHorde
 → DANGER_CHANGED
 → Interaction Scene / ambient semantic reaction

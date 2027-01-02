@@ -87,7 +87,7 @@ end
 
 local function factionFor(record)
     local id = record and record.g or nil
-    local factions = PNC and PNC.Factions or nil
+    local factions = PH and PH.Factions or nil
     return id and factions and type(factions.Get) == "function"
         and factions.Get(id) or nil
 end
@@ -96,7 +96,7 @@ function Provider.isAvailable()
     return authority()
         and DTLive.Caravan ~= nil
         and type(DTLive.Caravan.Spawn) == "function"
-        and PNC ~= nil
+        and PH ~= nil
 end
 
 function Provider.ownsRecord(_, record)
@@ -171,7 +171,7 @@ function Provider.spawnTrader(spec)
 end
 
 function Provider.isConversationHeld(traderID, record, _now)
-    local reg = PNC and PNC.Registry or nil
+    local reg = PH and PH.Registry or nil
     if not reg or type(reg.Get) ~= "function" then return false end
     local ca = type(record) == "table" and record.ca or nil
     local ids = { ca and ca.actorID, record and record.l, record and record.p, traderID }
@@ -181,7 +181,7 @@ function Provider.isConversationHeld(traderID, record, _now)
             local npcRec = reg.Get(tostring(id))
             local lease = npcRec and npcRec.runtime and npcRec.runtime.conversationLease or nil
             if type(lease) == "table" then
-                local scene = PNC and PNC.ConversationScene or nil
+                local scene = PH and PH.ConversationScene or nil
                 if scene and type(scene.ValidateConversationLease) == "function" and lease.token then
                     local ok, active = pcall(scene.ValidateConversationLease, npcRec, lease.player, lease.token)
                     if ok and active == true then return true end
@@ -195,8 +195,8 @@ function Provider.isConversationHeld(traderID, record, _now)
 end
 
 function Provider.ReleaseConversationHold(traderID, record, reason, _now)
-    local reg = PNC and PNC.Registry or nil
-    local scene = PNC and PNC.ConversationScene or nil
+    local reg = PH and PH.Registry or nil
+    local scene = PH and PH.ConversationScene or nil
     if not reg or type(reg.Get) ~= "function" then return false end
     local ca = type(record) == "table" and record.ca or nil
     local ids = { ca and ca.actorID, record and record.l, record and record.p, traderID }
@@ -233,12 +233,12 @@ function Provider.onSocialEscalation(traderID, record, player, outcome, now)
         for i = 1, #record.m do pushID(record.m[i]) end
     end
 
-    local reg = PNC and PNC.Registry or nil
+    local reg = PH and PH.Registry or nil
     if outcome == "aggro" and reg and type(reg.Get) == "function" then
-        local pKey = (PNC.PlayerCharacters and type(PNC.PlayerCharacters.GetEntityKey) == "function" and player)
-            and PNC.PlayerCharacters.GetEntityKey(player) or "player:local"
+        local pKey = (PH.PlayerCharacters and type(PH.PlayerCharacters.GetEntityKey) == "function" and player)
+            and PH.PlayerCharacters.GetEntityKey(player) or "player:local"
         local atHours = worldAge(now)
-        local relSvc = PNC and PNC.Relationships or nil
+        local relSvc = PH and PH.Relationships or nil
         local escalated = 0
         for i = 1, #memberIDs do
             local npcRec = reg.Get(memberIDs[i])
@@ -274,17 +274,17 @@ function Provider.onSocialEscalation(traderID, record, player, outcome, now)
                     edge.approval = math.min(tonumber(edge.approval) or 0, -40)
                     edge.state = "enemy"
                     npcRec.social.relationships[pKey] = edge
-                    if PNC.RelationshipConsequences
-                        and type(PNC.RelationshipConsequences.OnRelationshipChanged) == "function"
+                    if PH.RelationshipConsequences
+                        and type(PH.RelationshipConsequences.OnRelationshipChanged) == "function"
                     then
-                        pcall(PNC.RelationshipConsequences.OnRelationshipChanged,
+                        pcall(PH.RelationshipConsequences.OnRelationshipChanged,
                             npcRec, pKey, { state = "neutral" }, edge, { eventID = "dt:aggro" })
                     end
                 end
                 npcRec.runtime = type(npcRec.runtime) == "table" and npcRec.runtime or {}
                 if player then
                     npcRec.runtime.target = { kind = "player", player = player, worldObject = player }
-                    npcRec.runtime.inCombatUntil = (PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0) + 45000
+                    npcRec.runtime.inCombatUntil = (PH.Core and PH.Core.Now and PH.Core.Now() or 0) + 45000
                 end
                 if type(reg.MarkDirty) == "function" then
                     pcall(reg.MarkDirty, npcRec, "dt_social_aggro")
@@ -292,10 +292,10 @@ function Provider.onSocialEscalation(traderID, record, player, outcome, now)
                 escalated = escalated + 1
             end
         end
-        if PNC.Factions and type(PNC.Factions.OnRelationshipChanged) == "function" and #memberIDs > 0 then
+        if PH.Factions and type(PH.Factions.OnRelationshipChanged) == "function" and #memberIDs > 0 then
             local leaderRec = reg.Get(memberIDs[1])
             if leaderRec then
-                pcall(PNC.Factions.OnRelationshipChanged, leaderRec, pKey, {
+                pcall(PH.Factions.OnRelationshipChanged, leaderRec, pKey, {
                     state = "enemy",
                     lastEvaluatedAt = atHours,
                 })
@@ -335,7 +335,7 @@ function Provider.reconcileRecord(traderID, record)
     if actorID ~= "" then
         local swGroup = SWMovement.FindGroup(actorID)
         if type(swGroup) == "table" then return true, "unchanged" end
-        local reg = PNC and PNC.Registry or nil
+        local reg = PH and PH.Registry or nil
         if reg and type(reg.Get) == "function" then
             local npcRec = reg.Get(actorID)
             if type(npcRec) == "table" and npcRec.alive ~= false then return true, "unchanged" end
@@ -344,8 +344,8 @@ function Provider.reconcileRecord(traderID, record)
 
     local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
     local swReady = sw and type(sw.GetRuntimeRegistry) == "function" and sw.GetRuntimeRegistry() ~= nil
-    local pncReady = PNC and PNC.Factions and type(PNC.Factions.Get) == "function"
-    if not swReady and not pncReady then return true, "unchanged" end
+    local phReady = PH and PH.Factions and type(PH.Factions.Get) == "function"
+    if not swReady and not phReady then return true, "unchanged" end
 
     local lifecycle = DTCommon and DTCommon.ActorLifecycle or nil
     if actorID ~= "" and lifecycle and type(lifecycle.OnActorRetired) == "function" then

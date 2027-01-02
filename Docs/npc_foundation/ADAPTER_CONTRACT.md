@@ -4,13 +4,13 @@ Status: planning only. Authoritative cross-repository job: https://github.com/ps
 
 ## Roles and dependency behavior
 - DTCommon keeps authoritative trader ID, market stock/virtual goods, trader budget, MarketSense quotes, item/currency transaction, access policy, dedupe and trade revisions. Link traderID -> Core actorId. Do not equate merchant stock and Core personal NPC inventory.
-- DTAbstract provides radio and nearby abstract merchant contact, generic Talk, and trading presentation only under server-authorized physical access or future explicit delivery/fulfillment. It must run with Core+MarketSense+DTCommon alone; no PNC import.
+- DTAbstract provides radio and nearby abstract merchant contact, generic Talk, and trading presentation only under server-authorized physical access or future explicit delivery/fulfillment. It must run with Core+MarketSense+DTCommon alone; no PH import.
 - DTLive provides optional Hoomans live-body and richer dialogue adapter. It reuses the canonical Core NPC data and DTCommon merchant ledger. Its current mod.info requires ProjectHoomans; preserve that dependency.
 - Hoomans absent -> retain one actor with stable identity, appearance, clothing and personal equipment, relationship and journey. Hoomans enabled -> materialize the same data without NPC reroll or merchant duplication.
 - Both frontends loaded -> one actorId, one traderID, one journey authority, one physical body lease and one interaction entry. Save/restart/load module switching must be lossless; in-process provider switching only when both adapters already loaded.
 
 ## Existing coupling to remove incrementally
-DTLive_CaravanLifecycle currently creates/maintains PNC mobile factions; DTLive_SettlementTrader binds Hoomans-staffed settlements; DTLive_Server validates live merchant body/role. DTAbstract_Client enumerates radio traders and opens trade. DTCommon_TraderService currently validates nearby actor or active radio for snapshots/transactions; a radio may authorize direct settlement. Do not delete these guards; replace with server-controlled encounter/communication/fulfillment policies backed by Core position/presence and explicit trading modes.
+DTLive_CaravanLifecycle currently creates/maintains PH mobile factions; DTLive_SettlementTrader binds Hoomans-staffed settlements; DTLive_Server validates live merchant body/role. DTAbstract_Client enumerates radio traders and opens trade. DTCommon_TraderService currently validates nearby actor or active radio for snapshots/transactions; a radio may authorize direct settlement. Do not delete these guards; replace with server-controlled encounter/communication/fulfillment policies backed by Core position/presence and explicit trading modes.
 
 ## Merchant world behavior
 - Merchant chooses eligible Core Location anchors/settlements and travels via Core Journeys. Location discovery and permissions are scoped; no magical omniscient map of all merchants.

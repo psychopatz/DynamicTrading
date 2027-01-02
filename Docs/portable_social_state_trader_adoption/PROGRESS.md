@@ -8,7 +8,7 @@
 ## Verified progress
 
 - DT0-DT6 are source and test verified.
-- Core plus DTCommon plus DTAbstract works with PNC disabled.
+- Core plus DTCommon plus DTAbstract works with PH disabled.
 - Trader actor identity, authoritative trade social events, relationship-aware pricing context, social-aware conversation and DTLive representation continuity are preserved across P10-P12 without DT production changes.
 - DT6 regression sweep verified after P10-P12:
   - DynamicTrading Lua suite: `90/90` PASS (`acceptance --suite dynamic_trading` and `python3 tests/run_tests.py`).

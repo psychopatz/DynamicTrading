@@ -66,7 +66,7 @@ The native server boot, MarketSense adapter, bounded seed, and write/reload fixt
 - Project Hoomans no longer rebuilds and repopulates both trade lists every render frame. Refreshes now occur on initial setup, explicit draft/snapshot changes, inventory invalidation events, container changes, or a changed trader revision.
 - Accepted trades schedule three bounded 100 ms reconciliation passes so replicated player inventory changes become visible without reopening the window.
 - Trade rows now retain PsychopatzCore state signatures, partition by DTCommon concrete sell quote, and block Accept while a bounded snapshot refresh is pending.
-- Focused `pnc_inventory_trade_smoke.lua` and `pnc_inventory_open_perf_smoke.lua` pass. Changed production files report zero Kahlua errors.
+- Focused `ph_inventory_trade_smoke.lua` and `ph_inventory_open_perf_smoke.lua` pass. Changed production files report zero Kahlua errors.
 - User manual native UI verification confirms the state-safe grouping and refresh behavior; manual native SP/MP verification of settlement, replay/restart, and measured hitch reduction is still required. No headless runtime harness was used.
 
 ## Current checkpoint — dedicated DTCommon trade audit

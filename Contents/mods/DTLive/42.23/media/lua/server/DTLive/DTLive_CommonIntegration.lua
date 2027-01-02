@@ -20,7 +20,7 @@ end
 
 local function resolveBody(record)
     local npcID = record and (record.p or record.l) or nil
-    local registry = PNC and PNC.Registry or nil
+    local registry = PH and PH.Registry or nil
     if not npcID or not registry then return nil end
     if type(registry.GetLiveZombie) == "function" then
         local ok, body = pcall(registry.GetLiveZombie, npcID)

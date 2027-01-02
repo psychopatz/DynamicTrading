@@ -24,12 +24,12 @@ local function countMembers(faction, record)
 end
 
 local function leaderState(npcID)
-    if not npcID or not PNC or not PNC.Registry then return {} end
-    local record = type(PNC.Registry.Get) == "function"
-        and PNC.Registry.Get(npcID) or nil
+    if not npcID or not PH or not PH.Registry then return {} end
+    local record = type(PH.Registry.Get) == "function"
+        and PH.Registry.Get(npcID) or nil
     if not record then return {} end
-    local body = type(PNC.Registry.GetLiveZombie) == "function"
-        and PNC.Registry.GetLiveZombie(npcID) or nil
+    local body = type(PH.Registry.GetLiveZombie) == "function"
+        and PH.Registry.GetLiveZombie(npcID) or nil
     local x = body and body.getX and body:getX() or record.x
     local y = body and body.getY and body:getY() or record.y
     local z = body and body.getZ and body:getZ() or record.z
@@ -51,8 +51,8 @@ local function traderDebugRows()
         return output
     end
     service.ForEach(function(traderID, record)
-        local faction = record and record.g and PNC.Factions
-            and PNC.Factions.Get(record.g) or nil
+        local faction = record and record.g and PH.Factions
+            and PH.Factions.Get(record.g) or nil
         local leaderID = record and (record.p or record.l)
             or faction and faction.leaderNPCID or nil
         local leader = leaderState(leaderID)
@@ -132,7 +132,7 @@ local function teleportToTrader(player, traderID)
     local npcID = record.p or record.l
     if not npcID then return false, "trader_leader_missing" end
 
-    local handler = PNC and PNC.ServerDebugCommandHandler
+    local handler = PH and PH.ServerDebugCommandHandler
     local internal = handler and handler.Internal
     if internal and type(internal.TeleportPlayerToRecord) == "function" then
         if internal.TeleportPlayerToRecord(player, npcID) then
@@ -140,8 +140,8 @@ local function teleportToTrader(player, traderID)
         end
     end
 
-    local npc = PNC and PNC.Registry and PNC.Registry.Get
-        and PNC.Registry.Get(npcID) or nil
+    local npc = PH and PH.Registry and PH.Registry.Get
+        and PH.Registry.Get(npcID) or nil
     if not npc then return false, "npc_not_found" end
     local x = tonumber(npc.x) or 0
     local y = tonumber(npc.y) or 0

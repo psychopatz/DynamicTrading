@@ -1,6 +1,6 @@
 -- MP-safe SquadStage lifecycle hydration for DynamicTrading caravans.
 -- Reads ONLY already-replicated DTCommon record/client-cache fields (0 extra
--- network packets in SP and Dedicated MP). Safe under DT_STANDALONE (PNC == nil).
+-- network packets in SP and Dedicated MP). Safe under DT_STANDALONE (PH == nil).
 -- Kahlua2-safe Lua 5.1 (zero bare table.sort, zero next()).
 
 local RuntimeRole = (PsychopatzCore and PsychopatzCore.RuntimeRole)

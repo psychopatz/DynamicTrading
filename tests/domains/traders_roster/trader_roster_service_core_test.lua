@@ -904,7 +904,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
             "Base.Tshirt",
             "Open keeps canonical clothing portrait")
 
-        T.equal(PNC, nil,
+        T.equal(PH, nil,
             "Core trader conversation must not depend on ProjectHoomans")
     end)
 
@@ -965,7 +965,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
                 end,
             },
         }
-        PNC = {
+        PH = {
             Registry = {
                 Get = function(npcID)
                     if npcID == "merchant_one" then
@@ -1037,7 +1037,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
         -- The Project Hoomans helper stays the preferred path.
         -- ---------------------------------------------------------------------------
         teleportResult = true
-        PNC.ServerDebugCommandHandler = {
+        PH.ServerDebugCommandHandler = {
             Internal = {
                 TeleportPlayerToRecord = function(target, npcID)
                     delegated[#delegated + 1] = { player = target, npcID = npcID }
@@ -1047,23 +1047,23 @@ T.suite("traders_roster.trader_roster_service_core", function()
         }
         local callsBefore = #teleportCalls
         teleport()
-        T.equal(#delegated, 1, "PNC helper used when available")
-        T.equal(delegated[1].player, player, "PNC helper receives the player")
-        T.equal(delegated[1].npcID, "merchant_one", "PNC helper receives the leader id")
-        T.equal(#teleportCalls, callsBefore, "shared teleport skipped when PNC handled it")
+        T.equal(#delegated, 1, "PH helper used when available")
+        T.equal(delegated[1].player, player, "PH helper receives the player")
+        T.equal(delegated[1].npcID, "merchant_one", "PH helper receives the leader id")
+        T.equal(#teleportCalls, callsBefore, "shared teleport skipped when PH handled it")
         T.equal(#rawWrites, 0, "delegation performs no raw write")
 
-        PNC.ServerDebugCommandHandler.Internal.TeleportPlayerToRecord =
+        PH.ServerDebugCommandHandler.Internal.TeleportPlayerToRecord =
             function() return false end
         teleport()
         T.equal(#teleportCalls, callsBefore + 1,
-            "shared teleport used when the PNC helper refuses")
-        T.equal(#rawWrites, 0, "PNC refusal performs no raw write")
+            "shared teleport used when the PH helper refuses")
+        T.equal(#rawWrites, 0, "PH refusal performs no raw write")
 
         -- ---------------------------------------------------------------------------
         -- With no teleport service at all the player must stay untouched.
         -- ---------------------------------------------------------------------------
-        PNC.ServerDebugCommandHandler = nil
+        PH.ServerDebugCommandHandler = nil
         PsychopatzCore = { Teleport = nil }
         package.loaded["PsychopatzCore/World/PC_Teleport"] = nil
         local previousPreload =
@@ -1102,7 +1102,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
         T.equal(#teleportCalls, callsBefore, "unknown trader is never teleported")
         T.equal(#rawWrites, 0, "unknown trader performs no raw write")
 
-        PNC.ServerCommandRouter.CanUseDebug = function() return false end
+        PH.ServerCommandRouter.CanUseDebug = function() return false end
         commandHandler("DTLive", "DebugTeleportTrader", player, {
             traderID = "dt_caravan_one",
         })
@@ -1240,7 +1240,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
                 Snapshots = {},
             },
         }
-        PNC = {
+        PH = {
             Const = {
                 MODULE = "ProjectHoomans",
                 CMD_CONVERSATION_OUTCOME = "ConversationOutcome",
@@ -1374,7 +1374,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
                 end,
             },
         }
-        PNC = {
+        PH = {
             Registry = {
                 Get = function(npcID)
                     if npcID == "guard_one" then

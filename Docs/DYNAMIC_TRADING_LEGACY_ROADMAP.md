@@ -304,12 +304,12 @@ Responses should be safe for UI and semantic dialogue presentation. They should 
 
 Project Hoomans already establishes the shape we need:
 
-- `PNC/Semantics/PNC_SemanticMarketSenseAdapter.lua` is a narrow item-facts boundary rather than a mutation layer.
+- `PH/Semantics/PH_SemanticMarketSenseAdapter.lua` is a narrow item-facts boundary rather than a mutation layer.
 - Shared composition loads the MarketSense adapter and the semantic task contracts.
-- `PNC_SemanticTaskRequest` normalizes bounded, primitive semantic requests.
-- `PNC_SemanticTaskAdapter` and `RequestSemanticTask` provide a client transport seam.
+- `PH_SemanticTaskRequest` normalizes bounded, primitive semantic requests.
+- `PH_SemanticTaskAdapter` and `RequestSemanticTask` provide a client transport seam.
 - The server semantic task handler and `ActionPlanService` keep admission, persistence, scheduling, and effects authoritative.
-- `PNC_ConversationGroup` interprets one group input and coordinates participant responses, with explicit primary-only handling for item-transfer behavior.
+- `PH_ConversationGroup` interprets one group input and coordinates participant responses, with explicit primary-only handling for item-transfer behavior.
 
 Dynamic Trading should follow these conventions:
 
@@ -415,7 +415,7 @@ Once the basic physical trader works:
 - map legacy contact visit requests to Project Hoomans presence/task/arrival capabilities where available;
 - let Project Hoomans own NPC travel, schedule, and presence state;
 - let Dynamic Trading own whether that identity is open for trading and what market state it has;
-- use `PNC_ConversationGroup` for one interpreted group turn and explicit primary/ addressed-trader policy;
+- use `PH_ConversationGroup` for one interpreted group turn and explicit primary/ addressed-trader policy;
 - ensure a group input cannot duplicate an item transfer for every nearby NPC.
 
 **Exit condition:** remote and physical paths share market outcomes, and group conversation behavior is deterministic under one-turn input.
@@ -555,13 +555,13 @@ Contents/mods/MarketSense/common/media/lua/shared/MarketSense/MS_ItemAvailabilit
 ### Project Hoomans
 
 ```text
-Contents/mods/ProjectHoomans/42.20/media/lua/shared/PNC/Composition/PNC_SharedComposition.lua
-Contents/mods/ProjectHoomans/42.20/media/lua/shared/PNC/Semantics/PNC_SemanticMarketSenseAdapter.lua
-Contents/mods/ProjectHoomans/42.20/media/lua/shared/PNC/Semantics/PNC_SemanticTaskRequest.lua
-Contents/mods/ProjectHoomans/42.20/media/lua/client/PNC/Semantics/PNC_SemanticDialogueInput.lua
-Contents/mods/ProjectHoomans/42.20/media/lua/client/PNC/Semantics/PNC_SemanticTaskAdapter.lua
-Contents/mods/ProjectHoomans/42.20/media/lua/client/PNC/Conversation/PNC_ConversationGroup.lua
-Contents/mods/ProjectHoomans/42.20/media/lua/server/PNC/Networking/Handlers/PNC_ServerSemanticTaskCommandHandler.lua
-Contents/mods/ProjectHoomans/42.20/media/lua/server/PNC/Semantics/PNC_SemanticActionPlanService.lua
-Contents/mods/ProjectHoomans/42.20/media/lua/server/PNC/Semantics/PNC_SemanticTaskRequestService.lua
+Contents/mods/ProjectHoomans/42.20/media/lua/shared/PH/Composition/PH_SharedComposition.lua
+Contents/mods/ProjectHoomans/42.20/media/lua/shared/PH/Semantics/PH_SemanticMarketSenseAdapter.lua
+Contents/mods/ProjectHoomans/42.20/media/lua/shared/PH/Semantics/PH_SemanticTaskRequest.lua
+Contents/mods/ProjectHoomans/42.20/media/lua/client/PH/Semantics/PH_SemanticDialogueInput.lua
+Contents/mods/ProjectHoomans/42.20/media/lua/client/PH/Semantics/PH_SemanticTaskAdapter.lua
+Contents/mods/ProjectHoomans/42.20/media/lua/client/PH/Conversation/PH_ConversationGroup.lua
+Contents/mods/ProjectHoomans/42.20/media/lua/server/PH/Networking/Handlers/PH_ServerSemanticTaskCommandHandler.lua
+Contents/mods/ProjectHoomans/42.20/media/lua/server/PH/Semantics/PH_SemanticActionPlanService.lua
+Contents/mods/ProjectHoomans/42.20/media/lua/server/PH/Semantics/PH_SemanticTaskRequestService.lua
 ```

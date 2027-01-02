@@ -1,5 +1,5 @@
 -- DynamicTrading adopter bridge into PsychopatzCore's unified Actor UI shells.
--- Works identically in DT_STANDALONE (PNC == nil, with PH disclaimer tabs) and
+-- Works identically in DT_STANDALONE (PH == nil, with PH disclaimer tabs) and
 -- DT_EXPANDED (ProjectHoomans overrides those tabs automatically).
 -- Character Sheet receives clean player-facing labels ONLY; raw internal IDs
 -- stay inside the debug Relationship / Monitor windows.

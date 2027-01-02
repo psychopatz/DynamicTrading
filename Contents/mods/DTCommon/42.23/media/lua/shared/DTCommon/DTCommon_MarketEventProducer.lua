@@ -204,8 +204,8 @@ local CATEGORY_TO_BUCKET = {
 }
 
 local function resolveSettlementCommunity(settlementID)
-    if PNC and PNC.Communities and type(PNC.Communities.Get) == "function" then
-        local ok, comm = pcall(PNC.Communities.Get, settlementID)
+    if PH and PH.Communities and type(PH.Communities.Get) == "function" then
+        local ok, comm = pcall(PH.Communities.Get, settlementID)
         if ok and type(comm) == "table" then return comm end
     end
     local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
