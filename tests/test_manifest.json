@@ -2475,49 +2475,49 @@
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
         "start": 878,
-        "end": 1003
+        "end": 1004
       }
     ],
     "trader_roster_conversation": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 1005,
-        "end": 1138
+        "start": 1006,
+        "end": 1139
       }
     ],
     "trader_semantic_service": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 1140,
-        "end": 1264
+        "start": 1141,
+        "end": 1265
       }
     ],
     "trader_world_bounds": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 1266,
-        "end": 1330
+        "start": 1267,
+        "end": 1331
       }
     ],
     "trader_world_common": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 1332,
-        "end": 1577
+        "start": 1333,
+        "end": 1578
       }
     ],
     "trader_world_persistence_performance": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 1579,
-        "end": 1761
+        "start": 1580,
+        "end": 1762
       }
     ],
     "trader_world_runtime_startup": [
       {
         "file": "tests/domains/traders_roster/trader_roster_service_extended_test.lua",
-        "start": 1763,
-        "end": 1880
+        "start": 1764,
+        "end": 1881
       }
     ],
     "trading_basket": [
