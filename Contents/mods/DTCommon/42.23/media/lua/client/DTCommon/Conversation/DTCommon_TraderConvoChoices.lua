@@ -8,9 +8,9 @@ DTCommon.TraderConvoChoices = DTCommon.TraderConvoChoices or {}
 local Choices = DTCommon.TraderConvoChoices
 local TopicRegistry = require "PsychopatzCore/ConvoEngine/TopicRegistry"
 local DTConvoPack = require "DTCommon/Conversation/Pack"
-local SocialLines = require "PsychopatzCore/Conversation/PsychopatzConversationSocialLines"
+local SocialLines = require "PsychopatzCore/Conversation/PC_ConversationSocialLines"
 local Stories = require "PsychopatzCore/ConvoEngine/DialogueStories"
-local SocialBonds = require "PsychopatzCore/Actors/PsychopatzSocialBonds"
+local SocialBonds = require "PsychopatzCore/Actors/PC_SocialBonds"
 pcall(require, "PsychopatzCore/Dialogue/Stories/social_core_stories")
 pcall(require, "DTCommon/Dialogue/Stories/trader_social")
 
@@ -22,7 +22,7 @@ local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Identity = require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
 local Topics = require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
-local ActorLanding = require "PsychopatzCore/Conversation/PsychopatzActorConversationLanding"
+local ActorLanding = require "PsychopatzCore/Conversation/PC_ActorConversationLanding"
 local Submenus = require "DTCommon/Conversation/DTCommon_TraderConvoChoices_Submenus"
 local DepartureConvo = require "DTCommon/Conversation/DTCommon_TraderConvoDeparture"
 

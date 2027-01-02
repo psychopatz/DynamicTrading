@@ -140,7 +140,7 @@ function Finalize.Commit(pendingSpawns, state, generated)
         local gen = sw and sw.Generation or nil
         if not gen then
             local ok, loaded = pcall(require,
-                "PsychopatzCore/World/SurvivorWorld/Generation/PsychopatzSurvivorWorldGenerationCore")
+                "PsychopatzCore/World/SurvivorWorld/Generation/PC_SurvivorWorldGenerationCore")
             if ok then gen = loaded end
         end
         if gen and type(gen.EntityID) == "function" then

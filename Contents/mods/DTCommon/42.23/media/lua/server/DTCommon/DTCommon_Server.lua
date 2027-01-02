@@ -56,7 +56,7 @@ end
 local function resolvePlayerHaggleTraits(player)
     local actorTraits = PsychopatzCore and PsychopatzCore.ActorTraits or nil
     if not actorTraits then
-        local okT, loadedT = pcall(require, "PsychopatzCore/Actors/PsychopatzActorTraits")
+        local okT, loadedT = pcall(require, "PsychopatzCore/Actors/PC_ActorTraits")
         if okT and type(loadedT) == "table" then actorTraits = loadedT end
     end
     if actorTraits and type(actorTraits.GetPlayerTraits) == "function" and player then
@@ -122,7 +122,7 @@ DTCommon.Server.HandleRegisterSourcingRequest = StockSummary.HandleRegisterSourc
 
 -- Register ONE unified Core ActorInteraction server policy for ALL DynamicTrading
 -- traders (both DTAbstract and DTLive, READY and AWAY, materialized and abstract).
-local okIX, CoreInteraction = pcall(require, "PsychopatzCore/Actors/PsychopatzActorInteraction")
+local okIX, CoreInteraction = pcall(require, "PsychopatzCore/Actors/PC_ActorInteraction")
 if okIX and type(CoreInteraction) == "table" and type(CoreInteraction.RegisterPolicy) == "function" then
     CoreInteraction.RegisterPolicy("dtcommon:trader", {
         ownerMod = "DynamicTrading",

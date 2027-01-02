@@ -222,7 +222,7 @@ function Module.Attach(M)
             local ad = options.adBroadcast
             local itemsTxt = tostring(ad.itemsText or (ad.featuredItem and ad.featuredItem.displayName) or "fresh supplies")
             local featName = tostring((ad.featuredItem and ad.featuredItem.displayName) or itemsTxt)
-            local okWM, wmMod = pcall(require, "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory")
+            local okWM, wmMod = pcall(require, "PsychopatzCore/ConvoEngine/NLU/PC_ConvoWorkingMemory")
             if not okWM or type(wmMod) ~= "table" then
                 wmMod = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU
                     and PsychopatzCore.ConvoEngine.NLU.WorkingMemory or nil

@@ -53,8 +53,8 @@ local function bootEconomy(items, globalPricePercent, pricingRev)
         QueryItems = function(req) return _G.MarketSense.SampleItems(req) end,
     }
 
-    local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
-    local LoadoutBuiltins = require "PsychopatzCore/Actors/PsychopatzLoadoutBuiltins"
+    local Actors = require "PsychopatzCore/Actors/PC_Actors"
+    local LoadoutBuiltins = require "PsychopatzCore/Actors/PC_LoadoutBuiltins"
     LoadoutBuiltins.EnsureAll()
     require "DTCommon/00_DTCommon_Init"
     T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/TraderArchetypes")

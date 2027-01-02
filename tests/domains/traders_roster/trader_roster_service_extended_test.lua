@@ -151,7 +151,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
 
         local listActorCalls = 0
         package.preload[
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
         ] = function()
             return {
                 ListActors = function()
@@ -171,7 +171,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
 
         local decorator
         package.preload[
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldActorMap"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldActorMap"
         ] = function()
             return {
                 RegisterDecorator = function(_, definition)
@@ -245,7 +245,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         package.preload[
-            "PsychopatzCore/Actors/PsychopatzActorProjectionClient"
+            "PsychopatzCore/Actors/PC_ActorProjectionClient"
         ] = function()
             error("commercial presentation must not load actor projection")
         end
@@ -354,7 +354,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         }
 
         package.preload[
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
         ] = function()
             return {
                 GetActor = function(id)
@@ -553,7 +553,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/MarketEvents")
         require "DTCommon/Registries/FluidCommerceRegistry"
         T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/Fluids")
-        local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+        local Actors = require "PsychopatzCore/Actors/PC_Actors"
         local Presets = require "DTCommon/DTCommon_TraderPresets"
 
         -- 1. Core archetype clothing slots use real PZ Build 42 body locations (no fake slots).
@@ -641,7 +641,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             },
         }
 
-        package.preload["PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"] = function()
+        package.preload["PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"] = function()
             return {
                 GetActor = function() return projection end,
                 ResolveActorReference = function(id)
@@ -764,7 +764,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         -- and RequestActorKnowledgeTopic, both identity claims and facet disclosures delegate
         -- to the server-authoritative provider instead of mutating local client state.
         local submittedClaims, requestedTopics = {}, {}
-        local CoreClient = package.loaded["PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"]
+        local CoreClient = package.loaded["PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"]
         CoreClient.SubmitActorIdentityClaim = function(aID, opts)
             submittedClaims[#submittedClaims + 1] = { actorID = aID, opts = opts }
             return true, "dispatched"
@@ -799,7 +799,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         require "DTCommon/DTCommon_TraderFactionProfile"
         local Presets = require "DTCommon/DTCommon_TraderPresets"
         local Profiles = require
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldFactionProfiles"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldFactionProfiles"
 
         local traderProfile = Profiles.Get("DT.trader")
         T.truthy(traderProfile, "Dynamic Trading profile is registered in Core")
@@ -1054,7 +1054,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         }
 
         package.preload[
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
         ] = function()
             return {
                 GetActor = function(id) return projections[id] end,
@@ -1143,7 +1143,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         PsychopatzCore = {}
-        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PC_Semantic"
         local generatedRegistry = require
             "DTCommon/DTCommon_SemanticPack"
         DTCommon = { GeneratedSemanticRegistry = generatedRegistry }
@@ -1165,7 +1165,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             portrait = { actorID = "actor:semantic:trader", face = {} },
         }
         package.preload[
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
         ] = function()
             return {
                 GetActor = function(id)
@@ -1269,7 +1269,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 
         local Projection =
-            require "PsychopatzCore/Actors/PsychopatzActorProjection"
+            require "PsychopatzCore/Actors/PC_ActorProjection"
 
         DTCommon = DTCommon or {}
         local Directory = T.load(
@@ -1292,7 +1292,7 @@ T.suite("traders_roster.trader_roster_service_extended", function()
         local Providers = DTCommon.TraderProviders
         local Integrations = T.load(
             "DTCommon", "shared", "DTCommon/DTCommon_IntegrationRegistry.lua")
-        local RadioBridge = require "PsychopatzCore/UI/Radio/OS/PsychopatzRadioOSActorBridge"
+        local RadioBridge = require "PsychopatzCore/UI/Radio/OS/PC_RadioOSActorBridge"
 
         -- Client-side modules are loaded without engine events; this smoke only locks
         -- their bounded cadence constants.
@@ -1587,10 +1587,10 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             .. "/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
             .. package.path
 
-        local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+        local Actors = require "PsychopatzCore/Actors/PC_Actors"
         local World = Actors.World
-        local Journey = require "PsychopatzCore/Actors/PsychopatzActorJourney"
-        local Json = require "PsychopatzCore/Serialization/PsychopatzJson"
+        local Journey = require "PsychopatzCore/Actors/PC_ActorJourney"
+        local Json = require "PsychopatzCore/Serialization/PC_Json"
 
         -- ---------------------------------------------------------------------------
         -- 1. Persistence Verification across fresh storage reconstruction

@@ -36,11 +36,11 @@ local function loadModulesWithKnowledgeStub()
     getSpecificPlayer = function() return nil end
     getPlayer = function() return nil end
 
-    require "PsychopatzCore/Actors/PsychopatzActors"
-    package.loaded["PsychopatzCore/Actors/PsychopatzActorKnowledgeClient"] = nil
+    require "PsychopatzCore/Actors/PC_Actors"
+    package.loaded["PsychopatzCore/Actors/PC_ActorKnowledgeClient"] = nil
     package.loaded["DTCommon/DTCommon_TraderDialogueLines"] = nil
     package.loaded["DTCommon/DTCommon_TraderReferral"] = nil
-    local akClient = require "PsychopatzCore/Actors/PsychopatzActorKnowledgeClient"
+    local akClient = require "PsychopatzCore/Actors/PC_ActorKnowledgeClient"
     akClient.Store = {}
     local calls = { disclosures = {}, referrals = {} }
     local origDisclose = akClient.RequestDisclosure

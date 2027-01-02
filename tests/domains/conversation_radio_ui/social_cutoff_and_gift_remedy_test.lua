@@ -89,7 +89,7 @@ T.suite("conversation_radio_ui.social_cutoff_and_gift_remedy", function()
         local Demeanor = require "DTCommon/DTCommon_TraderDemeanor"
         local Service = require "DTCommon/DTCommon_TraderService"
         local Choices = require "DTCommon/Conversation/DTCommon_TraderConvoChoices"
-        local Channel = require "PsychopatzCore/Conversation/PsychopatzConversationChannel"
+        local Channel = require "PsychopatzCore/Conversation/PC_ConversationChannel"
 
         local created = Service.Create({
             traderID = "trader:cutoff_1",
@@ -166,8 +166,8 @@ T.suite("conversation_radio_ui.social_cutoff_and_gift_remedy", function()
         local Demeanor = require "DTCommon/DTCommon_TraderDemeanor"
         local Gifts = require "DTCommon/DTCommon_TraderGifts"
         local Policy = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy"
-        local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
-        local SocialNLU = require "PsychopatzCore/ConvoEngine/NLU/Social/PsychopatzSocialNLU"
+        local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PC_Semantic"
+        local SocialNLU = require "PsychopatzCore/ConvoEngine/NLU/Social/PC_SocialNLU"
         SocialNLU.Register(true)
 
         local cran = makeItem({ id = 801, fullType = "Base.WaterBottleFull", displayName = "Bottle", fluid = "CranberryJuice" })

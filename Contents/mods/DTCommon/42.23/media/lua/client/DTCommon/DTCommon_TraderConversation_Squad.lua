@@ -305,7 +305,7 @@ function M.AttachSquadStage(params)
         if targetID == "" then return false end
         local cw = PsychopatzCore and PsychopatzCore.CharacterWindow or nil
         if not cw then
-            local ok, loaded = pcall(require, "PsychopatzCore/UI/CharacterWindow/PsychopatzCharacterWindow")
+            local ok, loaded = pcall(require, "PsychopatzCore/UI/CharacterWindow/PC_CharacterWindow")
             if ok then cw = loaded end
         end
         if cw and type(cw.Open) == "function" then

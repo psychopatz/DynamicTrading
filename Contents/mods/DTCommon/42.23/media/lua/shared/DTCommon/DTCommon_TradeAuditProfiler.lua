@@ -44,7 +44,7 @@ end
 local ok
 local ProfilerFeatures
 ok, ProfilerFeatures = pcall(require,
-    "PsychopatzCore/Profiler/PsychopatzProfilerFeatureRegistry")
+    "PsychopatzCore/Profiler/PC_ProfilerFeatureRegistry")
 if not ok or type(ProfilerFeatures) ~= "table"
     or type(ProfilerFeatures.Register) ~= "function"
 then

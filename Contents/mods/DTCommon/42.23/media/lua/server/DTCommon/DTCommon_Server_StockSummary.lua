@@ -260,7 +260,7 @@ function M.HandleRegisterSourcingRequest(player, args)
         return false
     end
     local Promises = PsychopatzCore and PsychopatzCore.SocialPromises
-        or require "PsychopatzCore/Actors/PsychopatzSocialPromises"
+        or require "PsychopatzCore/Actors/PC_SocialPromises"
     local actorObj = resolveTraderActorObj(record)
     local pKey = playerKeyFor(player)
     local req, err = Promises.RegisterSourcingRequest(actorObj, pKey, {

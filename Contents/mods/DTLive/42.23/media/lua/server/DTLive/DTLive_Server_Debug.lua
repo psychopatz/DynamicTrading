@@ -118,7 +118,7 @@ local function resolveTeleport()
         return PsychopatzCore.Teleport
     end
     local loaded, teleport = pcall(
-        require, "PsychopatzCore/World/PsychopatzTeleport")
+        require, "PsychopatzCore/World/PC_Teleport")
     if loaded and type(teleport) == "table" then return teleport end
     return nil
 end

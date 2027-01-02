@@ -38,7 +38,7 @@ Treat actual checked-out source, verified dependencies and native game observati
 
 ## Existing extension points worth auditing
 
-- Core already has `PsychopatzCore.RadioDeviceState` with `GetPlayerDevices` / `FindActivePlayerDevice` / `IsActive`, `PsychopatzCore.RadioActions`, `PsychopatzRadioSignalHost` and generic `PsychopatzPortraitPanel`. Reuse and upgrade these. Do not build another competing `ISRadioWindow` patch.
+- Core already has `PsychopatzCore.RadioDeviceState` with `GetPlayerDevices` / `FindActivePlayerDevice` / `IsActive`, `PsychopatzCore.RadioActions`, `PsychopatzRadioSignalHost` and generic `PC_PortraitPanel`. Reuse and upgrade these. Do not build another competing `ISRadioWindow` patch.
 - Hoomans `WorldDiscovery.HandleAction` has `radio_scan`, `radio_ambient`, `call_contact` and `WorldDiscovery.CallContact`. Re-audit client/server wiring; a *discovery phase update* is not automatically NPC chit-chat. Hoomans decides real calls/dialogue capabilities and what a player is allowed to know.
 - DTCommon `Client.OpenTrader` already forwards to PNC trade-mode window when present; trader settlement is in `TraderService`. `validateAccess` currently passes for `record.a == 1` without actual device validation; close access gaps without breaking current pricing or physical trade.
 - Core already owns six **legacy** walkie shell sprites plus five shared UI atlases. Compositor and zoom improvements are committed. The **new A0–A8 asset project** requires individual source assets for six walkies plus verified HAM and manpack models; HAM/manpack are no longer deferred from the asset-production scope. The low-resolution shell atlas remains as compatibility fallback until each real high-resolution skin passes visual/native checks.
@@ -73,7 +73,7 @@ Keep `Docs/radio_os/DT_RADIO_OS_PROGRESS.md` compact: current phase, implemented
 ## Immediate stabilization instructions (2026-10-15)
 
 - Start **U0** using the current Core window/input/renderer rather than rebuilding the framework. Follow `psychopatzCore/Docs/radio_os/CORE_RADIO_OS_UI_STABILIZATION.md` through U7.
-- **U1:** frameless shell dragging, uniform ratio resize, saved position/scale and proportional hitbox relayout using existing `PsychopatzWindow` geometry helpers where safe.
+- **U1:** frameless shell dragging, uniform ratio resize, saved position/scale and proportional hitbox relayout using existing `PC_Window` geometry helpers where safe.
 - **U2:** native-font-aware compact LCD layout, paging and real clipping.
 - **U3:** actually render prepared icon/button/chrome atlas art, not merely labels and green rectangles.
 - **U4:** mouse-clickable LCD list/app rows with consistent hardware/keyboard actions.

@@ -15,14 +15,14 @@ end
 local function coreLocationCallout()
     local lc = PsychopatzCore and PsychopatzCore.LocationCallout or nil
     if lc then return lc end
-    local ok, loaded = pcall(require, "PsychopatzCore/Spatial/PsychopatzLocationCallout")
+    local ok, loaded = pcall(require, "PsychopatzCore/Spatial/PC_LocationCallout")
     return (ok and type(loaded) == "table") and loaded or nil
 end
 
 local function coreWorldClient()
     local swc = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
     if swc then return swc end
-    local ok, loaded = pcall(require, "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient")
+    local ok, loaded = pcall(require, "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient")
     return (ok and type(loaded) == "table") and loaded or nil
 end
 

@@ -155,7 +155,7 @@ function Haggle.EvaluateLeverage(spec, session)
     -- Fulfilled PsychopatzSocialPromises micro-favor credit grants real leverage
     local favorBonus = tonumber(spec.favorDiscountBonus) or 0
     if favorBonus <= 0 and type(spec.traderActor) == "table" then
-        local okP, Promises = pcall(require, "PsychopatzCore/Actors/PsychopatzSocialPromises")
+        local okP, Promises = pcall(require, "PsychopatzCore/Actors/PC_SocialPromises")
         if okP and type(Promises) == "table" and type(Promises.GetFavorDiscount) == "function" then
             local rawFavor = Promises.GetFavorDiscount(spec.traderActor, spec.playerKey, spec.now)
             favorBonus = tonumber(rawFavor) or 0

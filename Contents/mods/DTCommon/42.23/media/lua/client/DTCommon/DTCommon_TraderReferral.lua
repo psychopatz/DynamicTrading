@@ -14,7 +14,7 @@ local Referral = DTCommon.TraderReferral
 local function exchangeModule()
     local mod = PsychopatzCore and PsychopatzCore.ActorIdentityExchange or nil
     if mod then return mod end
-    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzActorIdentityExchange")
+    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_ActorIdentityExchange")
     return ok and type(loaded) == "table" and loaded or nil
 end
 

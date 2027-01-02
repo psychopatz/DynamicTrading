@@ -55,7 +55,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
 
         local required = {
             "PNC/Conversation/PNC_ConversationHistory",
-            "PsychopatzCore/Conversation/PsychopatzConversationTextCatalog",
+            "PsychopatzCore/Conversation/PC_ConversationTextCatalog",
             "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_Context",
             "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_BuildContext",
             "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_Validation",
@@ -770,7 +770,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
 
         local savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
             error("unexpected dependency while loading DTCommon: " .. moduleName)
@@ -798,7 +798,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
 
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
             if moduleName == "DTCommon/DTCommon_TraderStock_Quote" or moduleName == "DTCommon/DTCommon_TraderStock_Snapshot" then return savedRequire(moduleName) end
@@ -825,13 +825,13 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         require = savedRequire
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventoryConstants" then
+            if moduleName == "PsychopatzCore/Inventory/PC_InventoryConstants" then
                 return { TYPE_ID = 1, QUANTITY = 2 }
             end
-            if moduleName == "PsychopatzCore/Economy/PsychopatzCurrency" then
+            if moduleName == "PsychopatzCore/Economy/PC_Currency" then
                 return {}
             end
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then
@@ -1625,7 +1625,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
 
         local savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
             error("unexpected dependency while loading DTCommon: " .. moduleName)
@@ -1653,7 +1653,7 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         }
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
             if moduleName == "DTCommon/DTCommon_TraderStock_Quote" or moduleName == "DTCommon/DTCommon_TraderStock_Snapshot" then return savedRequire(moduleName) end
@@ -1679,13 +1679,13 @@ T.suite("caravans_excursions.caravan_mobility_excursions", function()
         require = savedRequire
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventoryConstants" then
+            if moduleName == "PsychopatzCore/Inventory/PC_InventoryConstants" then
                 return { TYPE_ID = 1, QUANTITY = 2 }
             end
-            if moduleName == "PsychopatzCore/Economy/PsychopatzCurrency" then
+            if moduleName == "PsychopatzCore/Economy/PC_Currency" then
                 return {}
             end
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then

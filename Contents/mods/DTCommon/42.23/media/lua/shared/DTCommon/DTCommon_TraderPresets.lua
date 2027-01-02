@@ -6,7 +6,7 @@ DTCommon = DTCommon or {}
 DTCommon.TraderPresets = DTCommon.TraderPresets or {}
 
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
-local RosterPool = require "PsychopatzCore/World/SurvivorWorld/PsychopatzRosterPool"
+local RosterPool = require "PsychopatzCore/World/SurvivorWorld/PC_RosterPool"
 local Presets = DTCommon.TraderPresets
 local ACTOR_IDENTITY_EXTENSION = "PsychopatzCore.ActorIdentity"
 local EXT_TRADE = "dt.trade"
@@ -25,7 +25,7 @@ end
 local function coreArchetypes()
     local actors = PsychopatzCore and PsychopatzCore.Actors or nil
     if not actors then
-        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzActors")
+        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_Actors")
         if ok then actors = loaded end
     end
     return actors and actors.Archetypes or nil
@@ -120,7 +120,7 @@ local function generateIdentity(archetypeID, identitySeed, actorID)
     local fullName
     local content = PsychopatzCore and PsychopatzCore.Content or nil
     if not (content and type(content.GenerateName) == "function") then
-        local ok, loaded = pcall(require, "PsychopatzCore/Content/PsychopatzDeterministicContent")
+        local ok, loaded = pcall(require, "PsychopatzCore/Content/PC_DeterministicContent")
         if ok and type(loaded) == "table" and type(loaded.GenerateName) == "function" then
             content = loaded
         end
@@ -172,7 +172,7 @@ function Presets.Resolve(archetypeID, memberIndex, identitySeed, actorID, archet
     pcall(require, "DTCommon/DTCommon_TradeTraits")
     local coreTraits = PsychopatzCore and PsychopatzCore.ActorTraits or nil
     if not coreTraits then
-        local okT, loadedT = pcall(require, "PsychopatzCore/Actors/PsychopatzActorTraits")
+        local okT, loadedT = pcall(require, "PsychopatzCore/Actors/PC_ActorTraits")
         if okT and type(loadedT) == "table" then coreTraits = loadedT end
     end
     if coreTraits and type(coreTraits.Generate) == "function" then

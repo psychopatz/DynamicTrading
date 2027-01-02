@@ -7,9 +7,9 @@ DTCommon = DTCommon or {}
 DTCommon.TraderConversation = DTCommon.TraderConversation or {}
 
 local Conversation = DTCommon.TraderConversation
-local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
-local Landing = require "PsychopatzCore/Conversation/PsychopatzActorConversationLanding"
-local Channel = require "PsychopatzCore/Conversation/PsychopatzConversationChannel"
+local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
+local Landing = require "PsychopatzCore/Conversation/PC_ActorConversationLanding"
+local Channel = require "PsychopatzCore/Conversation/PC_ConversationChannel"
 local SemanticPack = require "DTCommon/DTCommon_SemanticPack"
 local DialogueLines = require "DTCommon/DTCommon_TraderDialogueLines"
 local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
@@ -19,7 +19,7 @@ local Topics = require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
 require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
 local Choices = require "DTCommon/Conversation/DTCommon_TraderConvoChoices"
 local Policy = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy"
-local WorkingMemory = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory"
+local WorkingMemory = require "PsychopatzCore/ConvoEngine/NLU/PC_ConvoWorkingMemory"
 local SquadWire = require "DTCommon/DTCommon_TraderConversation_Squad"
 local Nodes = require "DTCommon/DTCommon_TraderConversation_Nodes"
 require "DTCommon/DTCommon_TraderConversation_Open"

@@ -15,7 +15,7 @@ local Provider = DTCommon.CoreSettlementDirectoryProvider
 local Directory = DTCommon.SettlementDirectory
     or require "DTCommon/DTCommon_SettlementDirectory"
 local SurvivorWorld = require
-    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
+    "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld"
 
 local function descriptor(community)
     if type(community) ~= "table" then return nil end

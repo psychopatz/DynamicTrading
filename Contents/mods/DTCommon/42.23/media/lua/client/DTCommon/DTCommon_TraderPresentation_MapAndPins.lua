@@ -120,7 +120,7 @@ function Module.Attach(Presentation, helpers)
 
     local actorMapOK, ActorMap = pcall(
         require,
-        "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldActorMap"
+        "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldActorMap"
     )
     if actorMapOK and ActorMap and type(ActorMap.RegisterDecorator) == "function" then
         ActorMap.RegisterDecorator("DynamicTrading:Trader", {
@@ -202,7 +202,7 @@ function Module.Attach(Presentation, helpers)
         return nil, nil, nil, "unknown", npcID
     end
 
-    local trackingOK, MapTracking = pcall(require, "PsychopatzCore/World/PsychopatzMapTracking")
+    local trackingOK, MapTracking = pcall(require, "PsychopatzCore/World/PC_MapTracking")
     if trackingOK and type(MapTracking) == "table"
         and type(MapTracking.RegisterMetadataProvider) == "function"
     then

@@ -219,7 +219,7 @@ end
 -- Register ONE unified Core ActorInteraction client opener for ALL DynamicTrading
 -- traders (DTAbstract + DTLive, live + abstract, READY + AWAY) so radio hails
 -- open the exact same Core device-anchored inline UI with zero provider branching.
-local okIXClient, CoreInteraction = pcall(require, "PsychopatzCore/Actors/PsychopatzActorInteraction")
+local okIXClient, CoreInteraction = pcall(require, "PsychopatzCore/Actors/PC_ActorInteraction")
 if okIXClient and type(CoreInteraction) == "table"
     and type(CoreInteraction.RegisterClientOpener) == "function"
 then
@@ -261,7 +261,7 @@ pcall(require, "DTCommon/DTCommon_IncomingCalls")
 
 -- Register merchant-flavored danger heads-up lines on Core's shared DangerGuard
 -- so DTAbstract and DTLive traders warn in-character during approaching threats.
-local okDG, CoreDangerGuard = pcall(require, "PsychopatzCore/UI/Conversation/PsychopatzConversationDangerGuard")
+local okDG, CoreDangerGuard = pcall(require, "PsychopatzCore/UI/Conversation/PC_ConversationDangerGuard")
 if okDG and type(CoreDangerGuard) == "table"
     and type(CoreDangerGuard.RegisterWarningLineProvider) == "function"
 then

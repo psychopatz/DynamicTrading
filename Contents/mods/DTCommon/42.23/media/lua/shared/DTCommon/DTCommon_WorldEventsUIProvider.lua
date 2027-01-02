@@ -4,7 +4,7 @@
 -- market pulse lines with zero Core -> DT coupling. Kahlua2-safe Lua 5.1.
 
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
-local Sync = require "PsychopatzCore/WorldEvents/PsychopatzWorldEventsSync"
+local Sync = require "PsychopatzCore/WorldEvents/PC_WorldEventsSync"
 
 DTCommon = DTCommon or {}
 DTCommon.WorldEventsUIProvider = DTCommon.WorldEventsUIProvider or {}

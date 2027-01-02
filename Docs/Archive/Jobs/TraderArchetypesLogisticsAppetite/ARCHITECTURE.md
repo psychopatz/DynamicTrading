@@ -156,7 +156,7 @@ Single evaluator `Appetite.Evaluate(traderRecord, store, fullType, inventoryItem
 5. **Stage 5 — Urgent Override (Always Beats Stage 4):** Active `WantedOrders` (`wantedMatch == true`), active shortage events, or live caravan `SurvivorWorld.ResourceUpkeep` food/water pressure promote matching items to **`WANTED`** (`90%–115%`, strictly capped by no-arbitrage `<= floor(buy * 0.92)`).
 
 ### Generic Core Trade UI & `.convo` Discovery
-- **`psychopatzCore` (`PsychopatzTradeWindow.lua`, `PsychopatzTradeEndpoint.lua`):**
+- **`psychopatzCore` (`PC_TradeWindow.lua`, `PC_TradeEndpoint.lua`):**
   - Clamp player sell `+` button to `math.min(available, tonumber(row.maxAcceptQty) or available)`.
   - Preserve rows with `row.refused == true` at the bottom of `YOUR OFFER` in a muted style with `+` disabled and `row.catalogCells.unitPrice = tostring(row.refusedReason or "Refused")` (never silently hiding player items).
 - **`DTCommon_TradePresentation.lua`:** Display known archetype in Trade Window title (`Trading - Cami (Field Medic)` respecting knowledge-disclosure rules).

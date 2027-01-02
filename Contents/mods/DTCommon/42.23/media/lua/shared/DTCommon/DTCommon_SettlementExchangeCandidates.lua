@@ -17,8 +17,8 @@ local Candidates = DTCommon.SettlementExchangeCandidates or {}
 DTCommon.SettlementExchangeCandidates = Candidates
 
 local Exchange = DTCommon.SettlementExchange
-local Inventory = require "PsychopatzCore/Inventory/PsychopatzInventory"
-local C = require "PsychopatzCore/Inventory/PsychopatzInventoryConstants"
+local Inventory = require "PsychopatzCore/Inventory/PC_Inventory"
+local C = require "PsychopatzCore/Inventory/PC_InventoryConstants"
 local Stock = DTCommon.TraderStock
 local MarketGateway = DTCommon.MarketSenseGateway
 local Pricing = DTCommon.MarketPricing

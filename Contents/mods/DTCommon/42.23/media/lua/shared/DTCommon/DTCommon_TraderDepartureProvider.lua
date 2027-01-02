@@ -7,8 +7,8 @@ DTCommon = DTCommon or {}
 DTCommon.TraderDepartureProvider = DTCommon.TraderDepartureProvider or {}
 
 local Mod = DTCommon.TraderDepartureProvider
-local Departure = require "PsychopatzCore/Actors/PsychopatzActorDeparture"
-local Rendezvous = require "PsychopatzCore/Actors/PsychopatzActorRendezvous"
+local Departure = require "PsychopatzCore/Actors/PC_ActorDeparture"
+local Rendezvous = require "PsychopatzCore/Actors/PC_ActorRendezvous"
 
 local function finite(v, fallback)
     local n = tonumber(v)

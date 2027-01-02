@@ -17,7 +17,7 @@ T.suite("conversation_radio_ui.trader_compositional_and_out_of_scope", function(
         require "PsychopatzCore/Dialogue/Social/social_action_out_of_scope"
         require "DTCommon/Dialogue/Social/trader_out_of_scope"
 
-        local Sem = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
+        local Sem = require "PsychopatzCore/ConvoEngine/NLU/PC_Semantic"
         local Policy = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy"
 
         local orders = { "follow me", "check upstairs", "board up the windows" }

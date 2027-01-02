@@ -2,7 +2,7 @@
 -- Plugs directly into PsychopatzCore.Gossip so both DynamicTrading caravans
 -- and ProjectHoomans squads share real market crashes, shortages, and deals.
 
-local okG, Gossip = pcall(require, "PsychopatzCore/WorldKnowledge/PsychopatzGossip")
+local okG, Gossip = pcall(require, "PsychopatzCore/WorldKnowledge/PC_Gossip")
 if not okG or type(Gossip) ~= "table" or type(Gossip.RegisterTemplate) ~= "function" then
     return false
 end

@@ -41,8 +41,8 @@ T.suite("conversation_radio_ui.standalone_autocomplete_and_spoken_gift", functio
         require "DTCommon/Conversation/Packs/NegotiationAndSettlements_EN"
         require "DTCommon/Conversation/Topics/Trade"
 
-        local Channel = require "PsychopatzCore/Conversation/PsychopatzConversationChannel"
-        local AC = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticAutocomplete"
+        local Channel = require "PsychopatzCore/Conversation/PC_ConversationChannel"
+        local AC = require "PsychopatzCore/ConvoEngine/NLU/PC_SemanticAutocomplete"
         if type(AC.InvalidateIndex) == "function" then AC.InvalidateIndex() end
 
         local capSet = Channel.ResolveForContext({
@@ -99,8 +99,8 @@ T.suite("conversation_radio_ui.standalone_autocomplete_and_spoken_gift", functio
         _G.PNC = nil
         require "PsychopatzCore/Definitions/Lexicons/LoadBuiltins"
         require "DTCommon/Conversation/DTFactProviders"
-        local Sem = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
-        local GiftOffer = require "PsychopatzCore/Actors/PsychopatzGiftOffer"
+        local Sem = require "PsychopatzCore/ConvoEngine/NLU/PC_Semantic"
+        local GiftOffer = require "PsychopatzCore/Actors/PC_GiftOffer"
         local TurnPipeline = require "PsychopatzCore/ConvoEngine/TurnPipeline"
 
         local trader = { id = "dt_hank", name = "Hank Mercer", role = "trader", personality = { materialism = 70 } }

@@ -7,7 +7,7 @@ DTCommon = DTCommon or {}
 local Buying = {}
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Match = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Match"
-local WM = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory"
+local WM = require "PsychopatzCore/ConvoEngine/NLU/PC_ConvoWorkingMemory"
 
 local function writeTradeFocus(ctx, meta, cat)
     if type(ctx) == "table" and type(ctx.workingMemory) == "table" and type(WM.SetTradeFocus) == "function" then

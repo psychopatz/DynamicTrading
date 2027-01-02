@@ -2,15 +2,15 @@
 -- Cohesive slice extracted from DTCommon_TraderConvoPolicy.lua (<= 240 LOC, Kahlua2-safe).
 
 local SocialActRegistry = require "PsychopatzCore/ConvoEngine/Social/SocialActRegistry"
-local Channel = require "PsychopatzCore/Conversation/PsychopatzConversationChannel"
-local GiftOffer = require "PsychopatzCore/Actors/PsychopatzGiftOffer"
+local Channel = require "PsychopatzCore/Conversation/PC_ConversationChannel"
+local GiftOffer = require "PsychopatzCore/Actors/PC_GiftOffer"
 local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 
 local SocialSlice = {}
 
 function SocialSlice.RegisterHooks()
-    local okTR, CoreTradeRegistry = pcall(require, "PsychopatzCore/Actors/PsychopatzActorTradeRegistry")
+    local okTR, CoreTradeRegistry = pcall(require, "PsychopatzCore/Actors/PC_ActorTradeRegistry")
     if okTR and type(CoreTradeRegistry) == "table" and type(CoreTradeRegistry.Register) == "function" then
         CoreTradeRegistry.Register("dt.merchant", {
             kind = "merchant", label = "Let's trade.", ownerMod = "DynamicTrading", priority = 100,
@@ -147,7 +147,7 @@ function SocialSlice.ResolveGiftOffer(traderID, ir, context, mode, sigInfo)
 
     -- Fulfill active SocialPromises quirk micro-favor if the gifted item matches!
     local favorReply = nil
-    local okProm, Promises = pcall(require, "PsychopatzCore/Actors/PsychopatzSocialPromises")
+    local okProm, Promises = pcall(require, "PsychopatzCore/Actors/PC_SocialPromises")
     if okProm and type(Promises) == "table" and type(Promises.GetActivePromise) == "function" then
         local rec = Context.RecordFor(traderID)
         local actorObj = (type(context and context.actor) == "table" and context.actor) or (rec and rec.ca) or nil

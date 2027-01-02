@@ -3,8 +3,8 @@
 -- so portrait, live body, and TTS share one deterministic voice identity.
 -- Kahlua2-safe Lua 5.1.
 
-require "PsychopatzCore/Voice/PsychopatzVoiceGateway"
-require "PsychopatzCore/Voice/PsychopatzVoiceProfile"
+require "PsychopatzCore/Voice/PC_VoiceGateway"
+require "PsychopatzCore/Voice/PC_VoiceProfile"
 
 DTCommon = DTCommon or {}
 DTCommon.VoiceGateway = DTCommon.VoiceGateway or {}

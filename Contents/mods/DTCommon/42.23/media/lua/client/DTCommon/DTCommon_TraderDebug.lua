@@ -196,7 +196,7 @@ local function onServerCommand(module, command, args)
     if not portraitSpec and args.actorID then
         local ok, Client = pcall(
             require,
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
         )
         if ok and Client and type(Client.GetPortraitSpec) == "function" then
             portraitSpec = Client.GetPortraitSpec(args.actorID)
@@ -255,7 +255,7 @@ if not (PsychopatzCore and PsychopatzCore.DebugHub) then
     if PsychopatzCore and PsychopatzCore.Require then
         PsychopatzCore.Require("core.debug_hub", "DTCommon")
     else
-        pcall(require, "PsychopatzCore/UI/PsychopatzDebugHubWindow")
+        pcall(require, "PsychopatzCore/UI/PC_DebugHubWindow")
     end
 end
 

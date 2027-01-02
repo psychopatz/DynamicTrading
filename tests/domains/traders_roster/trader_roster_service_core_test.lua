@@ -381,7 +381,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
         }
 
         package.preload[
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
         ] = function()
             return {
                 ListActors = function() return { actorEntry, guardEntry } end,
@@ -395,7 +395,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
 
         local contexts = {}
         package.preload[
-            "PsychopatzCore/UI/Map/PsychopatzMapHost"
+            "PsychopatzCore/UI/Map/PC_MapHost"
         ] = function()
             return {
                 Contexts = {
@@ -408,7 +408,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
         end
 
         package.preload[
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldActorMap"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldActorMap"
         ] = function()
             return {
                 FindMarkerAt = function(x, y)
@@ -554,9 +554,9 @@ T.suite("traders_roster.trader_roster_service_core", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+        local Actors = require "PsychopatzCore/Actors/PC_Actors"
         local ActorProjection = require
-            "PsychopatzCore/Actors/PsychopatzActorProjection"
+            "PsychopatzCore/Actors/PC_ActorProjection"
         PsychopatzCore = PsychopatzCore or {}
         PsychopatzCore.Actors = Actors
 
@@ -667,7 +667,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
             },
         }
         package.preload[
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
         ] = function()
             return {
                 GetActor = function(actorID)
@@ -1065,10 +1065,10 @@ T.suite("traders_roster.trader_roster_service_core", function()
         -- ---------------------------------------------------------------------------
         PNC.ServerDebugCommandHandler = nil
         PsychopatzCore = { Teleport = nil }
-        package.loaded["PsychopatzCore/World/PsychopatzTeleport"] = nil
+        package.loaded["PsychopatzCore/World/PC_Teleport"] = nil
         local previousPreload =
-            package.preload["PsychopatzCore/World/PsychopatzTeleport"]
-        package.preload["PsychopatzCore/World/PsychopatzTeleport"] = function()
+            package.preload["PsychopatzCore/World/PC_Teleport"]
+        package.preload["PsychopatzCore/World/PC_Teleport"] = function()
             error("teleport service unavailable in test")
         end
 
@@ -1079,7 +1079,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
         T.equal(#teleportCalls, callsBefore, "no teleport was attempted")
         T.equal(#rawWrites, 0, "unavailable teleport service never mutates the player")
 
-        package.preload["PsychopatzCore/World/PsychopatzTeleport"] = previousPreload
+        package.preload["PsychopatzCore/World/PC_Teleport"] = previousPreload
         PsychopatzCore = {
             Teleport = {
                 ToCoordinates = function(target, x, y, z)
@@ -1125,7 +1125,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
         }
 
         package.preload[
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
         ] = function()
             return {
                 GetActor = function(id)
@@ -1492,7 +1492,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
     T.test("npc_foundation_policy", function()
         -- uses shared kernel T
         local encoded = {}
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventory"] = function()
+        package.preload["PsychopatzCore/Inventory/PC_Inventory"] = function()
             return {
                 encodeItem = function(item, quantity)
                     return { fullType = item.fullType, quantity = quantity }
@@ -1645,11 +1645,11 @@ T.suite("traders_roster.trader_roster_service_core", function()
 
     T.test("npc_foundation_service", function()
         -- uses shared kernel T
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventory"] =
+        package.preload["PsychopatzCore/Inventory/PC_Inventory"] =
             function() return {} end
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventoryConstants"] =
+        package.preload["PsychopatzCore/Inventory/PC_InventoryConstants"] =
             function() return {} end
-        package.preload["PsychopatzCore/Economy/PsychopatzCurrency"] =
+        package.preload["PsychopatzCore/Economy/PC_Currency"] =
             function() return {} end
 
         local stock = { records = {} }
@@ -1823,7 +1823,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
             .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
             .. package.path
 
-        local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+        local Actors = require "PsychopatzCore/Actors/PC_Actors"
         local ActorInventory = Actors.Inventory
 
         local function firstInventoryItemID(payload)
@@ -1956,7 +1956,7 @@ T.suite("traders_roster.trader_roster_service_core", function()
             },
         }
         package.preload[
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
         ] = function()
             return {
                 GetActor = function(id) return projections[id] end,

@@ -11,7 +11,7 @@ then
 end
 
 local Presence = require
-    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldPresence"
+    "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldPresence"
 local Runtime = DTLive and DTLive.ProviderRuntime
 
 local function traderForActor(actorID)

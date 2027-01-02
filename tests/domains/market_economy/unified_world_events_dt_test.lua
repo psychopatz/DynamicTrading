@@ -35,14 +35,14 @@ local function bootDTWorldEvents()
         QueryItems = function() return items end,
     }
 
-    local CoreScoped = require "PsychopatzCore/WorldEvents/PsychopatzScopedWorldEvents"
-    local CoreArchetypes = require "PsychopatzCore/WorldEvents/PsychopatzEventArchetypeRegistry"
-    local CoreScheduler = require "PsychopatzCore/WorldEvents/PsychopatzEventBudgetScheduler"
-    local CoreBridge = require "PsychopatzCore/WorldEvents/PsychopatzEventConsequenceBridge"
-    local CoreLifecycle = require "PsychopatzCore/WorldEvents/PsychopatzEventLifecycleEngine"
-    local CoreTrigger = require "PsychopatzCore/WorldEvents/PsychopatzEventTriggerIndex"
-    local CoreSync = require "PsychopatzCore/WorldEvents/PsychopatzWorldEventsSync"
-    local SurvivorWorld = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
+    local CoreScoped = require "PsychopatzCore/WorldEvents/PC_ScopedWorldEvents"
+    local CoreArchetypes = require "PsychopatzCore/WorldEvents/PC_EventArchetypeRegistry"
+    local CoreScheduler = require "PsychopatzCore/WorldEvents/PC_EventBudgetScheduler"
+    local CoreBridge = require "PsychopatzCore/WorldEvents/PC_EventConsequenceBridge"
+    local CoreLifecycle = require "PsychopatzCore/WorldEvents/PC_EventLifecycleEngine"
+    local CoreTrigger = require "PsychopatzCore/WorldEvents/PC_EventTriggerIndex"
+    local CoreSync = require "PsychopatzCore/WorldEvents/PC_WorldEventsSync"
+    local SurvivorWorld = require "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld"
 
     CoreArchetypes.EnsureBuiltins()
     require "DTCommon/00_DTCommon_Init"

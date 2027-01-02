@@ -5,9 +5,9 @@ DTCommon = DTCommon or {}
 local S = DTCommon.StorageIO or {}
 DTCommon.StorageIO = S
 
-local SM = require "PsychopatzCore/Storage/PsychopatzStoreManager"
-local BE = require "PsychopatzCore/Storage/PsychopatzStorageBackend"
-local P = require "PsychopatzCore/Storage/PsychopatzBinaryPrimitives"
+local SM = require "PsychopatzCore/Storage/PC_StoreManager"
+local BE = require "PsychopatzCore/Storage/PC_StorageBackend"
+local P = require "PsychopatzCore/Storage/PC_BinaryPrimitives"
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local TC = require "DTCommon/DTCommon_TraderCodec"
 local MC = require "DTCommon/DTCommon_MarketCodec"

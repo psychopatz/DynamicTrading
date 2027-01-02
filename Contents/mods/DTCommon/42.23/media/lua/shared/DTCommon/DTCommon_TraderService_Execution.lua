@@ -165,7 +165,7 @@ function Module.Attach(Service, Internal)
             if okA and type(foundA) == "table" then traderActorObj = foundA end
         end
         if not traderActorObj then traderActorObj = record.ca end
-        local okProm, Promises = pcall(require, "PsychopatzCore/Actors/PsychopatzSocialPromises")
+        local okProm, Promises = pcall(require, "PsychopatzCore/Actors/PC_SocialPromises")
         local signals = PsychopatzCore and PsychopatzCore.EngineSignals or nil
         local nowHoursForDeal = (signals and type(signals.GetWorldAgeHours) == "function")
             and (tonumber(signals.GetWorldAgeHours()) or 0) or 0

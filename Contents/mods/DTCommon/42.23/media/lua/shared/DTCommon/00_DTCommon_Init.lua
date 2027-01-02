@@ -3,7 +3,7 @@ DTCommon = DTCommon or {}
 if PsychopatzCore and PsychopatzCore.RequirePack then
     PsychopatzCore.RequirePack("pack.trading_common", "DTCommon")
 else
-    require "PsychopatzCore/Inventory/PsychopatzInventory"
+    require "PsychopatzCore/Inventory/PC_Inventory"
 end
 require "DTCommon/DTCommon_Translation"
 require "DTCommon/DTCommon_Constants"
@@ -19,7 +19,7 @@ local TradingFactionNames = require "DTCommon/Definitions/Factions/Trader"
 DTCommon.TradingFactionNames = TradingFactionNames
 local okProfiles, coreProfiles = pcall(
     require,
-    "PsychopatzCore/World/SurvivorWorld/Generation/PsychopatzSurvivorWorldGenerationProfiles"
+    "PsychopatzCore/World/SurvivorWorld/Generation/PC_SurvivorWorldGenerationProfiles"
 )
 if okProfiles and type(coreProfiles) == "table"
     and type(coreProfiles.RegisterNamePool) == "function"
@@ -50,7 +50,7 @@ require "DTCommon/DTCommon_MarketEventProducer"
 require "DTCommon/DTCommon_MarketEventPresentation"
 require "DTCommon/DTCommon_CoreWorldEventProjection"
 require "DTCommon/DTCommon_CommercialRouting"
-require "DTCommon/Definitions/WorldEvents/DT_CoreWorldEventExtensions"
+require "DTCommon/Definitions/WorldEvents/DTCommon_CoreWorldEventExtensions"
 require "DTCommon/DTCommon_WorldEventsUIProvider"
 require "DTCommon/DTCommon_ItemFlow"
 require "DTCommon/DTCommon_MarketPricing"
@@ -82,11 +82,11 @@ require "DTCommon/DTCommon_TradeAuditProfiler"
 -- Register DynamicTrading capabilities & actor provider kinds with PsychopatzCore
 -- so Core stays completely decoupled from adopter names.
 do
-    local okCh, Channel = pcall(require, "PsychopatzCore/Conversation/PsychopatzConversationChannel")
+    local okCh, Channel = pcall(require, "PsychopatzCore/Conversation/PC_ConversationChannel")
     if okCh and type(Channel) == "table" and type(Channel.RegisterAdopter) == "function" then
         Channel.RegisterAdopter("DynamicTrading", { commerce = true })
     end
-    local okProv, Provider = pcall(require, "PsychopatzCore/Actors/PsychopatzActorProvider")
+    local okProv, Provider = pcall(require, "PsychopatzCore/Actors/PC_ActorProvider")
     if okProv and type(Provider) == "table" and type(Provider.RegisterProvider) == "function" then
         Provider.RegisterProvider("DTAbstract", { defaultActorKind = "trader" })
         Provider.RegisterProvider("DTLive", { defaultActorKind = "trader" })

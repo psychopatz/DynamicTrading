@@ -8,7 +8,7 @@
 DTCommon = DTCommon or {}
 
 local Profiles = require
-    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldFactionProfiles"
+    "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldFactionProfiles"
 local Constants = DTCommon
 
 local PROFILE_ID = Constants.TRADER_PROFILE_ID or "DT.trader"

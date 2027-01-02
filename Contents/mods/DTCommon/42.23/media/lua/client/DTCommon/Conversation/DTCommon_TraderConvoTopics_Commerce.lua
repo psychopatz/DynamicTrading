@@ -10,7 +10,7 @@ local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Match = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Match"
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 local SurfaceLexicon = require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
-local Promises = require "PsychopatzCore/Actors/PsychopatzSocialPromises"
+local Promises = require "PsychopatzCore/Actors/PC_SocialPromises"
 
 pcall(require, "DTCommon/Dialogue/Social/trader_stock_qa")
 

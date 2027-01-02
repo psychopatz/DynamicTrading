@@ -12,7 +12,7 @@ DTLive = DTLive or {}
 DTLive.Caravan = DTLive.Caravan or {}
 
 local Generation = require
-    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldGeneration"
+    "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldGeneration"
 local TraderGeneration = require
     "DTCommon/DTCommon_TraderGeneration"
 

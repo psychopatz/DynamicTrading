@@ -81,7 +81,7 @@ T.suite("conversation_radio_ui.trader_commerce_convo_and_mp_loop", function()
     T.test("fuzzy_stock_qa_comparisons_exclusions_conjunctions_and_working_memory_focus", function()
         setupPaths()
         local StockQA = require("DTCommon/Conversation/DTCommon_TraderConvoStockQA")
-        local WM = require("PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory")
+        local WM = require("PsychopatzCore/ConvoEngine/NLU/PC_ConvoWorkingMemory")
         local Context = require("DTCommon/Conversation/DTCommon_TraderConvoContext")
 
         local store = makeMockStore({
@@ -175,7 +175,7 @@ T.suite("conversation_radio_ui.trader_commerce_convo_and_mp_loop", function()
         local StockQA = require("DTCommon/Conversation/DTCommon_TraderConvoStockQA")
         require("DTCommon/DTCommon_SettlementExchange")
         local Candidates = require("DTCommon/DTCommon_SettlementExchangeCandidates")
-        local RV = require("PsychopatzCore/Actors/PsychopatzActorRendezvous")
+        local RV = require("PsychopatzCore/Actors/PC_ActorRendezvous")
         local Context = require("DTCommon/Conversation/DTCommon_TraderConvoContext")
 
         RV.ResetForTests()
@@ -289,11 +289,11 @@ T.suite("conversation_radio_ui.trader_commerce_convo_and_mp_loop", function()
     T.test("sourcing_restock_callback_quirk_favor_haggle_leverage_and_upgrade_memory_hook", function()
         setupPaths()
         local Restock = require("DTCommon/DTCommon_TraderRestock")
-        local Promises = require("PsychopatzCore/Actors/PsychopatzSocialPromises")
+        local Promises = require("PsychopatzCore/Actors/PC_SocialPromises")
         local Haggle = require("DTCommon/DTCommon_HaggleService")
-        local ConvoHooks = require("PsychopatzCore/ConvoEngine/PsychopatzConvoHooks")
+        local ConvoHooks = require("PsychopatzCore/ConvoEngine/PC_ConvoHooks")
         local Nodes = require("DTCommon/DTCommon_TraderConversation_Nodes")
-        local Incoming = require("PsychopatzCore/Radio/PsychopatzRadioIncomingCall")
+        local Incoming = require("PsychopatzCore/Radio/PC_RadioIncomingCall")
         local TopicsCommerce = require("DTCommon/Conversation/DTCommon_TraderConvoTopics_Commerce")
         local Missed = require("PsychopatzCore/ConvoEngine/NLU/MissedUtteranceCollector")
         local Realization = require("DTCommon/Conversation/DTCommon_TraderConvoPolicy_Realization")
@@ -394,7 +394,7 @@ T.suite("conversation_radio_ui.trader_commerce_convo_and_mp_loop", function()
         setupPaths()
         local StockQA = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA"
         local Recommend = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Recommend"
-        local WM = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory"
+        local WM = require "PsychopatzCore/ConvoEngine/NLU/PC_ConvoWorkingMemory"
 
         -- 1. ESCI 4-tier recommendation ranking: Apple vs (Orange close) vs (Pie/TurkeyFillet/JuiceLemon broad, Violets filtered!)
         local appleFact = {
@@ -468,7 +468,7 @@ T.suite("conversation_radio_ui.trader_commerce_convo_and_mp_loop", function()
         local StockQA = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA"
         local SocialCommerce = require "DTCommon/DTCommon_TraderSocialCommerce"
         local Haggle = require "DTCommon/DTCommon_HaggleService"
-        local WM = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory"
+        local WM = require "PsychopatzCore/ConvoEngine/NLU/PC_ConvoWorkingMemory"
         SocialCommerce.ResetForTests()
 
         -- 1. Multi-unit quick trade request + YES_NO confirm + 3-item shopping list + condition Q&A

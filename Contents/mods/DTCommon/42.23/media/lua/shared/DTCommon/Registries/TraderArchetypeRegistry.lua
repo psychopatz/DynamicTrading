@@ -48,7 +48,7 @@ end
 local function coreRegistry()
     local actors = PsychopatzCore and PsychopatzCore.Actors or nil
     if not actors then
-        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzActors")
+        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_Actors")
         if ok then actors = loaded end
     end
     return actors and actors.Archetypes or nil

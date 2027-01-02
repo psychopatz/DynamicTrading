@@ -67,12 +67,12 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
             .. "/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
             .. package.path
 
-        local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+        local Actors = require "PsychopatzCore/Actors/PC_Actors"
         local ActorInventory = Actors.Inventory
-        local Knowledge = require "PsychopatzCore/Actors/PsychopatzActorKnowledge"
-        local Json = require "PsychopatzCore/Serialization/PsychopatzJson"
+        local Knowledge = require "PsychopatzCore/Actors/PC_ActorKnowledge"
+        local Json = require "PsychopatzCore/Serialization/PC_Json"
         local ActorService = require
-            "PsychopatzCore/Conversation/PsychopatzActorConversationService"
+            "PsychopatzCore/Conversation/PC_ActorConversationService"
         local Router = require "PsychopatzCore/ConvoEngine/DialogueRouter"
         local State = require "PsychopatzCore/ConvoEngine/DialogueState"
 
@@ -445,11 +445,11 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
         local radioPresent = false
         local nearbyAbstractGranted = true
 
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventory"] =
+        package.preload["PsychopatzCore/Inventory/PC_Inventory"] =
             function() return {} end
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventoryConstants"] =
+        package.preload["PsychopatzCore/Inventory/PC_InventoryConstants"] =
             function() return {} end
-        package.preload["PsychopatzCore/Economy/PsychopatzCurrency"] =
+        package.preload["PsychopatzCore/Economy/PC_Currency"] =
             function() return {} end
 
         PsychopatzCore = {
@@ -748,12 +748,12 @@ T.suite("security_sp_mp_authority.sp_mp_authority_security", function()
             DTLive = nil
 
             require "PsychopatzCore/00_PsychopatzCore_Init"
-            local CoreActors = require "PsychopatzCore/Actors/PsychopatzActors"
+            local CoreActors = require "PsychopatzCore/Actors/PC_Actors"
             PsychopatzCore.Actors = CoreActors
             CoreActors.DefaultRegistry = CoreActors.NewRegistry()
-            local SurvivorWorld = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
+            local SurvivorWorld = require "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld"
             PsychopatzCore.SurvivorWorld = SurvivorWorld
-            require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldBootstrapServer"
+            require "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldBootstrapServer"
 
             return {
                 isDedicated = isDedicated,

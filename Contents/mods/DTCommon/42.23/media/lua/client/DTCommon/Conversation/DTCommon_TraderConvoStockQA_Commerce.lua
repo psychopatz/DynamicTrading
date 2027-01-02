@@ -12,7 +12,7 @@ local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Match = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Match"
 local Intel = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Intel"
 local SurfaceLexicon = require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
-local WM = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory"
+local WM = require "PsychopatzCore/ConvoEngine/NLU/PC_ConvoWorkingMemory"
 
 Commerce.ScanArbitrageIntel = Intel.ScanArbitrageIntel
 Commerce.EvaluateFinancesAndCapacity = Intel.EvaluateFinancesAndCapacity

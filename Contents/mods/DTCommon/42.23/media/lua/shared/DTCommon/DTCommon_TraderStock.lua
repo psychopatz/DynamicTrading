@@ -2,7 +2,7 @@ DTCommon = DTCommon or {}
 DTCommon.TraderStock = DTCommon.TraderStock or {}
 
 local Stock = DTCommon.TraderStock
-local Inventory = require "PsychopatzCore/Inventory/PsychopatzInventory"
+local Inventory = require "PsychopatzCore/Inventory/PC_Inventory"
 local Storage = DTCommon.Storage
 local Support = DTCommon.TraderSupport
 

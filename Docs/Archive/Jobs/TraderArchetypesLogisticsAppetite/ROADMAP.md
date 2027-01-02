@@ -15,7 +15,7 @@ Replace flat trader specialties, hardcoded `500.0` carrying weights, uncurated s
 
 ### Phase `DT-A1` — Generic Core Trade UI Hooks (`psychopatzCore`)
 **Repo:** `psychopatzCore` (`Contents/mods/PsychopatzCore/42.23/media/lua/client/PsychopatzCore/UI/Inventory/`)
-- **`PsychopatzTradeEndpoint.lua` & `PsychopatzTradeWindow.lua`:**
+- **`PC_TradeEndpoint.lua` & `PC_TradeWindow.lua`:**
   - Support optional `row.maxAcceptQty` on sell rows: clamp `applyDraft` / `+` button `maximum` to `math.min(available, maxAcceptQty)` when present (defaults to `available` when omitted).
   - Support optional `row.refused == true` and `row.refusedReason` on sell rows: keep refused rows visible at the bottom of `YOUR OFFER` (muted color, `+` / `-` disabled, `catalogCells.unitPrice = tostring(row.refusedReason or "Refused")`, `selectedQuantity = 0`) instead of silently dropping them via `if row.unitPrice > 0`.
   - Keep `psychopatzCore` 100% DT-agnostic (zero DT globals, refusal rules, or pricing policy).

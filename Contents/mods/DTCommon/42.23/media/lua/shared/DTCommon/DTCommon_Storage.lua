@@ -2,7 +2,7 @@
 DTCommon = DTCommon or {}
 local Storage = DTCommon.Storage or {}
 DTCommon.Storage = Storage
-local Inventory = require "PsychopatzCore/Inventory/PsychopatzInventory"
+local Inventory = require "PsychopatzCore/Inventory/PC_Inventory"
 local RuntimeRole = (PsychopatzCore and PsychopatzCore.RuntimeRole)
     or require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local StorageIO, Sync

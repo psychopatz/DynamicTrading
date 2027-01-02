@@ -4,7 +4,7 @@
 -- appropriate inline conversation and contextual quick replies.
 -- Kahlua2-safe Lua 5.1.
 
-local okInc, Incoming = pcall(require, "PsychopatzCore/Radio/PsychopatzRadioIncomingCall")
+local okInc, Incoming = pcall(require, "PsychopatzCore/Radio/PC_RadioIncomingCall")
 if not okInc or type(Incoming) ~= "table" or type(Incoming.RegisterCallType) ~= "function" then
     return nil
 end

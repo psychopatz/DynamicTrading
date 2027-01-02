@@ -1,7 +1,7 @@
 DTCommon = DTCommon or {}
 
 local ok, manager = pcall(require,
-    "PsychopatzCore/Translation/PsychopatzCustomTranslationManager")
+    "PsychopatzCore/Translation/PC_CustomTranslationManager")
 local handle
 local convoHandle
 

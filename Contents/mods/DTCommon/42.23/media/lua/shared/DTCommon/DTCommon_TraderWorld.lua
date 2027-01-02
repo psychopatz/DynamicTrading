@@ -144,7 +144,7 @@ end
 local function actorRendezvous()
     local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
     if rv then return rv end
-    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzActorRendezvous")
+    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_ActorRendezvous")
     return (ok and type(loaded) == "table") and loaded or nil
 end
 

@@ -193,7 +193,7 @@ end
 local function detectWeatherTag()
     local envSvc = PsychopatzCore and PsychopatzCore.Environment or nil
     if not envSvc then
-        local ok, loaded = pcall(require, "PsychopatzCore/World/PsychopatzEnvironment")
+        local ok, loaded = pcall(require, "PsychopatzCore/World/PC_Environment")
         if ok and type(loaded) == "table" then envSvc = loaded end
     end
     if envSvc and type(envSvc.Get) == "function" then

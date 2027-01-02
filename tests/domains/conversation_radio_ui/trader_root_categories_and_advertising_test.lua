@@ -241,11 +241,11 @@ T.suite("conversation_radio_ui.trader_root_categories_and_advertising", function
         setupPaths()
         local Advertiser = require("DTCommon/DTCommon_TraderAdvertiser")
         local ClientAd = require("DTCommon/DTCommon_TraderAdvertiser_Client")
-        local Ephemeral = require("PsychopatzCore/Radio/PsychopatzRadioEphemeralSignals")
-        local RV = require("PsychopatzCore/Actors/PsychopatzActorRendezvous")
+        local Ephemeral = require("PsychopatzCore/Radio/PC_RadioEphemeralSignals")
+        local RV = require("PsychopatzCore/Actors/PC_ActorRendezvous")
         local Nodes = require("DTCommon/DTCommon_TraderConversation_Nodes")
         local RadioOS = require("DTCommon/DTCommon_RadioOS")
-        local WM = require("PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory")
+        local WM = require("PsychopatzCore/ConvoEngine/NLU/PC_ConvoWorkingMemory")
 
         local fakeCatalog = makeTaxonomyCatalog()
         local storeA = makeMockStore({

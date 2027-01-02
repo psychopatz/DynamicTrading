@@ -9,12 +9,12 @@
 -- Kahlua2-safe Lua 5.1 (zero bare table.sort).
 
 local loaded, OS = pcall(require,
-    "PsychopatzCore/UI/Radio/OS/PsychopatzRadioOS")
+    "PsychopatzCore/UI/Radio/OS/PC_RadioOS")
 if not loaded or type(OS) ~= "table" then
     return nil
 end
 
-pcall(require, "PsychopatzCore/UI/Radio/OS/PsychopatzRadioOSActorBridge")
+pcall(require, "PsychopatzCore/UI/Radio/OS/PC_RadioOSActorBridge")
 
 DTCommon = DTCommon or {}
 DTCommon.RadioOS = DTCommon.RadioOS or {}
@@ -31,7 +31,7 @@ if type(OS.UnregisterApp) == "function" then
 end
 
 local coreLoaded, CoreClient = pcall(require,
-    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient")
+    "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient")
 if not coreLoaded or type(CoreClient) ~= "table" then
     CoreClient = nil
 end
@@ -425,7 +425,7 @@ end
 
 local function hailTrader(entry, freqKhz, sigMeta, context)
     local coreIX = PsychopatzCore and PsychopatzCore.ActorInteraction
-        or (pcall(require, "PsychopatzCore/Actors/PsychopatzActorInteraction")
+        or (pcall(require, "PsychopatzCore/Actors/PC_ActorInteraction")
             and PsychopatzCore and PsychopatzCore.ActorInteraction)
     if not coreIX or type(coreIX.Request) ~= "function" then
         return false, "actor_interaction_unavailable"

@@ -279,7 +279,7 @@ function Restock.Run(record, stock, options)
     end
     -- 4. Fulfill bounded SocialPromises sourcing request ("keep an eye out") if rolled
     local sourcingFound = nil
-    local okProm, Promises = pcall(require, "PsychopatzCore/Actors/PsychopatzSocialPromises")
+    local okProm, Promises = pcall(require, "PsychopatzCore/Actors/PC_SocialPromises")
     if okProm and type(Promises) == "table" and type(Promises.GetSourcingRequest) == "function" then
         local actorObj = nil
         local actors = PsychopatzCore and PsychopatzCore.Actors or nil
@@ -333,7 +333,7 @@ function Restock.Run(record, stock, options)
                         items = { { fullType = foundFt, displayName = foundLabel, qty = 1 } },
                         atHours = now,
                     }
-                    local okInc, Incoming = pcall(require, "PsychopatzCore/Radio/PsychopatzRadioIncomingCall")
+                    local okInc, Incoming = pcall(require, "PsychopatzCore/Radio/PC_RadioIncomingCall")
                     if okInc and type(Incoming) == "table" and type(Incoming.DispatchToPlayer) == "function" then
                         local tid = tostring(record.id or rvActorID or "")
                         local freqKhz = DTCommon and DTCommon.RadioOS and type(DTCommon.RadioOS.GetFrequencyKhz) == "function"

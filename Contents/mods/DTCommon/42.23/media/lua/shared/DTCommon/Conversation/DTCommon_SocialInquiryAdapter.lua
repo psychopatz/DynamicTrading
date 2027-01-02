@@ -13,7 +13,7 @@ local Adapter = DTCommon.SocialInquiryAdapter
 local function getSocialInquiry()
     local mod = PsychopatzCore and PsychopatzCore.SocialInquiry or nil
     if type(mod) == "table" then return mod end
-    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzSocialInquiry")
+    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_SocialInquiry")
     return (ok and type(loaded) == "table") and loaded or nil
 end
 

@@ -43,9 +43,9 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             .. "/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
             .. package.path
 
-        local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+        local Actors = require "PsychopatzCore/Actors/PC_Actors"
         local World = Actors.World
-        local Journey = require "PsychopatzCore/Actors/PsychopatzActorJourney"
+        local Journey = require "PsychopatzCore/Actors/PC_ActorJourney"
 
         DTCommon = DTCommon or {}
 
@@ -598,7 +598,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         local savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
             error("unexpected dependency while loading DTCommon: " .. tostring(moduleName))
@@ -623,7 +623,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
             if moduleName == "DTCommon/DTCommon_TraderStock_Quote" or moduleName == "DTCommon/DTCommon_TraderStock_Snapshot" then return savedRequire(moduleName) end
@@ -652,13 +652,13 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventoryConstants" then
+            if moduleName == "PsychopatzCore/Inventory/PC_InventoryConstants" then
                 return { TYPE_ID = 1, QUANTITY = 2 }
             end
-            if moduleName == "PsychopatzCore/Economy/PsychopatzCurrency" then
+            if moduleName == "PsychopatzCore/Economy/PC_Currency" then
                 return {}
             end
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then
@@ -673,10 +673,10 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventoryConstants" then
+            if moduleName == "PsychopatzCore/Inventory/PC_InventoryConstants" then
                 return { TYPE_ID = 1, QUANTITY = 2 }
             end
             if moduleName == "DTCommon/DTCommon_SettlementExchangePlan" then
@@ -854,7 +854,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         local savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return {}
             end
             if moduleName == "PsychopatzCore/Runtime/PC_RuntimeRole" then
@@ -897,13 +897,13 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return {}
             end
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventoryConstants" then
+            if moduleName == "PsychopatzCore/Inventory/PC_InventoryConstants" then
                 return {}
             end
-            if moduleName == "PsychopatzCore/Economy/PsychopatzCurrency" then
+            if moduleName == "PsychopatzCore/Economy/PC_Currency" then
                 return {}
             end
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then
@@ -1014,7 +1014,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         local savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return {}
             end
             if moduleName == "PsychopatzCore/Runtime/PC_RuntimeRole" then
@@ -1065,13 +1065,13 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return {}
             end
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventoryConstants" then
+            if moduleName == "PsychopatzCore/Inventory/PC_InventoryConstants" then
                 return {}
             end
-            if moduleName == "PsychopatzCore/Economy/PsychopatzCurrency" then
+            if moduleName == "PsychopatzCore/Economy/PC_Currency" then
                 return {}
             end
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then
@@ -1508,7 +1508,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         local savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
             error("unexpected dependency while loading DTCommon: " .. tostring(moduleName))
@@ -1540,7 +1540,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
             if moduleName == "DTCommon/DTCommon_TraderStock_Quote" or moduleName == "DTCommon/DTCommon_TraderStock_Snapshot" then return savedRequire(moduleName) end
@@ -1569,13 +1569,13 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventoryConstants" then
+            if moduleName == "PsychopatzCore/Inventory/PC_InventoryConstants" then
                 return { TYPE_ID = 1, QUANTITY = 2 }
             end
-            if moduleName == "PsychopatzCore/Economy/PsychopatzCurrency" then
+            if moduleName == "PsychopatzCore/Economy/PC_Currency" then
                 return {}
             end
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then
@@ -1590,10 +1590,10 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventoryConstants" then
+            if moduleName == "PsychopatzCore/Inventory/PC_InventoryConstants" then
                 return { TYPE_ID = 1, QUANTITY = 2 }
             end
             if moduleName == "DTCommon/DTCommon_SettlementExchangePlan" then
@@ -1817,7 +1817,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         -- Exercise the existing WorldKnowledge adapter with a deterministic Core
         -- ledger double; the adapter remains the production presentation boundary.
         local publishedFacts = {}
-        package.preload["PsychopatzCore/WorldKnowledge/PsychopatzWorldKnowledge"] =
+        package.preload["PsychopatzCore/WorldKnowledge/PC_WorldKnowledge"] =
             function()
                 return {
                     Publish = function(specification)
@@ -1846,7 +1846,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         -- Exercise the unified Radio OS trader source, which consumes the same bounded
         -- MarketEventPresentation projection as the WorldKnowledge path.
         local radioSource = nil
-        package.preload["PsychopatzCore/UI/Radio/OS/PsychopatzRadioOS"] = function()
+        package.preload["PsychopatzCore/UI/Radio/OS/PC_RadioOS"] = function()
             return {
                 RegisterApp = function() return true end,
                 UnregisterApp = function() return true end,
@@ -1856,7 +1856,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
                 end,
             }
         end
-        package.preload["PsychopatzCore/UI/Radio/OS/PsychopatzRadioOSActorBridge"] = function()
+        package.preload["PsychopatzCore/UI/Radio/OS/PC_RadioOSActorBridge"] = function()
             return {}
         end
         local radioDefinition = loadSource(
@@ -1876,7 +1876,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         T.truthy(DTCommon.Storage.SaveAll(true), "save DT binary shards before reload")
         local savedRequireForReload = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
             error("unexpected dependency while reloading DTCommon: " .. tostring(moduleName))
@@ -2103,7 +2103,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         local savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
             error("unexpected dependency while loading DTCommon: " .. tostring(moduleName))
@@ -2128,7 +2128,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
             if moduleName == "DTCommon/DTCommon_TraderStock_Quote" or moduleName == "DTCommon/DTCommon_TraderStock_Snapshot" then return savedRequire(moduleName) end
@@ -2156,13 +2156,13 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventoryConstants" then
+            if moduleName == "PsychopatzCore/Inventory/PC_InventoryConstants" then
                 return { TYPE_ID = 1, QUANTITY = 2 }
             end
-            if moduleName == "PsychopatzCore/Economy/PsychopatzCurrency" then
+            if moduleName == "PsychopatzCore/Economy/PC_Currency" then
                 return {}
             end
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then
@@ -2298,9 +2298,9 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then
                 return Policy
             end
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory"
-                or moduleName == "PsychopatzCore/Inventory/PsychopatzInventoryConstants"
-                or moduleName == "PsychopatzCore/Economy/PsychopatzCurrency"
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory"
+                or moduleName == "PsychopatzCore/Inventory/PC_InventoryConstants"
+                or moduleName == "PsychopatzCore/Economy/PC_Currency"
             then
                 return {}
             end
@@ -2587,10 +2587,10 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         local savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventoryConstants" then
+            if moduleName == "PsychopatzCore/Inventory/PC_InventoryConstants" then
                 return Constants
             end
             if moduleName == "DTCommon/DTCommon_SettlementExchangePlan" then
@@ -2928,7 +2928,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         local savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
             error("unexpected module in logistics storage: " .. tostring(moduleName))
@@ -2963,7 +2963,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         DTCommon.TraderStock = {}
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
             if moduleName == "DTCommon/DTCommon_TraderStock_Quote" or moduleName == "DTCommon/DTCommon_TraderStock_Snapshot" then return savedRequire(moduleName) end
@@ -2995,13 +2995,13 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventoryConstants" then
+            if moduleName == "PsychopatzCore/Inventory/PC_InventoryConstants" then
                 return { TYPE_ID = 1, QUANTITY = 2 }
             end
-            if moduleName == "PsychopatzCore/Economy/PsychopatzCurrency" then
+            if moduleName == "PsychopatzCore/Economy/PC_Currency" then
                 return {}
             end
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then
@@ -3017,10 +3017,10 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventoryConstants" then
+            if moduleName == "PsychopatzCore/Inventory/PC_InventoryConstants" then
                 return { TYPE_ID = 1, QUANTITY = 2 }
             end
             if moduleName == "DTCommon/DTCommon_SettlementExchangePlan" then
@@ -3126,7 +3126,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         T.truthy(activeStorage.SaveAll(true), "save logistics stores before reload")
         savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
             error("unexpected module during logistics reload: " .. tostring(moduleName))
@@ -3268,7 +3268,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         local savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return {}
             end
             error("unexpected module in market pressure: " .. tostring(moduleName))
@@ -3381,7 +3381,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         T.truthy(Storage.SaveAll(true), "save market pressure store before reload")
         local reloadRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return {}
             end
             error("unexpected module during market reload: " .. tostring(moduleName))
@@ -3488,7 +3488,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         local savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return {}
             end
             error("unexpected module in market registry: " .. tostring(moduleName))
@@ -3907,7 +3907,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         local savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
             error("unexpected module in two-settlement storage: " .. tostring(moduleName))
@@ -3960,10 +3960,10 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
 
         local savedExchangeRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventoryConstants" then
+            if moduleName == "PsychopatzCore/Inventory/PC_InventoryConstants" then
                 return { TYPE_ID = 1, QUANTITY = 2 }
             end
             if moduleName == "DTCommon/DTCommon_SettlementExchangePlan" then
@@ -4031,7 +4031,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         T.truthy(Storage.SaveAll(true), "save two-settlement stores before reload")
         local savedReloadRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory" then
                 return Inventory
             end
             if moduleName == "DTCommon/DTCommon_SettlementMarket_GrowthAndFlow" then
@@ -4111,7 +4111,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         T.load(SHARED .. "Relationships/PNC_EntityRef.lua")
         T.load(SHARED .. "Factions/PNC_FactionConstants.lua")
         T.load(SHARED .. "Factions/PNC_FactionArchetypes.lua")
-        require "PsychopatzCore/Actors/PsychopatzFactionBanners"
+        require "PsychopatzCore/Actors/PC_FactionBanners"
         T.load(SHARED .. "Factions/PNC_FactionDiplomacyMath.lua")
         T.load(SHARED .. "Factions/PNC_FactionIncidentDefinitions.lua")
         T.load(SHARED .. "Factions/PNC_FactionTypes.lua")

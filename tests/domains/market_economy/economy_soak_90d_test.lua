@@ -349,9 +349,9 @@ T.suite("market_economy.economy_soak_90d", function()
     T.test("ecosystem_balance_90d_simulation", function()
         local t0 = os.clock()
         T.addPackagePaths({ "PsychopatzCore", "DynamicTrading", "DTCommon" })
-        local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
-        local LoadoutBuiltins = require "PsychopatzCore/Actors/PsychopatzLoadoutBuiltins"
-        local SW = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
+        local Actors = require "PsychopatzCore/Actors/PC_Actors"
+        local LoadoutBuiltins = require "PsychopatzCore/Actors/PC_LoadoutBuiltins"
+        local SW = require "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld"
         LoadoutBuiltins.EnsureAll()
         require "DTCommon/00_DTCommon_Init"
         T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Definitions/TraderArchetypes")

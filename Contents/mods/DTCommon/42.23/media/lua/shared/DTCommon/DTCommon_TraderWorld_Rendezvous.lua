@@ -94,7 +94,7 @@ World.RENDEZVOUS_APPROACH_CALL_RADIUS = 180
 local function dispatchRendezvousRadioCall(callType, traderID, record, policy, contract, curPos, extraMeta)
     local incoming = PsychopatzCore and PsychopatzCore.RadioIncomingCall or nil
     if not incoming then
-        local okInc, loaded = pcall(require, "PsychopatzCore/Radio/PsychopatzRadioIncomingCall")
+        local okInc, loaded = pcall(require, "PsychopatzCore/Radio/PC_RadioIncomingCall")
         if okInc and type(loaded) == "table" then incoming = loaded end
     end
     if not incoming or type(incoming.DispatchToPlayer) ~= "function" then return false end

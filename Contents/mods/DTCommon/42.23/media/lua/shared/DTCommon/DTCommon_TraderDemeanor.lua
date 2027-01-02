@@ -34,14 +34,14 @@ end
 local function getFeelingMod()
     local f = PsychopatzCore and PsychopatzCore.Feeling or nil
     if f and type(f.Resolve) == "function" then return f end
-    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzFeeling")
+    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_Feeling")
     return (ok and type(loaded) == "table") and loaded or nil
 end
 
 local function getPersonalityMod()
     local p = PsychopatzCore and PsychopatzCore.ActorPersonality or nil
     if p and type(p.Resolve) == "function" then return p end
-    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzActorPersonality")
+    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_ActorPersonality")
     return (ok and type(loaded) == "table") and loaded or nil
 end
 
@@ -60,7 +60,7 @@ local function getSocialServer(allowRequire)
     if role and type(role.AllowsServerCode) == "function" and not role.AllowsServerCode() then
         return nil
     end
-    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzActorSocialServer")
+    local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_ActorSocialServer")
     if ok and type(loaded) == "table" and type(loaded.HandleSocialAct) == "function" then
         return loaded
     end

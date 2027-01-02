@@ -123,7 +123,7 @@ local function normalizeTraits(raw, seed)
     pcall(require, "DTCommon/DTCommon_TradeTraits")
     local coreTraits = PsychopatzCore and PsychopatzCore.ActorTraits or nil
     if not coreTraits then
-        local okT, loadedT = pcall(require, "PsychopatzCore/Actors/PsychopatzActorTraits")
+        local okT, loadedT = pcall(require, "PsychopatzCore/Actors/PC_ActorTraits")
         if okT and type(loadedT) == "table" then coreTraits = loadedT end
     end
     if type(raw) ~= "table" and coreTraits and type(coreTraits.Generate) == "function" and seed and seed ~= "" then
@@ -186,7 +186,7 @@ end
 function Bridge.OpenCharacter(actorID, seedContext)
     local cw = PsychopatzCore and PsychopatzCore.CharacterWindow or nil
     if not cw then
-        local ok, loaded = pcall(require, "PsychopatzCore/UI/CharacterWindow/PsychopatzCharacterWindow")
+        local ok, loaded = pcall(require, "PsychopatzCore/UI/CharacterWindow/PC_CharacterWindow")
         if ok then cw = loaded end
     end
     if cw and type(cw.Open) == "function" then
@@ -198,7 +198,7 @@ end
 function Bridge.OpenRelationships(actorID)
     local rui = PsychopatzCore and PsychopatzCore.RelationshipDebugUI or nil
     if not rui then
-        local ok, loaded = pcall(require, "PsychopatzCore/UI/Relationships/PsychopatzRelationshipDebugWindow")
+        local ok, loaded = pcall(require, "PsychopatzCore/UI/Relationships/PC_RelationshipDebugWindow")
         if ok then rui = loaded end
     end
     if rui and type(rui.Open) == "function" then
@@ -214,7 +214,7 @@ function Bridge.Install()
 
     local cw = core.CharacterWindow
     if not cw then
-        local ok, loaded = pcall(require, "PsychopatzCore/UI/CharacterWindow/PsychopatzCharacterWindow")
+        local ok, loaded = pcall(require, "PsychopatzCore/UI/CharacterWindow/PC_CharacterWindow")
         if ok then cw = loaded end
     end
     if cw and type(cw.RegisterDataProvider) == "function" then
@@ -225,7 +225,7 @@ function Bridge.Install()
             local portraitSpec = nil
             local coreClient = PsychopatzCore and PsychopatzCore.SurvivorWorldClient or nil
             if not coreClient then
-                local ok, loaded = pcall(require, "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient")
+                local ok, loaded = pcall(require, "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient")
                 if ok then coreClient = loaded end
             end
             if coreClient and type(coreClient.GetActor) == "function" and type(coreClient.GetPortraitSpec) == "function" then
@@ -263,7 +263,7 @@ function Bridge.Install()
 
     local rui = core.RelationshipDebugUI
     if not rui then
-        local ok, loaded = pcall(require, "PsychopatzCore/UI/Relationships/PsychopatzRelationshipDebugWindow")
+        local ok, loaded = pcall(require, "PsychopatzCore/UI/Relationships/PC_RelationshipDebugWindow")
         if ok then rui = loaded end
     end
     if rui and type(rui.RegisterSection) == "function" then
@@ -277,7 +277,7 @@ function Bridge.Install()
 
     local debugClient = core.ActorDebugClient
     if not debugClient then
-        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzActorDebugClient")
+        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_ActorDebugClient")
         if ok then debugClient = loaded end
     end
     if debugClient and type(debugClient.RegisterRosterProvider) == "function" then

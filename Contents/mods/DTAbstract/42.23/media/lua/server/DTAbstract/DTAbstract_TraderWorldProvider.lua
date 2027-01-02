@@ -21,7 +21,7 @@ local Directory = DTCommon and DTCommon.SettlementDirectory
 local Runtime = DTAbstract.SurvivorWorldRuntime
     or require "DTAbstract/DTAbstract_SurvivorWorldRuntime"
 local Travel = (PsychopatzCore and PsychopatzCore.Travel)
-    or require "PsychopatzCore/Travel/PsychopatzTravel"
+    or require "PsychopatzCore/Travel/PC_Travel"
 local TraderGeneration = require
     "DTCommon/DTCommon_TraderGeneration"
 
@@ -52,7 +52,7 @@ local function actors()
     if PsychopatzCore and PsychopatzCore.Actors then
         return PsychopatzCore.Actors
     end
-    local ok, value = pcall(require, "PsychopatzCore/Actors/PsychopatzActors")
+    local ok, value = pcall(require, "PsychopatzCore/Actors/PC_Actors")
     return ok and value or nil
 end
 

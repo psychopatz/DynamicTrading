@@ -1,4 +1,4 @@
-local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+local Actors = require "PsychopatzCore/Actors/PC_Actors"
 if not Actors.Archetypes:Get("drifter") then
     require "PsychopatzCore/Definitions/Archetypes/Drifter"
 end

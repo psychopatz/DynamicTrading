@@ -15,7 +15,7 @@ T.suite("conversation_radio_ui.trader_init_and_social_inquiry", function()
             { "PsychopatzCore", "client" },
         })
 
-        local SocialNLU = require("PsychopatzCore/ConvoEngine/NLU/Social/PsychopatzSocialNLU")
+        local SocialNLU = require("PsychopatzCore/ConvoEngine/NLU/Social/PC_SocialNLU")
         local TopicRegistry = require("PsychopatzCore/ConvoEngine/TopicRegistry")
         local CoreSocialInquiry = require("PsychopatzCore/ConvoEngine/Topics/CoreSocialInquiry")
         local DTConvoPack = require("DTCommon/Conversation/Pack")

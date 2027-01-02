@@ -8,7 +8,7 @@ DTAbstract.DebugHub = DTAbstract.DebugHub or {}
 local DebugHub = DTAbstract.DebugHub
 local Manager = require "DTCommon/DTCommon_TraderManager"
 local CoreClient = require
-    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+    "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
 
 DebugHub.LastResult = DebugHub.LastResult or nil
 DebugHub.LastSpawn = DebugHub.LastSpawn or nil

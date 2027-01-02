@@ -8,9 +8,9 @@ DTCommon = DTCommon or {}
 local Match = {}
 
 local Catalog = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Catalog"
-local ItemMatcher = require "PsychopatzCore/Inventory/PsychopatzInventoryItemMatcher"
-local Quantity = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticQuantity"
-local ClauseSplitter = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticClauseSplitter"
+local ItemMatcher = require "PsychopatzCore/Inventory/PC_InventoryItemMatcher"
+local Quantity = require "PsychopatzCore/ConvoEngine/NLU/PC_SemanticQuantity"
+local ClauseSplitter = require "PsychopatzCore/ConvoEngine/NLU/PC_SemanticClauseSplitter"
 
 Match.MarketSenseGateway = Catalog.MarketSenseGateway
 Match.HumanizeItemName = Catalog.HumanizeItemName

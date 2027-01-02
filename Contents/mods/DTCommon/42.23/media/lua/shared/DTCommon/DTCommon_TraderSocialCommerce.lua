@@ -280,7 +280,7 @@ function M.PostPlayerWantAd(playerKey, rawQuery, offerPrice, options)
     local gw = rawget(DTCommon, "MarketSenseGateway")
 
     local Ephemeral = PsychopatzCore and PsychopatzCore.RadioEphemeralSignals
-        or (pcall(require, "PsychopatzCore/Radio/PsychopatzRadioEphemeralSignals") and PsychopatzCore.RadioEphemeralSignals)
+        or (pcall(require, "PsychopatzCore/Radio/PC_RadioEphemeralSignals") and PsychopatzCore.RadioEphemeralSignals)
     local sigId = "dt:want_ad:" .. pKey .. ":" .. tostring(math.floor(now * 10))
     local summary = offer and string.format("WANTED: %s (paying ~$%d)", cleanQuery, offer) or ("WANTED: " .. cleanQuery)
     if Ephemeral and type(Ephemeral.Publish) == "function" then

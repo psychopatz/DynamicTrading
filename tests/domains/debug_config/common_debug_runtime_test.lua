@@ -56,8 +56,8 @@ T.suite("debug_config.common_debug_runtime", function()
         Storage.ResetForTests()
 
         -- 1. Create traders with real virtual inventory + restock items + retiredAt preservation
-        local ItemRegistry = require "PsychopatzCore/Inventory/PsychopatzItemTypeRegistry"
-        local ItemRecord = require "PsychopatzCore/Inventory/PsychopatzItemRecord"
+        local ItemRegistry = require "PsychopatzCore/Inventory/PC_ItemTypeRegistry"
+        local ItemRecord = require "PsychopatzCore/Inventory/PC_ItemRecord"
         local beansTypeId = assert(ItemRegistry.getId("Base.CannedBeans", true))
         for i = 1, 16 do
             local id = "trader:bin:" .. tostring(i)
@@ -111,7 +111,7 @@ T.suite("debug_config.common_debug_runtime", function()
         T.truthy(TraderService.GetRecord("trader:retired:070") ~= nil, "newest retired trader kept within cap 64")
 
         -- 2b. Bug 3c regression: mutating 1 trader's hot budget rewrites 0 cold buckets and only 1 hot bucket
-        local StoreManager = require "PsychopatzCore/Storage/PsychopatzStoreManager"
+        local StoreManager = require "PsychopatzCore/Storage/PC_StoreManager"
         local commitsBefore = StoreManager.getDiagnostics().perStore[DTCommon.StorageIO.STORE_TRADERS].commits
         reloadedTrader.b = 999
         T.truthy(Storage.SaveTraders(), "SaveTraders after 1 hot mutation succeeds")
@@ -272,7 +272,7 @@ T.suite("debug_config.common_debug_runtime", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+        local Actors = require "PsychopatzCore/Actors/PC_Actors"
         local ActorInventory = Actors.Inventory
         local registry = Actors.NewRegistry()
         Actors.DefaultRegistry = registry
@@ -649,10 +649,10 @@ T.suite("debug_config.common_debug_runtime", function()
         DTCommon = nil
         DTAbstract = {}
 
-        local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+        local Actors = require "PsychopatzCore/Actors/PC_Actors"
         local actorRegistry = Actors.NewRegistry()
         local SurvivorWorld = require
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld"
         SurvivorWorld.RuntimeStore.ResetForTests()
 
         local anchor = { x = 9000, y = 8500, z = 0 }
@@ -830,11 +830,11 @@ T.suite("debug_config.common_debug_runtime", function()
             end,
         }
 
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventory"] =
+        package.preload["PsychopatzCore/Inventory/PC_Inventory"] =
             function() return inventoryAPI end
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventoryConstants"] =
+        package.preload["PsychopatzCore/Inventory/PC_InventoryConstants"] =
             function() return { QUANTITY = 2 } end
-        package.preload["PsychopatzCore/Economy/PsychopatzCurrency"] =
+        package.preload["PsychopatzCore/Economy/PC_Currency"] =
             function() return {} end
 
         PsychopatzCore = {
@@ -918,7 +918,7 @@ T.suite("debug_config.common_debug_runtime", function()
             { "ProjectHoomans", "client" },
         })
 
-        local CoreTradeEndpoint = require "PsychopatzCore/UI/Trading/PsychopatzTradeEndpoint"
+        local CoreTradeEndpoint = require "PsychopatzCore/UI/Trading/PC_TradeEndpoint"
 
         local endpoint = CoreTradeEndpoint.New("trader_kestrel", {
             snapshot = {
@@ -962,7 +962,7 @@ T.suite("debug_config.common_debug_runtime", function()
 
         PsychopatzCore = {}
         local WorldKnowledge = require
-            "PsychopatzCore/WorldKnowledge/PsychopatzWorldKnowledge"
+            "PsychopatzCore/WorldKnowledge/PC_WorldKnowledge"
 
         local data = { t = {} }
         local eventData = { events = {}, revision = 0 }
@@ -1226,8 +1226,8 @@ T.suite("debug_config.common_debug_runtime", function()
         -- Exercise the existing Core actor conversation service through DTCommon Talk:
         -- the adapter supplies context, while the shared semantic router still owns
         -- parsing and response selection.
-        local Semantics = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
-        local Knowledge = require "PsychopatzCore/Actors/PsychopatzActorKnowledge"
+        local Semantics = require "PsychopatzCore/ConvoEngine/NLU/PC_Semantic"
+        local Knowledge = require "PsychopatzCore/Actors/PC_ActorKnowledge"
         local actorObjects = {
             [actorA] = {
                 actorId = actorA,

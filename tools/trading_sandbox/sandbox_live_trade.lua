@@ -293,11 +293,11 @@ function M.Init(catalogLookup, saveState)
     end
 
     -- Ensure PsychopatzCore.Currency + Server Currency + Actors social + Feeling stack load live
-    pcall(require, "PsychopatzCore/Economy/PsychopatzCurrency")
-    pcall(require, "PsychopatzCore/Economy/PsychopatzCurrencyServer")
-    pcall(require, "PsychopatzCore/Actors/PsychopatzActors")
-    pcall(require, "PsychopatzCore/Actors/PsychopatzFeeling")
-    pcall(require, "PsychopatzCore/Actors/PsychopatzActorSocialServer")
+    pcall(require, "PsychopatzCore/Economy/PC_Currency")
+    pcall(require, "PsychopatzCore/Economy/PC_CurrencyServer")
+    pcall(require, "PsychopatzCore/Actors/PC_Actors")
+    pcall(require, "PsychopatzCore/Actors/PC_Feeling")
+    pcall(require, "PsychopatzCore/Actors/PC_ActorSocialServer")
     pcall(require, "PsychopatzCore/Dialogue/Social/feeling_openers")
     pcall(require, "PsychopatzCore/Dialogue/Social/social_acts_emotional")
     pcall(require, "DTCommon/SocialPolicy/Registry")
@@ -1302,7 +1302,7 @@ function M.RunBenchmark(traderID)
     table.sort(flowTimes)
 
     local traderColdBytes, traderHotBytes, marketBytes = 0, 0, 0
-    local okBC, BinaryCodec = pcall(require, "PsychopatzCore/Storage/PsychopatzBinaryCodec")
+    local okBC, BinaryCodec = pcall(require, "PsychopatzCore/Storage/PC_BinaryCodec")
     if okBC and type(BinaryCodec) == "table" and type(BinaryCodec.newShardWriter) == "function" and Codec then
         local function measureShard(writeFn)
             local sw = BinaryCodec.newShardWriter()

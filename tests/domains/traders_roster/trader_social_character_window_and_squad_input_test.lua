@@ -46,8 +46,8 @@ T.suite("traders_roster.trader_social_character_window_and_squad_input", functio
         package.loaded["PsychopatzCore/Runtime/PC_RuntimeRole"] = nil
         package.loaded["PsychopatzCore/Runtime/PC_Players"] = nil
         package.loaded["PsychopatzCore/Runtime/PC_Transport"] = nil
-        package.loaded["PsychopatzCore/Actors/PsychopatzActorSocialServer"] = nil
-        package.loaded["PsychopatzCore/Actors/PsychopatzActorSocialClient"] = nil
+        package.loaded["PsychopatzCore/Actors/PC_ActorSocialServer"] = nil
+        package.loaded["PsychopatzCore/Actors/PC_ActorSocialClient"] = nil
         if PsychopatzCore and PsychopatzCore.ActorSocialClient then
             PsychopatzCore.ActorSocialClient._serverHook = nil
             local stMap = PsychopatzCore.ActorSocialClient.State
@@ -56,10 +56,10 @@ T.suite("traders_roster.trader_social_character_window_and_squad_input", functio
             if type(dMap) == "table" then for k in pairs(dMap) do dMap[k] = nil end end
         end
 
-        local SocialBonds = require "PsychopatzCore/Actors/PsychopatzSocialBonds"
-        local SocialServer = require "PsychopatzCore/Actors/PsychopatzActorSocialServer"
-        local SocialClient = require "PsychopatzCore/Actors/PsychopatzActorSocialClient"
-        local CW = require "PsychopatzCore/UI/CharacterWindow/PsychopatzCharacterWindow"
+        local SocialBonds = require "PsychopatzCore/Actors/PC_SocialBonds"
+        local SocialServer = require "PsychopatzCore/Actors/PC_ActorSocialServer"
+        local SocialClient = require "PsychopatzCore/Actors/PC_ActorSocialClient"
+        local CW = require "PsychopatzCore/UI/CharacterWindow/PC_CharacterWindow"
 
         SocialBonds.RegisterKind("trade_ally", {
             class = "friend",
@@ -134,9 +134,9 @@ T.suite("traders_roster.trader_social_character_window_and_squad_input", functio
         T.addPackagePaths()
         installStandalonePZBoundary()
 
-        local ProjClient = require "PsychopatzCore/Actors/PsychopatzActorProjectionClient"
-        local KnowClient = require "PsychopatzCore/Actors/PsychopatzActorKnowledgeClient"
-        require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+        local ProjClient = require "PsychopatzCore/Actors/PC_ActorProjectionClient"
+        local KnowClient = require "PsychopatzCore/Actors/PC_ActorKnowledgeClient"
+        require "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
         require "DTCommon/00_DTCommon_Init"
         require "DTCommon/DTCommon_Storage"
         require "DTCommon/DTCommon_TraderRegistry"

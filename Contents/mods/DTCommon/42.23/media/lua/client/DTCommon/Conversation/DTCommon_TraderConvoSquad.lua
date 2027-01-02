@@ -7,7 +7,7 @@ DTCommon = DTCommon or {}
 DTCommon.TraderConvoSquad = DTCommon.TraderConvoSquad or {}
 
 local Squad = DTCommon.TraderConvoSquad
-local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
 local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local SquadLifecycle = require "DTCommon/Conversation/DTCommon_TraderConvoSquad_Lifecycle"
@@ -45,7 +45,7 @@ end
 
 local function createItemViaCore(fullType)
     if DescriptorSupport == nil then
-        local ok, mod = pcall(require, "PsychopatzCore/UI/Components/PsychopatzPortraitPanel_DescriptorSupport")
+        local ok, mod = pcall(require, "PsychopatzCore/UI/Components/PC_PortraitPanel_DescriptorSupport")
         DescriptorSupport = (ok and type(mod) == "table") and mod or false
     end
     if DescriptorSupport and type(DescriptorSupport.CreateItem) == "function" then

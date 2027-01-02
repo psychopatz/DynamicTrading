@@ -3,9 +3,9 @@
 -- PopulationRegistry and DestinationDirector (zero split spawners or loops).
 
 local PopulationRegistry = require
-    "PsychopatzCore/World/SurvivorWorld/Generation/PsychopatzPopulationRegistry"
+    "PsychopatzCore/World/SurvivorWorld/Generation/PC_PopulationRegistry"
 local DestinationDirector = require
-    "PsychopatzCore/World/SurvivorWorld/Traversal/PsychopatzDestinationDirector"
+    "PsychopatzCore/World/SurvivorWorld/Traversal/PC_DestinationDirector"
 
 local function maxTraders()
     local cfg = DTCommon and DTCommon.Config or nil

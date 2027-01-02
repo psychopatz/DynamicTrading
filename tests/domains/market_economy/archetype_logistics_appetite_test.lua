@@ -244,7 +244,7 @@ T.suite("market_economy.archetype_logistics_appetite", function()
             },
         }
         package.loaded["DTCommon/DTCommon_TraderGeneration"] = { RegisterProvider = function() end }
-        package.loaded["PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldGeneration"] = {}
+        package.loaded["PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldGeneration"] = {}
         local Spec = T.load("DTLive", "server", "DTLive/DTLive_CaravanService_Spec.lua")
         local used, maxW = Spec.GetCapacity({ g = "f1", sp = "general" }, store)
         T.equal(used, 24.5, "DTLive usedWeight must be store:getWeight(), not personal NPC gear")

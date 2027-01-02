@@ -1,4 +1,4 @@
-local Actors = (PsychopatzCore and PsychopatzCore.Actors) or require "PsychopatzCore/Actors/PsychopatzActors"
+local Actors = (PsychopatzCore and PsychopatzCore.Actors) or require "PsychopatzCore/Actors/PC_Actors"
 if not Actors.Archetypes:Get("pawnbroker") then
     require "PsychopatzCore/Definitions/Archetypes/Pawnbroker"
 end

@@ -3,7 +3,7 @@
 DTCommon = DTCommon or {}
 DTCommon.TraderStock = DTCommon.TraderStock or {}
 local Stock = DTCommon.TraderStock
-local Inventory = require "PsychopatzCore/Inventory/PsychopatzInventory"
+local Inventory = require "PsychopatzCore/Inventory/PC_Inventory"
 local Storage = DTCommon.Storage
 local I = Stock.Internal or {}
 
@@ -40,10 +40,10 @@ local function computeSellUnitPriceFromBuyQuote(buyQuote, recordFactor)
 end
 
 local DisplayState = (Inventory and Inventory.DisplayState)
-    or (pcall(require, "PsychopatzCore/Inventory/PsychopatzInventoryDisplayState")
+    or (pcall(require, "PsychopatzCore/Inventory/PC_InventoryDisplayState")
         and PsychopatzCore and PsychopatzCore.Inventory and PsychopatzCore.Inventory.DisplayState)
     or nil
-local okInvConst, InvConst = pcall(require, "PsychopatzCore/Inventory/PsychopatzInventoryConstants")
+local okInvConst, InvConst = pcall(require, "PsychopatzCore/Inventory/PC_InventoryConstants")
 if not okInvConst or type(InvConst) ~= "table" then InvConst = nil end
 local DEFAULT_FLUID_STATE_CACHE = {}
 

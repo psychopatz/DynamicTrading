@@ -6,8 +6,8 @@ DTCommon = DTCommon or {}
 DTCommon.TraderConvoContext = DTCommon.TraderConvoContext or {}
 
 local Context = DTCommon.TraderConvoContext
-local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
-local ActorNames = require "PsychopatzCore/Actors/PsychopatzActorNames"
+local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
+local ActorNames = require "PsychopatzCore/Actors/PC_ActorNames"
 local attachAffect = require "DTCommon/Conversation/DTCommon_TraderConvoContext_Affect"
 
 function Context.CopyOptions(options)

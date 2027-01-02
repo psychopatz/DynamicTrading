@@ -9,7 +9,7 @@ require "ISUI/ISPanel"
 require "ISUI/ISButton"
 
 local Manifest = require
-    "PsychopatzCore/UI/Radio/OS/PsychopatzRadioRuntimeManifest"
+    "PsychopatzCore/UI/Radio/OS/PC_RadioRuntimeManifest"
 
 DTAbstract = DTAbstract or {}
 DTAbstract.RadioOS = DTAbstract.RadioOS or {}

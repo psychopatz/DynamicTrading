@@ -2,7 +2,7 @@
 -- Cohesive internal slice attached directly onto DTCommon.TraderConvoContext.
 -- Kahlua2-safe Lua 5.1 (DT_STANDALONE + DT_EXPANDED parity).
 
-local Channel = require "PsychopatzCore/Conversation/PsychopatzConversationChannel"
+local Channel = require "PsychopatzCore/Conversation/PC_ConversationChannel"
 
 return function(Context)
     function Context.HydrateTurnTokens(ctx, tokens)
@@ -10,7 +10,7 @@ return function(Context)
         tokens = type(tokens) == "table" and tokens or (type(ctx.tokens) == "table" and ctx.tokens or {})
         local ActorPers = PsychopatzCore and PsychopatzCore.ActorPersonality or nil
         if not ActorPers then
-            local okP, modP = pcall(require, "PsychopatzCore/Actors/PsychopatzActorPersonality")
+            local okP, modP = pcall(require, "PsychopatzCore/Actors/PC_ActorPersonality")
             if okP and type(modP) == "table" then ActorPers = modP end
         end
         if ActorPers and type(ActorPers.ApplyToDialogueContext) == "function" then
@@ -37,7 +37,7 @@ return function(Context)
     function Context.ResolveTraderFeeling(projection, record, relationship, options)
         local Feeling = PsychopatzCore and PsychopatzCore.Feeling or nil
         if not Feeling then
-            local okF, modF = pcall(require, "PsychopatzCore/Actors/PsychopatzFeeling")
+            local okF, modF = pcall(require, "PsychopatzCore/Actors/PC_Feeling")
             if okF and type(modF) == "table" then Feeling = modF end
         end
         local rel = type(relationship) == "table" and relationship or {}
@@ -119,7 +119,7 @@ return function(Context)
         local perfPipe = PsychopatzCore and PsychopatzCore.Performance
             and PsychopatzCore.Performance.Pipeline or nil
         if not (perfPipe and type(perfPipe.SyncRestingMood) == "function") then
-            pcall(require, "PsychopatzCore/Performance/PsychopatzPerformancePipeline_MoodSync")
+            pcall(require, "PsychopatzCore/Performance/PC_PerformancePipeline_MoodSync")
             perfPipe = PsychopatzCore and PsychopatzCore.Performance
                 and PsychopatzCore.Performance.Pipeline or nil
         end

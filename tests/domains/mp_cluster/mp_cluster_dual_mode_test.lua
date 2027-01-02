@@ -108,7 +108,7 @@ T.suite("mp_cluster.mp_cluster_dual_mode", function()
                 "PsychopatzCore/Runtime/PC_Players",
                 "PsychopatzCore/Runtime/PC_WorldReadiness",
                 "PsychopatzCore/Runtime/PC_Transport",
-                "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld",
+                "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld",
                 "DTCommon/00_DTCommon_Init",
             },
             serverFiles = {
@@ -144,7 +144,7 @@ T.suite("mp_cluster.mp_cluster_dual_mode", function()
     T.test("dtabstract_debug_commands_require_admin_in_mp", function()
         local cluster = MPCluster.New({ profile = "DT_STANDALONE_MP", defaultMod = "DTCommon" })
         loadCoreAndDT(cluster.server, "server")
-        cluster.server:require("PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld")
+        cluster.server:require("PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld")
         cluster.server:require("DTCommon/00_DTCommon_Server_Init")
         cluster.server:require("DTAbstract/00_DTAbstract_Init")
         cluster.server:require("DTAbstract/00_DTAbstract_Server_Init")

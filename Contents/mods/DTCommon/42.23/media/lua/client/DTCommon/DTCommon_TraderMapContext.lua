@@ -3,13 +3,18 @@
 
 DTCommon = DTCommon or {}
 
-local Presentation = DTCommon.TraderPresentation
-    or require "DTCommon/DTCommon_TraderPresentation"
-local Manager = DTCommon.TraderManager
-    or require "DTCommon/DTCommon_TraderManager"
+local function getPresentation()
+    return DTCommon.TraderPresentation
+        or require "DTCommon/DTCommon_TraderPresentation"
+end
+
+local function getManager()
+    return DTCommon.TraderManager
+        or require "DTCommon/DTCommon_TraderManager"
+end
 local ActorMap = require
-    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldActorMap"
-local Host = require "PsychopatzCore/UI/Map/PsychopatzMapHost"
+    "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldActorMap"
+local Host = require "PsychopatzCore/UI/Map/PC_MapHost"
 
 local Interaction = DTCommon.TraderMapContext
     or {}
@@ -23,11 +28,12 @@ local function viewAt(x, y)
         and type(hit.marker.hoverMetadata) == "table"
         and hit.marker.hoverMetadata or {}
     local traderID = metadata.traderID
+    local Presentation = getPresentation()
     local view
-    if Presentation.GetTraderViewForActor then
+    if Presentation and Presentation.GetTraderViewForActor then
         view = Presentation.GetTraderViewForActor(hit.actorID, false)
     end
-    if not view and traderID and Presentation.GetTraderView then
+    if not view and traderID and Presentation and Presentation.GetTraderView then
         view = Presentation.GetTraderView(traderID, false)
     end
     return view, hit
@@ -39,6 +45,7 @@ local function player()
 end
 
 local function request(action, view)
+    local Manager = getManager()
     if not view or not Manager or type(Manager.Request) ~= "function" then
         return false, "trader_manager_unavailable"
     end
@@ -67,6 +74,7 @@ local function addOption(context, title, callback)
 end
 
 local function knowledgeLabelFor(traderID, actorID, view)
+    local Presentation = getPresentation()
     if Presentation and type(Presentation.ResolvePublicName) == "function" then
         local record = view and view.record or nil
         return Presentation.ResolvePublicName(traderID, actorID, record, {

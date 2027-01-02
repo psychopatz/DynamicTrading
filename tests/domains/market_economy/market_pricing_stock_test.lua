@@ -12,9 +12,9 @@ T.suite("market_economy.market_pricing_stock", function()
             .. coreRepo .. "/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
             .. package.path
 
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventory"] = function() return {} end
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventoryConstants"] = function() return {} end
-        package.preload["PsychopatzCore/Economy/PsychopatzCurrency"] = function() return {} end
+        package.preload["PsychopatzCore/Inventory/PC_Inventory"] = function() return {} end
+        package.preload["PsychopatzCore/Inventory/PC_InventoryConstants"] = function() return {} end
+        package.preload["PsychopatzCore/Economy/PC_Currency"] = function() return {} end
 
         local mockHours = 120
         local modData = {}
@@ -73,7 +73,7 @@ T.suite("market_economy.market_pricing_stock", function()
         local PZAdapter = Core.WorldEventAdapter
         local DiscoveryAdapter = Core.VanillaDiscoveryAdapter
         local Location = Core.WorldEventLocation
-        local CoreWKG = require "PsychopatzCore/WorldKnowledge/PsychopatzWorldKnowledge"
+        local CoreWKG = require "PsychopatzCore/WorldKnowledge/PC_WorldKnowledge"
 
         ScopedEvents.Reset({ nowHours = mockHours })
         Observer.Reset()
@@ -317,9 +317,9 @@ T.suite("market_economy.market_pricing_stock", function()
 
     T.test("market_event_proof", function()
         -- uses shared kernel T
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventory"] =
+        package.preload["PsychopatzCore/Inventory/PC_Inventory"] =
             function() return {} end
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventoryConstants"] =
+        package.preload["PsychopatzCore/Inventory/PC_InventoryConstants"] =
             function() return {} end
 
         DTCommon = {}
@@ -489,7 +489,7 @@ T.suite("market_economy.market_pricing_stock", function()
 
     T.test("market_events", function()
         -- uses shared kernel T
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventory"] =
+        package.preload["PsychopatzCore/Inventory/PC_Inventory"] =
             function() return {} end
 
         DTCommon = {}
@@ -721,8 +721,8 @@ T.suite("market_economy.market_pricing_stock", function()
         -- uses shared kernel T
         local savedRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory"
-                or moduleName == "PsychopatzCore/Inventory/PsychopatzInventoryConstants"
+            if moduleName == "PsychopatzCore/Inventory/PC_Inventory"
+                or moduleName == "PsychopatzCore/Inventory/PC_InventoryConstants"
             then
                 return {}
             end
@@ -985,7 +985,7 @@ T.suite("market_economy.market_pricing_stock", function()
         package.path = coreRepository
             .. "/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
             .. package.path
-        local Json = require "PsychopatzCore/Serialization/PsychopatzJson"
+        local Json = require "PsychopatzCore/Serialization/PC_Json"
         local representativeMarkets = { schemaVersion = 1, revision = 64, markets = {} }
         for settlementIndex = 1, 64 do
             local categories = {}
@@ -1055,7 +1055,7 @@ T.suite("market_economy.market_pricing_stock", function()
         local registeredDefinition
         local savedProfilerRequire = require
         require = function(moduleName)
-            if moduleName == "PsychopatzCore/Profiler/PsychopatzProfilerFeatureRegistry"
+            if moduleName == "PsychopatzCore/Profiler/PC_ProfilerFeatureRegistry"
             then
                 return {
                     Register = function(definition)
@@ -1133,7 +1133,7 @@ T.suite("market_economy.market_pricing_stock", function()
 
     T.test("market_pricing", function()
         -- uses shared kernel T
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventory"] =
+        package.preload["PsychopatzCore/Inventory/PC_Inventory"] =
             function() return {} end
 
         local markets = {
@@ -1666,7 +1666,7 @@ T.suite("market_economy.market_pricing_stock", function()
         package.path = "../psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;" .. package.path
         package.path = ROOT .. "?.lua;" .. package.path
 
-        local CoreActors = require "PsychopatzCore/Actors/PsychopatzActors"
+        local CoreActors = require "PsychopatzCore/Actors/PC_Actors"
         local Social = CoreActors.Social
 
         -- Initialize test registry
@@ -1926,11 +1926,11 @@ T.suite("market_economy.market_pricing_stock", function()
             end,
         }
 
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventory"] =
+        package.preload["PsychopatzCore/Inventory/PC_Inventory"] =
             function() return inventoryAPI end
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventoryConstants"] =
+        package.preload["PsychopatzCore/Inventory/PC_InventoryConstants"] =
             function() return { QUANTITY = 2 } end
-        package.preload["PsychopatzCore/Economy/PsychopatzCurrency"] =
+        package.preload["PsychopatzCore/Economy/PC_Currency"] =
             function() return {} end
 
         local record = { v = 1, b = 100, a = 1 }
@@ -2292,7 +2292,7 @@ T.suite("market_economy.market_pricing_stock", function()
 
     T.test("trading_price_adapter", function()
         -- uses shared kernel T
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventory"] =
+        package.preload["PsychopatzCore/Inventory/PC_Inventory"] =
             function() return {} end
 
         DTCommon = {
@@ -2370,7 +2370,7 @@ T.suite("market_economy.market_pricing_stock", function()
             end,
         }
         package.preload[
-            "PsychopatzCore/Inventory/PsychopatzInventory"
+            "PsychopatzCore/Inventory/PC_Inventory"
         ] = function()
             return inventoryAPI
         end
@@ -2491,7 +2491,7 @@ T.suite("market_economy.market_pricing_stock", function()
                 return { fullType = item.fullType, quantity = quantity }
             end,
         }
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventory"] =
+        package.preload["PsychopatzCore/Inventory/PC_Inventory"] =
             function() return inventoryAPI end
 
         DTCommon = {
@@ -2597,11 +2597,11 @@ T.suite("market_economy.market_pricing_stock", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventory"] =
+        package.preload["PsychopatzCore/Inventory/PC_Inventory"] =
             function() return {} end
-        package.preload["PsychopatzCore/Inventory/PsychopatzInventoryConstants"] =
+        package.preload["PsychopatzCore/Inventory/PC_InventoryConstants"] =
             function() return {} end
-        package.preload["PsychopatzCore/Economy/PsychopatzCurrency"] =
+        package.preload["PsychopatzCore/Economy/PC_Currency"] =
             function() return {} end
 
         local modData = {}
@@ -2622,12 +2622,12 @@ T.suite("market_economy.market_pricing_stock", function()
         }
 
         local ScopedWorldEvents = require
-            "PsychopatzCore/WorldEvents/PsychopatzScopedWorldEvents"
+            "PsychopatzCore/WorldEvents/PC_ScopedWorldEvents"
         PsychopatzCore.ScopedWorldEvents = ScopedWorldEvents
         ScopedWorldEvents.Reset()
 
         local SurvivorWorld = require
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld"
         local worldRegistry = assert(SurvivorWorld.ActivateRuntime({ worldSeed = 101 }))
 
         assert(worldRegistry:UpsertFaction({

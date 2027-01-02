@@ -12,7 +12,7 @@ Native DTAbstract now shows canonical trader records, actor IDs and positions. T
 
 ## Verified working foundation
 
-PsychopatzCore already owns PsychopatzSurvivorWorldActorMap.lua with provider-neutral actor dots, selection, tracking, route drawing, hover integration and decorator registration.
+PsychopatzCore already owns PC_SurvivorWorldActorMap.lua with provider-neutral actor dots, selection, tracking, route drawing, hover integration and decorator registration.
 
 DTCommon_TraderPresentation.lua already exposes read-only trader bindings over canonical Core actor IDs.
 
@@ -20,7 +20,7 @@ Core owns the generic conversation UI/session shell.
 
 DTAbstract currently opens Core conversation UI through DTAbstract_CoreConversation.lua and DTCommon_CoreTraderConversation.lua.
 
-Core also owns PsychopatzNotificationWindow.lua, but that surface is a rectangular modal with message/details and no actor portrait/avatar presentation.
+Core also owns PC_NotificationWindow.lua, but that surface is a rectangular modal with message/details and no actor portrait/avatar presentation.
 
 ## Remaining split systems
 

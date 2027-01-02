@@ -687,21 +687,271 @@
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
     ],
+    "PC_ActorConversationInput": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+    ],
+    "PC_ActorConversationService": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "PC_ActorDebugClient": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+    ],
+    "PC_ActorDeparture": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua"
+    ],
+    "PC_ActorJourney": [
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "PC_ActorKnowledge": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "PC_ActorKnowledgeClient": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
+      "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
+    ],
+    "PC_ActorProjection": [
+      "tests/domains/traders_roster/trader_roster_service_core_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "PC_ActorProjectionClient": [
+      "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
+    ],
+    "PC_ActorRendezvous": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
+      "tests/domains/conversation_radio_ui/trader_commerce_convo_and_mp_loop_test.lua",
+      "tests/domains/conversation_radio_ui/trader_root_categories_and_advertising_test.lua",
+      "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua"
+    ],
+    "PC_ActorSocialClient": [
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
+      "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
+    ],
+    "PC_ActorSocialServer": [
+      "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
+    ],
+    "PC_Actors": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
+      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
+      "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
+      "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_core_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "PC_BroadcastDigest": [
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
+    ],
+    "PC_CharacterWindow": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
+    ],
+    "PC_Conversation": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+    ],
+    "PC_ConversationChannel": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
+    ],
+    "PC_ConversationHost": [
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
+    ],
+    "PC_ConversationRepeatHistory": [
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
+    ],
+    "PC_ConvoHooks": [
+      "tests/domains/conversation_radio_ui/trader_commerce_convo_and_mp_loop_test.lua"
+    ],
+    "PC_ConvoWorkingMemory": [
+      "tests/domains/conversation_radio_ui/trader_commerce_convo_and_mp_loop_test.lua",
+      "tests/domains/conversation_radio_ui/trader_root_categories_and_advertising_test.lua"
+    ],
+    "PC_EventArchetypeRegistry": [
+      "tests/domains/market_economy/unified_world_events_dt_test.lua"
+    ],
+    "PC_EventBudgetScheduler": [
+      "tests/domains/market_economy/unified_world_events_dt_test.lua"
+    ],
+    "PC_EventConsequenceBridge": [
+      "tests/domains/market_economy/unified_world_events_dt_test.lua"
+    ],
+    "PC_EventLifecycleEngine": [
+      "tests/domains/market_economy/unified_world_events_dt_test.lua"
+    ],
+    "PC_EventTriggerIndex": [
+      "tests/domains/market_economy/unified_world_events_dt_test.lua"
+    ],
+    "PC_FactionBanners": [
+      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
+    ],
+    "PC_Feeling": [
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
+    ],
+    "PC_GiftOffer": [
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
+    ],
+    "PC_Gossip": [
+      "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua"
+    ],
+    "PC_Inventory": [
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+    ],
+    "PC_ItemRecord": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua"
+    ],
+    "PC_ItemTypeRegistry": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua"
+    ],
+    "PC_Json": [
+      "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "PC_LoadoutBuiltins": [
+      "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/trader_progression_lifecycle_test.lua"
+    ],
+    "PC_MapHost": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+    ],
+    "PC_MapTracking": [
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
+      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua"
+    ],
+    "PC_PerformanceAnimations": [
+      "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua"
+    ],
+    "PC_PerformancePipeline": [
+      "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua"
+    ],
     "PC_Players": [
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
+    "PC_RadioEphemeralSignals": [
+      "tests/domains/conversation_radio_ui/trader_root_categories_and_advertising_test.lua"
+    ],
+    "PC_RadioIncomingCall": [
+      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
+      "tests/domains/conversation_radio_ui/trader_commerce_convo_and_mp_loop_test.lua"
+    ],
+    "PC_RadioOSActorBridge": [
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "PC_RadioOSDevice": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+    ],
+    "PC_RadioOSWindow": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+    ],
+    "PC_RelationshipDebugWindow": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
     ],
     "PC_RuntimeRole": [
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
+    "PC_ScopedWorldEvents": [
+      "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/market_economy/unified_world_events_dt_test.lua"
+    ],
+    "PC_Semantic": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua",
+      "tests/domains/conversation_radio_ui/trader_compositional_and_out_of_scope_test.lua",
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
+    "PC_SemanticAutocomplete": [
+      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
+    ],
+    "PC_SemanticIntentClassifier": [
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
+    ],
+    "PC_SemanticNormalizer": [
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
+    ],
+    "PC_SemanticParser": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
+    ],
+    "PC_SocialBonds": [
+      "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
+    ],
+    "PC_SocialInquiry": [
+      "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua"
+    ],
+    "PC_SocialNLU": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
+      "tests/domains/conversation_radio_ui/trader_init_and_social_inquiry_test.lua"
+    ],
+    "PC_SocialPromises": [
+      "tests/domains/conversation_radio_ui/trader_commerce_convo_and_mp_loop_test.lua"
+    ],
+    "PC_StoreManager": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
+    ],
+    "PC_SurvivorWorld": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
+      "tests/domains/market_economy/economy_soak_90d_test.lua",
+      "tests/domains/market_economy/market_pricing_stock_test.lua",
+      "tests/domains/market_economy/unified_world_events_dt_test.lua",
+      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
+      "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua"
+    ],
+    "PC_SurvivorWorldActorMap": [
+      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua"
+    ],
+    "PC_SurvivorWorldBootstrapServer": [
+      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
+    ],
+    "PC_SurvivorWorldClient": [
+      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
+      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
+      "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
+    ],
+    "PC_SurvivorWorldFactionProfiles": [
+      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
+    ],
     "PC_TickBus": [
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
+    "PC_TradeEndpoint": [
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/market_economy/modular_registry_wiring_test.lua"
     ],
     "PC_Transport": [
       "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
     ],
+    "PC_Travel": [
+      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua"
+    ],
     "PC_Util": [
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
+    ],
+    "PC_WorldEventsSync": [
+      "tests/domains/market_economy/unified_world_events_dt_test.lua"
+    ],
+    "PC_WorldKnowledge": [
+      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua",
+      "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
+      "tests/domains/debug_config/common_debug_runtime_test.lua",
+      "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
+      "tests/domains/market_economy/market_pricing_stock_test.lua"
     ],
     "PC_WorldReadiness": [
       "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua"
@@ -725,256 +975,6 @@
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
       "tests/domains/market_economy/pricing_slippage_fluid_test.lua",
       "tests/domains/market_economy/stock_generation_parity_test.lua"
-    ],
-    "PsychopatzActorConversationInput": [
-      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
-    ],
-    "PsychopatzActorConversationService": [
-      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
-    ],
-    "PsychopatzActorDebugClient": [
-      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
-    ],
-    "PsychopatzActorDeparture": [
-      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua"
-    ],
-    "PsychopatzActorJourney": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
-      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
-    ],
-    "PsychopatzActorKnowledge": [
-      "tests/domains/debug_config/common_debug_runtime_test.lua",
-      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
-    ],
-    "PsychopatzActorKnowledgeClient": [
-      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
-      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
-      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
-      "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
-    ],
-    "PsychopatzActorProjection": [
-      "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
-    ],
-    "PsychopatzActorProjectionClient": [
-      "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
-    ],
-    "PsychopatzActorRendezvous": [
-      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
-      "tests/domains/conversation_radio_ui/trader_commerce_convo_and_mp_loop_test.lua",
-      "tests/domains/conversation_radio_ui/trader_root_categories_and_advertising_test.lua",
-      "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua"
-    ],
-    "PsychopatzActorSocialClient": [
-      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
-      "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
-    ],
-    "PsychopatzActorSocialServer": [
-      "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
-    ],
-    "PsychopatzActors": [
-      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
-      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
-      "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",
-      "tests/domains/debug_config/common_debug_runtime_test.lua",
-      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua",
-      "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
-      "tests/domains/market_economy/economy_soak_90d_test.lua",
-      "tests/domains/market_economy/market_pricing_stock_test.lua",
-      "tests/domains/market_economy/trader_progression_lifecycle_test.lua",
-      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua",
-      "tests/domains/traders_roster/trader_roster_service_core_test.lua",
-      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
-    ],
-    "PsychopatzBroadcastDigest": [
-      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
-    ],
-    "PsychopatzCharacterWindow": [
-      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
-      "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
-    ],
-    "PsychopatzConversation": [
-      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
-    ],
-    "PsychopatzConversationChannel": [
-      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
-      "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
-      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
-    ],
-    "PsychopatzConversationHost": [
-      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
-    ],
-    "PsychopatzConversationRepeatHistory": [
-      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua"
-    ],
-    "PsychopatzConvoHooks": [
-      "tests/domains/conversation_radio_ui/trader_commerce_convo_and_mp_loop_test.lua"
-    ],
-    "PsychopatzConvoWorkingMemory": [
-      "tests/domains/conversation_radio_ui/trader_commerce_convo_and_mp_loop_test.lua",
-      "tests/domains/conversation_radio_ui/trader_root_categories_and_advertising_test.lua"
-    ],
-    "PsychopatzEventArchetypeRegistry": [
-      "tests/domains/market_economy/unified_world_events_dt_test.lua"
-    ],
-    "PsychopatzEventBudgetScheduler": [
-      "tests/domains/market_economy/unified_world_events_dt_test.lua"
-    ],
-    "PsychopatzEventConsequenceBridge": [
-      "tests/domains/market_economy/unified_world_events_dt_test.lua"
-    ],
-    "PsychopatzEventLifecycleEngine": [
-      "tests/domains/market_economy/unified_world_events_dt_test.lua"
-    ],
-    "PsychopatzEventTriggerIndex": [
-      "tests/domains/market_economy/unified_world_events_dt_test.lua"
-    ],
-    "PsychopatzFactionBanners": [
-      "tests/domains/settlement_logistics/settlement_markets_recovery_test.lua"
-    ],
-    "PsychopatzFeeling": [
-      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
-    ],
-    "PsychopatzGiftOffer": [
-      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
-    ],
-    "PsychopatzGossip": [
-      "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua"
-    ],
-    "PsychopatzInventory": [
-      "tests/domains/market_economy/modular_registry_wiring_test.lua"
-    ],
-    "PsychopatzItemRecord": [
-      "tests/domains/debug_config/common_debug_runtime_test.lua"
-    ],
-    "PsychopatzItemTypeRegistry": [
-      "tests/domains/debug_config/common_debug_runtime_test.lua"
-    ],
-    "PsychopatzJson": [
-      "tests/domains/market_economy/market_pricing_stock_test.lua",
-      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
-      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
-    ],
-    "PsychopatzLoadoutBuiltins": [
-      "tests/domains/market_economy/economy_soak_90d_test.lua",
-      "tests/domains/market_economy/trader_progression_lifecycle_test.lua"
-    ],
-    "PsychopatzMapHost": [
-      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
-    ],
-    "PsychopatzMapTracking": [
-      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
-      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua"
-    ],
-    "PsychopatzPerformanceAnimations": [
-      "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua"
-    ],
-    "PsychopatzPerformancePipeline": [
-      "tests/domains/conversation_radio_ui/trader_emotive_mood_test.lua"
-    ],
-    "PsychopatzRadioEphemeralSignals": [
-      "tests/domains/conversation_radio_ui/trader_root_categories_and_advertising_test.lua"
-    ],
-    "PsychopatzRadioIncomingCall": [
-      "tests/domains/caravans_excursions/trader_departure_schedule_test.lua",
-      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
-      "tests/domains/conversation_radio_ui/trader_commerce_convo_and_mp_loop_test.lua"
-    ],
-    "PsychopatzRadioOSActorBridge": [
-      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
-    ],
-    "PsychopatzRadioOSDevice": [
-      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
-    ],
-    "PsychopatzRadioOSWindow": [
-      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
-    ],
-    "PsychopatzRelationshipDebugWindow": [
-      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
-    ],
-    "PsychopatzScopedWorldEvents": [
-      "tests/domains/market_economy/market_pricing_stock_test.lua",
-      "tests/domains/market_economy/unified_world_events_dt_test.lua"
-    ],
-    "PsychopatzSemantic": [
-      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
-      "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
-      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua",
-      "tests/domains/conversation_radio_ui/trader_compositional_and_out_of_scope_test.lua",
-      "tests/domains/debug_config/common_debug_runtime_test.lua",
-      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
-    ],
-    "PsychopatzSemanticAutocomplete": [
-      "tests/domains/conversation_radio_ui/standalone_autocomplete_and_spoken_gift_test.lua"
-    ],
-    "PsychopatzSemanticIntentClassifier": [
-      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
-    ],
-    "PsychopatzSemanticNormalizer": [
-      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua"
-    ],
-    "PsychopatzSemanticParser": [
-      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua"
-    ],
-    "PsychopatzSocialBonds": [
-      "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
-    ],
-    "PsychopatzSocialInquiry": [
-      "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua"
-    ],
-    "PsychopatzSocialNLU": [
-      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
-      "tests/domains/conversation_radio_ui/social_cutoff_and_gift_remedy_test.lua",
-      "tests/domains/conversation_radio_ui/trader_init_and_social_inquiry_test.lua"
-    ],
-    "PsychopatzSocialPromises": [
-      "tests/domains/conversation_radio_ui/trader_commerce_convo_and_mp_loop_test.lua"
-    ],
-    "PsychopatzStoreManager": [
-      "tests/domains/debug_config/common_debug_runtime_test.lua",
-      "tests/domains/market_economy/modular_registry_wiring_test.lua"
-    ],
-    "PsychopatzSurvivorWorld": [
-      "tests/domains/debug_config/common_debug_runtime_test.lua",
-      "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
-      "tests/domains/market_economy/economy_soak_90d_test.lua",
-      "tests/domains/market_economy/market_pricing_stock_test.lua",
-      "tests/domains/market_economy/unified_world_events_dt_test.lua",
-      "tests/domains/mp_cluster/mp_cluster_dual_mode_test.lua",
-      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua",
-      "tests/domains/traders_roster/caravan_pacing_referral_and_plugin_test.lua"
-    ],
-    "PsychopatzSurvivorWorldActorMap": [
-      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua"
-    ],
-    "PsychopatzSurvivorWorldBootstrapServer": [
-      "tests/domains/security_sp_mp_authority/sp_mp_authority_security_test.lua"
-    ],
-    "PsychopatzSurvivorWorldClient": [
-      "tests/domains/conversation_radio_ui/conversation_radio_ui_test.lua",
-      "tests/domains/conversation_radio_ui/radio_handoff_and_rendezvous_negotiation_test.lua",
-      "tests/domains/traders_roster/trader_social_character_window_and_squad_input_test.lua"
-    ],
-    "PsychopatzSurvivorWorldFactionProfiles": [
-      "tests/domains/traders_roster/trader_roster_service_extended_test.lua"
-    ],
-    "PsychopatzTradeEndpoint": [
-      "tests/domains/debug_config/common_debug_runtime_test.lua",
-      "tests/domains/market_economy/modular_registry_wiring_test.lua"
-    ],
-    "PsychopatzTravel": [
-      "tests/domains/dt_abstract_standalone/abstract_standalone_provider_test.lua"
-    ],
-    "PsychopatzWorldEventsSync": [
-      "tests/domains/market_economy/unified_world_events_dt_test.lua"
-    ],
-    "PsychopatzWorldKnowledge": [
-      "tests/domains/conversation_radio_ui/broadcast_digest_and_bridge_parity_test.lua",
-      "tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua",
-      "tests/domains/debug_config/common_debug_runtime_test.lua",
-      "tests/domains/dt_live_bridge/live_bridge_continuity_test.lua",
-      "tests/domains/market_economy/market_pricing_stock_test.lua"
     ],
     "Quartermaster": [
       "tests/domains/conversation_radio_ui/trader_dialogue_referral_test.lua",

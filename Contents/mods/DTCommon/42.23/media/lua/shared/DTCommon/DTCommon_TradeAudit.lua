@@ -242,7 +242,7 @@ local function settingsObject()
     local settings = PsychopatzCore and PsychopatzCore.DebugSettings
     if settings and type(settings.Register) == "function" then return settings end
     if type(require) == "function" then
-        pcall(require, "PsychopatzCore/Debug/PsychopatzDebugSettings")
+        pcall(require, "PsychopatzCore/Debug/PC_DebugSettings")
     end
     return PsychopatzCore and PsychopatzCore.DebugSettings or nil
 end

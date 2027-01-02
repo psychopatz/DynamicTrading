@@ -189,11 +189,11 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
         -- Phase 1: Core + DTCommon + DTAbstract WITHOUT ProjectHoomans (PNC = nil)
         PNC = nil
 
-        local CoreActors = require "PsychopatzCore/Actors/PsychopatzActors"
+        local CoreActors = require "PsychopatzCore/Actors/PC_Actors"
         local Social = CoreActors.Social
         local GC = CoreActors.GC
-        local WKG = require "PsychopatzCore/WorldKnowledge/PsychopatzWorldKnowledge"
-        local SurvivorWorld = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
+        local WKG = require "PsychopatzCore/WorldKnowledge/PC_WorldKnowledge"
+        local SurvivorWorld = require "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld"
 
         PsychopatzCore = PsychopatzCore or {}
         PsychopatzCore.Actors = CoreActors
@@ -784,10 +784,10 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
 
         -- Phase 1: PNC-disabled (Core + DTCommon + DTAbstract) scale soak across 200 actors
         PNC = nil
-        local CoreActors = require "PsychopatzCore/Actors/PsychopatzActors"
+        local CoreActors = require "PsychopatzCore/Actors/PC_Actors"
         local Social = CoreActors.Social
         local GC = CoreActors.GC
-        local WKG = require "PsychopatzCore/WorldKnowledge/PsychopatzWorldKnowledge"
+        local WKG = require "PsychopatzCore/WorldKnowledge/PC_WorldKnowledge"
 
         PsychopatzCore = PsychopatzCore or {}
         PsychopatzCore.Actors = CoreActors
@@ -1042,7 +1042,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
             },
         }
         package.preload[
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
         ] = function() return {} end
 
         local Conversation = T.load(
@@ -1180,7 +1180,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
         }
 
         package.preload["DTCommon/DTCommon_TraderWorld"] = function() return DTCommon.TraderWorld end
-        package.preload["PsychopatzCore/Conversation/PsychopatzConversationTextCatalog"] = function()
+        package.preload["PsychopatzCore/Conversation/PC_ConversationTextCatalog"] = function()
             return { Source = function(spec) return spec end }
         end
 
@@ -1250,7 +1250,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
             factionPresentation = { factionID = "faction:physical", glyph = "P" },
         }
         package.preload[
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
         ] = function()
             return {
                 GetActor = function(id)
@@ -1439,7 +1439,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
         -- Explicitly keep Project Hoomans absent (Core + DTCommon + DTAbstract only)
         PNC = nil
 
-        local CoreActors = require "PsychopatzCore/Actors/PsychopatzActors"
+        local CoreActors = require "PsychopatzCore/Actors/PC_Actors"
         local Social = CoreActors.Social
         local dtPolicyReg = require "DTCommon/SocialPolicy/Registry"
         CoreActors.SocialPolicy.RegisterRegistry(dtPolicyReg)
@@ -1564,7 +1564,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
             "ContextRevision includes relationshipRevision")
 
         -- 5. Trader conversation differentiates responses for two traders without an LLM
-        package.preload["PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"] = function()
+        package.preload["PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"] = function()
             return {
                 GetActor = function(actorID)
                     local a = registry:Get(actorID)

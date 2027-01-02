@@ -7,9 +7,9 @@ DTCommon = DTCommon or {}
 local Service = DTCommon.TraderService or {}
 DTCommon.TraderService = Service
 
-local Inventory = require "PsychopatzCore/Inventory/PsychopatzInventory"
-local C = require "PsychopatzCore/Inventory/PsychopatzInventoryConstants"
-require "PsychopatzCore/Economy/PsychopatzCurrency"
+local Inventory = require "PsychopatzCore/Inventory/PC_Inventory"
+local C = require "PsychopatzCore/Inventory/PC_InventoryConstants"
+require "PsychopatzCore/Economy/PC_Currency"
 local Storage = setmetatable({}, {
     __index = function(_, k)
         local s = DTCommon and DTCommon.Storage

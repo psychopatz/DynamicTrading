@@ -13,8 +13,8 @@ DTCommon.CoreTraderCandidateFactory =
 
 local Factory = DTCommon.CoreTraderCandidateFactory
 local SurvivorWorld = require
-    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
-local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+    "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld"
+local Actors = require "PsychopatzCore/Actors/PC_Actors"
 local Presets = require "DTCommon/DTCommon_TraderPresets"
 
 Factory.MAX_GENERATION_ATTEMPTS = 16

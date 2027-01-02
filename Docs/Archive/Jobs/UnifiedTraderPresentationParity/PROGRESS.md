@@ -90,7 +90,7 @@ Fail-first regressions were added before migration and initially failed for the 
 - `DTAbstract_WorldMap.lua` no longer requires/registers an actor-marker or trader-marker renderer.
 - `DTCommon_TraderPresentation.lua` contains the only Dynamic Trading trader ActorMap decorator (`DynamicTrading:Trader`).
 - `DTCommon_TraderManager.lua` contains the only trader manager window/model/tool; DTAbstract and DTLive adapters expose provider actions only.
-- `PsychopatzActorNotificationToast.lua` contains the generic compact actor/trader widget and bounded queue; provider modules only submit payloads.
+- `PC_ActorNotificationToast.lua` contains the generic compact actor/trader widget and bounded queue; provider modules only submit payloads.
 - `DTCommon_TraderConversation.lua` contains the shared trader graph/open path; ProjectHoomans retains only Hoomans-specific referral/social content.
 - DTAbstract production Lua has no runtime PNC, ProjectHoomans, or DTLive import/reference; remaining mentions are boundary comments.
 

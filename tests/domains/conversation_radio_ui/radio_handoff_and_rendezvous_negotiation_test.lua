@@ -112,13 +112,13 @@ local function setupRadioEnv()
         end)
     end
 
-    require "PsychopatzCore/Actors/PsychopatzActors"
+    require "PsychopatzCore/Actors/PC_Actors"
     require "DTCommon/00_DTCommon_Init"
     T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Dialogue")
     T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Dialogue")
 
-    local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
-    local akClient = require "PsychopatzCore/Actors/PsychopatzActorKnowledgeClient"
+    local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
+    local akClient = require "PsychopatzCore/Actors/PC_ActorKnowledgeClient"
     akClient.Store = {}
 
     local actors = {
@@ -170,7 +170,7 @@ local function setupRadioEnv()
     require "DTCommon/DTCommon_RendezvousTerms"
     local Client = require "DTCommon/DTCommon_Client"
     local Conversation = require "DTCommon/DTCommon_TraderConversation"
-    local Host = require "PsychopatzCore/UI/Conversation/PsychopatzConversationHost"
+    local Host = require "PsychopatzCore/UI/Conversation/PC_ConversationHost"
     local Policy = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy"
     local Lines = require "DTCommon/DTCommon_TraderDialogueLines"
     local Parser = PsychopatzCore.ConvoEngine.NLU.Parser
@@ -367,7 +367,7 @@ T.suite("conversation_radio_ui.radio_handoff_and_rendezvous_negotiation", functi
         -- Arrival greeting in-person when caravan is waiting OR still active rendezvous at nearby meet
         env.record.ca.route = { active = true, waiting = false, kind = "rendezvous", minQuota = 55 }
         env.actors.npc_princess.providerState = "materialized"
-        local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+        local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
         CoreClient.GetPortraitSpec = function() return { isFemale = true } end
         local arrivalSpec = env.Conversation.BuildSpec("trader_princess", "npc_princess", {
             mode = "in_person",
@@ -415,8 +415,8 @@ T.suite("conversation_radio_ui.radio_handoff_and_rendezvous_negotiation", functi
 
     T.test("map_tracking_strict_knowledge_gating_and_multi_trader_pins", function()
         local env = setupRadioEnv()
-        local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
-        local MapTracking = require "PsychopatzCore/World/PsychopatzMapTracking"
+        local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
+        local MapTracking = require "PsychopatzCore/World/PC_MapTracking"
         local Presentation = require "DTCommon/DTCommon_TraderPresentation"
         MapTracking.ResetForTests()
         env.akClient.Store = {}
@@ -635,7 +635,7 @@ T.suite("conversation_radio_ui.radio_handoff_and_rendezvous_negotiation", functi
 
         -- 7. Live About You decluttering: known role removes "What do you do?",
         --    and manually re-asking occupation yields grounded repeat reply.
-        local RepeatHistory = require "PsychopatzCore/Conversation/PsychopatzConversationRepeatHistory"
+        local RepeatHistory = require "PsychopatzCore/Conversation/PC_ConversationRepeatHistory"
         local DTChoices = require "DTCommon/Conversation/DTCommon_TraderConvoChoices"
         local DTIdentity = require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
         RepeatHistory.Reset()
@@ -715,7 +715,7 @@ T.suite("conversation_radio_ui.radio_handoff_and_rendezvous_negotiation", functi
 
         -- 9. Incoming NPC Radio Calls for Rendezvous Approaching & Arrived
         require "DTCommon/DTCommon_IncomingCalls"
-        local Incoming = require "PsychopatzCore/Radio/PsychopatzRadioIncomingCall"
+        local Incoming = require "PsychopatzCore/Radio/PC_RadioIncomingCall"
         T.truthy(Incoming.GetCallType("dt.rendezvous_approaching") ~= nil, "DT registered dt.rendezvous_approaching call type")
         T.truthy(Incoming.GetCallType("dt.rendezvous_arrived") ~= nil, "DT registered dt.rendezvous_arrived call type")
 
@@ -811,7 +811,7 @@ T.suite("conversation_radio_ui.radio_handoff_and_rendezvous_negotiation", functi
         T.equal(roughAggro, true, "rough trader aggro flag true")
 
         -- TradeWindow receives clean social escalation close instead of leaving suspended ConversationView fading over it
-        local SocialClient = require "PsychopatzCore/Actors/PsychopatzActorSocialClient"
+        local SocialClient = require "PsychopatzCore/Actors/PC_ActorSocialClient"
         SocialClient.ApplyResult({
             actorID = "npc_princess",
             actID = "INSULT",

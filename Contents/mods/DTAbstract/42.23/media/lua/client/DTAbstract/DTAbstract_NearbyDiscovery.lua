@@ -12,7 +12,7 @@ DTAbstract.NearbyDiscovery = DTAbstract.NearbyDiscovery or {}
 local Discovery = DTAbstract.NearbyDiscovery
 
 local CoreClient = require
-    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+    "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
 local Presentation = DTCommon.TraderPresentation
     or require "DTCommon/DTCommon_TraderPresentation"
 local Notification = DTCommon.TraderNotification

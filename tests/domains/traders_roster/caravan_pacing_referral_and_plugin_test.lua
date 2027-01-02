@@ -7,7 +7,7 @@ local T = require("tools.test_kernel.lua.kernel").forMod("DTCommon")
 T.suite("traders_roster.caravan_pacing_referral_and_plugin", function()
     T.test("caravan_entry_plugs_into_core_population_and_destination_director", function()
         T.addPackagePaths()
-        local SurvivorWorld = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
+        local SurvivorWorld = require "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld"
         require "DTCommon/Definitions/Population/CaravanEntry"
 
         local entry = SurvivorWorld.PopulationRegistry.Get("dt.caravan")
@@ -76,7 +76,7 @@ T.suite("traders_roster.caravan_pacing_referral_and_plugin", function()
         T.addPackagePaths()
         local TraderGen = require "DTCommon/DTCommon_TraderGeneration"
         local Runtime = require "DTCommon/DTCommon_TraderWorldRuntime"
-        local Gossip = require "PsychopatzCore/WorldKnowledge/PsychopatzGossip"
+        local Gossip = require "PsychopatzCore/WorldKnowledge/PC_Gossip"
         require "DTCommon/Definitions/Gossip/MarketGossip"
 
         T.equal(Runtime.INITIAL_ABSTRACT_CARAVAN_BUDGET, 3,
@@ -152,9 +152,9 @@ T.suite("traders_roster.caravan_pacing_referral_and_plugin", function()
     T.test("away_traders_remain_exposed_retired_blocked_and_rendezvous_refusal_works", function()
         T.addPackagePaths()
         require "DTCommon/DTCommon_Constants"
-        local Gossip = require "PsychopatzCore/WorldKnowledge/PsychopatzGossip"
+        local Gossip = require "PsychopatzCore/WorldKnowledge/PC_Gossip"
         require "DTCommon/Definitions/Gossip/MarketGossip"
-        local Rendezvous = require "PsychopatzCore/Actors/PsychopatzActorRendezvous"
+        local Rendezvous = require "PsychopatzCore/Actors/PC_ActorRendezvous"
         Rendezvous.ResetForTests()
 
         T.equal(DTCommon.STATUS_RETIRED, "RETIRED", "STATUS_RETIRED separated from STATUS_AWAY")

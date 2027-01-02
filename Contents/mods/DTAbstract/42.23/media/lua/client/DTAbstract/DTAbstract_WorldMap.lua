@@ -18,12 +18,12 @@ local function compareMarkerByKindAndID(left, right)
     return tostring(left.id) < tostring(right.id)
 end
 local CoreClient = require
-    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+    "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
 local MarkerDiagnostics = require
-    "PsychopatzCore/UI/Map/PsychopatzMapMarkerDiagnostics"
-local MapHost = require "PsychopatzCore/UI/Map/PsychopatzMapHost"
+    "PsychopatzCore/UI/Map/PC_MapMarkerDiagnostics"
+local MapHost = require "PsychopatzCore/UI/Map/PC_MapHost"
 local BannerRenderer = require
-    "PsychopatzCore/UI/Components/PsychopatzFactionBannerRenderer"
+    "PsychopatzCore/UI/Components/PC_FactionBannerRenderer"
 require "DTCommon/DTCommon_TraderPresentation"
 
 WorldMap.Enabled = WorldMap.Enabled ~= false

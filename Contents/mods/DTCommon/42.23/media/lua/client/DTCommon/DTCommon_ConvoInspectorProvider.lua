@@ -2,7 +2,7 @@
 -- Works in standalone DTAbstract mode (without ProjectHoomans) as well as expanded mode.
 -- Kahlua2 / Lua 5.1 safe.
 
-require "PsychopatzCore/Conversation/PsychopatzConvoInspector"
+require "PsychopatzCore/Conversation/PC_ConvoInspector"
 
 DTCommon = DTCommon or {}
 DTCommon.ConvoInspectorProvider = DTCommon.ConvoInspectorProvider or {}

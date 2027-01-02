@@ -115,7 +115,7 @@ T.suite("conversation_radio_ui.trader_convo_perspective_and_nlu", function()
         local savedPNC = PNC
         PNC = nil
 
-        local Inquiry = require("PsychopatzCore/Actors/PsychopatzSocialInquiry")
+        local Inquiry = require("PsychopatzCore/Actors/PC_SocialInquiry")
         local CoreTopics = require("PsychopatzCore/ConvoEngine/Topics/CoreSocialInquiry")
         local Adapter = require("DTCommon/Conversation/DTCommon_SocialInquiryAdapter")
         local TopicRegistry = require("PsychopatzCore/ConvoEngine/TopicRegistry")
@@ -180,7 +180,7 @@ T.suite("conversation_radio_ui.trader_convo_perspective_and_nlu", function()
         local savedPNC = PNC
         PNC = nil
 
-        local WKG = require("PsychopatzCore/WorldKnowledge/PsychopatzWorldKnowledge")
+        local WKG = require("PsychopatzCore/WorldKnowledge/PC_WorldKnowledge")
         local Topics = require("DTCommon/Conversation/DTCommon_TraderConvoTopics")
 
         WKG.Reset()

@@ -7,11 +7,11 @@ DTCommon = DTCommon or {}
 local Adapter = DTCommon.WorldKnowledge or {}
 DTCommon.WorldKnowledge = Adapter
 
-local loaded, Core = pcall(require, "PsychopatzCore/WorldKnowledge/PsychopatzWorldKnowledge")
+local loaded, Core = pcall(require, "PsychopatzCore/WorldKnowledge/PC_WorldKnowledge")
 if not loaded or type(Core) ~= "table" then Core = nil end
 local loadedRing, RingCache = pcall(require, "PsychopatzCore/Collections/PC_RingCache")
 if not loadedRing or type(RingCache) ~= "table" then RingCache = nil end
-local loadedDigest, CoreDigest = pcall(require, "PsychopatzCore/WorldKnowledge/PsychopatzBroadcastDigest")
+local loadedDigest, CoreDigest = pcall(require, "PsychopatzCore/WorldKnowledge/PC_BroadcastDigest")
 if not loadedDigest or type(CoreDigest) ~= "table" then CoreDigest = nil end
 local Render = require "DTCommon/DTCommon_WorldKnowledge_Render"
 

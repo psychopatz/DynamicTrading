@@ -5,7 +5,7 @@
 -- converge on active settlement crises. Works in dt_standalone and dt_expanded.
 -- Kahlua2-safe Lua 5.1.
 
-local CoreArchetypes = require "PsychopatzCore/WorldEvents/PsychopatzEventArchetypeRegistry"
+local CoreArchetypes = require "PsychopatzCore/WorldEvents/PC_EventArchetypeRegistry"
 
 DTCommon = DTCommon or {}
 DTCommon.CoreWorldEventExtensions = DTCommon.CoreWorldEventExtensions or {}

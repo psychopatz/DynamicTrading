@@ -15,7 +15,7 @@ local Presentation = DTCommon.TraderPresentation
 local function coreClient()
     local ok, value = pcall(
         require,
-        "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+        "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
     )
     return ok and type(value) == "table" and value or nil
 end
@@ -26,7 +26,7 @@ local function toastSurface()
     if toast and type(toast.Show) == "function" then return toast end
     local ok, value = pcall(
         require,
-        "PsychopatzCore/UI/PsychopatzActorNotificationToast"
+        "PsychopatzCore/UI/PC_ActorNotificationToast"
     )
     if ok and type(value) == "table" then return value end
     return nil

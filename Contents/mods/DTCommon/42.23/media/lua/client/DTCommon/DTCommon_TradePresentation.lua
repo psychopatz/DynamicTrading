@@ -152,7 +152,7 @@ local function tradeWindowAPI()
     local core = PsychopatzCore
     local ui = core and core.UI
     if ui and ui.TradeWindow then return ui.TradeWindow end
-    local ok, mod = pcall(require, "PsychopatzCore/UI/Trading/PsychopatzTradeWindow")
+    local ok, mod = pcall(require, "PsychopatzCore/UI/Trading/PC_TradeWindow")
     if ok and type(mod) == "table" then return mod end
     return nil
 end

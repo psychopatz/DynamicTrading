@@ -78,8 +78,8 @@ Deliver a living, mod-agnostic, modder-extensible, player-reactive trading econo
 
 ### Phase `DT-E5` — Modular `common/` Registries, Split-System Consolidation (`S1`–`S10`), Co-Located Modder Guide & Live Gameloop Wiring
 **Repo Order:** `psychopatzCore` (2 tiny generic UI hooks) → `DynamicTrading`
-- **psychopatzCore (`PsychopatzTradeEndpoint.lua`, `PsychopatzTradeWindow.lua`):**
-  - Add optional `options.quoteRowTotal(side, row, quantity)` callback on `PsychopatzTradeEndpoint` (defaulting to `quantity * unitPrice` when omitted) and invoke it in `ISPsychopatzTradeWindow:getTradeTotals()` so client basket totals match server marginal slippage (`S3`) without putting any DT pricing policy in Core.
+- **psychopatzCore (`PC_TradeEndpoint.lua`, `PC_TradeWindow.lua`):**
+  - Add optional `options.quoteRowTotal(side, row, quantity)` callback on `PsychopatzTradeEndpoint` (defaulting to `quantity * unitPrice` when omitted) and invoke it in `ISPC_TradeWindow:getTradeTotals()` so client basket totals match server marginal slippage (`S3`) without putting any DT pricing policy in Core.
   - Support optional generic `row.priceTagText` / `row.priceTooltip` display metadata in `PsychopatzTradeWindow` (rendered cleanly if present, ignored if nil) so DT's `TradePresentationHelpers` tags appear live (`S8`).
   - Run `psychopatzCore` UI/inventory test suites + `--tier 0` and commit locally on `psychopatzCore` `main`.
 - **DynamicTrading `common/` Modular Registries & Co-Located Modder Guide (`S7`, `S10`):**

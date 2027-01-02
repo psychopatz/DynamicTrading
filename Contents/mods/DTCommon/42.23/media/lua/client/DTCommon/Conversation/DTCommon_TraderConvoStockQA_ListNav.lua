@@ -11,7 +11,7 @@ local Buying = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Buying
 local Recommend = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Recommend"
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 local SurfaceLexicon = require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
-local WM = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory"
+local WM = require "PsychopatzCore/ConvoEngine/NLU/PC_ConvoWorkingMemory"
 
 local function isRadioMode(ctx)
     if type(ctx) ~= "table" then return false end

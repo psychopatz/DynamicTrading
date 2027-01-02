@@ -16,7 +16,7 @@ local ListNav = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_ListN
 local QuickTrade = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_QuickTrade"
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 local SurfaceLexicon = require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
-local WM = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory"
+local WM = require "PsychopatzCore/ConvoEngine/NLU/PC_ConvoWorkingMemory"
 
 pcall(require, "DTCommon/Dialogue/Social/trader_stock_qa")
 

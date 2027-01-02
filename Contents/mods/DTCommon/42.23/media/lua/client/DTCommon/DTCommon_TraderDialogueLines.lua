@@ -62,7 +62,7 @@ local function buildTraderDialogueContext(role, mode, relationship, seed, signal
     local timeBand = snap and tostring(snap.timeBand or "") or ""
     local SocialBonds = PsychopatzCore and PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds
     if not SocialBonds then
-        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzSocialBonds")
+        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_SocialBonds")
         if ok and type(loaded) == "table" then SocialBonds = loaded end
     end
     local envSpec = {

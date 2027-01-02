@@ -5,16 +5,16 @@ DTCommon = DTCommon or {}
 DTCommon.TraderConvoPolicy = DTCommon.TraderConvoPolicy or {}
 
 local Policy = DTCommon.TraderConvoPolicy
-local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
 local TopicRegistry = require "PsychopatzCore/ConvoEngine/TopicRegistry"
-local SocialNLU = require "PsychopatzCore/ConvoEngine/NLU/Social/PsychopatzSocialNLU"
-local Channel = require "PsychopatzCore/Conversation/PsychopatzConversationChannel"
+local SocialNLU = require "PsychopatzCore/ConvoEngine/NLU/Social/PC_SocialNLU"
+local Channel = require "PsychopatzCore/Conversation/PC_ConversationChannel"
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Identity = require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
 local SocialSlice = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy_Social"
 local Realization = require "DTCommon/Conversation/DTCommon_TraderConvoPolicy_Realization"
-local WorkingMemory = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory"
-local SocialPromises = require "PsychopatzCore/Actors/PsychopatzSocialPromises"
+local WorkingMemory = require "PsychopatzCore/ConvoEngine/NLU/PC_ConvoWorkingMemory"
+local SocialPromises = require "PsychopatzCore/Actors/PC_SocialPromises"
 require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
 require "DTCommon/Conversation/DTFactProviders"
 require "PsychopatzCore/ConvoEngine/TurnPipeline"
@@ -28,7 +28,7 @@ if SocialNLU and type(SocialNLU.Register) == "function" then SocialNLU.Register(
 SocialSlice.RegisterHooks()
 
 local function actorService()
-    local loaded, service = pcall(require, "PsychopatzCore/Conversation/PsychopatzActorConversationService")
+    local loaded, service = pcall(require, "PsychopatzCore/Conversation/PC_ActorConversationService")
     if not loaded or type(service) ~= "table" or type(service.New) ~= "function" then return nil end
     return service
 end
@@ -134,7 +134,7 @@ function Policy.ResponseFor(traderID, ir, context)
             })
             if accepted == true then return { text = nil, branch = "PLAYER_INTRODUCED" } end
         end
-        local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PsychopatzActorIntro")
+        local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PC_ActorIntro")
         if okAI and type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
             local composed = ActorIntro.Compose({
                 actorID = actorID, kind = "identity_claim", truthful = true,
@@ -303,7 +303,7 @@ function Policy.HandleSemanticResult(traderID, actorID, projection, record, resu
 end
 
 function Policy.SemanticInputFactory(bounds, partOptions)
-    local loaded, input = pcall(require, "PsychopatzCore/UI/Conversation/PsychopatzActorConversationInput")
+    local loaded, input = pcall(require, "PsychopatzCore/UI/Conversation/PC_ActorConversationInput")
     if not loaded or type(input) ~= "table" or type(input.CreatePart) ~= "function" then return nil end
     partOptions = type(partOptions) == "table" and partOptions or {}
     return input.CreatePart(bounds, { owner = partOptions.owner, definition = partOptions.definition, spec = partOptions.spec })

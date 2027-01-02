@@ -11,14 +11,14 @@ local Movement = DTCommon.SurvivorWorldGroupMovement
 local function survivorWorldModule()
     local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
     if sw and type(sw.GetRuntimeRegistry) == "function" then return sw end
-    local ok, loaded = pcall(require, "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld")
+    local ok, loaded = pcall(require, "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld")
     return (ok and type(loaded) == "table") and loaded or sw
 end
 
 local function travelModule(opts)
     if type(opts) == "table" and opts.travel then return opts.travel end
     if PsychopatzCore and PsychopatzCore.Travel then return PsychopatzCore.Travel end
-    local ok, loaded = pcall(require, "PsychopatzCore/Travel/PsychopatzTravel")
+    local ok, loaded = pcall(require, "PsychopatzCore/Travel/PC_Travel")
     return (ok and type(loaded) == "table") and loaded or nil
 end
 
@@ -26,7 +26,7 @@ local function actorRegistry(opts)
     if type(opts) == "table" and opts.actorRegistry then return opts.actorRegistry end
     local actors = PsychopatzCore and PsychopatzCore.Actors or nil
     if not actors then
-        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzActors")
+        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_Actors")
         if ok and type(loaded) == "table" then actors = loaded end
     end
     return actors and actors.DefaultRegistry or nil

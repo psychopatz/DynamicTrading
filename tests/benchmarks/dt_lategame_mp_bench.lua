@@ -13,10 +13,10 @@ package.path = coreRepository
     .. "/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
     .. package.path
 
-local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+local Actors = require "PsychopatzCore/Actors/PC_Actors"
 local World = Actors.World
-local ActorInventory = require "PsychopatzCore/Actors/PsychopatzActorInventory"
-local Json = require "PsychopatzCore/Serialization/PsychopatzJson"
+local ActorInventory = require "PsychopatzCore/Actors/PC_ActorInventory"
+local Json = require "PsychopatzCore/Serialization/PC_Json"
 T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
 local Presets = require "DTCommon/DTCommon_TraderPresets"
 

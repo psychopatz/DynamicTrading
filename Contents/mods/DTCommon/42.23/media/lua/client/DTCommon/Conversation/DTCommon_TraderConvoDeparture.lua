@@ -7,8 +7,8 @@ DTCommon = DTCommon or {}
 DTCommon.TraderConvoDeparture = DTCommon.TraderConvoDeparture or {}
 
 local M = DTCommon.TraderConvoDeparture
-local Departure = require "PsychopatzCore/Actors/PsychopatzActorDeparture"
-local Format = require "PsychopatzCore/Actors/PsychopatzActorDeparture_Format"
+local Departure = require "PsychopatzCore/Actors/PC_ActorDeparture"
+local Format = require "PsychopatzCore/Actors/PC_ActorDeparture_Format"
 local CoreTopics = require "PsychopatzCore/ConvoEngine/Topics/CoreDepartureTopics"
 
 pcall(require, "DTCommon/Dialogue/Social/trader_departure")

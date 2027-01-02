@@ -6,7 +6,7 @@ DTCommon = DTCommon or {}
 
 local M = {}
 
-local Landing = require "PsychopatzCore/Conversation/PsychopatzActorConversationLanding"
+local Landing = require "PsychopatzCore/Conversation/PC_ActorConversationLanding"
 local DialogueLines = require "DTCommon/DTCommon_TraderDialogueLines"
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Topics = require "DTCommon/Conversation/DTCommon_TraderConvoTopics"

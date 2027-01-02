@@ -10,9 +10,9 @@ T.suite("conversation_radio_ui.broadcast_digest_and_bridge_parity", function()
             { "DTCommon", "common" },
             { "DTCommon", "shared" },
         })
-        local WKG = require("PsychopatzCore/WorldKnowledge/PsychopatzWorldKnowledge")
-        local Digest = require("PsychopatzCore/WorldKnowledge/PsychopatzBroadcastDigest")
-        local Feeling = require("PsychopatzCore/Actors/PsychopatzFeeling")
+        local WKG = require("PsychopatzCore/WorldKnowledge/PC_WorldKnowledge")
+        local Digest = require("PsychopatzCore/WorldKnowledge/PC_BroadcastDigest")
+        local Feeling = require("PsychopatzCore/Actors/PC_Feeling")
         local TP = require("PsychopatzCore/ConvoEngine/TurnPipeline")
         local DTWorld = require("DTCommon/DTCommon_WorldKnowledge")
         require("DTCommon/Conversation/DTFactProviders")
@@ -57,8 +57,8 @@ T.suite("conversation_radio_ui.broadcast_digest_and_bridge_parity", function()
         end
         T.equal(foundDT, true, "dt.spoken_actions bridge registered in Core TurnPipeline")
 
-        local Classifier = require("PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticIntentClassifier")
-        local Normalizer = require("PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticNormalizer")
+        local Classifier = require("PsychopatzCore/ConvoEngine/NLU/PC_SemanticIntentClassifier")
+        local Normalizer = require("PsychopatzCore/ConvoEngine/NLU/PC_SemanticNormalizer")
         T.truthy(Classifier.Datasets["dt.negotiation_settlements.en"] ~= nil, "DT NegotiationAndSettlements_EN loaded")
         local cBulk = Classifier.Classify(Normalizer.Normalize("give me a bulk discount on the lot", {}), {})
         local cSettle = Classifier.Classify(Normalizer.Normalize("how are the nearby settlements holding up?", {}), {})

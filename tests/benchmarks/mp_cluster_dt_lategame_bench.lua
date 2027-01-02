@@ -13,7 +13,7 @@ local function loadCore(peer, withSurvivorWorld)
     peer:require("PsychopatzCore/Runtime/PC_WorldReadiness")
     peer:require("PsychopatzCore/Runtime/PC_Transport")
     if withSurvivorWorld then
-        peer:require("PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld")
+        peer:require("PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld")
     end
 end
 

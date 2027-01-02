@@ -4,7 +4,7 @@
 Unify DynamicTrading's trader identity, stock curation, carrying-weight logistics, MarketSense-indexed budgets, and a realistic server-authoritative **Trader Wants & Refusals (Appetite)** pipeline into one self-registering, modder-friendly `common/` architecture—replacing flat specialties, hardcoded `500.0` weights, random clutter/perishable stacks, static out-of-scale budgets, and "buy everything" dumpster behavior.
 
 ## Participating Repositories (Strict Dependency Order)
-1. **psychopatzCore** (`/home/psychopatz/Zomboid/Workshop/psychopatzCore`) — Two tiny, generic, DT-agnostic Trade UI hooks only (`maxAcceptQty` clamp on `+` controls + muted/disabled refused-row display with reason text in `PsychopatzTradeWindow.lua` / `PsychopatzTradeEndpoint.lua`). Zero DT gameplay policy in Core.
+1. **psychopatzCore** (`/home/psychopatz/Zomboid/Workshop/psychopatzCore`) — Two tiny, generic, DT-agnostic Trade UI hooks only (`maxAcceptQty` clamp on `+` controls + muted/disabled refused-row display with reason text in `PC_TradeWindow.lua` / `PC_TradeEndpoint.lua`). Zero DT gameplay policy in Core.
 2. **DynamicTrading** (`/home/psychopatz/Zomboid/Workshop/DynamicTrading`) — Primary owner (`DTCommon` `common/` + `42.23/`, `DTAbstract` standalone `PNC == nil`, `DTLive` expanded).
 3. **MarketSense** (`/home/psychopatz/Zomboid/Workshop/MarketSense`) — Read-only verification participant (exposes live price scale / policy multiplier and immutable taxonomy/prices; zero DT gameplay policy in MarketSense).
 

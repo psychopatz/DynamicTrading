@@ -3,7 +3,7 @@
 -- Kahlua2-safe Lua 5.1, zero bare table.sort.
 
 local PC_Log = require "PsychopatzCore/Runtime/PC_Log"
-local okGossip, Gossip = pcall(require, "PsychopatzCore/WorldKnowledge/PsychopatzGossip")
+local okGossip, Gossip = pcall(require, "PsychopatzCore/WorldKnowledge/PC_Gossip")
 if not okGossip or type(Gossip) ~= "table" then
     Gossip = PsychopatzCore and PsychopatzCore.Gossip or nil
 end

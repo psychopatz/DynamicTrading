@@ -12,7 +12,7 @@ local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Identity = require "DTCommon/Conversation/DTCommon_TraderConvoIdentity"
 local Topics = require "DTCommon/Conversation/DTCommon_TraderConvoTopics"
-local SocialConsequences = require "PsychopatzCore/Actors/PsychopatzSocialConsequences"
+local SocialConsequences = require "PsychopatzCore/Actors/PC_SocialConsequences"
 
 function M.isTraderCutOff(record, relationship, actorID)
     local cutoff = tonumber(SocialConsequences and SocialConsequences.CUTOFF) or -20
@@ -73,7 +73,7 @@ end
 function M.getRepeatHistory()
     local conv = PsychopatzCore and PsychopatzCore.Conversation or nil
     if conv and type(conv.RepeatHistory) == "table" then return conv.RepeatHistory end
-    local ok, mod = pcall(require, "PsychopatzCore/Conversation/PsychopatzConversationRepeatHistory")
+    local ok, mod = pcall(require, "PsychopatzCore/Conversation/PC_ConversationRepeatHistory")
     return (ok and type(mod) == "table") and mod or nil
 end
 

@@ -79,7 +79,7 @@ function ClientAd.OpenAdBroadcastConversation(entry, context, _radioWindow, sigM
 end
 
 function ClientAd.Register()
-    local okE, Ephemeral = pcall(require, "PsychopatzCore/Radio/PsychopatzRadioEphemeralSignals")
+    local okE, Ephemeral = pcall(require, "PsychopatzCore/Radio/PC_RadioEphemeralSignals")
     if okE and type(Ephemeral) == "table" and type(Ephemeral.RegisterInteractiveHandler) == "function" then
         Ephemeral.RegisterInteractiveHandler("dt.trader_ad", function(entry, context, radioWindow, sigMeta)
             if type(entry) ~= "table" or tostring(entry.kind or "") ~= "dt.trader_ad" then

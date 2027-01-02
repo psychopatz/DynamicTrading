@@ -108,7 +108,7 @@ local function coreClient()
     if CoreClient then return CoreClient end
     local ok, value = pcall(
         require,
-        "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+        "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
     )
     if not ok or type(value) ~= "table" then
         CoreClient = false
@@ -122,7 +122,7 @@ local FactionPresentation
 do
     local ok, value = pcall(
         require,
-        "PsychopatzCore/Actors/PsychopatzActorFactionPresentation"
+        "PsychopatzCore/Actors/PC_ActorFactionPresentation"
     )
     if ok then FactionPresentation = value end
 end

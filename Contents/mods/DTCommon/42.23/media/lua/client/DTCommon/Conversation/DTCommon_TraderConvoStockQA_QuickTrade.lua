@@ -9,7 +9,7 @@ local QuickTrade = {}
 
 local Context = require "DTCommon/Conversation/DTCommon_TraderConvoContext"
 local Match = require "DTCommon/Conversation/DTCommon_TraderConvoStockQA_Match"
-local WM = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory"
+local WM = require "PsychopatzCore/ConvoEngine/NLU/PC_ConvoWorkingMemory"
 
 local function isRadioMode(ctx)
     if type(ctx) ~= "table" then return false end

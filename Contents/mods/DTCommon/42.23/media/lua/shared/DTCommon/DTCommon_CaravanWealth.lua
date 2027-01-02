@@ -7,8 +7,8 @@ DTCommon = DTCommon or {}
 DTCommon.CaravanWealth = DTCommon.CaravanWealth or {}
 
 local Wealth = DTCommon.CaravanWealth
-local EntityWealth = require "PsychopatzCore/World/SurvivorWorld/PsychopatzEntityWealth"
-local RosterPool = require "PsychopatzCore/World/SurvivorWorld/PsychopatzRosterPool"
+local EntityWealth = require "PsychopatzCore/World/SurvivorWorld/PC_EntityWealth"
+local RosterPool = require "PsychopatzCore/World/SurvivorWorld/PC_RosterPool"
 local CaravanPool = DTCommon.CaravanPool or require "DTCommon/DTCommon_CaravanPool"
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 

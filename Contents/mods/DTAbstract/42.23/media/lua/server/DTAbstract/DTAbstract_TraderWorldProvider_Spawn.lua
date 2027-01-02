@@ -14,7 +14,7 @@ local function generateTraderID(seed, serial, factionHint)
     local gen = sw and sw.Generation or nil
     if not gen then
         local ok, loaded = pcall(require,
-            "PsychopatzCore/World/SurvivorWorld/Generation/PsychopatzSurvivorWorldGenerationCore")
+            "PsychopatzCore/World/SurvivorWorld/Generation/PC_SurvivorWorldGenerationCore")
         if ok then gen = loaded end
     end
     if gen and type(gen.EntityID) == "function" then
@@ -45,7 +45,7 @@ local function acquire(Provider, I, actor, now)
         and PsychopatzCore.SurvivorWorldPresence or nil
     if not presence then
         presence = require
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldPresence"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldPresence"
     end
     local acquired, reason = presence.EnsureAbstract(actor.actorId, {
         actorRegistry = I.registry(),

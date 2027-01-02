@@ -362,7 +362,7 @@ if not (PsychopatzCore and PsychopatzCore.DebugHub) then
     if PsychopatzCore and PsychopatzCore.Require then
         PsychopatzCore.Require("core.debug_hub", "DTCommon")
     else
-        pcall(require, "PsychopatzCore/UI/PsychopatzDebugHubWindow")
+        pcall(require, "PsychopatzCore/UI/PC_DebugHubWindow")
     end
 end
 

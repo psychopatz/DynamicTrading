@@ -117,7 +117,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         local WorldMap = require "DTAbstract/DTAbstract_WorldMap"
         T.truthy(WorldMap, "DTAbstract map module did not load")
 
-        local Host = require "PsychopatzCore/UI/Map/PsychopatzMapHost"
+        local Host = require "PsychopatzCore/UI/Map/PC_MapHost"
         local ids = {}
         for _, entry in ipairs(Host.Overlays.List()) do
             ids[entry.id] = true
@@ -197,7 +197,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             render = function() end,
         }), "Hoomans reverse-order registration failed")
 
-        local Host = require "PsychopatzCore/UI/Map/PsychopatzMapHost"
+        local Host = require "PsychopatzCore/UI/Map/PC_MapHost"
         local ids = {}
         for _, entry in ipairs(Host.Overlays.List()) do ids[entry.id] = true end
         T.truthy(ids["PsychopatzCore:SurvivorWorldActors"],
@@ -295,9 +295,9 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
                 return true
             end,
         }
-        package.preload["PsychopatzCore/UI/Radio/OS/PsychopatzRadioOS"] =
+        package.preload["PsychopatzCore/UI/Radio/OS/PC_RadioOS"] =
             function() return OS end
-        package.preload["PsychopatzCore/UI/Radio/OS/PsychopatzRadioOSActorBridge"] =
+        package.preload["PsychopatzCore/UI/Radio/OS/PC_RadioOSActorBridge"] =
             function() return {} end
 
         DTCommon = {
@@ -340,7 +340,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             getY = function() return 100 end,
         }
 
-        package.preload["PsychopatzCore/UI/Radio/OS/PsychopatzRadioOS"] = function()
+        package.preload["PsychopatzCore/UI/Radio/OS/PC_RadioOS"] = function()
             return {
                 RegisterApp = function() return true end,
                 UnregisterApp = function() return true end,
@@ -350,7 +350,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
                 end,
             }
         end
-        package.preload["PsychopatzCore/UI/Radio/OS/PsychopatzRadioOSActorBridge"] = function()
+        package.preload["PsychopatzCore/UI/Radio/OS/PC_RadioOSActorBridge"] = function()
             return {}
         end
         PsychopatzCore = {
@@ -539,7 +539,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         package.preload["ISUI/ISProgressBar"] = function() ISProgressBar = ISProgressBar or ISPanel:derive("ISProgressBar"); return ISProgressBar end
         package.preload["ISUI/ISUI3DModel"] = function() ISUI3DModel = ISUI3DModel or ISPanel:derive("ISUI3DModel"); return ISUI3DModel end
 
-        PsychopatzConversationMsgInput = {
+        PC_ConversationMsgInput = {
             new = function(_, x, y, w, h, opts)
                 local part = {
                     x = x, y = y, width = w, height = h, opts = opts, title = opts.title,
@@ -568,12 +568,12 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Dialogue")
         T.autoLoadDir("DTCommon", "common_shared", "DTCommon/Dialogue")
         local Lines = require("DTCommon/DTCommon_TraderDialogueLines")
-        local Channel = require("PsychopatzCore/Conversation/PsychopatzConversationChannel")
-        local KnowledgeClient = require("PsychopatzCore/Actors/PsychopatzActorKnowledgeClient")
-        local CoreConv = require("PsychopatzCore/UI/Conversation/PsychopatzConversation")
-        local CoreClient = require("PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient")
-        require("PsychopatzCore/UI/Radio/OS/PsychopatzRadioOSDevice")
-        require("PsychopatzCore/UI/Radio/OS/PsychopatzRadioOSWindow")
+        local Channel = require("PsychopatzCore/Conversation/PC_ConversationChannel")
+        local KnowledgeClient = require("PsychopatzCore/Actors/PC_ActorKnowledgeClient")
+        local CoreConv = require("PsychopatzCore/UI/Conversation/PC_Conversation")
+        local CoreClient = require("PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient")
+        require("PsychopatzCore/UI/Radio/OS/PC_RadioOSDevice")
+        require("PsychopatzCore/UI/Radio/OS/PC_RadioOSWindow")
         local prevGetOpen = PsychopatzCore.RadioOS.GetOpenWindow
         PsychopatzCore.RadioOS.GetOpenWindow = function()
             return {
@@ -707,8 +707,8 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
         local prevPNC = _G.PNC
         _G.PNC = nil
 
-        local Semantic = require("PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic")
-        local SocialNLU = require("PsychopatzCore/ConvoEngine/NLU/Social/PsychopatzSocialNLU")
+        local Semantic = require("PsychopatzCore/ConvoEngine/NLU/PC_Semantic")
+        local SocialNLU = require("PsychopatzCore/ConvoEngine/NLU/Social/PC_SocialNLU")
         local Policy = require("DTCommon/Conversation/DTCommon_TraderConvoPolicy")
         local Choices = require("DTCommon/Conversation/DTCommon_TraderConvoChoices")
         local Context = require("DTCommon/Conversation/DTCommon_TraderConvoContext")
@@ -835,9 +835,9 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             ForEach = function(fn) fn("trader:hattie", record) end,
         }
 
-        local CW = require("PsychopatzCore/UI/CharacterWindow/PsychopatzCharacterWindow")
-        local RUI = require("PsychopatzCore/UI/Relationships/PsychopatzRelationshipDebugWindow")
-        local DebugClient = require("PsychopatzCore/Actors/PsychopatzActorDebugClient")
+        local CW = require("PsychopatzCore/UI/CharacterWindow/PC_CharacterWindow")
+        local RUI = require("PsychopatzCore/UI/Relationships/PC_RelationshipDebugWindow")
+        local DebugClient = require("PsychopatzCore/Actors/PC_ActorDebugClient")
         local Bridge = require("DTCommon/DTCommon_CoreActorUIBridge")
         Bridge._installed = false
         Bridge.Install()
@@ -889,12 +889,12 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             { "PsychopatzCore", "client" },
             { "PsychopatzCore", "server" },
         })
-        local CoreClient = require("PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient")
-        package.preload["PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationMsgInput"] = function()
+        local CoreClient = require("PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient")
+        package.preload["PsychopatzCore/UI/Conversation/Parts/PC_ConversationMsgInput"] = function()
             return {}
         end
-        local ActorInput = require("PsychopatzCore/UI/Conversation/PsychopatzActorConversationInput")
-        package.preload["PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationMsgInput"] = nil
+        local ActorInput = require("PsychopatzCore/UI/Conversation/PC_ActorConversationInput")
+        package.preload["PsychopatzCore/UI/Conversation/Parts/PC_ConversationMsgInput"] = nil
         local prevPNC = _G.PNC
         _G.PNC = nil
 
@@ -1122,7 +1122,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             { "PsychopatzCore", "client" },
         })
         local Referral = require "DTCommon/DTCommon_TraderReferral"
-        local AKClient = require "PsychopatzCore/Actors/PsychopatzActorKnowledgeClient"
+        local AKClient = require "PsychopatzCore/Actors/PC_ActorKnowledgeClient"
         local captured = {}
         local prevReq = AKClient.RequestDisclosure
         local prevSubmit = AKClient.SubmitReferral
@@ -1431,7 +1431,7 @@ T.suite("conversation_radio_ui.conversation_radio_ui", function()
             { "PsychopatzCore", "server" },
         })
         local TopicRegistry = require "PsychopatzCore/ConvoEngine/TopicRegistry"
-        local Parser = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticParser"
+        local Parser = require "PsychopatzCore/ConvoEngine/NLU/PC_SemanticParser"
         DTCommon = DTCommon or {}
         -- DTCommon/ConvoEngine/Registry removed (DT uses TopicRegistry + Dialogue)
         require("DTCommon/DTCommon_SemanticPack").Register()

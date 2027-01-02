@@ -5,8 +5,8 @@ DTCommon = DTCommon or {}
 local TraderCodec = DTCommon.TraderCodec or {}
 DTCommon.TraderCodec = TraderCodec
 
-local InvBinary = require "PsychopatzCore/Storage/PsychopatzInventoryBinaryCodec"
-local P = require "PsychopatzCore/Storage/PsychopatzBinaryPrimitives"
+local InvBinary = require "PsychopatzCore/Storage/PC_InventoryBinaryCodec"
+local P = require "PsychopatzCore/Storage/PC_BinaryPrimitives"
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 
 TraderCodec.TRADER_BUCKETS = 8

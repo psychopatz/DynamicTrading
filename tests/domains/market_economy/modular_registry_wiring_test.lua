@@ -260,10 +260,10 @@ T.suite("market_economy.modular_registry_wiring", function()
         local coreRepo = os.getenv("PZ_TEST_CORE_REPOSITORY") or "../psychopatzCore"
         package.path = coreRepo .. "/Contents/mods/PsychopatzCore/" .. T.runtime("DTCommon") .. "/media/lua/client/?.lua;"
             .. package.path
-        package.preload["PsychopatzCore/UI/Inventory/PsychopatzInventoryModel"] = function()
+        package.preload["PsychopatzCore/UI/Inventory/PC_InventoryModel"] = function()
             return { BuildTradeStockRows = function(items) return items or {} end }
         end
-        local Endpoint = require("PsychopatzCore/UI/Trading/PsychopatzTradeEndpoint")
+        local Endpoint = require("PsychopatzCore/UI/Trading/PC_TradeEndpoint")
         local ep = Endpoint.New("t1", {
             snapshot = { pricingContext = ctx },
             quoteRowTotal = function(side, row, qty)
@@ -299,7 +299,7 @@ T.suite("market_economy.modular_registry_wiring", function()
         assert(wantedCount > 0, "S6: EvaluateSettlement auto-committed market.wantedTags")
 
         -- S9: StorageIO unmount callback resets Storage.ResetSession()
-        local SM = require("PsychopatzCore/Storage/PsychopatzStoreManager")
+        local SM = require("PsychopatzCore/Storage/PC_StoreManager")
         local capturedUnmount = nil
         local origReg = SM.registerUnmountCallback
         SM.registerUnmountCallback = function(id, fn)
@@ -372,7 +372,7 @@ T.suite("market_economy.modular_registry_wiring", function()
                 end
             end,
         }
-        local Inventory = require("PsychopatzCore/Inventory/PsychopatzInventory")
+        local Inventory = require("PsychopatzCore/Inventory/PC_Inventory")
         local origGetFt = Inventory.getItemFullType
         Inventory.getItemFullType = function(v) return tostring(v) end
         local snapItems = env.Stock.SnapshotItems(traderRec, fakeStore, ctx)
@@ -398,10 +398,10 @@ T.suite("market_economy.modular_registry_wiring", function()
         local coreRepo = os.getenv("PZ_TEST_CORE_REPOSITORY") or "../psychopatzCore"
         package.path = coreRepo .. "/Contents/mods/PsychopatzCore/" .. T.runtime("DTCommon") .. "/media/lua/client/?.lua;"
             .. package.path
-        package.preload["PsychopatzCore/UI/Inventory/PsychopatzInventoryModel"] = function()
+        package.preload["PsychopatzCore/UI/Inventory/PC_InventoryModel"] = function()
             return { BuildTradeStockRows = function(items) return items or {} end }
         end
-        local Endpoint = require("PsychopatzCore/UI/Trading/PsychopatzTradeEndpoint")
+        local Endpoint = require("PsychopatzCore/UI/Trading/PC_TradeEndpoint")
         local wireSnapshot = { items = snapItems, sellRows = snapSellRows } -- NO pricingContext (matches real SP/MP wire)
         local ep = Endpoint.New("live_trader", {
             snapshot = wireSnapshot,

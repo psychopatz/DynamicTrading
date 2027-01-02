@@ -36,7 +36,7 @@ local function resolveRefusalIntel(traderID, record, provider, policy, curPos, d
     local I = getInternal()
     local Callout = PsychopatzCore and PsychopatzCore.LocationCallout or nil
     if not Callout then
-        local okC, loaded = pcall(require, "PsychopatzCore/Spatial/PsychopatzLocationCallout")
+        local okC, loaded = pcall(require, "PsychopatzCore/Spatial/PC_LocationCallout")
         if okC and type(loaded) == "table" then Callout = loaded end
     end
     local currentLoc = nil

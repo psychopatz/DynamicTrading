@@ -96,7 +96,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
             }
         end
 
-        local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+        local Actors = require "PsychopatzCore/Actors/PC_Actors"
         local Projection = Actors.Projection
         local authority = Actors.NewRegistry()
         local clientStore = Projection.NewStore()
@@ -297,7 +297,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
             .. "/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
             .. package.path
 
-        local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+        local Actors = require "PsychopatzCore/Actors/PC_Actors"
         local World = Actors.World
         local actorRegistry = Actors.NewRegistry()
 
@@ -609,7 +609,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
             end,
         }
         package.preload[
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
         ] = function()
             return CoreClient
         end
@@ -617,7 +617,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
         local hoverUpdates = 0
         local hoverHides = 0
         package.preload[
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldMapHover"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldMapHover"
         ] = function()
             return {
                 Update = function(_, entry)
@@ -659,7 +659,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
             },
         }
         package.preload[
-            "PsychopatzCore/UI/Map/PsychopatzMapHost"
+            "PsychopatzCore/UI/Map/PC_MapHost"
         ] = function()
             return MapHost
         end
@@ -764,8 +764,8 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
             "undiscovered raw settlement leaked in normal map mode")
 
         local ActorMap = require
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldActorMap"
-        local MapTracking = require "PsychopatzCore/World/PsychopatzMapTracking"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldActorMap"
+        local MapTracking = require "PsychopatzCore/World/PC_MapTracking"
         MapTracking.ResetForTests()
         -- Strict fog-of-war: distant untracked trader stays hidden until radio-tracked
         T.equal(#ActorMap.BuildMarkers(), 0,
@@ -1036,7 +1036,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
             end,
         }
         package.preload[
-            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+            "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
         ] = function()
             return CoreClient
         end
@@ -1232,7 +1232,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+        local Actors = require "PsychopatzCore/Actors/PC_Actors"
         local registry = Actors.NewRegistry()
         PsychopatzCore = PsychopatzCore or {}
         PsychopatzCore.Actors = Actors
@@ -1367,8 +1367,8 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
         T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
         local mem = T.installMemoryStorage()
 
-        local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
-        local Travel = require "PsychopatzCore/Travel/PsychopatzTravel"
+        local Actors = require "PsychopatzCore/Actors/PC_Actors"
+        local Travel = require "PsychopatzCore/Travel/PC_Travel"
         local actorRegistry = Actors.NewRegistry()
 
         local travelEvents = {}
@@ -2083,7 +2083,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
         local opened
         local talked
         local legacyTalkCalled = false
-        package.preload["PsychopatzCore/UI/Radio/OS/PsychopatzRadioOS"] = function()
+        package.preload["PsychopatzCore/UI/Radio/OS/PC_RadioOS"] = function()
             return {
                 RegisterContactProvider = function(provider) registered = provider end,
                 UnregisterContactProvider = function() end,
@@ -2113,7 +2113,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
         }
         local requestedIX = nil
         local registeredSource = nil
-        package.preload["PsychopatzCore/UI/Radio/OS/PsychopatzRadioOS"] = function()
+        package.preload["PsychopatzCore/UI/Radio/OS/PC_RadioOS"] = function()
             return {
                 RegisterApp = function() return true end,
                 UnregisterApp = function() return true end,
@@ -2123,7 +2123,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
                 end,
             }
         end
-        package.preload["PsychopatzCore/UI/Radio/OS/PsychopatzRadioOSActorBridge"] = function()
+        package.preload["PsychopatzCore/UI/Radio/OS/PC_RadioOSActorBridge"] = function()
             return {}
         end
         PsychopatzCore = {
@@ -2300,7 +2300,7 @@ T.suite("dt_abstract_standalone.abstract_standalone_provider", function()
         package.preload["DTAbstract/DTAbstract_SurvivorWorldRuntime"] = function()
             return fakeRuntime
         end
-        package.preload["PsychopatzCore/Travel/PsychopatzTravel"] = function()
+        package.preload["PsychopatzCore/Travel/PC_Travel"] = function()
             return {
                 Registry = {
                     Advance = function(_, _, now)

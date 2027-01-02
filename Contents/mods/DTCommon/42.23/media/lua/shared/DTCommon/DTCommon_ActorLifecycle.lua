@@ -118,7 +118,7 @@ local function resolveWorldKnowledge(options)
         return PsychopatzCore.WorldKnowledge
     end
     local ok, mod = pcall(
-        require, "PsychopatzCore/WorldKnowledge/PsychopatzWorldKnowledge"
+        require, "PsychopatzCore/WorldKnowledge/PC_WorldKnowledge"
     )
     if ok and type(mod) == "table" then return mod end
     return nil

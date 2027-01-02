@@ -6,10 +6,10 @@ DTCommon = DTCommon or {}
 DTCommon.TraderConvoIdentity = DTCommon.TraderConvoIdentity or {}
 
 local Identity = DTCommon.TraderConvoIdentity
-local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+local CoreClient = require "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorldClient"
 local DialogueLines = require "DTCommon/DTCommon_TraderDialogueLines"
 local TraderReferral = require "DTCommon/DTCommon_TraderReferral"
-local SocialPromises = require "PsychopatzCore/Actors/PsychopatzSocialPromises"
+local SocialPromises = require "PsychopatzCore/Actors/PC_SocialPromises"
 
 local FACET_TO_DISCLOSURE_TOPIC = {
     IDENTITY_NICKNAME = "identity_nickname",
@@ -52,7 +52,7 @@ function Identity.RepeatAskReply(context, facetKey, value)
     context.knownFacetAskCounts[facetKey] = count
     if count == 1 then
         if facetKey == "identity" then
-            local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PsychopatzActorIntro")
+            local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PC_ActorIntro")
             if okAI and type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
                 return ActorIntro.Compose({
                     actorID = context and context.actorID or nil,
@@ -64,7 +64,7 @@ function Identity.RepeatAskReply(context, facetKey, value)
             end
             return "I already told you - it's " .. value .. ". Everything alright?"
         elseif facetKey == "faction" then
-            local okFI, FactionIntro = pcall(require, "PsychopatzCore/Actors/PsychopatzFactionIntro")
+            local okFI, FactionIntro = pcall(require, "PsychopatzCore/Actors/PC_FactionIntro")
             if okFI and type(FactionIntro) == "table" and type(FactionIntro.Compose) == "function" then
                 return FactionIntro.Compose({
                     actorID = context and context.actorID or nil,
@@ -250,7 +250,7 @@ function Identity.SubmitExchange(context, knowledge, canonicalName, canonicalPar
         end
     end
     if options.kind == "identity_evasion" then
-        local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PsychopatzActorIntro")
+        local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PC_ActorIntro")
         if okAI and type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
             return ActorIntro.Compose({
                 actorID = actorID,
@@ -281,7 +281,7 @@ function Identity.SubmitExchange(context, knowledge, canonicalName, canonicalPar
         end
         Identity.PublishKnowledgeSnapshot(context, knowledge)
         local claimed = tostring(options.claimedName or "")
-        local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PsychopatzActorIntro")
+        local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PC_ActorIntro")
         if okAI and type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
             local rel = type(context and context.relationship) == "table" and context.relationship or {}
             return ActorIntro.Compose({
@@ -430,7 +430,7 @@ function Identity.DiscloseFacet(context, knowledge, subject, canonicalName, cano
                 context.communityID = canonicalFaction.communityID
             end
             Identity.PublishKnowledgeSnapshot(context, knowledge)
-            local okFI, FactionIntro = pcall(require, "PsychopatzCore/Actors/PsychopatzFactionIntro")
+            local okFI, FactionIntro = pcall(require, "PsychopatzCore/Actors/PC_FactionIntro")
             if okFI and type(FactionIntro) == "table" and type(FactionIntro.Compose) == "function" then
                 local rel = type(context and context.relationship) == "table" and context.relationship or {}
                 return FactionIntro.Compose({

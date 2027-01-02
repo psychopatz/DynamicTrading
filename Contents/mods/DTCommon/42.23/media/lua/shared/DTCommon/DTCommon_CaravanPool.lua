@@ -9,8 +9,8 @@ DTCommon.CaravanPool = DTCommon.CaravanPool or {}
 
 local CaravanPool = DTCommon.CaravanPool
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
-local RosterPool = require "PsychopatzCore/World/SurvivorWorld/PsychopatzRosterPool"
-local StoreManager = require "PsychopatzCore/Storage/PsychopatzStoreManager"
+local RosterPool = require "PsychopatzCore/World/SurvivorWorld/PC_RosterPool"
+local StoreManager = require "PsychopatzCore/Storage/PC_StoreManager"
 
 CaravanPool.VERSION = 1
 CaravanPool.MAX_CACHE = 256
@@ -45,7 +45,7 @@ end
 local function coreArchetypes()
     local actors = PsychopatzCore and PsychopatzCore.Actors or nil
     if not actors then
-        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzActors")
+        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PC_Actors")
         if ok and type(loaded) == "table" then actors = loaded end
     end
     return actors and actors.Archetypes or nil

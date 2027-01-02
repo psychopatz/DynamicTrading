@@ -74,7 +74,7 @@ function Generation.RemoveCanonicalGroup(result)
     local groupID = tostring(result.groupID or "")
     local adapter = PNC and PNC.CoreSurvivorWorldAdapter or nil
     local SurvivorWorld = require
-        "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
+        "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld"
     local world = SurvivorWorld.GetRuntimeRegistry()
     local removed = false
     if groupID ~= "" and adapter
@@ -90,7 +90,7 @@ function Generation.RemoveCanonicalGroup(result)
         removed = world:RemoveGroup(groupID) == true
     end
 
-    local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+    local Actors = require "PsychopatzCore/Actors/PC_Actors"
     local registry = Actors and Actors.DefaultRegistry or nil
     if registry then
         for _, actorID in ipairs(result.createdActorIDs or {}) do

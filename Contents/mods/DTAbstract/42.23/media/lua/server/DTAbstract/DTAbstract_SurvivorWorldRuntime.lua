@@ -15,8 +15,8 @@ DTAbstract.SurvivorWorldRuntime =
 
 local Runtime = DTAbstract.SurvivorWorldRuntime
 local SurvivorWorld = require
-    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
-local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+    "PsychopatzCore/World/SurvivorWorld/PC_SurvivorWorld"
+local Actors = require "PsychopatzCore/Actors/PC_Actors"
 
 local function compareTraderCandidate(left, right)
     if left.distanceSquared ~= nil

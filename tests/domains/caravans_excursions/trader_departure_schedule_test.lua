@@ -59,11 +59,11 @@ local function setupWorldEnv()
         end
     end
 
-    require "PsychopatzCore/Actors/PsychopatzActors"
-    local Departure = require "PsychopatzCore/Actors/PsychopatzActorDeparture"
-    local Rendezvous = require "PsychopatzCore/Actors/PsychopatzActorRendezvous"
+    require "PsychopatzCore/Actors/PC_Actors"
+    local Departure = require "PsychopatzCore/Actors/PC_ActorDeparture"
+    local Rendezvous = require "PsychopatzCore/Actors/PC_ActorRendezvous"
     local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
-    local Incoming = require "PsychopatzCore/Radio/PsychopatzRadioIncomingCall"
+    local Incoming = require "PsychopatzCore/Radio/PC_RadioIncomingCall"
     local Transport = require "PsychopatzCore/Runtime/PC_Transport"
     require "PsychopatzCore/Dialogue/Social/actor_departure"
     require "DTCommon/Dialogue/Social/trader_departure"
