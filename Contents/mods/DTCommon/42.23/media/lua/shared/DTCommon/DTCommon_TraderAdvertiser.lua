@@ -129,25 +129,18 @@ function Advertiser.PublishRadioAd(traderID, record, nowHours, options)
     return sigEntry, pitch
 end
 
+local _playersScratch = {}
+
 local function onlinePlayersList()
-    local pcPlayers = PsychopatzCore and PsychopatzCore.Players or nil
+    local pcPlayers = (PsychopatzCore and PsychopatzCore.Players)
+        or PC_Util.optionalRequire("PsychopatzCore/Runtime/PC_Players")
+    if pcPlayers and type(pcPlayers.ListInto) == "function" then
+        return (pcPlayers.ListInto(_playersScratch, { includeClientOnline = true }))
+    end
     if pcPlayers and type(pcPlayers.GetAll) == "function" then
-        local ok, list = pcall(pcPlayers.GetAll)
-        if ok and type(list) == "table" and #list > 0 then return list end
+        return pcPlayers.GetAll()
     end
-    if type(getOnlinePlayers) == "function" then
-        local ok, list = pcall(getOnlinePlayers)
-        if ok and list and type(list.size) == "function" then
-            local out = {}
-            for i = 0, list:size() - 1 do out[#out + 1] = list:get(i) end
-            if #out > 0 then return out end
-        end
-    end
-    if type(getSpecificPlayer) == "function" then
-        local p = getSpecificPlayer(0)
-        if p then return { p } end
-    end
-    return {}
+    return _playersScratch
 end
 
 function Advertiser.TryProximityBark(traderID, record, nowHours, options)

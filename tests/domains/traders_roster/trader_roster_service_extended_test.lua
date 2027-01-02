@@ -980,7 +980,8 @@ T.suite("traders_roster.trader_roster_service_extended", function()
             "DTCommon/DTCommon_TraderRepresentationRuntime.lua")
 
         local near = Runtime.Tick(20)
-        T.equal(near.checked, 2, "representation pass did not inspect both traders")
+        T.equal(near.checked, 1,
+            "native physical trader without returnProviderID should be skipped")
         T.equal(near.materialized, 1,
             "common runtime did not materialize nearby abstract trader")
         T.equal(materialized, 1, "physical provider capability was not called")

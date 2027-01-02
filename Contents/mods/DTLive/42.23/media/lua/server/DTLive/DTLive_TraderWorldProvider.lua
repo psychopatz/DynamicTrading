@@ -44,23 +44,16 @@ local function worldAge(value)
 end
 
 local function firstPlayer()
-    local corePlayers = PsychopatzCore and PsychopatzCore.Players or nil
+    local corePlayers = (PsychopatzCore and PsychopatzCore.Players)
+        or require "PsychopatzCore/Runtime/PC_Players"
     if corePlayers and type(corePlayers.GetFirstAuthorityPlayer) == "function" then
         local player = corePlayers.GetFirstAuthorityPlayer()
         if player then return player end
     end
-    local players = getOnlinePlayers and getOnlinePlayers() or nil
-    if players and type(players.size) == "function" and type(players.get) == "function" then
-        for index = 0, players:size() - 1 do
-            local player = players:get(index)
-            if player then return player end
-        end
-    elseif type(players) == "table" then
-        for _, player in ipairs(players) do
-            if player then return player end
-        end
+    if corePlayers and type(corePlayers.GetLocalClientPlayer) == "function" then
+        return corePlayers.GetLocalClientPlayer(0)
     end
-    return getPlayer and getPlayer() or nil
+    return nil
 end
 
 local function placementFor(player, sequence)

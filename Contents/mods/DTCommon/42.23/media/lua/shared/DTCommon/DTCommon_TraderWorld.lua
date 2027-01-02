@@ -420,8 +420,12 @@ function World.Tick(force, now, options)
         end
     end
     summary.reconciliation = World.ReconcileProviders()
+    local services = PsychopatzCore and PsychopatzCore.Services or nil
+    local sustainabilityOwner = services and type(services.GetProvider) == "function"
+        and services.GetProvider("world_sustainability_owner") or nil
     local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
-    if sw and sw.ResourceUpkeep
+    if not sustainabilityOwner
+        and sw and sw.ResourceUpkeep
         and type(sw.ResourceUpkeep.TickRegistry) == "function"
         and type(sw.GetRuntimeRegistry) == "function"
     then
