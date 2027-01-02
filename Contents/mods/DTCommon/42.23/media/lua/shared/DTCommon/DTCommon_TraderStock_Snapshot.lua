@@ -83,7 +83,7 @@ local function projectCompactTooltipState(itemRecord, fullType)
     if ok and known == true and type(state) == "table" then
         return state
     end
-    -- Fallback for legacy/default-delta CODEC_FLUID bottles whose encoded delta was empty
+    -- Fallback for default-delta CODEC_FLUID bottles whose encoded delta was empty
     if InvConst and tonumber(itemRecord and itemRecord[InvConst.CODEC_ID]) == InvConst.CODEC_FLUID then
         return probeDefaultFluidTooltipState(fullType)
     end

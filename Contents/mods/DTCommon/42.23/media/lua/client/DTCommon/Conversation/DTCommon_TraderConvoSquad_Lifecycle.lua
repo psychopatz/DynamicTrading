@@ -3,6 +3,9 @@
 -- network packets in SP and Dedicated MP). Safe under DT_STANDALONE (PNC == nil).
 -- Kahlua2-safe Lua 5.1 (zero bare table.sort, zero next()).
 
+local RuntimeRole = (PsychopatzCore and PsychopatzCore.RuntimeRole)
+    or require "PsychopatzCore/Runtime/PC_RuntimeRole"
+
 DTCommon = DTCommon or {}
 DTCommon.TraderConvoSquadLifecycle = DTCommon.TraderConvoSquadLifecycle or {}
 
@@ -131,7 +134,9 @@ function M.ResolveCachedConsumables(traderID, actorID)
             drink = drink or d2
         end
     end
-    if (not food or not drink) and (not isClient or not isClient()) then
+    if (not food or not drink) and RuntimeRole and type(RuntimeRole.HasServerAuthority) == "function"
+        and RuntimeRole.HasServerAuthority()
+    then
         local storage = DTCommon and DTCommon.Storage or nil
         if storage and type(storage.LoadInventory) == "function" then
             local inv = storage.LoadInventory(tid)

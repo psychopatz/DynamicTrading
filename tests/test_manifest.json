@@ -1561,8 +1561,8 @@
     "dt_standalone_caravan_banter_stories_and_provider_registration": [
       {
         "file": "tests/domains/conversation_ui/unified_lifecycle_banter_and_headless_slash_test.lua",
-        "start": 8,
-        "end": 36
+        "start": 9,
+        "end": 37
       }
     ],
     "dt_standalone_character_window_hydrates_bonds_memories_and_social_circle": [
@@ -1953,7 +1953,7 @@
     "mp_safe_zero_packet_squad_hydration_and_trail_ration_fallback": [
       {
         "file": "tests/domains/conversation_ui/unified_lifecycle_banter_and_headless_slash_test.lua",
-        "start": 38,
+        "start": 39,
         "end": 82
       }
     ],

@@ -271,7 +271,7 @@ function Context.RoleFor(projection, options, record, actorID)
         return "trader"
     end
     -- Preserve settlement leader vs. trader separation: only normalize an
-    -- un-stamped legacy "leader"/"member"/"" fallback on the exact bound
+    -- un-stamped "leader"/"member"/"" fallback on the exact bound
     -- merchant actor of a DTCommon trader record.
     if (role == "" or role == "leader" or role == "member")
         and Context.IsBoundMerchantActor(record, actorID or (projection and projection.actorID))

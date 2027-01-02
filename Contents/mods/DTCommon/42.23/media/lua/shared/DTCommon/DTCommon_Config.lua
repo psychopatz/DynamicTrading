@@ -173,7 +173,7 @@ function Config.GetSettlementTreasuryMultiplier()
     return Config.GetTraderWealthProfile().settlementTreasuryMult
 end
 
--- Derived accessors kept for seamless downstream compatibility (no legacy sandbox reads).
+-- Derived accessors for downstream consumers (reads canonical SandboxVars only).
 function Config.GetMaxRoamingTraders()
     return Config.GetWorldCaravanTarget()
 end
