@@ -260,6 +260,15 @@ if allowsServerCode() and Transport and type(Transport.RegisterServerCommands) =
     Transport.RegisterServerCommands(DTCommon.MOD_ID or "DTCommon", "dtcommon.server", COMMAND_HANDLERS)
 end
 
+if allowsServerCode() and PsychopatzCore and PsychopatzCore.LiveSmoke
+    and type(PsychopatzCore.LiveSmoke.RegisterProbe) == "function"
+then
+    PsychopatzCore.LiveSmoke.RegisterProbe("dynamictrading.roster_and_storage", function()
+        local svc = DTCommon.TraderService or Service
+        return type(svc) == "table" and type(svc.GetRecord) == "function", "roster_ready"
+    end)
+end
+
 if allowsServerCode() and not DebugServer.TickHookRegistered then
     local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
     if not tickBus then
