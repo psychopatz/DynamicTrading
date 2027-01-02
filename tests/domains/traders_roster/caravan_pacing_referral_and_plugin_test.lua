@@ -184,7 +184,7 @@ T.suite("traders_roster.caravan_pacing_referral_and_plugin", function()
         -- Verify cancel_rendezvous & gross-volume progress wiring in DTCommon
         local choicesSrc = T.read("DTCommon", "client", "DTCommon/Conversation/DTCommon_TraderConvoChoices.lua")
         T.contains(choicesSrc, "cancel_rendezvous", "radio conversation offers polite cancel_rendezvous while en route")
-        local svcSrc = T.read("DTCommon", "shared", "DTCommon/DTCommon_TraderService.lua")
+        local svcSrc = T.read("DTCommon", "shared", "DTCommon/DTCommon_TraderService_Execution.lua")
         T.contains(svcSrc, "rv.RecordProgress", "ExecuteTradeBasket records gross trade turnover toward rendezvous")
         local worldSrc = T.read("DTCommon", "shared", "DTCommon/DTCommon_TraderWorld.lua")
         T.contains(worldSrc, "dt.player.time_waster", "wasted rendezvous emits dt.player.time_waster reputation gossip")

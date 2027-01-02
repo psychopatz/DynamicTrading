@@ -1,14 +1,8 @@
--- Unified Trader Social Bridge, Customer Standing, Caravan Crew Ripple,
--- and Physical Direct Gift Service for DynamicTrading.
---
--- Architecture Contract (Docs/Jobs/UnifiedPrimitiveFeeling/ARCHITECTURE.md):
---   * ZERO DT-only demeanor enums or duplicate insult counters.
---   * Delegates all emotional state to PsychopatzCore.Feeling (12 canonical feelings,
---     0 bytes persisted) + PsychopatzCore.ActorPersonality (7 axes, voiceRegister).
---   * Routes social acts through PsychopatzCore.ConvoEngine.SocialActRegistry and
---     PsychopatzCore.ActorSocialServer, attaching DT trade lockout & caravan crew
---     ripple via SocialActRegistry.RegisterConsequenceHook("DTCommon.TraderSocial").
--- Kahlua2-safe Lua 5.1.
+-- Owner: DTCommon.TraderDemeanor
+-- Responsibility: Unified trader social projection, canonical Core Feeling/Personality resolution, standing derivation, and crew ripple hub.
+-- Public API: ResolveStanding, Resolve, IsTradeLockedOut (+ _EscalationAndActs: EvaluateEscalationOutcome, ApplySocialAct, SetStandingForTesting, SetFeelingForTesting).
+
+local EscalationAndActs = require "DTCommon/DTCommon_TraderDemeanor_EscalationAndActs"
 
 DTCommon = DTCommon or {}
 DTCommon.TraderDemeanor = DTCommon.TraderDemeanor or {}
@@ -31,28 +25,11 @@ Demeanor.STANDING_LABELS = {
     favorite  = "Favorite Customer",
 }
 
-local ACT_ALIAS_TO_CORE = {
-    insult = "INSULT",
-    hostile_remark = "HOSTILE_REMARK",
-    threat = "THREATEN",
-    threaten = "THREATEN",
-    apology = "APOLOGIZE",
-    apologize = "APOLOGIZE",
-    compliment = "COMPLIMENT",
-    gratitude = "THANK",
-    thank = "THANK",
-    gift = "GIFT",
-    flirt = "FLIRT",
-    comfort = "COMFORT",
-    joke = "JOKE",
-    brag = "BRAG",
-    mock = "MOCK",
-    confess = "CONFESS",
-    complain = "COMPLAIN",
-    smalltalk = "GREET",
-}
-
 local _actSerial = 0
+local function nextActSerial()
+    _actSerial = _actSerial + 1
+    return _actSerial
+end
 
 local function getFeelingMod()
     local f = PsychopatzCore and PsychopatzCore.Feeling or nil
@@ -169,11 +146,10 @@ local function recordSocialDeltaForActor(actorID, targetKey, eventType, dApp, dR
     if not actor or not actor.social then
         return false, "actor_missing"
     end
-    _actSerial = _actSerial + 1
     local now = worldAge()
     local okActor, err = Auth.RecordAuthorizedEvent(actorID, {
         targetKey = targetKey,
-        eventID = "dt:social:" .. tostring(eventType) .. ":" .. tostring(_actSerial),
+        eventID = "dt:social:" .. tostring(eventType) .. ":" .. tostring(nextActSerial()),
         type = tostring(eventType),
         approvalDelta = math.floor(tonumber(dApp) or 0),
         respectDelta = math.floor(tonumber(dRes) or 0),
@@ -188,7 +164,6 @@ local function recordSocialDeltaForActor(actorID, targetKey, eventType, dApp, dR
     return okActor ~= nil, err
 end
 
--- Propagate a bounded fraction of strong social acts to caravan guards (record.m).
 local function rippleToCaravanCrew(record, primaryActorID, targetKey, eventType, dApp, dRes, dFam)
     local members = type(record) == "table" and type(record.m) == "table" and record.m or nil
     if not members or #members == 0 then return 0 end
@@ -210,7 +185,6 @@ local function rippleToCaravanCrew(record, primaryActorID, targetKey, eventType,
     return rippled
 end
 
--- Derive Customer Standing directly from real CoreActorPolicy social projection.
 function Demeanor.ResolveStanding(record, player)
     local Policy = getPolicy()
     local proj = (Policy and type(Policy.QuerySocialProjection) == "function")
@@ -249,14 +223,12 @@ function Demeanor.ResolveStanding(record, player)
         familiarity = familiarity,
         totalTrades = trades,
         priceModifier = relMod,
-        pricePercent = math.floor((-relMod * 100) + 0.5), -- +pct = surcharge, -pct = discount
+        pricePercent = math.floor((-relMod * 100) + 0.5),
         fedUp = fedUp,
         lockedOut = (id == "cutoff"),
     }
 end
 
--- Resolve canonical Core Feeling + ActorPersonality voice register + trade quirk
--- (0 bytes persisted, zero DT-only demeanor enum).
 function Demeanor.Resolve(record, player, extraCtx)
     local seedObj = resolveActorSeed(record)
     local pMod = getPersonalityMod()
@@ -316,382 +288,10 @@ function Demeanor.IsTradeLockedOut(record, player)
     return st.lockedOut == true, st
 end
 
-local function hasTrait(record, traitID)
-    local traits = type(record) == "table" and (record.traits or (record.ca and record.ca.traits)) or nil
-    if type(traits) ~= "table" then return false end
-    if traits[traitID] == true then return true end
-    for i = 1, #traits do
-        if tostring(traits[i]) == traitID then return true end
-    end
-    return false
-end
-
--- Personality-driven escalation evaluation (shared by DTAbstract and DTLive):
---   * Low bravery / afraid traders ALWAYS walk away / flee (never suicide into combat)
---   * High aggression / rough / armed traders escalate to "aggro" on THREATEN or
---     repeated post-cutoff abuse (hostilityCount >= 4 or approval <= -35)
-function Demeanor.EvaluateEscalationOutcome(record, event, profile)
-    local actID = string.upper(tostring(event and event.actID or ""))
-    local approval = tonumber(event and event.approval) or 0
-    local hostility = tonumber(event and event.hostilityCount) or 0
-    local wasFedUp = type(record) == "table" and record.ca and record.ca.fedUp == true
-    local axes = (type(profile) == "table" and type(profile.axes) == "table") and profile.axes or {}
-    local aggression = tonumber(axes.aggression) or 50
-    local bravery = tonumber(axes.bravery) or 50
-    local forgiveness = tonumber(axes.forgiveness) or 50
-    local voiceReg = type(profile) == "table" and tostring(profile.voiceRegister or "") or ""
-    local feeling = tostring(event and event.feeling or "")
-    local isNegative = (actID == "INSULT" or actID == "HOSTILE_REMARK" or actID == "MOCK" or actID == "THREATEN")
-    if not isNegative then return nil, false end
-
-    local isShrewdOrArms = hasTrait(record, "dt_shrewd")
-        or tostring(record and (record.sp or (record.ca and record.ca.specialtyID)) or "") == "arms"
-    local isGenerous = hasTrait(record, "dt_generous") or forgiveness >= 68
-    local cutoffThreshold = isShrewdOrArms and 2 or (isGenerous and 4 or 3)
-    local triggersFedUp = (event and event.fedUp == true)
-        or actID == "THREATEN"
-        or hostility >= cutoffThreshold
-        or approval <= Demeanor.CUTOFF_APPROVAL
-
-    if not triggersFedUp then
-        return nil, false
-    end
-
-    -- Low-bravery / afraid traders never aggro; they pack up and walk away cleanly.
-    if bravery <= 35 or feeling == "afraid" then
-        return "walk_away", false
-    end
-
-    local canAggro = (aggression >= 62) or (voiceReg == "rough") or isShrewdOrArms or (bravery >= 60 and approval <= -35)
-    local aggroTrigger = (actID == "THREATEN" and canAggro)
-        or (wasFedUp and hostility >= (cutoffThreshold + 1) and canAggro)
-        or (approval <= -35 and bravery >= 55 and hostility >= cutoffThreshold)
-    if aggroTrigger then
-        return "aggro", true
-    end
-    return "walk_away", false
-end
-
-local function syncHagglePatienceOnSocialAct(traderID, player, actID, isFedUp)
-    local haggle = rawget(DTCommon, "Haggle")
-    if not haggle or type(haggle.GetSession) ~= "function" then return end
-    local pKey = type(haggle.PlayerKey) == "function" and haggle.PlayerKey(player) or "player:local"
-    local sess = haggle.GetSession(traderID, pKey)
-    if type(sess) ~= "table" then return end
-    if isFedUp then
-        sess.patience = 0
-        sess.lockedOut = true
-        sess.activeDiscount = 0
-        sess.counterOffer = nil
-    elseif actID == "INSULT" or actID == "HOSTILE_REMARK" or actID == "MOCK" or actID == "THREATEN" then
-        sess.patience = math.max(0, (tonumber(sess.patience) or 3) - 1)
-        if sess.patience <= 0 then
-            sess.lockedOut = true
-            sess.activeDiscount = 0
-            sess.counterOffer = nil
-        end
-    end
-end
-
-local function triggerWorldEscalation(rec, player, outcome)
-    if type(rec) ~= "table" or not outcome then return false end
-    local traderID = tostring(rec.id or (rec.ca and rec.ca.actorID) or "")
-    if traderID == "" then return false end
-    local world = rawget(DTCommon, "TraderWorld")
-    if world and type(world.HandleSocialEscalation) == "function" then
-        local ok = pcall(world.HandleSocialEscalation, traderID, rec, player, outcome)
-        return ok == true
-    end
-    return false
-end
-
--- Core SocialActRegistry consequence hook: applies DT trade lockout, haggle
--- patience sync, caravan crew ripple, and DTAbstract/DTLive world escalation
--- (walk away or aggro) whenever ANY Core social act lands on a trader.
-local function onCoreSocialActApplied(event)
-    if type(event) ~= "table" then return nil end
-    local rec = findTraderRecordByActorID(event.actorID)
-    if type(rec) ~= "table" then return nil end
-    rec.ca = type(rec.ca) == "table" and rec.ca or {}
-
-    local actID = string.upper(tostring(event.actID or ""))
-    local approval = tonumber(event.approval) or 0
-    local nowH = worldAge()
-    local seedObj = resolveActorSeed(rec)
-    local pMod = getPersonalityMod()
-    local profile = pMod and type(pMod.Resolve) == "function" and pMod.Resolve(seedObj) or nil
-
-    local escalationAction, aggro = Demeanor.EvaluateEscalationOutcome(rec, event, profile)
-    if escalationAction ~= nil then
-        rec.ca.fedUp = true
-        local cdHours = aggro and Demeanor.AGGRO_COOLDOWN_HOURS or Demeanor.WALKAWAY_COOLDOWN_HOURS
-        rec.ca.refuseTradeUntil = nowH + cdHours
-        if aggro then rec.ca.aggroTriggeredAt = nowH end
-    elseif actID == "APOLOGIZE" or actID == "GIFT" or actID == "COMPLIMENT" or actID == "THANK" or actID == "COMFORT" then
-        local apOut = tostring(event.apologyOutcome or "")
-        local blockedByApology = (actID == "APOLOGIZE")
-            and (apOut == "unforgivable" or apOut == "needs_gift_or_deed" or apOut == "generic_mismatch" or apOut == "no_grievance")
-        if (not blockedByApology) and (event.reconciled == true or approval > Demeanor.CUTOFF_APPROVAL) then
-            rec.ca.fedUp = false
-            rec.ca.refuseTradeUntil = nil
-        end
-    end
-
-    syncHagglePatienceOnSocialAct(rec.id or event.actorID, event.player or event.targetKey, actID, escalationAction ~= nil)
-
-    local dApp = type(event.appliedDelta) == "table" and tonumber(event.appliedDelta.approval) or 0
-    local dRes = type(event.appliedDelta) == "table" and tonumber(event.appliedDelta.respect) or 0
-    local dFam = type(event.appliedDelta) == "table" and tonumber(event.appliedDelta.familiarity) or 0
-    local rippled = 0
-    if math.abs(dApp) >= 8 then
-        rippled = rippleToCaravanCrew(rec, event.actorID, event.targetKey, "social." .. string.lower(actID), dApp, dRes, dFam)
-    end
-
-    if escalationAction ~= nil then
-        local dtGossip = rawget(DTCommon, "Gossip")
-        if dtGossip and type(dtGossip.EmitPlayerReputation) == "function" then
-            pcall(dtGossip.EmitPlayerReputation, "player_hostile_customer",
-                tostring(event.targetKey or "player:local"),
-                rec.ca and rec.ca.currentSettlementID or nil, nowH)
-        end
-        triggerWorldEscalation(rec, event.player, escalationAction)
-    end
-
-    return {
-        traderID = rec.id,
-        fedUp = rec.ca.fedUp == true,
-        aggro = aggro == true,
-        escalationAction = escalationAction,
-        crewRippled = rippled,
-    }
-end
-
-local function ensureCoreHookRegistered()
-    local Reg = getSocialActRegistry()
-    if Reg and type(Reg.RegisterConsequenceHook) == "function" then
-        Reg.RegisterConsequenceHook("DTCommon.TraderSocial", onCoreSocialActApplied, { order = 40 })
-    end
-end
-ensureCoreHookRegistered()
-
--- Route a social act through Core SocialActRegistry + PsychopatzActorSocialServer
--- (single authority, zero parallel insult counter or split demeanor router).
-function Demeanor.ApplySocialAct(record, player, actType)
-    if type(record) ~= "table" then return nil, "trader_required" end
-    ensureCoreHookRegistered()
-    record.ca = type(record.ca) == "table" and record.ca or {}
-    local actorID = tostring(record.ca.actorID or record.id or "")
-    local rawKey = string.lower(tostring(actType or ""))
-    local coreActID = ACT_ALIAS_TO_CORE[rawKey] or string.upper(rawKey)
-    local Reg = getSocialActRegistry()
-    local actSpec = Reg and type(Reg.Get) == "function" and Reg.Get(coreActID) or nil
-    if not actSpec then
-        coreActID = "COMPLAIN"
-        actSpec = Reg and Reg.Get("COMPLAIN") or nil
-    end
-
-    local before = Demeanor.ResolveStanding(record, player)
-    local seedObj = resolveActorSeed(record)
-    local pMod = getPersonalityMod()
-    local prof = pMod and pMod.Resolve(seedObj) or nil
-    local voiceReg = prof and prof.voiceRegister or "mercantile"
-
-    _actSerial = _actSerial + 1
-    local reqID = "dt:act:" .. tostring(actorID) .. ":" .. tostring(_actSerial)
-    local Srv = getSocialServer()
-    local fMod = getFeelingMod()
-    local targetKey = playerPrimaryKey(player)
-
-    local event = nil
-    local responseText = nil
-    local crewRippled = 0
-
-    if Srv and type(Srv.HandleSocialAct) == "function" then
-        local ok, ev = Srv.HandleSocialAct(player, {
-            requestID = reqID,
-            actorID = actorID,
-            actID = coreActID,
-            actorRole = "trader",
-            voiceRegister = voiceReg,
-            medium = "in_person",
-        })
-        if ok and type(ev) == "table" then
-            event = ev
-            -- Mirror Core escalation/lockout onto the active trader record even if not yet persisted in Storage
-            if ev.fedUp == true or coreActID == "THREATEN"
-                or (actSpec and actSpec.valence == "negative" and (tonumber(ev.approval) or 0) <= Demeanor.CUTOFF_APPROVAL)
-            then
-                record.ca.fedUp = true
-            elseif coreActID == "APOLOGIZE" and (tonumber(ev.approval) or 0) > Demeanor.CUTOFF_APPROVAL
-                and ev.feeling ~= "suspicious"
-            then
-                record.ca.fedUp = false
-            end
-            -- Select trader-aware response using the exact resolved feeling
-            local Dialogue = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
-            if Dialogue and actSpec and Dialogue.HasPool(actSpec.poolID) then
-                local dlgCtx = {
-                    actorID = actorID,
-                    role = "trader",
-                    roleID = "trader",
-                    channel = "in_person",
-                    voiceRegister = voiceReg,
-                    fed_up = (ev.fedUp == true) or (record.ca.fedUp == true),
-                    annoyed = ev.annoyed == true,
-                    stance = (ev.feelingFamily == "positive" and "positive")
-                        or ((ev.feelingFamily == "aversive" or ev.feelingFamily == "vulnerable") and "negative")
-                        or "neutral",
-                }
-                if fMod then
-                    fMod.ApplyToDialogueContext(dlgCtx, {
-                        feeling = ev.feeling,
-                        feelingFamily = ev.feelingFamily,
-                        feelingIntensity = ev.feelingIntensity,
-                        secondaryFeeling = ev.secondaryFeeling,
-                    })
-                end
-                if pMod and type(pMod.ApplyToDialogueContext) == "function" then
-                    pMod.ApplyToDialogueContext(dlgCtx, seedObj)
-                end
-                responseText = Dialogue.Select(actSpec.poolID, dlgCtx, nil, reqID)
-            end
-        end
-    end
-
-    if not event and actSpec then
-        local dApp = tonumber(actSpec.approvalDelta) or 0
-        local dRes = tonumber(actSpec.respectDelta) or 0
-        local dFam = tonumber(actSpec.familiarityDelta) or 0
-        recordSocialDeltaForActor(actorID, targetKey, actSpec.memoryType, dApp, dRes, dFam, {
-            dynamic_trading = true,
-            social_act = coreActID,
-        })
-        local afterSt = Demeanor.ResolveStanding(record, player)
-        local fedUp = (coreActID == "THREATEN") or (actSpec.valence == "negative" and afterSt.approval <= Demeanor.CUTOFF_APPROVAL)
-        if fedUp then record.ca.fedUp = true end
-        if coreActID == "APOLOGIZE" and afterSt.approval > Demeanor.CUTOFF_APPROVAL then
-            record.ca.fedUp = false
-        end
-        if fMod then
-            fMod.RecordStimulus(seedObj, targetKey, {
-                actID = coreActID,
-                worldAgeHours = worldAge(),
-                approval = afterSt.approval,
-                respect = afterSt.respect,
-                familiarity = afterSt.familiarity,
-                fedUp = record.ca.fedUp == true,
-            })
-        end
-        if math.abs(dApp) >= 8 then
-            crewRippled = rippleToCaravanCrew(record, actorID, targetKey, "social." .. string.lower(coreActID), dApp, dRes, dFam)
-        end
-    end
-
-    local after = Demeanor.ResolveStanding(record, player)
-    local resolved = Demeanor.Resolve(record, player)
-    local dApp = (after.approval or 0) - (before.approval or 0)
-    local dRes = (after.respect or 0) - (before.respect or 0)
-    local dFam = (after.familiarity or 0) - (before.familiarity or 0)
-
-    return {
-        ok = true,
-        actType = coreActID,
-        poolID = actSpec and actSpec.poolID or nil,
-        outcome = (after.lockedOut and (coreActID == "INSULT" or coreActID == "HOSTILE_REMARK" or coreActID == "MOCK"))
-            and "insult_fed_up" or string.lower(coreActID),
-        responseText = responseText,
-        feeling = resolved.feeling,
-        feelingFamily = resolved.feelingFamily,
-        feelingIntensity = resolved.feelingIntensity,
-        secondaryFeeling = resolved.secondaryFeeling,
-        feelingTrace = resolved.trace,
-        demeanor = resolved,
-        before = before,
-        after = after,
-        dApproval = dApp,
-        dRespect = dRes,
-        dFamiliarity = dFam,
-        crewRippled = crewRippled,
-        fedUp = after.lockedOut == true,
-    }
-end
-
--- Set a real standing target for sandbox benchmarking by recording a genuine
--- SocialAuthority event + matching Core Feeling stimulus (never mutates fake numbers).
-function Demeanor.SetStandingForTesting(record, player, preset)
-    if type(record) ~= "table" then return nil, "trader_required" end
-    record.ca = type(record.ca) == "table" and record.ca or {}
-    local actorID = tostring(record.ca.actorID or record.id or "")
-    local targetKey = playerPrimaryKey(player)
-    local before = Demeanor.ResolveStanding(record, player)
-    local targets = {
-        hostile  = { app = -35, res = -20, fam = 4,  fedUp = true,  feeling = "angry",    intensity = "strong" },
-        stranger = { app = 0,   res = 0,   fam = 0,  fedUp = false, feeling = "calm",     intensity = "mild" },
-        regular  = { app = 14,  res = 8,   fam = 12, fedUp = false, feeling = "happy",    intensity = "mild" },
-        favorite = { app = 45,  res = 25,  fam = 30, fedUp = false, feeling = "grateful", intensity = "moderate" },
-    }
-    local key = string.lower(tostring(preset or "stranger"))
-    local t = targets[key]
-    if not t then return nil, "unknown_preset" end
-    record.ca.fedUp = t.fedUp
-    local dApp = t.app - before.approval
-    local dRes = t.res - before.respect
-    local dFam = t.fam - before.familiarity
-    recordSocialDeltaForActor(actorID, targetKey, "sandbox.preset." .. key, dApp, dRes, dFam, {
-        dynamic_trading = true,
-        sandbox_preset = key,
-    })
-    local fMod = getFeelingMod()
-    if fMod then
-        local seedObj = resolveActorSeed(record)
-        fMod.RecordStimulus(seedObj, targetKey, {
-            feeling = t.feeling,
-            feelingIntensity = t.intensity,
-            reason = "preset:" .. key,
-            worldAgeHours = worldAge(),
-        })
-    end
-    local resolved = Demeanor.Resolve(record, player)
-    return {
-        preset = key,
-        before = before,
-        after = Demeanor.ResolveStanding(record, player),
-        feeling = resolved.feeling,
-        feelingFamily = resolved.feelingFamily,
-        feelingIntensity = resolved.feelingIntensity,
-        feelingTrace = resolved.trace,
-    }
-end
-
--- Set any of the 12 canonical feelings as a RAM stimulus for sandbox testing.
-function Demeanor.SetFeelingForTesting(record, player, feelingName, intensity)
-    if type(record) ~= "table" then return nil, "trader_required" end
-    local fMod = getFeelingMod()
-    if not fMod or not fMod.IsValid(feelingName) then
-        return nil, "invalid_feeling"
-    end
-    local seedObj = resolveActorSeed(record)
-    local targetKey = playerPrimaryKey(player)
-    fMod.RecordStimulus(seedObj, targetKey, {
-        feeling = feelingName,
-        feelingIntensity = intensity or "moderate",
-        reason = "sandbox:test_" .. string.lower(tostring(feelingName)),
-        worldAgeHours = worldAge(),
-        ttlHours = 4.0,
-    })
-    local resolved = Demeanor.Resolve(record, player)
-    return {
-        feeling = resolved.feeling,
-        feelingFamily = resolved.feelingFamily,
-        feelingIntensity = resolved.feelingIntensity,
-        secondaryFeeling = resolved.secondaryFeeling,
-        feelingTrace = resolved.trace,
-        standing = resolved.standing,
-    }
-end
-
 Demeanor._Internal = {
     getFeelingMod = getFeelingMod,
+    getPersonalityMod = getPersonalityMod,
+    getSocialActRegistry = getSocialActRegistry,
     getSocialServer = getSocialServer,
     worldAge = worldAge,
     playerPrimaryKey = playerPrimaryKey,
@@ -699,6 +299,9 @@ Demeanor._Internal = {
     findTraderRecordByActorID = findTraderRecordByActorID,
     recordSocialDeltaForActor = recordSocialDeltaForActor,
     rippleToCaravanCrew = rippleToCaravanCrew,
+    nextActSerial = nextActSerial,
 }
+
+EscalationAndActs.Attach(Demeanor, Demeanor._Internal)
 
 return Demeanor

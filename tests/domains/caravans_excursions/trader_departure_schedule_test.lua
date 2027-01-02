@@ -309,10 +309,11 @@ T.suite("caravans_excursions.trader_departure_schedule", function()
         local env = setupWorldEnv()
         -- Verify DTLive_TraderWorldProvider conversation hold & release API against real code
         local provSrc = T.read("DTLive", "server", "DTLive/DTLive_TraderWorldProvider.lua")
+        local movSrc = T.read("DTLive", "server", "DTLive/DTLive_TraderWorldProvider_Movement.lua")
         T.contains(provSrc, "function Provider.isConversationHeld", "DTLive exposes isConversationHeld")
         T.contains(provSrc, "function Provider.ReleaseConversationHold", "DTLive exposes ReleaseConversationHold")
         T.contains(provSrc, "isConversationHeld = Provider.isConversationHeld", "DTLive registers isConversationHeld on Providers")
-        T.contains(provSrc, "clearStaleMobileVisit", "DTLive clears stale mobile.visit on movement start")
+        T.contains(movSrc, "clearStaleMobileVisit", "DTLive clears stale mobile.visit on movement start")
 
         -- Verify all 10 DT trader departure pools exist in EN and resolve in TL
         local pools = {

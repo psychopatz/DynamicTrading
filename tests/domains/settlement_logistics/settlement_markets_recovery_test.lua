@@ -664,7 +664,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then
                 return DTCommon.CoreActorPolicy
             end
-            if moduleName == "DTCommon/DTCommon_TraderService_Access" or moduleName == "DTCommon/DTCommon_TraderService_Basket" or moduleName == "DTCommon/DTCommon_TraderService_Settlement" then return savedRequire(moduleName) end
+            if moduleName == "DTCommon/DTCommon_TraderService_Access" or moduleName == "DTCommon/DTCommon_TraderService_Basket" or moduleName == "DTCommon/DTCommon_TraderService_Settlement" or moduleName == "DTCommon/DTCommon_TraderService_Execution" then return savedRequire(moduleName) end
             error("unexpected dependency while loading service: " .. tostring(moduleName))
         end
         DTCommon.TraderService = loadSource(
@@ -909,7 +909,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then
                 return DTCommon.CoreActorPolicy
             end
-            if moduleName == "DTCommon/DTCommon_TraderService_Access" or moduleName == "DTCommon/DTCommon_TraderService_Basket" or moduleName == "DTCommon/DTCommon_TraderService_Settlement" then return savedRequire(moduleName) end
+            if moduleName == "DTCommon/DTCommon_TraderService_Access" or moduleName == "DTCommon/DTCommon_TraderService_Basket" or moduleName == "DTCommon/DTCommon_TraderService_Settlement" or moduleName == "DTCommon/DTCommon_TraderService_Execution" then return savedRequire(moduleName) end
             error("unexpected trader-service dependency: " .. tostring(moduleName))
         end
         DTCommon.TraderService = T.load(
@@ -1077,7 +1077,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then
                 return DTCommon.CoreActorPolicy
             end
-            if moduleName == "DTCommon/DTCommon_TraderService_Access" or moduleName == "DTCommon/DTCommon_TraderService_Basket" or moduleName == "DTCommon/DTCommon_TraderService_Settlement" then return savedRequire(moduleName) end
+            if moduleName == "DTCommon/DTCommon_TraderService_Access" or moduleName == "DTCommon/DTCommon_TraderService_Basket" or moduleName == "DTCommon/DTCommon_TraderService_Settlement" or moduleName == "DTCommon/DTCommon_TraderService_Execution" then return savedRequire(moduleName) end
             error("unexpected trader-service dependency: " .. tostring(moduleName))
         end
         DTCommon.TraderService = T.load(
@@ -1581,7 +1581,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then
                 return DTCommon.CoreActorPolicy
             end
-            if moduleName == "DTCommon/DTCommon_TraderService_Access" or moduleName == "DTCommon/DTCommon_TraderService_Basket" or moduleName == "DTCommon/DTCommon_TraderService_Settlement" then return savedRequire(moduleName) end
+            if moduleName == "DTCommon/DTCommon_TraderService_Access" or moduleName == "DTCommon/DTCommon_TraderService_Basket" or moduleName == "DTCommon/DTCommon_TraderService_Settlement" or moduleName == "DTCommon/DTCommon_TraderService_Execution" then return savedRequire(moduleName) end
             error("unexpected dependency while loading service: " .. tostring(moduleName))
         end
         DTCommon.TraderService = loadSource(
@@ -2168,7 +2168,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then
                 return DTCommon.CoreActorPolicy
             end
-            if moduleName == "DTCommon/DTCommon_TraderService_Access" or moduleName == "DTCommon/DTCommon_TraderService_Basket" or moduleName == "DTCommon/DTCommon_TraderService_Settlement" then return savedRequire(moduleName) end
+            if moduleName == "DTCommon/DTCommon_TraderService_Access" or moduleName == "DTCommon/DTCommon_TraderService_Basket" or moduleName == "DTCommon/DTCommon_TraderService_Settlement" or moduleName == "DTCommon/DTCommon_TraderService_Execution" then return savedRequire(moduleName) end
             error("unexpected dependency while loading service: " .. tostring(moduleName))
         end
         DTCommon.TraderService = loadSource(
@@ -2304,7 +2304,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             then
                 return {}
             end
-            if moduleName == "DTCommon/DTCommon_TraderService_Access" or moduleName == "DTCommon/DTCommon_TraderService_Basket" or moduleName == "DTCommon/DTCommon_TraderService_Settlement" then return savedRequire(moduleName) end
+            if moduleName == "DTCommon/DTCommon_TraderService_Access" or moduleName == "DTCommon/DTCommon_TraderService_Basket" or moduleName == "DTCommon/DTCommon_TraderService_Settlement" or moduleName == "DTCommon/DTCommon_TraderService_Execution" then return savedRequire(moduleName) end
             error("unexpected module in settlement baseline: " .. tostring(moduleName))
         end
         local Service = T.load(
@@ -3007,7 +3007,7 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
             if moduleName == "DTCommon/DTCommon_CoreActorPolicy" then
                 return Policy
             end
-            if moduleName == "DTCommon/DTCommon_TraderService_Access" or moduleName == "DTCommon/DTCommon_TraderService_Basket" or moduleName == "DTCommon/DTCommon_TraderService_Settlement" then return savedRequire(moduleName) end
+            if moduleName == "DTCommon/DTCommon_TraderService_Access" or moduleName == "DTCommon/DTCommon_TraderService_Basket" or moduleName == "DTCommon/DTCommon_TraderService_Settlement" or moduleName == "DTCommon/DTCommon_TraderService_Execution" then return savedRequire(moduleName) end
             error("unexpected module in logistics service: " .. tostring(moduleName))
         end
         local Service = loadSource(
@@ -4033,6 +4033,9 @@ T.suite("settlement_logistics.settlement_markets_recovery", function()
         require = function(moduleName)
             if moduleName == "PsychopatzCore/Inventory/PsychopatzInventory" then
                 return Inventory
+            end
+            if moduleName == "DTCommon/DTCommon_SettlementMarket_GrowthAndFlow" then
+                return savedReloadRequire(moduleName)
             end
             error("unexpected module during two-settlement reload: " .. tostring(moduleName))
         end

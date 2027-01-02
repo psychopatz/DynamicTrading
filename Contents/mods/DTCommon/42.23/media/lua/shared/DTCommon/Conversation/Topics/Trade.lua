@@ -1,6 +1,8 @@
--- DynamicTrading vertical slice: trade, stock query, buying policy, haggle, and guard referral.
--- Shared/client-safe: handlers resolve DTCommon runtime modules lazily at dispatch time.
--- Kahlua2-safe Lua 5.1.
+-- Owner: DTCommon.Conversation.Topics.Trade
+-- Responsibility: Active trade, haggle, barter, fluid refill, quick-trade, and guard referral topic registrations hub.
+-- Public API: Returns function(TopicRegistry) registering active trade topics and delegating read-only queries to Trade_Queries.lua.
+
+local TradeQueries = require "DTCommon/Conversation/Topics/Trade_Queries"
 
 local OWNER = "DynamicTrading"
 
@@ -13,7 +15,6 @@ local function guardReferral(ctx)
         return { text = "Talk to our merchant if you want to trade.", branch = "GUARD_REFERRAL", action = action }
     end
     local rec = Context.RecordFor(ctx.traderID)
-    -- Self-referral guard: a bound merchant must NEVER tell the player "I'm just a guard, talk to <self>."
     if rec and type(Context.IsBoundMerchantActor) == "function"
         and Context.IsBoundMerchantActor(rec, ctx.actorID)
     then
@@ -80,8 +81,6 @@ local function handleHaggle(ctx, ir)
         return { text = "Prices are firm right now.", branch = "HAGGLE_UNAVAILABLE", portraitAnimation = "no" }
     end
 
-    -- Unified path: when TradeWindow is open for this trader, route straight
-    -- through the single server-authoritative HaggleDealOffer / AcceptCounter command.
     local rawText = tostring(ir and ir.rawText or "")
     local tradeWin = PsychopatzCore and PsychopatzCore.UI and PsychopatzCore.UI.TradeWindow
         and PsychopatzCore.UI.TradeWindow.instance or nil
@@ -93,7 +92,6 @@ local function handleHaggle(ctx, ir)
         local totals = type(tradeWin.getTradeTotals) == "function" and tradeWin:getTradeTotals() or nil
         local hasItems = totals and ((tonumber(totals.buyQuantity) or 0) + (tonumber(totals.sellQuantity) or 0)) > 0
         if not hasItems then
-            -- Never burn patience when the counter is empty!
             return {
                 text = formatHaggleText({ outcome = "empty_counter" }, rel, seed .. ":empty"),
                 branch = "HAGGLE_EMPTY_COUNTER",
@@ -144,7 +142,6 @@ local function handleHaggle(ctx, ir)
         end
     end
 
-    -- Non-window / headless conversation fallback (never leaks raw system counters)
     local parsed = type(haggleSvc.ParseChatOffer) == "function"
         and haggleSvc.ParseChatOffer(rawText, nil, false)
         or { kind = "offer", discount = 0.08 }
@@ -229,14 +226,7 @@ return function(TopicRegistry)
         patternCapabilities = { DTCommon.TRADE_CAPABILITY or "DT.trade" },
         keywords = { "trade", "barter", "shop", "wares" },
         utterances = {
-            "Let's trade.",
-            "Trade",
-            "Barter",
-            "Buy",
-            "Sell",
-            "Shop",
-            "Goods",
-            "Wares",
+            "Let's trade.", "Trade", "Barter", "Buy", "Sell", "Shop", "Goods", "Wares",
         },
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
@@ -251,253 +241,11 @@ return function(TopicRegistry)
             if mode == "radio" then
                 return { text = text, branch = "TRADE_RADIO_REDIRECT" }
             end
-            return {
-                text = text,
-                branch = "TRADE_REQUESTED",
-                action = DTCommon.TRADE_ACTION_ID or "DT.trade",
-            }
+            return { text = text, branch = "TRADE_REQUESTED", action = DTCommon.TRADE_ACTION_ID or "DT.trade" }
         end,
     })
 
-    TopicRegistry.Register({
-        id = "dt.stock_query",
-        owner = OWNER,
-        intent = "QUESTION",
-        topic = "stock_query",
-        factClass = "stock_query",
-        branch = "STOCK_QUERY_RECEIVED",
-        priority = P.DOMAIN + 5,
-        keywords = { "stock", "sell", "goods", "inventory", "got" },
-        utterances = {
-            "What do you got?",
-            "What you got?",
-            "What have you got?",
-            "What are you selling?",
-            "You selling anything?",
-            "Selling anything",
-            "Looking to buy something",
-            "I'm looking to buy something",
-            "I want to buy something",
-            "Want to buy something",
-            "What do you sell?",
-            "What items do you sell?",
-            "What kind of stuff do you sell?",
-            "Got anything in stock?",
-            "What are you carrying?",
-            "List what you got",
-            "Do you sell bandages?",
-            "Do you have seafood?",
-            "Do you have cans of food?",
-            "Got any fresh meat?",
-            "Do you carry carpentry tools?",
-            "Got any car parts?",
-            "Got any electronics?",
-            "Got any literature?",
-            "Do you have containers?",
-            "Got any liquids?",
-            "Got any fishing gear?",
-            "Need a sledgehammer",
-            "What's your cheapest gun?",
-            "What's your best melee weapon?",
-            "Got a better backpack?",
-            "Got any food besides canned beans?",
-            "Do you sell",
-            "Do you have",
-            "Do you have any",
-            "Have any",
-            "Got any",
-            "Got any meds or ammo?",
-            "Got any supplies?",
-            "Got any food or water?",
-            "Got bandages, nails, and a hammer?",
-            "Got pies, hand shovels, and a sledgehammer?",
-            "Got any gear?",
-            "What do you have for sale?",
-            "What food do you have",
-            "What meds do you have",
-            "What weapons do you have",
-            "What tools do you have",
-            "What's in stock?",
-            "In stock",
-            "Show me your stock",
-            "Your stock",
-            "Your inventory",
-            "Inventory",
-            "Supplies for sale",
-        },
-        prefixUtterances = {
-            "Do you have",
-            "Do you have any",
-            "Have any",
-            "Got any",
-            "Got some",
-            "Got ",
-            "Do you sell",
-            "Are you selling",
-            "You selling",
-            "Selling any",
-            "Carry any",
-            "Carrying any",
-            "What items",
-            "Need a",
-            "Need some",
-            "Looking for",
-            "Cheapest",
-            "Best",
-            "Any food",
-            "Any medical",
-            "Any ammo",
-            "Any weapons",
-            "Any tools",
-            "Any drinks",
-            "Any gear",
-            "Any supplies",
-        },
-        choice = { id = "stock_query", label = "What do you got?", order = 50 },
-        roles = { "merchant", "trader", "merchant_trader" },
-        onBlocked = "dt.guard_referral",
-        handler = function(ctx, ir)
-            local Topics = DTCommon and DTCommon.TraderConvoTopics
-            if Topics and type(Topics.SummarizeTraderStock) == "function" then
-                local text, meta, chips = Topics.SummarizeTraderStock(ctx.traderID, ir and ir.rawText, ctx)
-                return { text = text, branch = "STOCK_QUERY_RECEIVED", itemMeta = meta, chips = chips }
-            end
-            return "I've got a few supplies packed."
-        end,
-    })
-
-    TopicRegistry.Register({
-        id = "dt.stock_more",
-        owner = OWNER,
-        intent = "QUESTION",
-        topic = "stock_more",
-        factClass = "stock_more",
-        branch = "STOCK_LIST_MORE",
-        priority = P.DOMAIN + 6,
-        keywords = { "more", "else", "rest", "other", "next" },
-        utterances = {
-            "What else do you have?",
-            "What else you got?",
-            "What else are you selling?",
-            "Show me the rest",
-            "List the rest",
-            "What are the other ones?",
-            "What else is in your pack?",
-            "Got anything else?",
-            "What more?",
-            "What else?",
-        },
-        roles = { "merchant", "trader", "merchant_trader" },
-        onBlocked = "dt.guard_referral",
-        handler = function(ctx, ir)
-            local qa = stockQA()
-            if qa and type(qa.ContinueActiveList) == "function" then
-                return qa.ContinueActiveList(ctx.traderID, ir and ir.rawText, ctx, ir)
-            end
-            local Topics = DTCommon and DTCommon.TraderConvoTopics
-            if Topics and type(Topics.SummarizeTraderStock) == "function" then
-                local text, meta, chips = Topics.SummarizeTraderStock(ctx.traderID, nil, ctx)
-                return { text = text, branch = "STOCK_QUERY_RECEIVED", itemMeta = meta, chips = chips }
-            end
-            return "Open trade and I'll show you the rest of my pack."
-        end,
-    })
-
-    TopicRegistry.Register({
-        id = "dt.buying_policy",
-        owner = OWNER,
-        intent = "QUESTION",
-        topic = "buying_policy",
-        factClass = "buying_policy",
-        branch = "BUYING_POLICY_RECEIVED",
-        priority = P.DOMAIN + 4,
-        parentHub = "dt.hub.trade_intel",
-        keywords = { "buy", "buying", "want", "accept" },
-        utterances = {
-            "What are you buying?",
-            "Are you buying",
-            "Will you buy",
-            "Do you buy",
-            "What do you buy?",
-            "What are you looking to buy?",
-            "What do you want to buy?",
-            "What do you need?",
-            "Buying policy",
-            "What will you buy?",
-            "What do you take?",
-            "Accepting",
-        },
-        prefixUtterances = {
-            "Will you buy",
-            "Do you buy",
-            "Are you buying",
-            "Would you buy",
-            "Buy",
-            "Buying",
-            "Will you take",
-            "Do you take",
-            "Can I sell you",
-            "Can I sell",
-            "Sell",
-            "Sell you",
-            "Interested in",
-            "I have",
-            "I got",
-            "I've got",
-            "I meant",
-            "I meant I have",
-            "I meant I got",
-        },
-        choice = { id = "dt.trader.buying_policy", label = "What are you buying?", order = 10, parentHub = "dt.hub.trade_intel" },
-        roles = { "merchant", "trader", "merchant_trader" },
-        onBlocked = "dt.guard_referral",
-        handler = function(ctx, ir)
-            local Topics = DTCommon and DTCommon.TraderConvoTopics
-            if Topics and type(Topics.BuyingPolicyResponse) == "function" then
-                local text, meta = Topics.BuyingPolicyResponse(ctx.traderID, ctx, ir and ir.rawText)
-                return { text = text, branch = "BUYING_POLICY_RECEIVED", itemMeta = meta }
-            end
-            return "Mostly looking for useful supplies."
-        end,
-    })
-
-    TopicRegistry.Register({
-        id = "dt.item_price_check",
-        owner = OWNER,
-        intent = "QUESTION",
-        topic = "item_price_check",
-        factClass = "item_price_check",
-        branch = "ITEM_PRICE_QUOTE",
-        priority = P.DOMAIN + 6,
-        keywords = { "much", "price", "cost", "charge", "liter" },
-        utterances = {
-            "How much for a shotgun?",
-            "How much for all 4?",
-            "How much for all of them?",
-            "What's the price of bandages?",
-            "How much are shotgun shells?",
-            "How much per liter for petrol?",
-            "How many left?",
-            "How many bandages left?",
-        },
-        prefixUtterances = {
-            "How much for",
-            "How much is",
-            "How much are",
-            "Price of",
-            "What's the price of",
-            "What do you charge for",
-        },
-        roles = { "merchant", "trader", "merchant_trader" },
-        onBlocked = "dt.guard_referral",
-        handler = function(ctx, ir)
-            local qa = stockQA()
-            if qa and type(qa.QuoteItemOrFluid) == "function" then
-                return qa.QuoteItemOrFluid(ctx.traderID, ir and ir.rawText, ctx)
-            end
-            return "Open trade and I'll give you exact numbers on the counter."
-        end,
-    })
+    TradeQueries.Register(TopicRegistry, stockQA, OWNER)
 
     TopicRegistry.Register({
         id = "dt.fluid_refill",
@@ -516,12 +264,7 @@ return function(TopicRegistry)
             "Can you refill water?",
             "Got any fuel reserve to pour?",
         },
-        prefixUtterances = {
-            "Refill",
-            "Top off",
-            "Fill up",
-            "Pour",
-        },
+        prefixUtterances = { "Refill", "Top off", "Fill up", "Pour" },
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
         handler = function(ctx, ir)
@@ -549,13 +292,7 @@ return function(TopicRegistry)
             "Swap my axe for bandages",
             "Anything in my pack worth swapping?",
         },
-        prefixUtterances = {
-            "Swap",
-            "Trade my",
-            "Will you trade",
-            "What in my bag",
-            "What will even",
-        },
+        prefixUtterances = { "Swap", "Trade my", "Will you trade", "What in my bag", "What will even" },
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
         handler = function(ctx, ir)
@@ -576,37 +313,14 @@ return function(TopicRegistry)
         priority = P.OVERRIDE,
         keywords = { "discount", "haggle", "bargain", "deal", "cheaper", "bucks", "dollars" },
         utterances = {
-            "Give me a discount",
-            "Can I get a discount",
-            "Give me a better deal",
-            "Give me a deal",
-            "Haggle",
-            "Discount",
-            "Ask for a small discount",
-            "Small discount",
-            "Push for a better deal",
-            "Better deal",
-            "Demand a steep cut",
-            "Steep cut",
-            "Cheaper",
-            "Lower price",
-            "Lower the price",
-            "Cut me a deal",
-            "Bargain",
-            "Negotiate",
-            "How about $80",
-            "Can you knock 10% off",
-            "Make it cheaper",
-            "Sounds fair",
-            "Deal",
+            "Give me a discount", "Can I get a discount", "Give me a better deal", "Give me a deal",
+            "Haggle", "Discount", "Ask for a small discount", "Small discount",
+            "Push for a better deal", "Better deal", "Demand a steep cut", "Steep cut",
+            "Cheaper", "Lower price", "Lower the price", "Cut me a deal",
+            "Bargain", "Negotiate", "How about $80", "Can you knock 10% off",
+            "Make it cheaper", "Sounds fair", "Deal",
         },
-        prefixUtterances = {
-            "How about",
-            "Make it",
-            "Can you knock",
-            "Knock",
-            "I'll pay",
-        },
+        prefixUtterances = { "How about", "Make it", "Can you knock", "Knock", "I'll pay" },
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
         handler = handleHaggle,
@@ -623,22 +337,10 @@ return function(TopicRegistry)
         priority = P.DOMAIN + 7,
         keywords = { "take", "buy", "grab", "give", "sell", "all" },
         utterances = {
-            "I'll take two pies",
-            "Give me all 5 pies",
-            "I'll buy 3 bandages",
-            "Grab me two of those",
-            "Sell you my 3 cans of beans",
-            "I'll take a couple of pies",
+            "I'll take two pies", "Give me all 5 pies", "I'll buy 3 bandages",
+            "Grab me two of those", "Sell you my 3 cans of beans", "I'll take a couple of pies",
         },
-        prefixUtterances = {
-            "I'll take",
-            "Ill take",
-            "Give me all",
-            "I'll buy",
-            "Buy me",
-            "Sell you my",
-            "Sell my",
-        },
+        prefixUtterances = { "I'll take", "Ill take", "Give me all", "I'll buy", "Buy me", "Sell you my", "Sell my" },
         roles = { "merchant", "trader", "merchant_trader" },
         onBlocked = "dt.guard_referral",
         handler = function(ctx, ir)
@@ -667,40 +369,6 @@ return function(TopicRegistry)
                 return qa.ConfirmQuickTrade(ctx.traderID, ctx, ir and ir.confirmQuickTrade == true)
             end
             return "Nothing pending on the counter right now."
-        end,
-    })
-
-    TopicRegistry.Register({
-        id = "dt.item_condition_check",
-        owner = OWNER,
-        intent = "QUESTION",
-        topic = "item_condition_check",
-        factClass = "item_condition_check",
-        branch = "CONDITION_PRISTINE",
-        priority = P.DOMAIN + 6,
-        keywords = { "fresh", "spoiled", "condition", "worn", "beat", "cooler", "shape" },
-        utterances = {
-            "Are those pies still fresh?",
-            "How beat up is that axe?",
-            "What's the condition on that shotgun?",
-            "Is your food still fresh?",
-            "Do you have a cooler on your rig?",
-            "Got cold storage for perishables?",
-        },
-        prefixUtterances = {
-            "Are those",
-            "How beat up",
-            "What's the condition",
-            "Is that",
-        },
-        roles = { "merchant", "trader", "merchant_trader" },
-        onBlocked = "dt.guard_referral",
-        handler = function(ctx, ir)
-            local qa = stockQA()
-            if qa and type(qa.InspectConditionOrFreshness) == "function" then
-                return qa.InspectConditionOrFreshness(ctx.traderID, ir and ir.rawText, ctx)
-            end
-            return "Everything in my pack is checked before I haul it."
         end,
     })
 end
