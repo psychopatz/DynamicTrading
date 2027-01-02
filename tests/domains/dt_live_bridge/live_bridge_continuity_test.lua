@@ -1512,7 +1512,7 @@ T.suite("dt_live_bridge.live_bridge_continuity", function()
         T.equal(Service.GetRecord("trader:settlement:test").ca.actorID, "npc:settlement:sue",
             "BindFaction repairs missing ca.actorID automatically")
 
-        local playerModData = { PNC_CharacterUUID = "char_dt_adopt" }
+        local playerModData = { Core_CharacterUUID = "char_dt_adopt" }
         if CoreActors.PlayerIdentity and CoreActors.PlayerIdentity.RegisterIssuedIdentity then
             CoreActors.PlayerIdentity.RegisterIssuedIdentity(
                 "char_dt_adopt", "SurvivorOne", { source = "test_issued" }

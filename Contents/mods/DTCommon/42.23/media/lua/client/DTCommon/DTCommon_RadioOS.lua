@@ -509,4 +509,16 @@ end
 DTCommon.RadioOS.ListUnifiedTraders = listUnifiedTraders
 DTCommon.RadioOS.HailTrader = hailTrader
 
+if type(OS.RegisterDebugCategoryResolver) == "function" then
+    OS.RegisterDebugCategoryResolver("trader", function(_sig, stripped)
+        local rec = DTCommon and DTCommon.TraderService
+            and type(DTCommon.TraderService.GetRecord) == "function"
+            and DTCommon.TraderService.GetRecord(stripped) or nil
+        return {
+            actorID = (rec and rec.ca and rec.ca.actorID) or stripped,
+            callType = "dt.rendezvous_arrived",
+        }
+    end)
+end
+
 return DTCommon.RadioOS

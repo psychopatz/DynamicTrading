@@ -79,4 +79,20 @@ require "DTCommon/DTCommon_TradeAudit"
 require "DTCommon/DTCommon_TradeAuditPrice"
 require "DTCommon/DTCommon_TradeAuditProfiler"
 
+-- Register DynamicTrading capabilities & actor provider kinds with PsychopatzCore
+-- so Core stays completely decoupled from adopter names.
+do
+    local okCh, Channel = pcall(require, "PsychopatzCore/Conversation/PsychopatzConversationChannel")
+    if okCh and type(Channel) == "table" and type(Channel.RegisterAdopter) == "function" then
+        Channel.RegisterAdopter("DynamicTrading", { commerce = true })
+    end
+    local okProv, Provider = pcall(require, "PsychopatzCore/Actors/PsychopatzActorProvider")
+    if okProv and type(Provider) == "table" and type(Provider.RegisterProvider) == "function" then
+        Provider.RegisterProvider("DTAbstract", { defaultActorKind = "trader" })
+        Provider.RegisterProvider("DTLive", { defaultActorKind = "trader" })
+        Provider.RegisterProvider("DynamicTrading", { defaultActorKind = "trader" })
+        Provider.RegisterProvider("DTCommon", { defaultActorKind = "trader" })
+    end
+end
+
 return DTCommon
