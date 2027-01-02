@@ -231,7 +231,9 @@ local function factionTags(debug)
         tags.mobilePathMode = constants.MOBILE_PATH_RANDOM or "random"
     end
     tags.dynamicTrading = true
-    tags.abstractDeathImmune = true
+    tags.abstractSurvivalTolerance = 1.75
+    tags.abstractCasualtyResistance = 0.50
+    tags.protectLeaderInAttrition = true
     if debug == true then tags.debugCaravan = true end
     return tags
 end
