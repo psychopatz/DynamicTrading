@@ -221,222 +221,132 @@ local function authorizeConversation(player, args)
     return accepted == true, reason
 end
 
-local DEBUG_COMMANDS = {
-    ForceTick = true,
-    ForceArrival = true,
-    TeleportToTrader = true,
-    MaterializeTrader = true,
-    DematerializeTrader = true,
-    RemoveTrader = true,
+local function handleHoldHeartbeat(player, args)
+    local traderID = tostring(args.traderID or "")
+    local service = DTCommon and DTCommon.TraderService or nil
+    local record = service and type(service.GetRecord) == "function" and service.GetRecord(traderID) or nil
+    local accepted, reason = false, "trader_not_found"
+    if record and service and type(service.ValidateTalkAccess) == "function" then
+        accepted, reason = service.ValidateTalkAccess(player, traderID, "nearby")
+    end
+    if accepted == true and Provider and type(Provider.HoldForConversation) == "function" then
+        Provider.HoldForConversation(traderID, record, player)
+    elseif Provider and type(Provider.ReleaseConversationHold) == "function" then
+        Provider.ReleaseConversationHold(traderID, record, player)
+    end
+    send(player, "ConversationHoldHeartbeatResult", {
+        traderID = traderID,
+        accepted = accepted == true,
+        reason = accepted and "held" or (reason or "access_denied"),
+        exitRadius = tonumber(Provider.NEARBY_TALK_RADIUS)
+            or (DTCommon and tonumber(DTCommon.NEARBY_EXIT_RADIUS)) or 50,
+    })
+end
+
+local function handleHoldRelease(player, args)
+    local traderID = tostring(args.traderID or "")
+    local service = DTCommon and DTCommon.TraderService or nil
+    local record = service and type(service.GetRecord) == "function" and service.GetRecord(traderID) or nil
+    if traderID ~= "" and Provider and type(Provider.ReleaseConversationHold) == "function" then
+        Provider.ReleaseConversationHold(traderID, record, player)
+    end
+end
+
+local function handleQuoteRendezvous(player, args)
+    local commonServer = DTCommon and DTCommon.Server or nil
+    if commonServer and type(commonServer.HandleQuoteRendezvous) == "function" then
+        commonServer.HandleQuoteRendezvous(player, args); return
+    end
+    send(player, "RendezvousQuoteResult", { accepted = false, traderID = tostring(args.traderID or ""), reason = "quote_handler_unavailable" })
+end
+
+local function handleRouteToPlayer(player, args)
+    local commonServer = DTCommon and DTCommon.Server or nil
+    if commonServer and type(commonServer.HandleRouteToPlayer) == "function" then
+        commonServer.HandleRouteToPlayer(player, args); return
+    end
+    send(player, "RouteToPlayerResult", { accepted = false, traderID = tostring(args.traderID or ""), reason = "route_handler_unavailable" })
+end
+
+local function handleForceTick(player, args)
+    local summary = TraderRuntime and type(TraderRuntime.Tick) == "function"
+        and TraderRuntime.Tick(true, args.now) or TraderWorld.Tick(true, args.now)
+    send(player, "TraderDebugActionResult", {
+        accepted = summary ~= nil, action = "force_tick", reason = "ticked", summary = summary,
+    })
+end
+
+local function handleForceArrival(player, args)
+    local traderID = args.traderID
+    local record = DTCommon.TraderService.GetRecord(traderID)
+    if not record or not record.ca then
+        send(player, "TraderDebugActionResult", { accepted = false, action = "force_arrival", reason = "trader_not_found" })
+        return
+    end
+    local group = SurvivorRuntime.FindGroupForActor(record.ca.actorID)
+    local journey = group and group.journey
+    if not journey or journey.state ~= "en_route" then
+        send(player, "TraderDebugActionResult", { accepted = false, action = "force_arrival", reason = "journey_not_en_route" })
+        return
+    end
+    local status = TraderWorld.AdvanceTrader(traderID, (tonumber(journey.eta) or 0) + 1)
+    send(player, "TraderDebugActionResult", {
+        accepted = status == "arrived", action = "force_arrival",
+        reason = status == "arrived" and "arrived" or "arrival_failed", traderID = traderID,
+    })
+end
+
+local function handleRemoveTrader(player, args)
+    local traderID = args.traderID
+    local record = DTCommon.TraderService.GetRecord(traderID)
+    if not record then
+        send(player, "TraderDebugActionResult", { accepted = false, action = "remove_trader", reason = "trader_not_found" })
+        return
+    end
+    local released, releaseReason = Provider.releaseTrader(traderID, record)
+    if released == false then
+        send(player, "TraderDebugActionResult", {
+            accepted = false, action = "remove_trader",
+            reason = releaseReason or "provider_release_failed", traderID = traderID,
+        })
+        return
+    end
+    DTCommon.TraderService.Remove(traderID)
+    send(player, "TraderDebugActionResult", {
+        accepted = true, action = "remove_trader", reason = "commercial_role_removed", traderID = traderID,
+    })
+end
+
+local COMMAND_HANDLERS = {
+    ConversationAccessRequest = authorizeConversation,
+    ConversationHoldHeartbeat = handleHoldHeartbeat,
+    ConversationHoldRelease = handleHoldRelease,
+    QuoteRendezvous = handleQuoteRendezvous,
+    RouteToPlayer = handleRouteToPlayer,
+    ForceTick = { fn = handleForceTick, requireAdmin = true },
+    ForceArrival = { fn = handleForceArrival, requireAdmin = true },
+    TeleportToTrader = { fn = function(player, args) Server.TeleportPlayerToTrader(player, args.traderID) end, requireAdmin = true },
+    MaterializeTrader = { fn = function(player, args)
+        send(player, "TraderDebugActionResult", {
+            accepted = false, action = "materialize", reason = "abstract_provider_permanently_abstract", traderID = args.traderID,
+        })
+    end, requireAdmin = true },
+    DematerializeTrader = { fn = function(player, args)
+        send(player, "TraderDebugActionResult", {
+            accepted = true, action = "dematerialize", reason = "already_abstract", traderID = args.traderID,
+        })
+    end, requireAdmin = true },
+    RemoveTrader = { fn = handleRemoveTrader, requireAdmin = true },
 }
 
-local function onClientCommand(module, command, player, args)
-    if module ~= "DTAbstract" then return end
-    args = type(args) == "table" and args or {}
-
-    if command == "ConversationAccessRequest" then
-        authorizeConversation(player, args)
-        return
-    end
-
-    if command == "ConversationHoldHeartbeat" then
-        local traderID = tostring(args.traderID or "")
-        local service = DTCommon and DTCommon.TraderService or nil
-        local record = service and type(service.GetRecord) == "function"
-            and service.GetRecord(traderID) or nil
-        local accepted, reason = false, "trader_not_found"
-        if record and service and type(service.ValidateTalkAccess) == "function" then
-            accepted, reason = service.ValidateTalkAccess(player, traderID, "nearby")
-        end
-        if accepted == true and Provider and type(Provider.HoldForConversation) == "function" then
-            Provider.HoldForConversation(traderID, record, player)
-        elseif Provider and type(Provider.ReleaseConversationHold) == "function" then
-            Provider.ReleaseConversationHold(traderID, record, player)
-        end
-        send(player, "ConversationHoldHeartbeatResult", {
-            traderID = traderID,
-            accepted = accepted == true,
-            reason = accepted and "held" or (reason or "access_denied"),
-            exitRadius = tonumber(Provider.NEARBY_TALK_RADIUS)
-                or (DTCommon and tonumber(DTCommon.NEARBY_EXIT_RADIUS))
-                or 50,
-        })
-        return
-    end
-
-    if command == "ConversationHoldRelease" then
-        local traderID = tostring(args.traderID or "")
-        local service = DTCommon and DTCommon.TraderService or nil
-        local record = service and type(service.GetRecord) == "function"
-            and service.GetRecord(traderID) or nil
-        if traderID ~= "" and Provider and type(Provider.ReleaseConversationHold) == "function" then
-            Provider.ReleaseConversationHold(traderID, record, player)
-        end
-        return
-    end
-
-    if command == "QuoteRendezvous" then
-        local commonServer = DTCommon and DTCommon.Server or nil
-        if commonServer and type(commonServer.HandleQuoteRendezvous) == "function" then
-            commonServer.HandleQuoteRendezvous(player, args)
-            return
-        end
-        send(player, "RendezvousQuoteResult", {
-            accepted = false,
-            traderID = tostring(args.traderID or ""),
-            reason = "quote_handler_unavailable",
-        })
-        return
-    end
-
-    if command == "RouteToPlayer" then
-        local commonServer = DTCommon and DTCommon.Server or nil
-        if commonServer and type(commonServer.HandleRouteToPlayer) == "function" then
-            commonServer.HandleRouteToPlayer(player, args)
-            return
-        end
-        send(player, "RouteToPlayerResult", {
-            accepted = false,
-            traderID = tostring(args.traderID or ""),
-            reason = "route_handler_unavailable",
-        })
-        return
-    end
-
-    if DEBUG_COMMANDS[command] and not canUseDebug(player) then
-        send(player, "TraderDebugActionResult", {
-            accepted = false,
-            action = command,
-            reason = "not_authorized",
-        })
-        return
-    end
-    -- Debug and RadioOS use the same server-authorized Core conversation
-    -- bridge. DTAbstract never enters ProjectHoomans conversation authority.
-
-    if command == "ForceTick" then
-        local summary = TraderRuntime
-            and type(TraderRuntime.Tick) == "function"
-            and TraderRuntime.Tick(true, args.now)
-            or TraderWorld.Tick(true, args.now)
-            send(player, "TraderDebugActionResult", {
-            accepted = summary ~= nil,
-            action = "force_tick",
-            reason = "ticked",
-            summary = summary,
-        })
-        return
-    end
-
-    if command == "ForceArrival" then
-        local traderID = args.traderID
-        local record = DTCommon.TraderService.GetRecord(traderID)
-        if not record or not record.ca then
-            send(player, "TraderDebugActionResult", {
-                accepted = false,
-                action = "force_arrival",
-                reason = "trader_not_found",
-            })
-            return
-        end
-
-        local group = SurvivorRuntime.FindGroupForActor(
-            record.ca.actorID
-        )
-        local journey = group and group.journey
-        if not journey or journey.state ~= "en_route" then
-            send(player, "TraderDebugActionResult", {
-                accepted = false,
-                action = "force_arrival",
-                reason = "journey_not_en_route",
-            })
-            return
-        end
-
-        -- Advance the canonical group journey past its ETA.
-        local destTime = (tonumber(journey.eta) or 0) + 1
-        local status = TraderWorld.AdvanceTrader(traderID, destTime)
-            send(player, "TraderDebugActionResult", {
-            accepted = status == "arrived",
-            action = "force_arrival",
-            reason = status == "arrived" and "arrived" or "arrival_failed",
-            traderID = traderID,
-        })
-        return
-    end
-
-    if command == "TeleportToTrader" then
-        Server.TeleportPlayerToTrader(player, args.traderID)
-        return
-    end
-
-    if command == "MaterializeTrader" then
-        -- DTAbstract's representation contract is permanently bodyless.
-        -- Hoomans parity is provided by the transient logical runtime view,
-        -- never by spawning a visible NPC.
-        send(player, "TraderDebugActionResult", {
-            accepted = false,
-            action = "materialize",
-            reason = "abstract_provider_permanently_abstract",
-            traderID = args.traderID,
-        })
-        return
-    end
-
-    if command == "DematerializeTrader" then
-        send(player, "TraderDebugActionResult", {
-            accepted = true,
-            action = "dematerialize",
-            reason = "already_abstract",
-            traderID = args.traderID,
-        })
-        return
-    end
-
-    if command == "RemoveTrader" then
-        local traderID = args.traderID
-        local record = DTCommon.TraderService.GetRecord(traderID)
-        if not record then
-            send(player, "TraderDebugActionResult", {
-                accepted = false,
-                action = "remove_trader",
-                reason = "trader_not_found",
-            })
-            return
-        end
-
-        local released, releaseReason = Provider.releaseTrader(
-            traderID,
-            record
-        )
-        if released == false then
-            send(player, "TraderDebugActionResult", {
-                accepted = false,
-                action = "remove_trader",
-                reason = releaseReason or "provider_release_failed",
-                traderID = traderID,
-            })
-            return
-        end
-
-        DTCommon.TraderService.Remove(traderID)
-        send(player, "TraderDebugActionResult", {
-            accepted = true,
-            action = "remove_trader",
-            reason = "commercial_role_removed",
-            traderID = traderID,
-        })
-        return
-    end
-end
-
-local function onTransportClientCommand(command, player, args)
-    onClientCommand("DTAbstract", command, player, args)
-end
-
-if Transport and type(Transport.RegisterServerModule) == "function" then
+if Transport and type(Transport.RegisterServerCommands) == "function" then
     Server.CommandHookRegistered = true
-    Transport.RegisterServerModule("DTAbstract", "dtabstract.server", onTransportClientCommand)
+    Transport.RegisterServerCommands("DTAbstract", "dtabstract.server", COMMAND_HANDLERS, {
+        adminCheck = canUseDebug,
+        onDenied = function(command, player)
+            send(player, "TraderDebugActionResult", { accepted = false, action = command, reason = "not_authorized" })
+        end,
+    })
 end
 
 return Server

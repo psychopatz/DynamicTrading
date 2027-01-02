@@ -169,100 +169,81 @@ if type(CoreInteraction) == "table" and type(CoreInteraction.RegisterPolicy) == 
     })
 end
 
-local function onClientCommand(module, command, player, args)
-    if module ~= DTCommon.MOD_ID then return end
-    args = type(args) == "table" and args or {}
+local function handleRequestTrader(player, args)
     local svc = DTCommon.TraderService or Service
-    if command == "DebugSpawnTrader" then
-        HaggleAndDebug.QueueDebugSpawn(player, args)
-    elseif command == "QuoteRendezvous" then
-        Rendezvous.HandleQuoteRendezvous(player, args)
-    elseif command == "RouteToPlayer" then
-        Rendezvous.HandleRouteToPlayer(player, args)
-    elseif command == "CancelRendezvous" then
-        Rendezvous.HandleCancelRendezvous(player, args)
-    elseif command == "HaggleDealOffer" then
-        HaggleAndDebug.HandleHaggleDealOffer(player, args)
-    elseif command == "HaggleAcceptCounter" then
-        HaggleAndDebug.HandleHaggleAcceptCounter(player, args)
-    elseif command == "SubmitRendezvousBid" then
-        Rendezvous.HandleSubmitRendezvousBid(player, args)
-    elseif command == "HaggleRendezvousBid" then
-        Rendezvous.HandleHaggleRendezvousBid(player, args)
-    elseif command == "DeclineRendezvousOutbid" then
-        Rendezvous.HandleDeclineRendezvousOutbid(player, args)
-    elseif command == "SettleRendezvousFee" then
-        Rendezvous.HandleSettleRendezvousFee(player, args)
-    elseif command == "QueryStockSummary" then
-        StockSummary.HandleQueryStockSummary(player, args)
-    elseif command == "ReserveRendezvousItems" then
-        StockSummary.HandleReserveRendezvousItems(player, args)
-    elseif command == "RegisterSourcingRequest" then
-        StockSummary.HandleRegisterSourcingRequest(player, args)
-    elseif command == "RequestTrader" then
-        log("INFO", "snapshot_request trader=" .. tostring(args.traderID))
-        local snapshot, reason = svc.Snapshot(
-            args.traderID,
-            player,
-            args
-        )
-        local timing = svc.LastSnapshotTiming
-        local sellStats = DTCommon.TraderStock and DTCommon.TraderStock.LastSellScanStats or nil
-        local timingText = ""
-        if type(timing) == "table" then
-            timingText = " sell=" .. tostring(timing.sellRows or 0)
-                .. " ms=" .. tostring(timing.totalMs or 0)
-                .. " (acc=" .. tostring(timing.accMs or 0)
-                .. " load=" .. tostring(timing.loadMs or 0)
-                .. " ctx=" .. tostring(timing.ctxMs or 0)
-                .. " items=" .. tostring(timing.itemsMs or 0)
-                .. " sell=" .. tostring(timing.sellMs or 0)
-                .. " social=" .. tostring(timing.socialMs or 0) .. ")"
-            if type(sellStats) == "table" then
-                timingText = timingText
-                    .. " scan=" .. tostring(sellStats.scanned or 0)
-                    .. "/" .. tostring(sellStats.eligible or 0)
-                if (tonumber(sellStats.slowMs) or 0) > 0 then
-                    timingText = timingText
-                        .. " slow=" .. tostring(sellStats.slowItem or "")
-                        .. ":" .. tostring(sellStats.slowMs) .. "ms"
-                end
+    log("INFO", "snapshot_request trader=" .. tostring(args.traderID))
+    local snapshot, reason = svc.Snapshot(args.traderID, player, args)
+    local timing = svc.LastSnapshotTiming
+    local sellStats = DTCommon.TraderStock and DTCommon.TraderStock.LastSellScanStats or nil
+    local timingText = ""
+    if type(timing) == "table" then
+        timingText = " sell=" .. tostring(timing.sellRows or 0)
+            .. " ms=" .. tostring(timing.totalMs or 0)
+            .. " (acc=" .. tostring(timing.accMs or 0)
+            .. " load=" .. tostring(timing.loadMs or 0)
+            .. " ctx=" .. tostring(timing.ctxMs or 0)
+            .. " items=" .. tostring(timing.itemsMs or 0)
+            .. " sell=" .. tostring(timing.sellMs or 0)
+            .. " social=" .. tostring(timing.socialMs or 0) .. ")"
+        if type(sellStats) == "table" then
+            timingText = timingText .. " scan=" .. tostring(sellStats.scanned or 0) .. "/" .. tostring(sellStats.eligible or 0)
+            if (tonumber(sellStats.slowMs) or 0) > 0 then
+                timingText = timingText .. " slow=" .. tostring(sellStats.slowItem or "") .. ":" .. tostring(sellStats.slowMs) .. "ms"
             end
         end
-        log("INFO", "snapshot_response trader=" .. tostring(args.traderID)
-            .. " items=" .. tostring(snapshot and #(snapshot.items or {}) or 0)
-            .. " reason=" .. tostring(reason)
-            .. timingText)
-        send(player, "TraderSnapshot", snapshot or {
-            traderID = args.traderID,
-            reason = reason,
-        })
-    elseif command == "TradeRequest" then
-        log("INFO", "trade_request trader=" .. tostring(args.traderID)
-            .. " request=" .. tostring(args.requestID))
-        local result = svc.ExecuteTradeBasket(
-            player,
-            buildSingleTradeBasket(args)
-        )
-        log("INFO", "trade_response trader=" .. tostring(args.traderID)
-            .. " accepted=" .. tostring(result and result.accepted)
-            .. " reason=" .. tostring(result and result.reason))
-        send(player, "TradeResult", result)
-    elseif command == "RequestStorageProjection" then
-        local Sync = DTCommon and DTCommon.StorageSync
-        if Sync and type(Sync.SendAllToPlayer) == "function" then
-            Sync.SendAllToPlayer(player)
-        end
-    elseif command == "TradeBasketRequest" then
-        log("INFO", "trade_basket_request trader=" .. tostring(args.traderID)
-            .. " request=" .. tostring(args.requestID))
-        local result = svc.ExecuteTradeBasket(player, args)
-        log("INFO", "trade_basket_response trader=" .. tostring(args.traderID)
-            .. " accepted=" .. tostring(result and result.accepted)
-            .. " reason=" .. tostring(result and result.reason))
-        send(player, "TradeResult", result)
+    end
+    log("INFO", "snapshot_response trader=" .. tostring(args.traderID)
+        .. " items=" .. tostring(snapshot and #(snapshot.items or {}) or 0)
+        .. " reason=" .. tostring(reason) .. timingText)
+    send(player, "TraderSnapshot", snapshot or { traderID = args.traderID, reason = reason })
+end
+
+local function handleTradeRequest(player, args)
+    local svc = DTCommon.TraderService or Service
+    log("INFO", "trade_request trader=" .. tostring(args.traderID) .. " request=" .. tostring(args.requestID))
+    local result = svc.ExecuteTradeBasket(player, buildSingleTradeBasket(args))
+    log("INFO", "trade_response trader=" .. tostring(args.traderID)
+        .. " accepted=" .. tostring(result and result.accepted)
+        .. " reason=" .. tostring(result and result.reason))
+    send(player, "TradeResult", result)
+end
+
+local function handleTradeBasketRequest(player, args)
+    local svc = DTCommon.TraderService or Service
+    log("INFO", "trade_basket_request trader=" .. tostring(args.traderID) .. " request=" .. tostring(args.requestID))
+    local result = svc.ExecuteTradeBasket(player, args)
+    log("INFO", "trade_basket_response trader=" .. tostring(args.traderID)
+        .. " accepted=" .. tostring(result and result.accepted)
+        .. " reason=" .. tostring(result and result.reason))
+    send(player, "TradeResult", result)
+end
+
+local function handleRequestStorageProjection(player)
+    local Sync = DTCommon and DTCommon.StorageSync
+    if Sync and type(Sync.SendAllToPlayer) == "function" then
+        Sync.SendAllToPlayer(player)
     end
 end
+
+local COMMAND_HANDLERS = {
+    DebugSpawnTrader = HaggleAndDebug.QueueDebugSpawn,
+    QuoteRendezvous = Rendezvous.HandleQuoteRendezvous,
+    RouteToPlayer = Rendezvous.HandleRouteToPlayer,
+    CancelRendezvous = Rendezvous.HandleCancelRendezvous,
+    HaggleDealOffer = HaggleAndDebug.HandleHaggleDealOffer,
+    HaggleAcceptCounter = HaggleAndDebug.HandleHaggleAcceptCounter,
+    SubmitRendezvousBid = Rendezvous.HandleSubmitRendezvousBid,
+    HaggleRendezvousBid = Rendezvous.HandleHaggleRendezvousBid,
+    DeclineRendezvousOutbid = Rendezvous.HandleDeclineRendezvousOutbid,
+    SettleRendezvousFee = Rendezvous.HandleSettleRendezvousFee,
+    QueryStockSummary = StockSummary.HandleQueryStockSummary,
+    ReserveRendezvousItems = StockSummary.HandleReserveRendezvousItems,
+    RegisterSourcingRequest = StockSummary.HandleRegisterSourcingRequest,
+    RequestTrader = handleRequestTrader,
+    TradeRequest = handleTradeRequest,
+    RequestStorageProjection = handleRequestStorageProjection,
+    TradeBasketRequest = handleTradeBasketRequest,
+}
 
 local function allowsServerCode()
     local role = (PsychopatzCore and PsychopatzCore.RuntimeRole) or RuntimeRole
@@ -275,12 +256,8 @@ local function allowsServerCode()
     return true
 end
 
-local function onTransportClientCommand(command, player, args)
-    onClientCommand(DTCommon.MOD_ID, command, player, args)
-end
-
-if allowsServerCode() and Transport and type(Transport.RegisterServerModule) == "function" then
-    Transport.RegisterServerModule(DTCommon.MOD_ID or "DTCommon", "dtcommon.server", onTransportClientCommand)
+if allowsServerCode() and Transport and type(Transport.RegisterServerCommands) == "function" then
+    Transport.RegisterServerCommands(DTCommon.MOD_ID or "DTCommon", "dtcommon.server", COMMAND_HANDLERS)
 end
 
 if allowsServerCode() and not DebugServer.TickHookRegistered then

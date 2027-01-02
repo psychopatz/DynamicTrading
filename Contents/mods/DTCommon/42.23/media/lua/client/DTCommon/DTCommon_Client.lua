@@ -104,121 +104,94 @@ Client.RegisterSourcingRequest = StockSummary.RegisterSourcingRequest
 Client.HandleSourcingRequestResult = StockSummary.HandleSourcingRequestResult
 Client.HandleTraderAdvertBark = AdvertiserClient.HandleTraderAdvertBark
 
-local function onServerCommand(module, command, args)
-    if module ~= DTCommon.MOD_ID then return end
-    args = type(args) == "table" and args or {}
+local function handleTraderSnapshot(args)
     local traderID = tostring(args.traderID or "")
-    if traderID == "" then
-        -- Queued debug-spawn acknowledgements intentionally carry only a
-        -- request ID and position. DTCommon_TraderDebug owns that surface;
-        -- do not misclassify its provider-neutral response as a trader
-        -- snapshot/trade response or emit a false warning.
-        if command == "TraderDebugSpawnResult" or command == "StorageProjection" then return end
-        log("WARN", "server_command_missing_trader command=" .. tostring(command))
+    local currentPresentations = DTCommon.TradePresentations or Presentations
+    Client.InFlightSnapshotAt[traderID] = nil
+    local validSnapshot = type(args.items) == "table"
+    log("INFO", "snapshot_received trader=" .. traderID
+        .. " items=" .. tostring(validSnapshot and #args.items or 0)
+        .. " reason=" .. tostring(args.reason))
+    if not validSnapshot then
+        Client.PendingOpen[traderID] = nil
+        local convo = PsychopatzCore and PsychopatzCore.Conversation or nil
+        if convo and type(convo.Resume) == "function" and convo.instance and convo.instance.suspended then
+            convo.Resume()
+        end
+        local host = activeConversationHost()
+        if host and host.session then
+            local reasonCode = tostring(args.reason or "")
+            local reasonText
+            if reasonCode == "trader_hostile_cutoff" then
+                local Lines = DTCommon and DTCommon.TraderDialogueLines or nil
+                reasonText = (Lines and type(Lines.TradeCutoffRefusal) == "function")
+                    and Lines.TradeCutoffRefusal(traderID)
+                    or "We're done trading until you make things right."
+            elseif reasonCode == "access_denied" or reasonCode == "merchant_not_present" then
+                reasonText = "Step a little closer if you want to look through my packs."
+            else
+                reasonText = "Can't open trade right now (" .. (reasonCode ~= "" and reasonCode or "unavailable"):gsub("_", " ") .. ")."
+            end
+            if type(host.session.queueMessage) == "function" then
+                host.session:queueMessage("npc", { text = reasonText, fallback = reasonText })
+            elseif type(host.session.append) == "function" then
+                host.session:append("npc", reasonText)
+            end
+        end
         return
     end
-    local currentPresentations = DTCommon.TradePresentations or Presentations
-    if command == "TraderSnapshot" then
-        Client.InFlightSnapshotAt[traderID] = nil
-        local validSnapshot = type(args.items) == "table"
-        log("INFO", "snapshot_received trader=" .. traderID
-            .. " items=" .. tostring(validSnapshot and #args.items or 0)
-            .. " reason=" .. tostring(args.reason))
-        if not validSnapshot then
-            Client.PendingOpen[traderID] = nil
-            local convo = PsychopatzCore and PsychopatzCore.Conversation or nil
-            if convo and type(convo.Resume) == "function" and convo.instance and convo.instance.suspended then
-                convo.Resume()
-            end
-            local host = activeConversationHost()
-            if host and host.session then
-                local reasonCode = tostring(args.reason or "")
-                local reasonText
-                if reasonCode == "trader_hostile_cutoff" then
-                    local Lines = DTCommon and DTCommon.TraderDialogueLines or nil
-                    if Lines and type(Lines.TradeCutoffRefusal) == "function" then
-                        reasonText = Lines.TradeCutoffRefusal(traderID)
-                    else
-                        reasonText = "We're done trading until you make things right."
-                    end
-                elseif reasonCode == "access_denied" or reasonCode == "merchant_not_present" then
-                    reasonText = "Step a little closer if you want to look through my packs."
-                else
-                    reasonText = "Can't open trade right now (" .. (reasonCode ~= "" and reasonCode or "unavailable"):gsub("_", " ") .. ")."
-                end
-                if type(host.session.queueMessage) == "function" then
-                    host.session:queueMessage("npc", { text = reasonText, fallback = reasonText })
-                elseif type(host.session.append) == "function" then
-                    host.session:append("npc", reasonText)
-                end
-            end
-            return
-        end
-        Client.Snapshots[traderID] = args
-        if Client.PendingOpen[traderID] then
-            local opened = currentPresentations.UpdateSnapshot({
-                traderID = traderID,
-                snapshot = args,
-                pending = Client.PendingOpen[traderID],
-                client = Client,
-            })
-            if not opened then
-                opened = Client.OpenSnapshot(traderID, args)
-            end
-            if not opened then
-                log("WARN", "trade_open_failed trader=" .. traderID
-                    .. " reason=" .. tostring(args.reason))
-            end
-            Client.PendingOpen[traderID] = nil
-        else
-            currentPresentations.UpdateSnapshot({
-                traderID = traderID,
-                snapshot = args,
-                client = Client,
-            })
-        end
-    elseif command == "TradeResult" then
-        if args.snapshot then Client.Snapshots[traderID] = args.snapshot end
-        log("INFO", "trade_result trader=" .. traderID
-            .. " accepted=" .. tostring(args.accepted)
-            .. " reason=" .. tostring(args.reason))
-        currentPresentations.HandleResult({
-            traderID = traderID,
-            result = args,
-            snapshot = args.snapshot,
-            client = Client,
-        })
-    elseif command == "RendezvousQuoteResult" then
-        Client.HandleRendezvousQuoteResult(args)
-    elseif command == "RouteToPlayerResult" then
-        Client.HandleRouteToPlayerResult(args)
-    elseif command == "HaggleDealResult" then
-        Client.HandleHaggleDealResult(args)
-    elseif command == "RendezvousBidResult" then
-        Client.HandleRendezvousBidResult(args)
-    elseif command == "RendezvousOutbidAlert" then
-        Client.HandleRendezvousOutbidAlert(args)
-    elseif command == "RendezvousFeeResult" then
-        Client.HandleRendezvousFeeResult(args)
-    elseif command == "StockSummaryResult" then
-        Client.HandleStockSummaryResult(args)
-    elseif command == "ReserveItemsResult" then
-        Client.HandleReserveItemsResult(args)
-    elseif command == "SourcingRequestResult" then
-        Client.HandleSourcingRequestResult(args)
-    elseif command == "TraderAdvertBark" then
-        Client.HandleTraderAdvertBark(args)
+    Client.Snapshots[traderID] = args
+    if Client.PendingOpen[traderID] then
+        local opened = currentPresentations.UpdateSnapshot({
+            traderID = traderID, snapshot = args, pending = Client.PendingOpen[traderID], client = Client,
+        }) or Client.OpenSnapshot(traderID, args)
+        if not opened then log("WARN", "trade_open_failed trader=" .. traderID .. " reason=" .. tostring(args.reason)) end
+        Client.PendingOpen[traderID] = nil
+    else
+        currentPresentations.UpdateSnapshot({ traderID = traderID, snapshot = args, client = Client })
     end
 end
 
-local function onTransportServerCommand(command, args)
-    onServerCommand(DTCommon.MOD_ID, command, args)
+local function handleTradeResult(args)
+    local traderID = tostring(args.traderID or "")
+    local currentPresentations = DTCommon.TradePresentations or Presentations
+    if args.snapshot then Client.Snapshots[traderID] = args.snapshot end
+    log("INFO", "trade_result trader=" .. traderID
+        .. " accepted=" .. tostring(args.accepted) .. " reason=" .. tostring(args.reason))
+    currentPresentations.HandleResult({
+        traderID = traderID, result = args, snapshot = args.snapshot, client = Client,
+    })
 end
+
+local function requireTraderID(command, args)
+    if tostring(args.traderID or "") == "" then
+        log("WARN", "server_command_missing_trader command=" .. tostring(command))
+        return false
+    end
+    return true
+end
+
+local CLIENT_COMMANDS = {
+    TraderSnapshot = handleTraderSnapshot,
+    TradeResult = handleTradeResult,
+    RendezvousQuoteResult = function(args) Client.HandleRendezvousQuoteResult(args) end,
+    RouteToPlayerResult = function(args) Client.HandleRouteToPlayerResult(args) end,
+    HaggleDealResult = function(args) Client.HandleHaggleDealResult(args) end,
+    RendezvousBidResult = function(args) Client.HandleRendezvousBidResult(args) end,
+    RendezvousOutbidAlert = function(args) Client.HandleRendezvousOutbidAlert(args) end,
+    RendezvousFeeResult = function(args) Client.HandleRendezvousFeeResult(args) end,
+    StockSummaryResult = function(args) Client.HandleStockSummaryResult(args) end,
+    ReserveItemsResult = function(args) Client.HandleReserveItemsResult(args) end,
+    SourcingRequestResult = function(args) Client.HandleSourcingRequestResult(args) end,
+    TraderAdvertBark = function(args) Client.HandleTraderAdvertBark(args) end,
+}
 
 local transport = (PsychopatzCore and PsychopatzCore.Transport)
     or require "PsychopatzCore/Runtime/PC_Transport"
-if transport and type(transport.RegisterClientModule) == "function" then
-    transport.RegisterClientModule(DTCommon.MOD_ID or "DTCommon", "dtcommon.client", onTransportServerCommand)
+if transport and type(transport.RegisterClientCommands) == "function" then
+    transport.RegisterClientCommands(DTCommon.MOD_ID or "DTCommon", "dtcommon.client", CLIENT_COMMANDS, {
+        before = requireTraderID,
+    })
 end
 
 -- Register ONE unified Core ActorInteraction client opener for ALL DynamicTrading

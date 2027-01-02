@@ -90,10 +90,11 @@ local function onFillWorldObjectContextMenu(playerNum, context, _, test)
     end
 end
 
-if Events and Events.OnFillWorldObjectContextMenu
-    and type(Events.OnFillWorldObjectContextMenu.Add) == "function"
-then
-    Events.OnFillWorldObjectContextMenu.Add(onFillWorldObjectContextMenu)
+local TickBusMod = require "PsychopatzCore/Events/PC_TickBus"
+local lifecycleBus = (PsychopatzCore and PsychopatzCore.LifecycleBus)
+    or (type(TickBusMod) == "table" and TickBusMod.LifecycleBus) or nil
+if lifecycleBus and type(lifecycleBus.OnWorldContextMenu) == "function" then
+    lifecycleBus.OnWorldContextMenu("dtabstract.client_context", onFillWorldObjectContextMenu, 70)
 end
 
 return DTAbstract.Client

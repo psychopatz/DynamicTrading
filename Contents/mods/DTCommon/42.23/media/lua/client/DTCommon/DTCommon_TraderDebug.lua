@@ -235,12 +235,14 @@ local function onServerCommand(module, command, args)
     end
 end
 
-if Events and Events.OnFillWorldObjectContextMenu
-    and type(Events.OnFillWorldObjectContextMenu.Add) == "function"
-    and not Debug._contextHook
-then
-    Debug._contextHook = true
-    Events.OnFillWorldObjectContextMenu.Add(onContextMenu)
+if not Debug._contextHook then
+    local TickBusMod = require "PsychopatzCore/Events/PC_TickBus"
+    local lifecycleBus = (PsychopatzCore and PsychopatzCore.LifecycleBus)
+        or (type(TickBusMod) == "table" and TickBusMod.LifecycleBus) or nil
+    if lifecycleBus and type(lifecycleBus.OnWorldContextMenu) == "function" then
+        Debug._contextHook = true
+        lifecycleBus.OnWorldContextMenu("dtcommon.trader_debug_context", onContextMenu, 85)
+    end
 end
 
 local function onTransportServerCommand(command, args)

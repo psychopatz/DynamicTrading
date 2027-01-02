@@ -253,101 +253,69 @@ local function queueReferralMessage(args)
     return true
 end
 
-local function onServerCommand(module, command, args)
-    if module ~= DTLive.MOD_ID then
-        return
-    end
-    args = type(args) == "table" and args or {}
-    if command == "ConversationAccessResult" then
+local LIVE_CLIENT_COMMANDS = {
+    ConversationAccessResult = function(args)
         local opened, reason = Client.HandleTraderConversationResult(args)
-        if opened ~= true
-            and reason ~= "core_actor_projection_pending"
-        then
-            log("WARN", "conversation_open_failed trader="
-                .. tostring(args.traderID)
-                .. " reason=" .. tostring(reason))
+        if opened ~= true and reason ~= "core_actor_projection_pending" then
+            log("WARN", "conversation_open_failed trader=" .. tostring(args.traderID) .. " reason=" .. tostring(reason))
         end
-        return
-    end
-    if command == "TraderDebugList" then
+    end,
+    TraderDebugList = function(args)
         Client.RefreshTraderMap()
         mapDebugRows(args.traders)
         log("INFO", "debug_list_received traders="
             .. tostring(type(args.traders) == "table" and #args.traders or 0)
-            .. " pending="
-            .. tostring(type(args.pending) == "table" and #args.pending or 0)
+            .. " pending=" .. tostring(type(args.pending) == "table" and #args.pending or 0)
             .. " notice=" .. tostring(args.notice))
         Client.LastDebugList = args
-        if DTCommon and DTCommon.TraderManager
-            and type(DTCommon.TraderManager.SetResult) == "function"
-        then
-            DTCommon.TraderManager.SetResult(
-                tostring(args.notice or "Trader state refreshed"), args)
+        if DTCommon and DTCommon.TraderManager and type(DTCommon.TraderManager.SetResult) == "function" then
+            DTCommon.TraderManager.SetResult(tostring(args.notice or "Trader state refreshed"), args)
         end
-        return
-    end
-    if command == "TraderDebugActionResult" then
+    end,
+    TraderDebugActionResult = function(args)
         log("INFO", "debug_action action=" .. tostring(args.action)
             .. " accepted=" .. tostring(args.accepted)
             .. " reason=" .. tostring(args.reason)
             .. " trader=" .. tostring(args.traderID))
-        if DTCommon and DTCommon.TraderManager
-            and type(DTCommon.TraderManager.SetResult) == "function"
-        then
+        if DTCommon and DTCommon.TraderManager and type(DTCommon.TraderManager.SetResult) == "function" then
             DTCommon.TraderManager.SetResult(
-                tostring(args.action or "Trader action") .. ": "
-                    .. tostring(args.reason or "completed"),
-                args)
+                tostring(args.action or "Trader action") .. ": " .. tostring(args.reason or "completed"), args)
         end
-        return
-    end
-    if command == "TraderReferral" then
+    end,
+    TraderReferral = function(args)
         if args.accepted ~= true then
-            log("WARN", "conversation_trade_referral_failed guard="
-                .. tostring(args.guardNPCID)
-                .. " reason=" .. tostring(args.reason))
+            log("WARN", "conversation_trade_referral_failed guard=" .. tostring(args.guardNPCID) .. " reason=" .. tostring(args.reason))
             return
         end
         local appended, appendReason = queueReferralMessage(args)
-        log("INFO", "conversation_trade_referral guard="
-            .. tostring(args.guardNPCID)
-            .. " trader=" .. tostring(args.traderID)
-            .. " merchant=" .. tostring(args.merchantNPCID)
-            .. " name=" .. tostring(args.merchantName)
-            .. " knowledge=" .. tostring(args.knowledgeLearned == true)
+        log("INFO", "conversation_trade_referral guard=" .. tostring(args.guardNPCID)
+            .. " trader=" .. tostring(args.traderID) .. " merchant=" .. tostring(args.merchantNPCID)
+            .. " name=" .. tostring(args.merchantName) .. " knowledge=" .. tostring(args.knowledgeLearned == true)
             .. " appended=" .. tostring(appended == true))
         if appended ~= true then
-            log("WARN", "conversation_trade_referral_ui_failed guard="
-                .. tostring(args.guardNPCID)
-                .. " reason=" .. tostring(appendReason))
+            log("WARN", "conversation_trade_referral_ui_failed guard=" .. tostring(args.guardNPCID) .. " reason=" .. tostring(appendReason))
         end
-        return
-    end
-    if command == "TraderSpawnStarted" then
-        log("INFO", "spawn_started request=" .. tostring(args.requestID)
-            .. " faction=" .. tostring(args.factionID))
+    end,
+    TraderSpawnStarted = function(args)
+        log("INFO", "spawn_started request=" .. tostring(args.requestID) .. " faction=" .. tostring(args.factionID))
         setManagerResult("Trader caravan spawn queued.", args)
-        return
-    end
-    if command ~= "TraderSpawned" then return end
-    if args.accepted == true and args.traderID and args.npcID then
-        Client.BindTrader(args.traderID, args.npcID, args.memberNPCIDs)
-        if args.snapshot and DTCommon and DTCommon.Client then
-            DTCommon.Client.Snapshots[tostring(args.traderID)] = args.snapshot
+    end,
+    TraderSpawned = function(args)
+        if args.accepted == true and args.traderID and args.npcID then
+            Client.BindTrader(args.traderID, args.npcID, args.memberNPCIDs)
+            if args.snapshot and DTCommon and DTCommon.Client then
+                DTCommon.Client.Snapshots[tostring(args.traderID)] = args.snapshot
+            end
+            log("INFO", "spawn_completed trader=" .. tostring(args.traderID)
+                .. " merchant=" .. tostring(args.npcID) .. " faction=" .. tostring(args.factionID)
+                .. " members=" .. tostring(#(args.memberNPCIDs or {})))
+            setManagerResult("Trader caravan arrived and is ready to trade.", args)
+        elseif args.accepted == false then
+            log("WARN", "spawn_failed reason=" .. tostring(args.reason))
+            setManagerResult("Trader caravan spawn failed: " .. tostring(args.reason or "unknown"), args)
         end
-        log("INFO", "spawn_completed trader=" .. tostring(args.traderID)
-            .. " merchant=" .. tostring(args.npcID)
-            .. " faction=" .. tostring(args.factionID)
-            .. " members=" .. tostring(#(args.memberNPCIDs or {})))
-        setManagerResult("Trader caravan arrived and is ready to trade.", args)
-    elseif args.accepted == false then
-        log("WARN", "spawn_failed reason=" .. tostring(args.reason))
-        setManagerResult(
-            "Trader caravan spawn failed: " .. tostring(args.reason or "unknown"),
-            args
-        )
-    end
-end
+    end,
+}
 
 -- Project Hoomans owns conversation authority and NPC presentation. Dynamic
 -- Trading trader leaders use the shared DTCommon opener before this native
@@ -416,10 +384,6 @@ local function onConversationOutcome(module, command, args)
     log("WARN", "conversation_referral_invalid_merchant npc=" .. npcID)
 end
 
-local function onTransportLiveCommand(command, args)
-    onServerCommand(DTLive.MOD_ID, command, args)
-end
-
 local function onTransportConversationOutcome(command, args, meta)
     local modId = meta and meta.moduleId or (PH and PH.Const and PH.Const.MODULE) or "ProjectHoomans"
     onConversationOutcome(modId, command, args)
@@ -427,8 +391,8 @@ end
 
 local transport = (PsychopatzCore and PsychopatzCore.Transport)
     or require "PsychopatzCore/Runtime/PC_Transport"
-if transport and type(transport.RegisterClientModule) == "function" then
-    transport.RegisterClientModule(DTLive.MOD_ID or "DTLive", "dtlive.client", onTransportLiveCommand)
+if transport and type(transport.RegisterClientCommands) == "function" then
+    transport.RegisterClientCommands(DTLive.MOD_ID or "DTLive", "dtlive.client", LIVE_CLIENT_COMMANDS)
     local phModule = PH and PH.Const and PH.Const.MODULE or "PH"
     transport.RegisterClientModule(phModule, "dtlive.conversation_outcome", onTransportConversationOutcome)
     if phModule ~= "ProjectHoomans" then

@@ -199,7 +199,12 @@ end
 if Events and not Storage._hooksInstalled then
     Storage._hooksInstalled = true
     if Events.OnInitGlobalModData and Events.OnInitGlobalModData.Add then Events.OnInitGlobalModData.Add(Storage.Initialize) end
-    if Events.OnMainMenuEnter and Events.OnMainMenuEnter.Add then Events.OnMainMenuEnter.Add(Storage.ResetSession) end
+    local TickBusMod = require "PsychopatzCore/Events/PC_TickBus"
+    local lifecycleBus = (PsychopatzCore and PsychopatzCore.LifecycleBus)
+        or (type(TickBusMod) == "table" and TickBusMod.LifecycleBus) or nil
+    if lifecycleBus and type(lifecycleBus.OnSessionReset) == "function" then
+        lifecycleBus.OnSessionReset("dtcommon.storage", Storage.ResetSession, 30)
+    end
     hookSaveCallback()
 end
 return Storage

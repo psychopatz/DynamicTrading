@@ -267,24 +267,6 @@ local function handleConversationAccess(player, args)
     return true
 end
 
-local function onClientCommand(module, command, player, args)
-    if module ~= DTLive.MOD_ID then return end
-    args = type(args) == "table" and args or {}
-    if command == DTLive.SPAWN_COMMAND then
-        Internal.handleSpawn(player, args)
-        return
-    end
-    if command == "ConversationAccessRequest" then
-        handleConversationAccess(player, args)
-        return
-    end
-    if command == "TraderReferralRequest" then
-        Internal.handleTraderReferral(player, args)
-        return
-    end
-    Internal.handleDebugCommand(player, command, args)
-end
-
 local function allowsServerCode()
     local role = (PsychopatzCore and PsychopatzCore.RuntimeRole) or RuntimeRole
     if role and type(role.HasServerAuthority) == "function" then
@@ -296,15 +278,19 @@ local function allowsServerCode()
     return true
 end
 
-local function onTransportClientCommand(command, player, args)
-    onClientCommand(DTLive.MOD_ID, command, player, args)
-end
-
 if allowsServerCode() then
     local transport = (PsychopatzCore and PsychopatzCore.Transport)
         or require "PsychopatzCore/Runtime/PC_Transport"
-    if transport and type(transport.RegisterServerModule) == "function" then
-        transport.RegisterServerModule(DTLive.MOD_ID or "DTLive", "dtlive.server", onTransportClientCommand)
+    if transport and type(transport.RegisterServerCommands) == "function" then
+        transport.RegisterServerCommands(DTLive.MOD_ID or "DTLive", "dtlive.server", {
+            [DTLive.SPAWN_COMMAND or "SpawnTrader"] = Internal.handleSpawn,
+            ConversationAccessRequest = handleConversationAccess,
+            TraderReferralRequest = Internal.handleTraderReferral,
+        }, {
+            fallback = function(command, player, args)
+                Internal.handleDebugCommand(player, command, args)
+            end,
+        })
     end
 end
 

@@ -224,65 +224,48 @@ function DebugHub.Open()
     return Manager.Open()
 end
 
-local function onServerCommand(module, command, args)
-    args = type(args) == "table" and args or {}
-    if module == "DTAbstract"
-        and command == "ConversationAccessResult"
-    then
-        DebugHub.OnConversationResult(args)
-        return
-    end
-    if module == "DTAbstract"
-        and (command == "TraderDebugActionResult"
-            or command == "TraderSpawned")
-    then
-        DebugHub.LastResult = args
-        if command == "TraderSpawned" then
-            DebugHub.LastSpawn = args
-        end
-        Manager.SetResult(
-            tostring(args.accepted == false and "FAILED" or "OK")
-                .. " " .. tostring(args.action or command)
-                .. (args.reason and (" (" .. tostring(args.reason) .. ")")
-                    or ""),
-            args
-        )
-    elseif module == (DTCommon.MOD_ID or "DTCommon")
-        and command == "TraderDebugSpawnResult"
-    then
-        DebugHub.LastSpawn = args
-        local feedback = {
-            accepted = args.accepted == true,
-            action = args.pending == true and "spawn_queued" or "spawn",
-            reason = args.reason,
-            traderID = args.traderID,
-            actorID = args.actorID,
-        }
-        DebugHub.LastResult = feedback
-        Manager.SetResult(
-            tostring(feedback.accepted and "OK" or "FAILED")
-                .. " " .. feedback.action
-                .. (feedback.reason
-                    and (" (" .. tostring(feedback.reason) .. ")") or ""),
-            feedback
-        )
-    end
+local function handleDebugActionResult(args, meta)
+    local command = meta and meta.command or "TraderDebugActionResult"
+    DebugHub.LastResult = args
+    if command == "TraderSpawned" then DebugHub.LastSpawn = args end
+    Manager.SetResult(
+        tostring(args.accepted == false and "FAILED" or "OK")
+            .. " " .. tostring(args.action or command)
+            .. (args.reason and (" (" .. tostring(args.reason) .. ")") or ""),
+        args
+    )
 end
 
-local function onAbstractServerCommand(command, args)
-    onServerCommand("DTAbstract", command, args)
-end
-
-local function onCommonServerCommand(command, args)
-    onServerCommand(DTCommon.MOD_ID or "DTCommon", command, args)
+local function handleCommonDebugSpawnResult(args)
+    DebugHub.LastSpawn = args
+    local feedback = {
+        accepted = args.accepted == true,
+        action = args.pending == true and "spawn_queued" or "spawn",
+        reason = args.reason,
+        traderID = args.traderID,
+        actorID = args.actorID,
+    }
+    DebugHub.LastResult = feedback
+    Manager.SetResult(
+        tostring(feedback.accepted and "OK" or "FAILED")
+            .. " " .. feedback.action
+            .. (feedback.reason and (" (" .. tostring(feedback.reason) .. ")") or ""),
+        feedback
+    )
 end
 
 local transport = (PsychopatzCore and PsychopatzCore.Transport)
     or require "PsychopatzCore/Runtime/PC_Transport"
-if transport and type(transport.RegisterClientModule) == "function" then
+if transport and type(transport.RegisterClientCommands) == "function" then
     DebugHub._serverCommandHook = true
-    transport.RegisterClientModule("DTAbstract", "dtabstract.debug_hub", onAbstractServerCommand)
-    transport.RegisterClientModule(DTCommon.MOD_ID or "DTCommon", "dtabstract.debug_hub", onCommonServerCommand)
+    transport.RegisterClientCommands("DTAbstract", "dtabstract.debug_hub", {
+        ConversationAccessResult = DebugHub.OnConversationResult,
+        TraderDebugActionResult = handleDebugActionResult,
+        TraderSpawned = handleDebugActionResult,
+    })
+    transport.RegisterClientCommands(DTCommon.MOD_ID or "DTCommon", "dtabstract.debug_hub", {
+        TraderDebugSpawnResult = handleCommonDebugSpawnResult,
+    })
 end
 
 return DebugHub
